@@ -1,0 +1,131 @@
+// Prisma schema for the Customer Platform
+// Models map directly to the workflow diagram entities:
+// User (admin / member "elm employee"), Group (Business Entity Group),
+// BusinessEntity (Partner/Client/EndUser), BusinessEntityAudit (history + audit),
+// Tier (tier configuration), Communication (meeting/call scheduling + status).
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+enum Role {
+  ADMIN
+  MEMBER
+}
+
+enum BusinessEntityType {
+  PARTNER
+  CLIENT
+  END_USER
+}
+
+enum AuditAction {
+  CREATE
+  UPDATE
+  DELETE
+}
+
+enum CommunicationType {
+  MEETING
+  CALL
+  MESSAGE
+}
+
+enum CommunicationStatus {
+  SCHEDULED
+  COMPLETED
+  CANCELLED
+}
+
+model User {
+  id           String   @id @default(uuid())
+  email        String   @unique
+  passwordHash String
+  name         String
+  role         Role     @default(MEMBER)
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  groups              Group[]              @relation("GroupMembers")
+  auditEntries         BusinessEntityAudit[]
+  communications       Communication[]      @relation("CommunicationParticipants")
+}
+
+model Group {
+  id          String   @id @default(uuid())
+  name        String   @unique
+  description String?
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  members          User[]           @relation("GroupMembers")
+  businessEntities BusinessEntity[] @relation("GroupBusinessEntities")
+}
+
+model BusinessEntity {
+  id        String             @id @default(uuid())
+  name      String
+  type      BusinessEntityType
+  data      String?
+  email     String?
+  phone     String?
+  createdAt DateTime           @default(now())
+  updatedAt DateTime           @updatedAt
+
+  // Customer-related fields
+  totalRevenue               Float?
+  successfulOpportunityRate  Float?
+  partnershipDurationMonths  Int?
+  strategicAlignment         Float?
+  customerBudgetSize         Float?
+  points                     Int?
+  classification             String?
+
+  groups Group[]               @relation("GroupBusinessEntities")
+  audits BusinessEntityAudit[]
+}
+
+model BusinessEntityAudit {
+  id               String      @id @default(uuid())
+  businessEntityId String
+  action           AuditAction
+  changesJson      String
+  timestamp        DateTime    @default(now())
+
+  businessEntity BusinessEntity @relation(fields: [businessEntityId], references: [id], onDelete: Cascade)
+  changedById    String
+  changedBy      User           @relation(fields: [changedById], references: [id])
+}
+
+model Tier {
+  id          String   @id @default(uuid())
+  name        String   @unique
+  level       Int
+  description String?
+  // Minimum points (inclusive) a business entity needs to qualify for this tier.
+  minScore    Int?
+  // Maximum points (inclusive) for this tier, purely informational (top tier has no cap).
+  maxScore    Int?
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+}
+
+model Communication {
+  id             String              @id @default(uuid())
+  type           CommunicationType
+  scheduledAt    DateTime
+  status         CommunicationStatus @default(SCHEDULED)
+  notes          String?
+  organization   String?
+  contactPerson  String?
+  position       String?
+  createdAt      DateTime            @default(now())
+  updatedAt      DateTime            @updatedAt
+
+  participants User[] @relation("CommunicationParticipants")
+}

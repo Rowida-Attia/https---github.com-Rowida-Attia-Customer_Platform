@@ -1,0 +1,451 @@
+import "dotenv/config";
+import bcrypt from "bcryptjs";
+import { BusinessEntityType, Role } from "@prisma/client";
+import { prisma } from "./lib/prisma";
+
+async function main() {
+  const adminPasswordHash = await bcrypt.hash("Admin@123", 10);
+  const memberPasswordHash = await bcrypt.hash("Member@123", 10);
+
+  const admin = await prisma.user.upsert({
+    where: { email: "admin@elm.sa" },
+    update: {},
+    create: {
+      email: "admin@elm.sa",
+      name: "Admin User",
+      role: Role.ADMIN,
+      passwordHash: adminPasswordHash,
+    },
+  });
+
+  const omar = await prisma.user.upsert({
+    where: { email: "omar@elm.sa" },
+    update: {},
+    create: {
+      email: "omar@elm.sa",
+      name: "Omar",
+      role: Role.MEMBER,
+      passwordHash: memberPasswordHash,
+    },
+  });
+
+  const basem = await prisma.user.upsert({
+    where: { email: "basem@elm.sa" },
+    update: {},
+    create: {
+      email: "basem@elm.sa",
+      name: "Basem",
+      role: Role.MEMBER,
+      passwordHash: memberPasswordHash,
+    },
+  });
+
+  const mockMemberDefs = [
+    { email: "sara@elm.sa", name: "Sara" },
+    { email: "khalid@elm.sa", name: "Khalid" },
+    { email: "lama@elm.sa", name: "Lama" },
+    { email: "faisal@elm.sa", name: "Faisal" },
+    { email: "nour@elm.sa", name: "Nour" },
+    { email: "yousef@elm.sa", name: "Yousef" },
+    { email: "reem@elm.sa", name: "Reem" },
+    { email: "tariq@elm.sa", name: "Tariq" },
+  ];
+
+  const mockMembers = await Promise.all(
+    mockMemberDefs.map((member) =>
+      prisma.user.upsert({
+        where: { email: member.email },
+        update: {},
+        create: {
+          email: member.email,
+          name: member.name,
+          role: Role.MEMBER,
+          passwordHash: memberPasswordHash,
+        },
+      }),
+    ),
+  );
+
+  const allMembers = [omar, basem, ...mockMembers];
+
+  const group = await prisma.group.upsert({
+    where: { name: "Non Gov Customers" },
+    update: { members: { connect: allMembers.map((m) => ({ id: m.id })) } },
+    create: {
+      name: "Non Gov Customers",
+      description: "Group for non-government customers",
+      members: { connect: allMembers.map((m) => ({ id: m.id })) },
+    },
+  });
+
+  // Classification is derived from Points: Tier 1 (75-100), Tier 2 (50-74), Tier 3 (below 50).
+  // All customer-related numeric fields are kept at 400 or below across the mock dataset.
+  const sampleCustomerFields = {
+    email: "contact@sampleclient.com",
+    phone: "+966 11 234 5678",
+    totalRevenue: 250,
+    successfulOpportunityRate: 72,
+    partnershipDurationMonths: 18,
+    strategicAlignment: 8,
+    customerBudgetSize: 380,
+    points: 85,
+    classification: "Tier 1",
+  };
+
+  const entity = await prisma.businessEntity.upsert({
+    where: { id: "seed-business-entity-1" },
+    update: sampleCustomerFields,
+    create: {
+      id: "seed-business-entity-1",
+      name: "Sample Client Co.",
+      type: BusinessEntityType.CLIENT,
+      ...sampleCustomerFields,
+      groups: { connect: [{ id: group.id }] },
+    },
+  });
+
+  await prisma.businessEntityAudit.upsert({
+    where: { id: "seed-audit-1" },
+    update: {},
+    create: {
+      id: "seed-audit-1",
+      businessEntityId: entity.id,
+      action: "CREATE",
+      changesJson: JSON.stringify({ name: entity.name, type: entity.type }),
+      changedById: admin.id,
+    },
+  });
+
+  function classify(points: number): string {
+    if (points >= 75) return "Tier 1";
+    if (points >= 50) return "Tier 2";
+    return "Tier 3";
+  }
+
+  const mockCustomers: {
+    id: string;
+    name: string;
+    type: BusinessEntityType;
+    email: string;
+    phone: string;
+    totalRevenue: number;
+    successfulOpportunityRate: number;
+    partnershipDurationMonths: number;
+    strategicAlignment: number;
+    customerBudgetSize: number;
+    points: number;
+  }[] = [
+    {
+      id: "seed-business-entity-2",
+      name: "Northwind Trading LLC",
+      type: BusinessEntityType.CLIENT,
+      email: "info@northwindtrading.com",
+      phone: "+966 12 345 6701",
+      totalRevenue: 180,
+      successfulOpportunityRate: 65,
+      partnershipDurationMonths: 24,
+      strategicAlignment: 6,
+      customerBudgetSize: 220,
+      points: 78,
+    },
+    {
+      id: "seed-business-entity-3",
+      name: "Blue Horizon Partners",
+      type: BusinessEntityType.PARTNER,
+      email: "contact@bluehorizon.com",
+      phone: "+966 12 345 6702",
+      totalRevenue: 95,
+      successfulOpportunityRate: 40,
+      partnershipDurationMonths: 12,
+      strategicAlignment: 3,
+      customerBudgetSize: 150,
+      points: 55,
+    },
+    {
+      id: "seed-business-entity-4",
+      name: "Atlas Retail Group",
+      type: BusinessEntityType.CLIENT,
+      email: "hello@atlasretail.com",
+      phone: "+966 12 345 6703",
+      totalRevenue: 320,
+      successfulOpportunityRate: 88,
+      partnershipDurationMonths: 36,
+      strategicAlignment: 9,
+      customerBudgetSize: 400,
+      points: 92,
+    },
+    {
+      id: "seed-business-entity-5",
+      name: "Green Valley Suppliers",
+      type: BusinessEntityType.END_USER,
+      email: "support@greenvalley.com",
+      phone: "+966 12 345 6704",
+      totalRevenue: 40,
+      successfulOpportunityRate: 25,
+      partnershipDurationMonths: 6,
+      strategicAlignment: 2,
+      customerBudgetSize: 60,
+      points: 30,
+    },
+    {
+      id: "seed-business-entity-6",
+      name: "Falcon Logistics Co.",
+      type: BusinessEntityType.PARTNER,
+      email: "ops@falconlogistics.com",
+      phone: "+966 12 345 6705",
+      totalRevenue: 210,
+      successfulOpportunityRate: 70,
+      partnershipDurationMonths: 18,
+      strategicAlignment: 7,
+      customerBudgetSize: 250,
+      points: 80,
+    },
+    {
+      id: "seed-business-entity-7",
+      name: "Silverline Consulting",
+      type: BusinessEntityType.CLIENT,
+      email: "team@silverlineconsulting.com",
+      phone: "+966 12 345 6706",
+      totalRevenue: 75,
+      successfulOpportunityRate: 55,
+      partnershipDurationMonths: 9,
+      strategicAlignment: 5,
+      customerBudgetSize: 90,
+      points: 60,
+    },
+    {
+      id: "seed-business-entity-8",
+      name: "Crescent Manufacturing",
+      type: BusinessEntityType.END_USER,
+      email: "info@crescentmfg.com",
+      phone: "+966 12 345 6707",
+      totalRevenue: 150,
+      successfulOpportunityRate: 45,
+      partnershipDurationMonths: 15,
+      strategicAlignment: 4,
+      customerBudgetSize: 180,
+      points: 48,
+    },
+    {
+      id: "seed-business-entity-9",
+      name: "Harbor Point Enterprises",
+      type: BusinessEntityType.CLIENT,
+      email: "contact@harborpoint.com",
+      phone: "+966 12 345 6708",
+      totalRevenue: 260,
+      successfulOpportunityRate: 82,
+      partnershipDurationMonths: 30,
+      strategicAlignment: 8,
+      customerBudgetSize: 300,
+      points: 85,
+    },
+    {
+      id: "seed-business-entity-10",
+      name: "Meridian Tech Solutions",
+      type: BusinessEntityType.PARTNER,
+      email: "hello@meridiantech.com",
+      phone: "+966 12 345 6709",
+      totalRevenue: 60,
+      successfulOpportunityRate: 35,
+      partnershipDurationMonths: 8,
+      strategicAlignment: 3,
+      customerBudgetSize: 70,
+      points: 42,
+    },
+    {
+      id: "seed-business-entity-11",
+      name: "Cedar Ridge Holdings",
+      type: BusinessEntityType.END_USER,
+      email: "admin@cedarridge.com",
+      phone: "+966 12 345 6710",
+      totalRevenue: 130,
+      successfulOpportunityRate: 60,
+      partnershipDurationMonths: 20,
+      strategicAlignment: 6,
+      customerBudgetSize: 160,
+      points: 65,
+    },
+  ];
+
+  for (const customer of mockCustomers) {
+    const { id, name, type, ...fields } = customer;
+    const data = { ...fields, classification: classify(fields.points) };
+    await prisma.businessEntity.upsert({
+      where: { id },
+      update: data,
+      create: { id, name, type, ...data },
+    });
+  }
+
+  await prisma.tier.upsert({
+    where: { name: "Tier 1" },
+    update: { minScore: 75, maxScore: 100 },
+    create: { name: "Tier 1", level: 1, description: "Highest priority tier", minScore: 75, maxScore: 100 },
+  });
+  await prisma.tier.upsert({
+    where: { name: "Tier 2" },
+    update: { minScore: 50, maxScore: 74 },
+    create: { name: "Tier 2", level: 2, description: "Standard tier", minScore: 50, maxScore: 74 },
+  });
+
+  const DAY_MS = 24 * 60 * 60 * 1000;
+  function atHour(dayOffset: number, hour: number, minute = 0): Date {
+    const date = new Date(Date.now() + dayOffset * DAY_MS);
+    date.setHours(hour, minute, 0, 0);
+    return date;
+  }
+
+  const [sara, khalid, lama, faisal, nour, yousef, reem, tariq] = mockMembers;
+
+  const mockCommunications: {
+    id: string;
+    type: "MEETING" | "CALL" | "MESSAGE";
+    status: "SCHEDULED" | "COMPLETED" | "CANCELLED";
+    scheduledAt: Date;
+    organization: string;
+    contactPerson: string;
+    position: string;
+    notes: string;
+    participantIds: string[];
+  }[] = [
+    {
+      id: "seed-communication-1",
+      type: "MEETING",
+      status: "SCHEDULED",
+      scheduledAt: atHour(1, 10, 0),
+      organization: "Sample Client Co.",
+      contactPerson: "Huda Al-Amri",
+      position: "Operations Director",
+      notes: "Kickoff meeting with Sample Client Co.",
+      participantIds: [omar.id, basem.id],
+    },
+    {
+      id: "seed-communication-2",
+      type: "CALL",
+      status: "COMPLETED",
+      scheduledAt: atHour(-3, 9, 30),
+      organization: "Northwind Trading LLC",
+      contactPerson: "Yasir Al-Fahad",
+      position: "Procurement Manager",
+      notes: "Initial discovery call to review requirements.",
+      participantIds: [omar.id],
+    },
+    {
+      id: "seed-communication-3",
+      type: "CALL",
+      status: "SCHEDULED",
+      scheduledAt: atHour(2, 13, 0),
+      organization: "Atlas Retail Group",
+      contactPerson: "Mona Al-Zahrani",
+      position: "Head of Purchasing",
+      notes: "Quarterly business review.",
+      participantIds: [basem.id, sara.id],
+    },
+    {
+      id: "seed-communication-4",
+      type: "MEETING",
+      status: "SCHEDULED",
+      scheduledAt: atHour(5, 11, 0),
+      organization: "Blue Horizon Partners",
+      contactPerson: "Faris Al-Otaibi",
+      position: "Partnership Manager",
+      notes: "Contract renewal negotiation.",
+      participantIds: [admin.id, khalid.id],
+    },
+    {
+      id: "seed-communication-5",
+      type: "CALL",
+      status: "COMPLETED",
+      scheduledAt: atHour(-6, 15, 30),
+      organization: "Green Valley Suppliers",
+      contactPerson: "Reema Al-Dossari",
+      position: "Support Lead",
+      notes: "Support escalation follow-up.",
+      participantIds: [lama.id],
+    },
+    {
+      id: "seed-communication-6",
+      type: "MESSAGE",
+      status: "SCHEDULED",
+      scheduledAt: atHour(0, 16, 0),
+      organization: "Falcon Logistics Co.",
+      contactPerson: "Bandar Al-Harbi",
+      position: "Operations Manager",
+      notes: "Send updated shipment schedule.",
+      participantIds: [faisal.id, nour.id],
+    },
+    {
+      id: "seed-communication-7",
+      type: "MEETING",
+      status: "CANCELLED",
+      scheduledAt: atHour(-2, 14, 0),
+      organization: "Silverline Consulting",
+      contactPerson: "Aisha Al-Qahtani",
+      position: "Engagement Director",
+      notes: "Renewal discussion postponed by client.",
+      participantIds: [yousef.id],
+    },
+    {
+      id: "seed-communication-8",
+      type: "MEETING",
+      status: "SCHEDULED",
+      scheduledAt: atHour(10, 9, 0),
+      organization: "Crescent Manufacturing",
+      contactPerson: "Talal Al-Ghamdi",
+      position: "Plant Manager",
+      notes: "Onboarding session for the new production line.",
+      participantIds: [omar.id, reem.id, tariq.id],
+    },
+    {
+      id: "seed-communication-9",
+      type: "CALL",
+      status: "SCHEDULED",
+      scheduledAt: atHour(14, 12, 30),
+      organization: "Harbor Point Enterprises",
+      contactPerson: "Nawal Al-Shehri",
+      position: "Finance Manager",
+      notes: "Budget review for next fiscal year.",
+      participantIds: [basem.id],
+    },
+    {
+      id: "seed-communication-10",
+      type: "MESSAGE",
+      status: "COMPLETED",
+      scheduledAt: atHour(-10, 10, 0),
+      organization: "Meridian Tech Solutions",
+      contactPerson: "Salem Al-Malki",
+      position: "IT Manager",
+      notes: "Shared integration documentation.",
+      participantIds: [khalid.id, sara.id],
+    },
+  ];
+
+  for (const { participantIds, ...comm } of mockCommunications) {
+    await prisma.communication.upsert({
+      where: { id: comm.id },
+      update: {
+        ...comm,
+        participants: { set: participantIds.map((id) => ({ id })) },
+      },
+      create: {
+        ...comm,
+        participants: { connect: participantIds.map((id) => ({ id })) },
+      },
+    });
+  }
+
+  console.log("Seed complete.");
+  console.log("Admin login: admin@elm.sa / Admin@123");
+  for (const member of allMembers) {
+    console.log(`Member login: ${member.email} / Member@123`);
+  }
+}
+
+main()
+  .catch((err) => {
+    console.error(err);
+    process.exit(1);
+  })
+  .finally(async () => {
+    await prisma.$disconnect();
+  });

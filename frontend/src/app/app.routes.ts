@@ -1,0 +1,59 @@
+import { Routes } from '@angular/router';
+import { authGuard } from './core/guards/auth.guard';
+import { adminGuard } from './core/guards/admin.guard';
+
+export const routes: Routes = [
+  {
+    path: 'login',
+    loadComponent: () => import('./features/auth/login/login').then((m) => m.Login),
+  },
+  {
+    path: '',
+    loadComponent: () => import('./layout/shell/shell').then((m) => m.Shell),
+    canActivate: [authGuard],
+    children: [
+      { path: '', pathMatch: 'full', redirectTo: 'dashboard' },
+      {
+        path: 'dashboard',
+        loadComponent: () => import('./features/dashboard/dashboard').then((m) => m.Dashboard),
+      },
+      {
+        path: 'groups',
+        loadComponent: () => import('./features/groups/groups').then((m) => m.Groups),
+        canActivate: [adminGuard],
+      },
+      {
+        path: 'business-entities',
+        loadComponent: () =>
+          import('./features/business-entities/business-entity-list/business-entity-list').then(
+            (m) => m.BusinessEntityList,
+          ),
+      },
+      {
+        path: 'business-entities/:id/edit',
+        loadComponent: () =>
+          import('./features/business-entities/business-entity-edit/business-entity-edit').then(
+            (m) => m.BusinessEntityEdit,
+          ),
+        canActivate: [adminGuard],
+      },
+      {
+        path: 'business-entities/:id',
+        loadComponent: () =>
+          import('./features/business-entities/business-entity-detail/business-entity-detail').then(
+            (m) => m.BusinessEntityDetail,
+          ),
+      },
+      {
+        path: 'tiers',
+        loadComponent: () => import('./features/tiers/tiers').then((m) => m.Tiers),
+        canActivate: [adminGuard],
+      },
+      {
+        path: 'communications',
+        loadComponent: () => import('./features/communications/communications').then((m) => m.Communications),
+      },
+    ],
+  },
+  { path: '**', redirectTo: 'dashboard' },
+];

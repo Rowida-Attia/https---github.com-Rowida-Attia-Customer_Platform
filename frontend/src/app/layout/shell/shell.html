@@ -1,0 +1,18 @@
+<div class="shell">
+  <header class="topbar">
+    <div class="brand">Customer Platform</div>
+    <nav class="nav">
+      <a routerLink="/dashboard" routerLinkActive="active">Dashboard</a>
+      <a routerLink="/communications" routerLinkActive="active">Communications</a>
+    </nav>
+    <div class="user">
+      @if (auth.currentUser(); as user) {
+        <span class="user-name">{{ user.name }} <span class="role-badge">{{ user.role }}</span></span>
+      }
+      <button type="button" class="btn-link" (click)="logout()">Logout</button>
+    </div>
+  </header>
+  <main class="content">
+    <router-outlet></router-outlet>
+  </main>
+</div>

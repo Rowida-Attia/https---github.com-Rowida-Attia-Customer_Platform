@@ -1,0 +1,89 @@
+<div class="page">
+  <div class="page-header">
+    <h1>Business Entity Groups</h1>
+    <div class="header-actions">
+      <button type="button" class="btn" (click)="openCreate()">+ Create Group</button>
+    </div>
+  </div>
+
+  @if (errorMessage()) {
+    <p class="error-text">{{ errorMessage() }}</p>
+  }
+
+  <div class="card">
+    <h2>Groups</h2>
+    @if (loading()) {
+      <p class="empty-state">Loading groups…</p>
+    } @else if (groups().length === 0) {
+      <p class="empty-state">No groups yet. Create one above.</p>
+    } @else {
+      <table>
+        <thead>
+          <tr>
+            <th>Name</th>
+            <th>Description</th>
+            <th>Members</th>
+            <th>Business Entities</th>
+            <th></th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (group of groups(); track group.id) {
+            <tr>
+              <td>{{ group.name }}</td>
+              <td>{{ group.description || '—' }}</td>
+              <td>
+                <span class="cell-value">{{ group.members.length }}</span>
+                @if (group.members.length > 0) {
+                  <button type="button" class="list-toggle" (click)="showMembers(group)" aria-label="View members">▾</button>
+                }
+              </td>
+              <td>
+                <span class="cell-value">{{ group.businessEntities.length }}</span>
+                @if (group.businessEntities.length > 0) {
+                  <button type="button" class="list-toggle" (click)="showBusinessEntities(group)" aria-label="View business entities">▾</button>
+                }
+              </td>
+              <td class="actions">
+                <button type="button" class="btn-link" (click)="openEdit(group)">Edit</button>
+                <button type="button" class="btn-link" (click)="deleteGroup(group)">Delete</button>
+              </td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    }
+  </div>
+</div>
+
+@if (showCreateModal()) {
+  <app-group-create-modal (closed)="closeCreate()" (created)="onCreated()" />
+}
+
+@if (editGroupId(); as id) {
+  <app-group-edit-modal [groupId]="id" (closed)="closeEdit()" (saved)="onEditSaved()" />
+}
+
+@if (listModal(); as modal) {
+  <div class="modal-backdrop" (click)="closeListModal()">
+    <div class="modal-card" (click)="$event.stopPropagation()">
+      <div class="modal-header">
+        <h3>{{ modal.title }}</h3>
+        <button type="button" class="btn-link" (click)="closeListModal()" aria-label="Close">✕</button>
+      </div>
+
+      @if (modal.items.length === 0) {
+        <p class="empty-state">Nothing to show.</p>
+      } @else {
+        <ul class="modal-list">
+          @for (item of modal.items; track item.label) {
+            <li>
+              <span>{{ item.label }}</span>
+              <span class="badge">{{ item.badge }}</span>
+            </li>
+          }
+        </ul>
+      }
+    </div>
+  </div>
+}

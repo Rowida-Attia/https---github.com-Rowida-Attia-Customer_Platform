@@ -1,0 +1,202 @@
+<div class="page">
+  @if (loading()) {
+    <p class="empty-state">Loading…</p>
+  } @else if (entity(); as e) {
+    <div class="page-header">
+      <div>
+        <a class="btn-link" routerLink="/business-entities">← Back to Business Entities</a>
+        <h1>{{ e.name }}</h1>
+        <span class="badge">{{ e.type }}</span>
+      </div>
+      @if (auth.isAdmin()) {
+        <button type="button" class="btn btn-secondary" (click)="openEdit()">Edit</button>
+      }
+    </div>
+
+    @if (errorMessage()) {
+      <p class="error-text">{{ errorMessage() }}</p>
+    }
+    @if (successMessage()) {
+      <p class="success-text">{{ successMessage() }}</p>
+    }
+
+    <div class="card">
+      <h2>Details</h2>
+      <dl class="detail-grid">
+        <div><dt>Email</dt><dd>{{ e.email || '—' }}</dd></div>
+        <div><dt>Phone Number</dt><dd>{{ e.phone || '—' }}</dd></div>
+        <div>
+          <dt>Total Revenue</dt>
+          <dd>
+            <span class="cell-value">{{ e.totalRevenue ?? '—' }}</span>
+            @if (hasFieldHistory('totalRevenue')) {
+              <button type="button" class="history-toggle" (click)="openHistory('totalRevenue', 'Total Revenue')" aria-label="View history">▾</button>
+            }
+          </dd>
+        </div>
+        <div>
+          <dt>Successful Opportunity Rate</dt>
+          <dd>
+            <span class="cell-value">{{ e.successfulOpportunityRate ?? '—' }}</span>
+            @if (hasFieldHistory('successfulOpportunityRate')) {
+              <button type="button" class="history-toggle" (click)="openHistory('successfulOpportunityRate', 'Successful Opportunity Rate')" aria-label="View history">▾</button>
+            }
+          </dd>
+        </div>
+        <div>
+          <dt>Partnership Duration</dt>
+          <dd>
+            <span class="cell-value">{{ e.partnershipDurationMonths ?? '—' }}</span>
+            @if (hasFieldHistory('partnershipDurationMonths')) {
+              <button type="button" class="history-toggle" (click)="openHistory('partnershipDurationMonths', 'Partnership Duration')" aria-label="View history">▾</button>
+            }
+          </dd>
+        </div>
+        <div>
+          <dt>Strategic Alignment</dt>
+          <dd>
+            <span class="cell-value">{{ e.strategicAlignment ?? '—' }}</span>
+            @if (hasFieldHistory('strategicAlignment')) {
+              <button type="button" class="history-toggle" (click)="openHistory('strategicAlignment', 'Strategic Alignment')" aria-label="View history">▾</button>
+            }
+          </dd>
+        </div>
+        <div>
+          <dt>Customer Budget Size</dt>
+          <dd>
+            <span class="cell-value">{{ e.customerBudgetSize ?? '—' }}</span>
+            @if (hasFieldHistory('customerBudgetSize')) {
+              <button type="button" class="history-toggle" (click)="openHistory('customerBudgetSize', 'Customer Budget Size')" aria-label="View history">▾</button>
+            }
+          </dd>
+        </div>
+        <div>
+          <dt>Points</dt>
+          <dd>
+            <span class="cell-value">{{ e.points ?? '—' }}</span>
+            @if (hasFieldHistory('points')) {
+              <button type="button" class="history-toggle" (click)="openHistory('points', 'Points')" aria-label="View history">▾</button>
+            }
+          </dd>
+        </div>
+        <div><dt>Classification</dt><dd>{{ e.classification || '—' }}</dd></div>
+      </dl>
+    </div>
+
+    <div class="card">
+      <h2>Assigned Groups</h2>
+      @if (e.groups.length === 0) {
+        <p class="empty-state">Not assigned to any group yet.</p>
+      } @else {
+        <ul class="group-list">
+          @for (g of e.groups; track g.id) {
+            <li>
+              {{ g.name }}
+              @if (auth.isAdmin()) {
+                <button type="button" class="btn-link" (click)="unassignGroup(g.id)">Unassign</button>
+              }
+            </li>
+          }
+        </ul>
+      }
+
+      @if (auth.isAdmin()) {
+        <div class="add-group">
+          <select [(ngModel)]="selectedGroupId">
+            <option value="">Select a group to assign…</option>
+            @for (g of availableGroups(); track g.id) {
+              <option [value]="g.id">{{ g.name }}</option>
+            }
+          </select>
+          <button type="button" class="btn btn-secondary" (click)="assignGroup()">Assign to Group</button>
+        </div>
+      }
+    </div>
+
+    <div class="card">
+      <h2>Maintain Business Entity Data</h2>
+      <p class="hint">Editable by admins and members of a group assigned to this business entity. All changes are recorded in history below.</p>
+      <div class="form-field">
+        <textarea rows="6" [(ngModel)]="dataDraft" name="dataDraft"></textarea>
+      </div>
+      <button type="button" class="btn" (click)="saveData()">Save Data</button>
+    </div>
+
+    <div class="card">
+      <h2>History &amp; Audit</h2>
+      @if (audits().length === 0) {
+        <p class="empty-state">No history recorded yet.</p>
+      } @else {
+        <table>
+          <thead>
+            <tr>
+              <th>Action</th>
+              <th>Changes</th>
+              <th>Changed By</th>
+              <th>When</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (audit of audits(); track audit.id) {
+              <tr>
+                <td><span class="badge">{{ audit.action }}</span></td>
+                <td class="changes-cell">{{ formatChanges(audit.changesJson) }}</td>
+                <td>{{ audit.changedBy.name }}</td>
+                <td>{{ audit.timestamp | date: 'short' }}</td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      }
+    </div>
+  }
+</div>
+
+@if (editModalOpen()) {
+  <app-business-entity-edit-modal [entityId]="entityId" (closed)="closeEdit()" (saved)="onEditSaved()" />
+}
+
+@if (historyModal(); as modal) {
+  <div class="modal-backdrop" (click)="closeHistory()">
+    <div class="modal-card" (click)="$event.stopPropagation()">
+      <div class="modal-header">
+        <div>
+          <h3>{{ modal.fieldLabel }} History</h3>
+          <p class="hint">{{ entity()?.name }}</p>
+        </div>
+        <button type="button" class="btn-link" (click)="closeHistory()" aria-label="Close">✕</button>
+      </div>
+
+      @if (modal.entries.length === 0) {
+        <p class="empty-state">No recorded changes for this value yet.</p>
+      } @else {
+        <table>
+          <thead>
+            <tr>
+              <th>Event</th>
+              <th>Value</th>
+              <th>Changed By</th>
+              <th>When</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (entry of modal.entries; track entry.timestamp) {
+              <tr>
+                <td>
+                  @if (entry.isInitial) {
+                    <span class="badge">Initial value</span>
+                  } @else {
+                    <span class="badge badge-success">Updated</span>
+                  }
+                </td>
+                <td>{{ formatHistoryValue(entry.value) }}</td>
+                <td>{{ entry.changedBy }}</td>
+                <td>{{ entry.timestamp | date: 'short' }}</td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      }
+    </div>
+  </div>
+}

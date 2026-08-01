@@ -1,0 +1,197 @@
+import { Component, OnInit, computed, inject, signal } from '@angular/core';
+import { DatePipe } from '@angular/common';
+import { FormsModule } from '@angular/forms';
+import { forkJoin } from 'rxjs';
+import { CommunicationsService } from '../../core/services/communications.service';
+import { UsersService } from '../../core/services/users.service';
+import { AuthService } from '../../core/services/auth.service';
+import { Communication, CommunicationStatus } from '../../core/models/communication.model';
+import { User } from '../../core/models/user.model';
+import { CommunicationCreateModal } from './communication-create-modal/communication-create-modal';
+
+interface CalendarDay {
+  date: Date;
+  inCurrentMonth: boolean;
+  isToday: boolean;
+  communications: Communication[];
+}
+
+const WEEKDAY_LABELS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
+
+function dateKey(date: Date): string {
+  return `${date.getFullYear()}-${date.getMonth()}-${date.getDate()}`;
+}
+
+function toDateInputValue(date: Date): string {
+  const year = date.getFullYear();
+  const month = String(date.getMonth() + 1).padStart(2, '0');
+  const day = String(date.getDate()).padStart(2, '0');
+  return `${year}-${month}-${day}`;
+}
+
+@Component({
+  selector: 'app-communications',
+  imports: [FormsModule, DatePipe, CommunicationCreateModal],
+  templateUrl: './communications.html',
+  styleUrl: './communications.scss',
+})
+export class Communications implements OnInit {
+  private readonly communicationsService = inject(CommunicationsService);
+  private readonly usersService = inject(UsersService);
+  readonly auth = inject(AuthService);
+
+  readonly communications = signal<Communication[]>([]);
+  readonly users = signal<User[]>([]);
+  readonly loading = signal(true);
+  readonly errorMessage = signal<string | null>(null);
+  readonly showCreateModal = signal(false);
+  readonly createDefaultDate = signal<string | null>(null);
+  readonly editingCommunication = signal<Communication | null>(null);
+  readonly selectedCommunication = signal<Communication | null>(null);
+  readonly statuses: CommunicationStatus[] = ['SCHEDULED', 'COMPLETED', 'CANCELLED'];
+  readonly weekDayLabels = WEEKDAY_LABELS;
+
+  private readonly now = new Date();
+  readonly viewDate = signal(new Date(this.now.getFullYear(), this.now.getMonth(), 1));
+
+  readonly monthLabel = computed(() => this.viewDate().toLocaleDateString(undefined, { month: 'long', year: 'numeric' }));
+
+  private readonly communicationsByDay = computed(() => {
+    const map = new Map<string, Communication[]>();
+    for (const c of this.communications()) {
+      const key = dateKey(new Date(c.scheduledAt));
+      const list = map.get(key) ?? [];
+      list.push(c);
+      map.set(key, list);
+    }
+    for (const list of map.values()) {
+      list.sort((a, b) => new Date(a.scheduledAt).getTime() - new Date(b.scheduledAt).getTime());
+    }
+    return map;
+  });
+
+  readonly calendarDays = computed<CalendarDay[]>(() => {
+    const view = this.viewDate();
+    const year = view.getFullYear();
+    const month = view.getMonth();
+    const startOffset = new Date(year, month, 1).getDay();
+    const startDate = new Date(year, month, 1 - startOffset);
+    const byDay = this.communicationsByDay();
+    const todayKey = dateKey(new Date());
+
+    const days: CalendarDay[] = [];
+    for (let i = 0; i < 42; i++) {
+      const date = new Date(startDate.getFullYear(), startDate.getMonth(), startDate.getDate() + i);
+      days.push({
+        date,
+        inCurrentMonth: date.getMonth() === month,
+        isToday: dateKey(date) === todayKey,
+        communications: byDay.get(dateKey(date)) ?? [],
+      });
+    }
+    return days;
+  });
+
+  ngOnInit(): void {
+    this.refresh();
+  }
+
+  refresh(): void {
+    this.loading.set(true);
+    forkJoin({ communications: this.communicationsService.list(), users: this.usersService.list() }).subscribe({
+      next: ({ communications, users }) => {
+        this.communications.set(communications);
+        this.users.set(users);
+        this.loading.set(false);
+
+        const selected = this.selectedCommunication();
+        if (selected) {
+          this.selectedCommunication.set(communications.find((c) => c.id === selected.id) ?? null);
+        }
+      },
+      error: () => {
+        this.errorMessage.set('Failed to load communications.');
+        this.loading.set(false);
+      },
+    });
+  }
+
+  prevMonth(): void {
+    const v = this.viewDate();
+    this.viewDate.set(new Date(v.getFullYear(), v.getMonth() - 1, 1));
+  }
+
+  nextMonth(): void {
+    const v = this.viewDate();
+    this.viewDate.set(new Date(v.getFullYear(), v.getMonth() + 1, 1));
+  }
+
+  goToday(): void {
+    this.viewDate.set(new Date(this.now.getFullYear(), this.now.getMonth(), 1));
+  }
+
+  selectCommunication(communication: Communication): void {
+    this.selectedCommunication.set(communication);
+  }
+
+  closeDetail(): void {
+    this.selectedCommunication.set(null);
+  }
+
+  openCreate(): void {
+    this.createDefaultDate.set(null);
+    this.showCreateModal.set(true);
+  }
+
+  openCreateForDay(date: Date): void {
+    this.createDefaultDate.set(toDateInputValue(date));
+    this.showCreateModal.set(true);
+  }
+
+  closeCreate(): void {
+    this.showCreateModal.set(false);
+  }
+
+  onCreated(): void {
+    this.showCreateModal.set(false);
+    this.refresh();
+  }
+
+  openEdit(communication: Communication): void {
+    this.selectedCommunication.set(null);
+    this.editingCommunication.set(communication);
+  }
+
+  closeEdit(): void {
+    this.editingCommunication.set(null);
+  }
+
+  onUpdated(): void {
+    this.editingCommunication.set(null);
+    this.refresh();
+  }
+
+  canUpdateStatus(communication: Communication): boolean {
+    if (this.auth.isAdmin()) return true;
+    const currentUserId = this.auth.currentUser()?.id;
+    return communication.participants.some((p) => p.id === currentUserId);
+  }
+
+  updateStatus(communication: Communication, status: CommunicationStatus): void {
+    this.communicationsService.updateStatus(communication.id, status).subscribe({
+      next: () => this.refresh(),
+      error: () => this.errorMessage.set('Failed to update meeting status.'),
+    });
+  }
+
+  deleteCommunication(communication: Communication): void {
+    if (!confirm('Delete this communication?')) return;
+    this.communicationsService.delete(communication.id).subscribe({
+      next: () => {
+        this.selectedCommunication.set(null);
+        this.refresh();
+      },
+      error: () => this.errorMessage.set('Failed to delete communication.'),
+    });
+  }
+}

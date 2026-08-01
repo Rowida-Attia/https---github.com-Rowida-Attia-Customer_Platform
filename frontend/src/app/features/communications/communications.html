@@ -1,0 +1,148 @@
+<div class="page">
+  <div class="page-header">
+    <h1>Communication</h1>
+    @if (auth.isAdmin()) {
+      <div class="header-actions">
+        <button type="button" class="btn" (click)="openCreate()">+ Schedule</button>
+      </div>
+    }
+  </div>
+
+  @if (showCreateModal()) {
+    <app-communication-create-modal
+      [users]="users()"
+      [defaultDate]="createDefaultDate()"
+      (closed)="closeCreate()"
+      (created)="onCreated()"
+    />
+  }
+
+  @if (editingCommunication(); as editing) {
+    <app-communication-create-modal
+      [users]="users()"
+      [editing]="editing"
+      (closed)="closeEdit()"
+      (updated)="onUpdated()"
+    />
+  }
+
+  @if (errorMessage()) {
+    <p class="error-text">{{ errorMessage() }}</p>
+  }
+
+  <div class="card calendar-card">
+    @if (loading()) {
+      <p class="empty-state">Loading communications…</p>
+    } @else {
+      <div class="calendar-nav">
+        <div class="nav-buttons">
+          <button type="button" class="btn btn-secondary" (click)="prevMonth()" aria-label="Previous month">‹</button>
+          <button type="button" class="btn btn-secondary" (click)="goToday()">Today</button>
+          <button type="button" class="btn btn-secondary" (click)="nextMonth()" aria-label="Next month">›</button>
+        </div>
+        <h2>{{ monthLabel() }}</h2>
+      </div>
+
+      <div class="calendar-grid">
+        @for (label of weekDayLabels; track label) {
+          <div class="calendar-weekday">{{ label }}</div>
+        }
+        @for (day of calendarDays(); track day.date.getTime()) {
+          <div class="calendar-cell" [class.out-of-month]="!day.inCurrentMonth" [class.is-today]="day.isToday">
+            <div class="calendar-cell-header">
+              <span class="day-number">{{ day.date.getDate() }}</span>
+              @if (auth.isAdmin()) {
+                <button
+                  type="button"
+                  class="day-add-btn"
+                  (click)="openCreateForDay(day.date)"
+                  [attr.aria-label]="'Schedule communication on ' + (day.date | date: 'mediumDate')"
+                >
+                  +
+                </button>
+              }
+            </div>
+            @if (day.communications.length > 0) {
+              <div class="calendar-events">
+                @for (c of day.communications; track c.id) {
+                  <button
+                    type="button"
+                    class="calendar-event"
+                    [class.status-completed]="c.status === 'COMPLETED'"
+                    [class.status-cancelled]="c.status === 'CANCELLED'"
+                    (click)="selectCommunication(c)"
+                  >
+                    {{ c.organization || c.type }}
+                  </button>
+                }
+              </div>
+            }
+          </div>
+        }
+      </div>
+
+      @if (communications().length === 0) {
+        <p class="empty-state">No meetings or calls scheduled yet.</p>
+      }
+    }
+  </div>
+
+  @if (selectedCommunication(); as c) {
+    <div class="modal-backdrop" (click)="closeDetail()">
+      <div class="modal-card detail-card" (click)="$event.stopPropagation()">
+        <button type="button" class="btn-link close-btn" (click)="closeDetail()" aria-label="Close">✕</button>
+
+        <h3 class="detail-title">{{ c.organization || c.type }}</h3>
+        @if (c.contactPerson || c.position) {
+          <p class="detail-subtitle">
+            {{ c.contactPerson }}{{ c.contactPerson && c.position ? ' — ' : '' }}{{ c.position }}
+          </p>
+        }
+
+        <hr class="detail-divider" />
+
+        <div class="detail-meta-row">
+          <span class="type-badge" [class]="'type-' + c.type.toLowerCase()">{{ c.type }}</span>
+          <span class="detail-date">{{ c.scheduledAt | date: 'EEEE d MMMM' }}</span>
+        </div>
+
+        @if (c.notes) {
+          <p class="detail-notes">{{ c.notes }}</p>
+        }
+
+        <div class="detail-field">
+          <label>Members</label>
+          @if (c.participants.length > 0) {
+            <div class="participant-picker">
+              @for (p of c.participants; track p.id) {
+                <span class="participant-chip">{{ p.name }} ({{ p.role }})</span>
+              }
+            </div>
+          } @else {
+            <p class="empty-state">No members assigned.</p>
+          }
+        </div>
+
+        <div class="detail-field">
+          <label>Status</label>
+          @if (canUpdateStatus(c)) {
+            <select [ngModel]="c.status" (ngModelChange)="updateStatus(c, $event)" [ngModelOptions]="{ standalone: true }">
+              @for (s of statuses; track s) {
+                <option [value]="s">{{ s }}</option>
+              }
+            </select>
+          } @else {
+            <span class="badge">{{ c.status }}</span>
+          }
+        </div>
+
+        @if (auth.isAdmin()) {
+          <div class="actions-row">
+            <button type="button" class="btn btn-secondary" (click)="openEdit(c)">Edit</button>
+            <button type="button" class="btn-link" (click)="deleteCommunication(c)">Delete</button>
+          </div>
+        }
+      </div>
+    </div>
+  }
+</div>

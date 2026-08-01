@@ -1,0 +1,3 @@
+-- AlterTable
+ALTER TABLE "Tier" ADD COLUMN "maxScore" INTEGER;
+ALTER TABLE "Tier" ADD COLUMN "minScore" INTEGER;

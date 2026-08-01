@@ -1,0 +1,26 @@
+<div class="card classification-legend">
+  <div class="legend-header">
+    <h3>Final Classifications</h3>
+    @if (auth.isAdmin()) {
+      <button type="button" class="btn btn-secondary" (click)="editTiers()">Edit</button>
+    }
+  </div>
+  <ul class="legend-list">
+    <li class="legend-row">
+      <span class="legend-text">Tier 1 — {{ tier1MinScore() }}–100 — Strategic Partner, direct contact from the CEO</span>
+      <span class="badge-pill badge-pill--tier-1">Tier 1 ①</span>
+    </li>
+    <li class="legend-row">
+      <span class="legend-text">Tier 2 — {{ tier2MinScore() }}–{{ tier1MinScore() - 1 }} — Advanced Partner</span>
+      <span class="badge-pill badge-pill--tier-2">Tier 2 ②</span>
+    </li>
+    <li class="legend-row">
+      <span class="legend-text">Tier 3 — Below {{ tier2MinScore() }} — Emerging Partner</span>
+      <span class="badge-pill badge-pill--tier-3">Tier 3 ③</span>
+    </li>
+  </ul>
+</div>
+
+@if (showTierThresholdModal()) {
+  <app-tier-threshold-edit-modal (closed)="closeTierThresholdModal()" (saved)="onTierThresholdSaved()" />
+}

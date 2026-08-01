@@ -1,0 +1,124 @@
+<div class="page">
+  <div class="page-header">
+    <div>
+      <a class="btn-link" [routerLink]="['/business-entities', entityId]">← Back to {{ entityName() || 'Business Entity' }}</a>
+      <h1>Edit Business Entity</h1>
+    </div>
+  </div>
+
+  @if (loading()) {
+    <p class="empty-state">Loading…</p>
+  } @else {
+    @if (errorMessage()) {
+      <p class="error-text">{{ errorMessage() }}</p>
+    }
+
+    <form class="card" [formGroup]="form" (ngSubmit)="save()">
+      <h2>Basic Information</h2>
+      <div class="form-row">
+        <div class="form-field">
+          <label for="name">Name</label>
+          <input id="name" type="text" formControlName="name" placeholder="Business entity name" />
+        </div>
+        <div class="form-field">
+          <label for="email">Email</label>
+          <input id="email" type="email" formControlName="email" placeholder="Email address" />
+        </div>
+      </div>
+      <div class="form-row">
+        <div class="form-field">
+          <label for="type">Type</label>
+          <select id="type" formControlName="type">
+            @for (t of types; track t) {
+              <option [value]="t">{{ t }}</option>
+            }
+          </select>
+        </div>
+        <div class="form-field">
+          <label for="phone">Phone Number</label>
+          <input id="phone" type="text" formControlName="phone" placeholder="Phone number" />
+        </div>
+      </div>
+
+      <h2>Customer Information</h2>
+      <div class="form-row">
+        <div class="form-field">
+          <label for="totalRevenue">Total Revenue</label>
+          <input id="totalRevenue" type="number" formControlName="totalRevenue" placeholder="0.00" />
+        </div>
+        <div class="form-field">
+          <label for="successfulOpportunityRate">Successful Opportunity Rate</label>
+          <input
+            id="successfulOpportunityRate"
+            type="number"
+            min="0"
+            max="100"
+            formControlName="successfulOpportunityRate"
+            placeholder="0-100"
+          />
+        </div>
+        <div class="form-field">
+          <label for="partnershipDurationMonths">Partnership Duration</label>
+          <input
+            id="partnershipDurationMonths"
+            type="number"
+            formControlName="partnershipDurationMonths"
+            placeholder="e.g. 18"
+          />
+        </div>
+      </div>
+      <div class="form-row">
+        <div class="form-field">
+          <label for="strategicAlignment">Strategic Alignment</label>
+          <input id="strategicAlignment" type="number" formControlName="strategicAlignment" placeholder="e.g. 8" />
+        </div>
+        <div class="form-field">
+          <label for="customerBudgetSize">Customer Budget Size</label>
+          <input id="customerBudgetSize" type="number" formControlName="customerBudgetSize" placeholder="0.00" />
+        </div>
+        <div class="form-field">
+          <label for="points">Points</label>
+          <input id="points" type="number" formControlName="points" placeholder="0" />
+        </div>
+      </div>
+      <div class="form-row">
+        <div class="form-field">
+          <label>Classification</label>
+          <input type="text" [value]="classificationPreview()" disabled />
+          <p class="hint">Automatically calculated from Points: Tier 1 (75–100), Tier 2 (50–74), Tier 3 (below 50).</p>
+        </div>
+      </div>
+
+      <div class="actions-row">
+        <button type="submit" class="btn" [disabled]="saving()">{{ saving() ? 'Saving…' : 'Save Changes' }}</button>
+        <button type="button" class="btn btn-secondary" (click)="cancel()">Cancel</button>
+      </div>
+    </form>
+
+    <div class="card">
+      <h2>Assigned Groups</h2>
+      @if (entityGroups().length === 0) {
+        <p class="empty-state">Not assigned to any group yet.</p>
+      } @else {
+        <ul class="group-list">
+          @for (g of entityGroups(); track g.id) {
+            <li>
+              {{ g.name }}
+              <button type="button" class="btn-link" (click)="unassignGroup(g.id)">Unassign</button>
+            </li>
+          }
+        </ul>
+      }
+
+      <div class="add-group">
+        <select [(ngModel)]="selectedGroupId" [ngModelOptions]="{ standalone: true }">
+          <option value="">Select a group to assign…</option>
+          @for (g of availableGroups(); track g.id) {
+            <option [value]="g.id">{{ g.name }}</option>
+          }
+        </select>
+        <button type="button" class="btn btn-secondary" (click)="assignGroup()">Assign to Group</button>
+      </div>
+    </div>
+  }
+</div>

@@ -1,0 +1,135 @@
+import { Component, EventEmitter, Input, OnInit, Output, inject, signal } from '@angular/core';
+import { FormBuilder, FormsModule, ReactiveFormsModule, Validators } from '@angular/forms';
+import { CommunicationsService } from '../../../core/services/communications.service';
+import { Communication, CommunicationType } from '../../../core/models/communication.model';
+import { User } from '../../../core/models/user.model';
+
+function toDateInputValue(date: Date): string {
+  const year = date.getFullYear();
+  const month = String(date.getMonth() + 1).padStart(2, '0');
+  const day = String(date.getDate()).padStart(2, '0');
+  return `${year}-${month}-${day}`;
+}
+
+function toTimeInputValue(date: Date): string {
+  const hours = String(date.getHours()).padStart(2, '0');
+  const minutes = String(date.getMinutes()).padStart(2, '0');
+  return `${hours}:${minutes}`;
+}
+
+@Component({
+  selector: 'app-communication-create-modal',
+  imports: [ReactiveFormsModule, FormsModule],
+  templateUrl: './communication-create-modal.html',
+  styleUrl: './communication-create-modal.scss',
+})
+export class CommunicationCreateModal implements OnInit {
+  @Input() users: User[] = [];
+  @Input() editing: Communication | null = null;
+  @Input() defaultDate: string | null = null;
+  @Output() closed = new EventEmitter<void>();
+  @Output() created = new EventEmitter<Communication>();
+  @Output() updated = new EventEmitter<Communication>();
+
+  private readonly fb = inject(FormBuilder);
+  private readonly communicationsService = inject(CommunicationsService);
+
+  readonly saving = signal(false);
+  readonly errorMessage = signal<string | null>(null);
+  readonly types: CommunicationType[] = ['MEETING', 'CALL', 'MESSAGE'];
+  selectedUserId = '';
+
+  readonly form = this.fb.group({
+    type: ['MEETING' as CommunicationType, [Validators.required]],
+    scheduledDate: ['', [Validators.required]],
+    scheduledTime: ['', [Validators.required]],
+    organization: [''],
+    contactPerson: [''],
+    position: [''],
+    notes: [''],
+    participantIds: this.fb.control<string[]>([], [Validators.required]),
+  });
+
+  ngOnInit(): void {
+    if (this.editing) {
+      const scheduledAt = new Date(this.editing.scheduledAt);
+      this.form.setValue({
+        type: this.editing.type,
+        scheduledDate: toDateInputValue(scheduledAt),
+        scheduledTime: toTimeInputValue(scheduledAt),
+        organization: this.editing.organization ?? '',
+        contactPerson: this.editing.contactPerson ?? '',
+        position: this.editing.position ?? '',
+        notes: this.editing.notes ?? '',
+        participantIds: this.editing.participants.map((p) => p.id),
+      });
+    } else if (this.defaultDate) {
+      this.form.controls.scheduledDate.setValue(this.defaultDate);
+    }
+  }
+
+  get selectedIds(): string[] {
+    return this.form.controls.participantIds.value ?? [];
+  }
+
+  get availableUsers(): User[] {
+    return this.users.filter((u) => !this.selectedIds.includes(u.id));
+  }
+
+  get selectedMembers(): User[] {
+    return this.users.filter((u) => this.selectedIds.includes(u.id));
+  }
+
+  addParticipant(): void {
+    if (!this.selectedUserId) return;
+    this.form.controls.participantIds.setValue([...this.selectedIds, this.selectedUserId]);
+    this.selectedUserId = '';
+  }
+
+  removeParticipant(userId: string): void {
+    this.form.controls.participantIds.setValue(this.selectedIds.filter((id) => id !== userId));
+  }
+
+  save(): void {
+    if (this.form.invalid) {
+      this.form.markAllAsTouched();
+      return;
+    }
+    this.errorMessage.set(null);
+    this.saving.set(true);
+    const { type, scheduledDate, scheduledTime, organization, contactPerson, position, notes, participantIds } =
+      this.form.getRawValue();
+    const payload = {
+      type: type!,
+      scheduledAt: new Date(`${scheduledDate}T${scheduledTime}`).toISOString(),
+      organization: organization || null,
+      contactPerson: contactPerson || null,
+      position: position || null,
+      notes: notes || null,
+      participantIds: participantIds!,
+    };
+
+    const request = this.editing
+      ? this.communicationsService.update(this.editing.id, payload)
+      : this.communicationsService.create(payload);
+
+    request.subscribe({
+      next: (communication) => {
+        this.saving.set(false);
+        if (this.editing) {
+          this.updated.emit(communication);
+        } else {
+          this.created.emit(communication);
+        }
+      },
+      error: () => {
+        this.errorMessage.set(`Failed to ${this.editing ? 'save changes to' : 'schedule'} communication.`);
+        this.saving.set(false);
+      },
+    });
+  }
+
+  close(): void {
+    this.closed.emit();
+  }
+}

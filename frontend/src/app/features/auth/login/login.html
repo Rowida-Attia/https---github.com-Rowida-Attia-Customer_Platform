@@ -1,0 +1,24 @@
+<div class="login-page">
+  <form class="card login-card" [formGroup]="form" (ngSubmit)="submit()">
+    <h1>Customer Platform</h1>
+    <p class="subtitle">Sign in to continue</p>
+
+    <div class="form-field">
+      <label for="email">Email</label>
+      <input id="email" type="email" formControlName="email" autocomplete="username" />
+    </div>
+
+    <div class="form-field">
+      <label for="password">Password</label>
+      <input id="password" type="password" formControlName="password" autocomplete="current-password" />
+    </div>
+
+    @if (errorMessage()) {
+      <p class="error-text">{{ errorMessage() }}</p>
+    }
+
+    <button type="submit" class="btn" [disabled]="loading()">
+      {{ loading() ? 'Signing in…' : 'Sign in' }}
+    </button>
+  </form>
+</div>

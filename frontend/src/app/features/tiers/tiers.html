@@ -1,0 +1,65 @@
+<div class="page">
+  <div class="page-header">
+    <h1>Tier Configuration</h1>
+  </div>
+
+  <form class="card" [formGroup]="form" (ngSubmit)="submit()">
+    <h2>{{ editingId() ? 'Edit Tier' : 'Add Tier' }}</h2>
+    <div class="form-row">
+      <div class="form-field">
+        <label for="name">Name</label>
+        <input id="name" type="text" formControlName="name" placeholder="e.g. Tier 1" />
+      </div>
+      <div class="form-field">
+        <label for="level">Level</label>
+        <input id="level" type="number" formControlName="level" />
+      </div>
+      <div class="form-field">
+        <label for="description">Description</label>
+        <input id="description" type="text" formControlName="description" placeholder="Optional description" />
+      </div>
+    </div>
+    <div class="actions-row">
+      <button type="submit" class="btn">{{ editingId() ? 'Save Changes' : 'Add Tier' }}</button>
+      @if (editingId()) {
+        <button type="button" class="btn btn-secondary" (click)="cancelEdit()">Cancel</button>
+      }
+    </div>
+  </form>
+
+  @if (errorMessage()) {
+    <p class="error-text">{{ errorMessage() }}</p>
+  }
+
+  <div class="card">
+    @if (loading()) {
+      <p class="empty-state">Loading tiers…</p>
+    } @else if (tiers().length === 0) {
+      <p class="empty-state">No tiers configured yet.</p>
+    } @else {
+      <table>
+        <thead>
+          <tr>
+            <th>Level</th>
+            <th>Name</th>
+            <th>Description</th>
+            <th></th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (tier of tiers(); track tier.id) {
+            <tr>
+              <td>{{ tier.level }}</td>
+              <td>{{ tier.name }}</td>
+              <td>{{ tier.description || '—' }}</td>
+              <td class="actions">
+                <button type="button" class="btn-link" (click)="startEdit(tier)">Edit</button>
+                <button type="button" class="btn-link" (click)="deleteTier(tier)">Delete</button>
+              </td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    }
+  </div>
+</div>

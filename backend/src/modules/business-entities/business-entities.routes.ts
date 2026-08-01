@@ -1,0 +1,200 @@
+import { Router } from "express";
+import { z } from "zod";
+import { AuditAction, BusinessEntityType, Role } from "@prisma/client";
+import { prisma } from "../../lib/prisma";
+import { asyncHandler } from "../../middleware/asyncHandler";
+import { authenticate, requireRole } from "../../middleware/auth";
+import { HttpError } from "../../middleware/errorHandler";
+import { param } from "../../utils/params";
+
+const router = Router();
+
+router.use(authenticate);
+
+const entityInclude = {
+  groups: { select: { id: true, name: true } },
+} as const;
+
+// Classification is derived from Points, based on the configurable tier thresholds
+// (Tier.minScore). Any points below every configured threshold fall back to "Tier 3".
+export async function calculateClassification(points: number | null | undefined): Promise<string | null> {
+  if (points === null || points === undefined) return null;
+  const tiers = await prisma.tier.findMany({
+    where: { minScore: { not: null } },
+    orderBy: { minScore: "desc" },
+  });
+  for (const tier of tiers) {
+    if (points >= tier.minScore!) return tier.name;
+  }
+  return "Tier 3";
+}
+
+/** Recomputes and persists `classification` for every business entity, e.g. after tier thresholds change. */
+export async function recalculateAllClassifications(): Promise<void> {
+  const entities = await prisma.businessEntity.findMany({ select: { id: true, points: true, classification: true } });
+  await Promise.all(
+    entities
+      .filter((entity) => entity.points !== null && entity.points !== undefined)
+      .map(async (entity) => {
+        const classification = await calculateClassification(entity.points);
+        if (classification !== entity.classification) {
+          await prisma.businessEntity.update({ where: { id: entity.id }, data: { classification } });
+        }
+      })
+  );
+}
+
+router.get(
+  "/",
+  asyncHandler(async (_req, res) => {
+    const entities = await prisma.businessEntity.findMany({
+      include: entityInclude,
+      orderBy: { name: "asc" },
+    });
+    res.json(entities);
+  })
+);
+
+router.get(
+  "/:id",
+  asyncHandler(async (req, res) => {
+    const entity = await prisma.businessEntity.findUnique({
+      where: { id: param(req, "id") },
+      include: entityInclude,
+    });
+    if (!entity) throw new HttpError(404, "Business entity not found");
+    res.json(entity);
+  })
+);
+
+const createSchema = z.object({
+  name: z.string().min(1),
+  type: z.nativeEnum(BusinessEntityType),
+  data: z.string().optional().nullable(),
+  email: z.string().optional().nullable(),
+  phone: z.string().optional().nullable(),
+  totalRevenue: z.coerce.number().optional().nullable(),
+  successfulOpportunityRate: z.coerce.number().min(0).max(100).optional().nullable(),
+  partnershipDurationMonths: z.coerce.number().int().optional().nullable(),
+  strategicAlignment: z.coerce.number().optional().nullable(),
+  customerBudgetSize: z.coerce.number().optional().nullable(),
+  points: z.coerce.number().int().optional().nullable(),
+});
+
+router.post(
+  "/",
+  requireRole(Role.ADMIN),
+  asyncHandler(async (req, res) => {
+    const parsed = createSchema.parse(req.body);
+    const classification = await calculateClassification(parsed.points);
+    const entity = await prisma.businessEntity.create({
+      data: { ...parsed, classification },
+      include: entityInclude,
+    });
+    await prisma.businessEntityAudit.create({
+      data: {
+        businessEntityId: entity.id,
+        action: AuditAction.CREATE,
+        changesJson: JSON.stringify({ ...parsed, classification }),
+        changedById: req.user!.id,
+      },
+    });
+    res.status(201).json(entity);
+  })
+);
+
+const updateSchema = createSchema.partial();
+
+router.put(
+  "/:id",
+  requireRole(Role.ADMIN),
+  asyncHandler(async (req, res) => {
+    const parsed = updateSchema.parse(req.body);
+    const existing = await prisma.businessEntity.findUnique({ where: { id: param(req, "id") } });
+    if (!existing) throw new HttpError(404, "Business entity not found");
+
+    const nextPoints = "points" in parsed ? parsed.points : existing.points;
+    const classification = await calculateClassification(nextPoints);
+    const entity = await prisma.businessEntity
+      .update({
+        where: { id: param(req, "id") },
+        data: { ...parsed, classification },
+        include: entityInclude,
+      })
+      .catch(() => null);
+    if (!entity) throw new HttpError(404, "Business entity not found");
+
+    await prisma.businessEntityAudit.create({
+      data: {
+        businessEntityId: entity.id,
+        action: AuditAction.UPDATE,
+        changesJson: JSON.stringify({ ...parsed, classification }),
+        changedById: req.user!.id,
+      },
+    });
+    res.json(entity);
+  })
+);
+
+router.delete(
+  "/:id",
+  requireRole(Role.ADMIN),
+  asyncHandler(async (req, res) => {
+    await prisma.businessEntity.delete({ where: { id: param(req, "id") } }).catch(() => {
+      throw new HttpError(404, "Business entity not found");
+    });
+    res.status(204).send();
+  })
+);
+
+const groupAssignSchema = z.object({ groupId: z.string().min(1) });
+
+router.post(
+  "/:id/groups",
+  requireRole(Role.ADMIN),
+  asyncHandler(async (req, res) => {
+    const { groupId } = groupAssignSchema.parse(req.body);
+    const entity = await prisma.businessEntity
+      .update({
+        where: { id: param(req, "id") },
+        data: { groups: { connect: { id: groupId } } },
+        include: entityInclude,
+      })
+      .catch(() => null);
+    if (!entity) throw new HttpError(404, "Business entity or group not found");
+    res.json(entity);
+  })
+);
+
+router.delete(
+  "/:id/groups/:groupId",
+  requireRole(Role.ADMIN),
+  asyncHandler(async (req, res) => {
+    const entity = await prisma.businessEntity
+      .update({
+        where: { id: param(req, "id") },
+        data: { groups: { disconnect: { id: param(req, "groupId") } } },
+        include: entityInclude,
+      })
+      .catch(() => null);
+    if (!entity) throw new HttpError(404, "Business entity or group not found");
+    res.json(entity);
+  })
+);
+
+router.get(
+  "/:id/audit",
+  asyncHandler(async (req, res) => {
+    const entity = await prisma.businessEntity.findUnique({ where: { id: param(req, "id") } });
+    if (!entity) throw new HttpError(404, "Business entity not found");
+
+    const audits = await prisma.businessEntityAudit.findMany({
+      where: { businessEntityId: param(req, "id") },
+      include: { changedBy: { select: { id: true, name: true, email: true } } },
+      orderBy: { timestamp: "desc" },
+    });
+    res.json(audits);
+  })
+);
+
+export default router;
