@@ -1,0 +1,29 @@
+<div class="accordion-container state-{{ accordionContainerBorderColor }}"
+  [ngClass]="{'accordion-container-customize':isCutomizable && !isExpanded,'expanded': isExpanded}">
+  <div class="accordion-body">
+    <!-- header content -->
+    <div *ngIf="isCutomizable || alwaysShowHeaders || !isExpanded" class="header-container"
+      [ngClass]="{'header-container-customize':isCutomizable, 'headers-seperator' : alwaysShowHeaders && isExpanded }">
+      <ng-content select="[accordion-header]"></ng-content>
+    </div>
+
+    <!-- line -->
+    <div class="line" *ngIf="isExpanded && isCutomizable"></div>
+
+    <!-- content -->
+    <div *ngIf="isExpanded" [ngClass]="{'content-container-customize':isCutomizable}">
+      <ng-content select="[accordion-content]"></ng-content>
+    </div>
+  </div>
+
+
+  <!-- expanded icon -->
+  <div class="expanded-icon-container" (click)="toggleAccordionExpanded($event)"
+    (keydown)="toggleAccordionExpanded($event)">
+    <i [ngClass]="isExpanded
+          ? collapsingIcon
+          : lang === Language.EN
+            ? expandingIcon
+            : expandingIconAr"></i>
+  </div>
+</div>

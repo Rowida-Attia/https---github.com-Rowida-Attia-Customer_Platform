@@ -1,0 +1,48 @@
+@use "variables" as vr;
+@use "mixins" as mx;
+@use "colors" as cv;
+
+.lang {
+  transition: all 0.2s ease-in-out;
+  padding: vr.$padding-8 vr.$padding-12;
+  align-items: center;
+  gap: 8px;
+  cursor: pointer;
+  @include mx.flex-display();
+
+  &.theme-light {
+    &:hover {
+      background-color: transparent;
+      border-radius: vr.$border-radius-md;
+    }
+    span {
+      color: #ffffff !important;
+    }
+
+    i {
+      color: #ffffff !important;
+    }
+  }
+
+  &.theme-dark {
+    &:hover {
+      border-radius: vr.$border-radius-md;
+    }
+    span {
+      color: cv.$primary-color;
+    }
+
+    i {
+      color: cv.$primary-color;
+    }
+  }
+
+  span {
+    line-height: vr.$size-7xl;
+    font-size: vr.$size-3xl;
+  }
+
+  i {
+    font-size: vr.$size-3xl;
+  }
+}

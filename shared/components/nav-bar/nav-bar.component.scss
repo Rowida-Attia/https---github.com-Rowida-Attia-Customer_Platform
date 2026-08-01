@@ -1,0 +1,647 @@
+@use "variables" as vr;
+@use "mixins" as mx;
+@use "fonts" as fr;
+@use "colors" as cv;
+
+// Navbar uses `--navbar-color` (always a dark strip). App light/dark tokens invert
+// `white-color`; use fixed ink so menu/end controls stay white in both themes.
+$_navbar-text: #ffffff;
+
+:host ::ng-deep {
+  .p-megamenu {
+    width: 88vw;
+  }
+
+  .p-megamenu .p-megamenu-panel {
+    width: 88vw;
+  }
+
+  .p-megamenu .p-submenu-list {
+    width: auto;
+    padding-left: unset !important;
+  }
+
+  .pi {
+    margin-right: unset;
+  }
+
+  .p-megamenu .p-submenu-header {
+    font-weight: 500;
+    font-size: vr.$size-xxl;
+  }
+
+  .p-megamenu-col-12 {
+    width: 21%;
+  }
+
+  .p-input-icon-right > i {
+    @include mx.position(absolute, 35%);
+  }
+
+  .p-avatar {
+    width: 47px;
+    height: 47px;
+  }
+
+  .p-avatar img {
+    border: 1.6px solid cv.$border-light;
+    border-radius: 50%;
+  }
+
+  .p-menubar {
+    border: 0;
+    border-radius: 0;
+    // Light: `--navbar-color` (default or from theme API). Dark: overriden below to match app shell.
+    background-color: var(--navbar-color);
+    box-shadow: vr.$box-shadow-medium;
+
+    // Icons on the dark bar (Prime + FA) — keep white; tokens can invert in app dark theme.
+    .p-menubar-button .pi,
+    .p-submenu-icon {
+      color: $_navbar-text !important;
+    }
+  }
+
+  .p-menubar-root-list {
+    margin-bottom: 0;
+  }
+
+  .p-menuitem-link {
+    text-decoration: none;
+    color: $_navbar-text;
+    @include mx.text-style(vr.$size-xxl, vr.$spacing-24, 400);
+  }
+
+  .p-menubar-root-list .p-focus {
+    color: $_navbar-text;
+  }
+
+  .p-menubar-root-list .p-focus .p-menuitem-link span {
+    color: $_navbar-text;
+  }
+
+  .p-menubar-root-list .p-focus .p-menuitem-link {
+    color: $_navbar-text;
+    border-bottom: 1.5px solid cv.$secondary-color;
+    box-shadow: vr.$box-shadow-dense;
+  }
+
+  .p-menubar-root-list .p-focus .p-menuitem-content {
+    background-color: rgb(from var(--tertiary-color) r g b / 0.102);
+    border-bottom: 1.7px solid cv.$border-light;
+    box-shadow: vr.$box-shadow-dense;
+  }
+
+  .p-menuitem-content .active {
+    color: $_navbar-text;
+    border-bottom: 2px solid cv.$border-light;
+    background-color: cv.$BG-dark-purple;
+    box-shadow: vr.$box-shadow-dense;
+  }
+
+  .p-menubar-root-list .p-menuitem-content:hover {
+    color: $_navbar-text;
+    border-bottom: 2px solid cv.$border-light;
+    background-color: cv.$BG-disabled;
+    box-shadow: vr.$box-shadow-dense;
+  }
+
+  .p-menubar .p-menubar-root-list > .p-menuitem > .p-menuitem-content {
+    border-radius: 0;
+  }
+
+  .p-menubar .p-menubar-button {
+    color: $_navbar-text;
+    margin-left: vr.$margin-24;
+
+    &:hover {
+      color: rgba(255, 255, 255, 0.85);
+    }
+  }
+
+  .p-menubar-root-list .p-focus .p-menuitem-content .p-menuitem-link span {
+    color: $_navbar-text;
+  }
+
+  .p-menubar-root-list .p-focus .p-menuitem-content:hover .p-menuitem-link {
+    color: $_navbar-text;
+    border-bottom: 1.5px solid cv.$secondary-color;
+    background-color: cv.$BG-dark-blue;
+    box-shadow: vr.$box-shadow-dense;
+
+    span {
+      color: $_navbar-text;
+    }
+  }
+
+  .p-menubar-root-list .p-menuitem-link p.typography,
+  .p-menubar-root-list .p-menuitem-link .typography {
+    color: $_navbar-text !important;
+  }
+
+  .p-menubar-root-list .p-menuitem-link i {
+    color: $_navbar-text !important;
+  }
+
+  .p-menubar-end {
+    > .flex > app-theme-toggle-button .theme-toggle i,
+    > .flex > app-switch-lang-button .lang i {
+      color: $_navbar-text !important;
+    }
+
+    .relative > i.notification {
+      color: $_navbar-text !important;
+    }
+
+    .theme-toggle.theme-light i {
+      color: $_navbar-text;
+    }
+
+    .lang.theme-light span,
+    .lang.theme-light i {
+      color: $_navbar-text;
+    }
+  }
+
+  .p-menubar-mobile-active .p-menubar-root-list {
+    padding: 0 !important;
+
+    .p-menuitem-content {
+      &:hover {
+        background-color: cv.$BG-fadded-orange !important;
+      }
+
+      .p-menuitem-link {
+        color: $_navbar-text !important;
+      }
+    }
+  }
+}
+
+::ng-deep [dir="rtl"] {
+  .drop-down-list-container {
+    left: -80%;
+    right: initial !important;
+
+    &:before {
+      left: 41px;
+      right: initial !important;
+    }
+  }
+
+  .notification-list {
+    left: -130px !important;
+    right: initial !important;
+
+    &:before {
+      left: 122px !important;
+      right: initial !important;
+    }
+  }
+
+  .p-menubar-end {
+    margin-right: auto;
+    margin-left: initial;
+  }
+}
+
+.avatar-container {
+  cursor: pointer;
+  @include mx.flex-display(row, center, center);
+
+  .static-image-size {
+    display: inline-block;
+    width: vr.$spacing-48;
+    height: vr.$spacing-48;
+  }
+}
+
+.notification {
+  color: $_navbar-text !important;
+  font-size: vr.$size-7xl;
+  padding: vr.$padding-4 0;
+
+  &.has-notification {
+    &:after {
+      content: "";
+      width: vr.$spacing-12;
+      height: vr.$spacing-12;
+      background-color: cv.$feedback-error;
+      border-radius: vr.$border-radius-circle;
+      @include mx.position(absolute, 2px, -4px);
+    }
+  }
+}
+
+.user-name {
+  color: $_navbar-text;
+  @include mx.text-style(vr.$size-3xl, vr.$spacing-24, 400);
+}
+
+.p-megamenu .p-submenu-header .pi {
+  display: inline-block;
+  margin-right: 0.5em;
+}
+
+.inner {
+  width: 100%;
+  margin: auto;
+  z-index: 9999;
+  flex-wrap: wrap;
+  gap: vr.$spacing-16;
+  background: cv.$white-color;
+  @include mx.position(fixed, 65px);
+}
+
+.services-details {
+  display: flex;
+  flex-wrap: nowrap;
+  gap: vr.$spacing-32;
+  padding: vr.$padding-32;
+
+  .side-bar {
+    width: 25%;
+    min-width: 380px;
+    @include mx.flex-display(column, start);
+
+    .search-style {
+      width: 100%;
+      margin-bottom: vr.$margin-8;
+    }
+
+    .categories {
+      width: 100%;
+      min-height: 115px;
+      max-height: 459px;
+      overflow-y: auto;
+
+      .categories-alignment {
+        margin-bottom: vr.$margin-8;
+      }
+    }
+  }
+
+  .services-alignment {
+    width: 72%;
+    gap: vr.$spacing-24;
+    flex-wrap: wrap;
+    align-content: flex-start;
+    @include mx.flex-display(row, start, start);
+
+    .service-container {
+      width: 31%;
+      min-width: 240px;
+    }
+  }
+  @media screen and (max-width: 992px) {
+    .services-details {
+      flex-direction: column;
+      flex-wrap: wrap !important;
+    }
+    .services-alignment {
+      display: grid !important;
+      grid-auto-rows: min-content;
+      overflow-y: auto;
+      overflow-x: hidden;
+      max-height: calc(100vh - 250px);
+    }
+    .service-container {
+      width: 100% !important;
+    }
+  }
+
+  .default {
+    width: 30px !important;
+    height: 30px !important;
+    text-align: center;
+    padding: vr.$spacing-4;
+    @include mx.flex-display(row, center, center);
+    @include mx.border-radius(vr.$border-radius-circle);
+
+    i {
+      color: cv.$service-shell-icon-color;
+    }
+  }
+
+  .headers {
+    color: cv.$text-dark-cove;
+    font-family: fr.$basisGrotesqueMedium;
+  }
+
+  a {
+    white-space: nowrap;
+    text-decoration: none;
+    padding: vr.$padding-8 vr.$padding-8 vr.$padding-4 vr.$padding-8;
+    font-size: vr.$size-3xl;
+    color: cv.$text-dark-blue;
+
+    &:hover {
+      color: cv.$primary-color;
+      border-radius: vr.$border-radius-md;
+      background-color: cv.$BG-fadded-orange;
+    }
+  }
+
+  .government-relations {
+    background-color: cv.$tertiary-color;
+  }
+}
+
+// Top strip: match Figma app shell (`--app-bg`); avoids stale API `--navbar-color` after toggle.
+:host-context([data-theme="dark"]) ::ng-deep .p-menubar {
+  background-color: cv.$app-bg !important;
+}
+
+// Notification panel: accent border in dark mode
+:host-context([data-theme="dark"]) {
+  .notification-list {
+    border: 1px solid cv.$border-accent;
+
+    .notification-list-container {
+      border-bottom-color: cv.$border-accent;
+    }
+
+    // Triangle caret: ::before = accent-colored outer triangle (border effect)
+    //                 ::after  = inner triangle filled with panel background
+    &::before {
+      border-bottom-color: cv.$border-accent !important;
+    }
+
+    &::after {
+      content: "";
+      border-left: 18px solid transparent;
+      border-right: 18px solid transparent;
+      border-bottom: 18px solid cv.$app-bg;
+      z-index: 1000001;
+      position: absolute;
+      top: -18px;
+      right: 132px;
+    }
+  }
+}
+
+// Mega-panel left column (Search by Service + category list): design navy — dark theme only.
+:host-context([data-theme="dark"]) ::ng-deep .services-details .side-bar {
+  border-radius: vr.$border-radius-md;
+
+  app-generic-search-bar .search-menu {
+    background-color: #051d49 !important;
+    border-color: cv.$border-inactive;
+  }
+
+  // Navbar search field: active/focus ring uses design cyan border (--border-active ≈ #00A1E0 @ 60%)
+  app-generic-search-bar.search-style .input-search:focus,
+  app-generic-search-bar.search-style .input-search:focus-visible {
+    outline: none;
+    border-color: cv.$border-active !important;
+    box-shadow: 0 0 0 3px rgb(0 161 224 / 0.22);
+  }
+
+  // Magnifying-glass button background — #0071CE (token: --favorite-active)
+  app-generic-search-bar.search-style .search-input .search-icon {
+    background-color: cv.$favorite-active !important;
+  }
+
+  // Category list — active row chevron (only the trailing `i.typography.color-primary`)
+  app-sidebar-selector .selector-container.active-category i.typography.color-primary {
+    color: cv.$favorite-active !important;
+  }
+
+  // Category row hover — chevron overrides sidebar-selector `--primary-color` hover
+  app-sidebar-selector .selector-container:hover i.typography.color-primary,
+  app-sidebar-selector .selector-container:hover i.typography.color-tertiary {
+    color: cv.$favorite-active !important;
+  }
+}
+
+// Report / Services / Support mega-panel links — white label on hover (dark only).
+// Default hover uses `--primary-color`, which flips to navy `#0046ad` in dark and
+// is unreadable on the purple hover surface.
+:host-context([data-theme="dark"]) .inner.services-details {
+  background-color: cv.$app-bg;
+
+  a:hover {
+    color: #ffffff !important;
+  }
+}
+
+.non-clickable {
+  a,
+  img,
+  h6 {
+    cursor: not-allowed;
+  }
+
+  .default img {
+    opacity: 0.5;
+  }
+
+  .default h6 {
+    white-space: nowrap;
+  }
+
+  a {
+    &:hover {
+      color: cv.$text-melrose;
+      background-color: inherit;
+      border-radius: inherit;
+    }
+  }
+}
+
+.drop-down-list-container {
+  margin-top: vr.$margin-8;
+  background-color: cv.$white-color;
+  padding-top: vr.$padding-8;
+  z-index: 9999;
+  min-width: 350px;
+  color: cv.$black-color;
+  box-shadow: vr.$box-shadow-dense;
+  @include mx.position(absolute, 60px, -80%);
+
+  &:before {
+    content: "";
+    border-left: 20px solid transparent;
+    border-right: 20px solid transparent;
+    border-bottom: 20px solid cv.$white-color;
+    @include mx.position(absolute, -17px, 41px);
+  }
+}
+
+.items-container,
+.items-container-without-bottom-border {
+  padding: 10px 10px 20px;
+  cursor: pointer;
+  @include mx.flex-display(row, space-between);
+}
+
+.items-container {
+  border-bottom: 1px solid cv.$border-inactive;
+  color: cv.$tertiary-color;
+}
+
+.drop-down-icon {
+  color: cv.$primary-color;
+}
+
+.notification-list {
+  width: 500px;
+  z-index: 9999;
+  padding: vr.$padding-16 0;
+  box-shadow: vr.$box-shadow-loose;
+  background-color: cv.$white-color;
+  @include mx.position(absolute, 52px, -130px);
+
+  .notification-title-container {
+    padding: 0 vr.$padding-12;
+    @include mx.flex-display(row, space-between, center);
+
+    .notification-title {
+      margin-top: vr.$margin-8;
+      margin-right: vr.$margin-24;
+      margin-left: vr.$margin-24;
+    }
+
+    // "قراءة الكل" / "Mark all as read" pill at the top-right of the
+    // notifications dropdown.
+    //
+    // The host class lives on `<app-generic-button>`, so the actual
+    // <button> rendered inside the component is reached via `::ng-deep`.
+    // The old rule here (background-color: secondary-color, color:
+    // black) was never applied because the HTML didn't carry this class
+    // — the button was rendering with `app-generic-button`'s default
+    // contained-primary look. The class hook is now in the template
+    // (`<app-generic-button class="make-all-read-button" …>`) so this
+    // rule actually paints.
+    //
+    // Per the latest spec (light theme only): the pill should sit on
+    // the soft `--bg-light-orange` glass surface (`rgba(244, 82, 51,
+    // 0.2)` in light) with the brand orange label and a matching
+    // border, so it reads as a calm secondary action against the
+    // white notifications panel. Dark theme is intentionally left to
+    // the existing generic-button dark-mode treatment.
+    .make-all-read-button ::ng-deep button {
+      font-size: vr.$size-xl;
+
+      :host-context(:not([data-theme="dark"])) & {
+        background-color: cv.$BG-light-orange !important;
+        color: cv.$primary-color !important;
+        border: 1px solid cv.$primary-color !important;
+
+        &:hover:not(:disabled) {
+          background-color: cv.$BG-fadded-orange !important;
+        }
+      }
+      :host-context([data-theme="dark"]) & {
+        background-color: cv.$card-background !important;
+        color: cv.$link-active !important;
+        border: 1px solid cv.$link-active !important;
+        border-color: cv.$link-active !important;
+
+        &:hover:not(:disabled) {
+          background-color: cv.alpha("link-active", 0.2) !important;
+          color: cv.$tertiary-color !important;
+        }
+      }
+    }
+  }
+
+  &:before {
+    content: "";
+    border-left: 20px solid transparent;
+    border-right: 20px solid transparent;
+    border-bottom: 20px solid cv.$white-color;
+    z-index: 1000000;
+    @include mx.position(absolute, -20px, 130px);
+  }
+
+  .content {
+    height: 500px;
+    overflow-y: auto;
+  }
+
+  h4 {
+    margin-left: 10px;
+    letter-spacing: -0.4px;
+    color: cv.$text-dark-cove;
+    @include mx.text-style(vr.$size-5xl, 0%, 700);
+  }
+
+  .bg-icon {
+    padding: vr.$padding-8;
+    background: cv.$notification-list-icon-bg;
+    border-radius: 50%;
+    color: cv.$black-color;
+  }
+
+  .notification-list-container {
+    gap: vr.$spacing-16;
+    padding: vr.$padding-12 vr.$padding-20;
+    border-bottom: 1px solid cv.$border-accent;
+    cursor: pointer;
+    @include mx.flex-display(row, center, center);
+
+    .notification-description {
+      flex: 1;
+    }
+
+    &:hover {
+      background-color: cv.$BG-fadded-orange;
+    }
+
+    .notifyFrom,
+    .date {
+      color: cv.$text-dark-blue;
+      letter-spacing: -0.24px;
+      @include mx.text-style(vr.$size-xl, 150%, 400);
+    }
+
+    .stauts {
+      color: cv.$text-dark-cove;
+      letter-spacing: -0.28px;
+      @include mx.text-style(vr.$size-xxl, 150%, 500);
+    }
+  }
+
+  .span-notify {
+    width: 15px;
+    height: 15px;
+    border-radius: 50%;
+  }
+
+  .un-readable {
+    background-color: cv.$notification-unread-dot;
+  }
+}
+
+.changeColor {
+  color: cv.$primary-color;
+}
+
+.overlay {
+  z-index: 10;
+  height: 100%;
+  background: cv.$overlay-scrim !important;
+  backdrop-filter: blur(2px) !important;
+  @include mx.position(fixed, 88px);
+}
+
+// Mega-menu / report panel scrim — same deep-navy scrim in light and dark.
+:host-context([data-theme="dark"]) .overlay {
+  background: cv.$overlay-scrim !important;
+  backdrop-filter: blur(2px) !important;
+}
+
+.empty-card-container {
+  height: 90%;
+  @include mx.flex-display(column, center, center);
+}
+
+// Notifications empty — light orange icon disc (light theme only; dark uses global `app-empty-view` glass disc).
+:host-context(:not([data-theme="dark"])) .notifications-empty ::ng-deep .view-container .icon-content.bg-color-orange {
+  background: cv.$BG-light-orange !important;
+}
+
+.subheading {
+  padding-bottom: vr.$padding-16;
+}

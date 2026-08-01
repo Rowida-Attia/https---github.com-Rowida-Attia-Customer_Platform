@@ -1,0 +1,10 @@
+<form [formGroup]="inputFormGroup">
+  <label class="switch" [ngClass]="{ active: isChecked }">
+    <input [disabled]="isDisabled" type="checkbox" id="switchToggle" [formControlName]="formControlName" (change)="onCheckboxChange($event)" />
+    <span class="slider">
+      <span class="slider-thumb" aria-hidden="true">
+        <span class="slider-thumb-mark">*</span>
+      </span>
+    </span>
+  </label>
+</form>

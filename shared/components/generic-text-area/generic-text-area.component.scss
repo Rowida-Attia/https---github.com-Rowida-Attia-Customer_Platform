@@ -1,0 +1,67 @@
+@use "variables" as vr;
+@use "colors" as cv;
+@use "mixins" as mx;
+
+.hidden-span {
+  display: none !important;
+}
+
+.error-msg {
+  color: cv.$feedback-error;
+  transition: opacity 0.3s ease;
+  @include mx.position(absolute, auto, auto, -25px, 0);
+}
+
+:host-context([dir="rtl"]) .error-msg {
+  left: initial !important;
+  right: 0 !important;
+}
+
+label {
+  color: cv.$tertiary-color;
+}
+
+// Theme tokens override PrimeNG / browser defaults on the textarea surface.
+:host ::ng-deep textarea.generic-text-area.p-inputtextarea,
+textarea.generic-text-area {
+  width: 100%;
+  margin-top: vr.$margin-4;
+  box-sizing: border-box;
+  background-color: cv.$card-background !important;
+  color: cv.$text-dark-cove !important;
+  transition:
+    border-color 0.2s ease,
+    box-shadow 0.2s ease,
+    background-color 0.2s ease;
+  @include mx.border-view(
+    1px,
+    cv.$border-active,
+    solid,
+    vr.$border-radius-md
+  );
+
+  &::placeholder {
+    color: cv.$text-dark-blue;
+  }
+
+  &:focus,
+  &:focus-visible {
+    outline: none !important;
+    border-color: cv.$primary-color !important;
+    box-shadow: 0 0 0 3px cv.alpha("primary-color", 0.22) !important;
+  }
+
+  &.disabled,
+  &:disabled {
+    background-color: cv.$BG-disabled !important;
+    color: cv.$text-disbaled !important;
+    border-color: cv.$border-inactive !important;
+    box-shadow: none !important;
+    cursor: not-allowed;
+  }
+}
+
+.form-group {
+  position: relative;
+  margin-bottom: vr.$margin-12;
+}

@@ -1,0 +1,94 @@
+<form [formGroup]="formGroup">
+  <div class="form-group" [ngClass]="{ 'text-left': lang == Language.EN, 'text-right': lang == Language.AR }">
+    @if (isCurrency) {
+    <app-currency [isInline]="false" [wrapInParentheses]="wrapCurrencyInParentheses" [isRequired]="isRequired"
+      [value]="labelText" [currency]="currency" [currencyIcon]="currencyIcon"></app-currency>
+    } @else if (hasLabel) {
+    <label [for]="formControlName" class="text-input-label" [ngClass]="{ required: isRequired }">{{ labelText |
+      translate }}
+    </label>
+    }
+    <input (blur)="handleBlur()" [type]="type" [formControlName]="formControlName" class="form-control text-input"
+      [id]="formControlName" [attr.aria-describedby]="ariaDescribedBy" [placeholder]="placeholder | translate"
+      [value]="type === 'number' ? value || 0 : value" (change)="!isKeyup && handleChange($event)"
+      (keyup)="isKeyup && handleChange($event)" (keydown)="type == 'number' ? preventInvalidChars($event) : true"
+      [min]="minValue" [max]="maxValue" (blur)="trimText()" />
+    <i *ngIf="isPassword" class="fa-regular fa-eye" (keyup)="togglePasswordType()" (click)="togglePasswordType()"></i>
+
+    <span [ngClass]="{
+        hidden:
+          !formGroup.get(formControlName)?.hasError('required') ||
+          !formGroup.get(formControlName)?.touched,
+        'error-msg-right': lang == Language.AR
+      }" class="error-msg">
+      <span
+        class="error-msg-anchor"
+        [appTooltip]="(requiredErrorText | translate) || ''"
+      ><span class="error-msg-text">{{ requiredErrorText | translate }}</span></span>
+    </span>
+
+    <span [ngClass]="{
+        hidden:
+          !formGroup.get(formControlName)?.hasError('pattern') ||
+          !formGroup.get(formControlName)?.touched ||
+          formGroup.get(formControlName)?.hasError('required'),
+        'error-msg-right': lang == Language.AR
+      }" class="error-msg">
+      <span
+        class="error-msg-anchor"
+        [appTooltip]="(patternErrorText | translate) || ''"
+      ><span class="error-msg-text">{{ patternErrorText | translate }}</span></span>
+    </span>
+
+    <span [ngClass]="{
+        hidden:
+          !formGroup.get(formControlName)?.hasError(customValidationName) ||
+          !formGroup.get(formControlName)?.touched ||
+          formGroup.get(formControlName)?.hasError('required'),
+        'error-msg-right': lang == Language.AR
+      }" class="error-msg">
+      <span
+        class="error-msg-anchor"
+        [appTooltip]="(customValidationErrorText | translate) || ''"
+      ><span class="error-msg-text">{{ customValidationErrorText | translate }}</span></span>
+    </span>
+
+    <span [ngClass]="{
+        hidden:
+          !formGroup.get(formControlName)?.hasError('rangeError') ||
+          !formGroup.get(formControlName)?.touched ||
+          formGroup.get(formControlName)?.hasError('required'),
+        'error-msg-right': lang == Language.AR
+      }" class="error-msg">
+      <span
+        class="error-msg-anchor"
+        [appTooltip]="
+          ('generic_components.number_range_error'
+            | translate: { minValue: minValue, maxValue: maxValue }) || ''
+        "
+      ><span class="error-msg-text">{{
+      "generic_components.number_range_error"
+      | translate: { minValue: minValue, maxValue: maxValue }
+      }}</span></span>
+    </span>
+
+    <span [ngClass]="{
+        hidden:
+          !formGroup.get(formControlName)?.hasError('min') ||
+          !formGroup.get(formControlName)?.touched || formGroup.get(formControlName)?.hasError('rangeError') ||
+          formGroup.get(formControlName)?.hasError('required'),
+        'error-msg-right': lang == Language.AR
+      }" class="error-msg">
+      <span
+        class="error-msg-anchor"
+        [appTooltip]="
+          ('generic_components.min_value_error'
+            | translate: { minValue: minValue }) || ''
+        "
+      ><span class="error-msg-text">{{
+      "generic_components.min_value_error"
+      | translate: { minValue: minValue }
+      }}</span></span>
+    </span>
+  </div>
+</form>

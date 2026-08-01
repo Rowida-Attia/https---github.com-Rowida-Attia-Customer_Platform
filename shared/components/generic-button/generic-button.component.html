@@ -1,0 +1,28 @@
+<button
+  class="button-{{ variant }} color-{{ color }} size-{{ size }}"
+  [disabled]="disabled"
+  [ngClass]="{ 'full-width': fullWidth, 'icon-button': iconButton }"
+  (click)="emitButtonClick($event)"
+>
+  <span [ngClass]="{ 'underline-btn': isUnderlined }">
+    @if (precedingIcon) {
+      <i [ngClass]="[precedingIcon, isMenuButton ? 'menu-icon' : '']"></i>
+    }
+
+    {{ buttonText | translate }}
+
+    @if (followingIcon) {
+      <i [ngClass]="[followingIcon, isMenuButton ? 'menu-icon' : '']"></i>
+    }
+  </span>
+</button>
+<div *ngIf="isMenuButton" (clickOutside)="this.showMenuButtons = false">
+  <ul class="menu-items" *ngIf="showMenuButtons">
+    <li
+      *ngFor="let item of menuItems"
+      (click)="emitMenuButtonClick($event, item)"
+    >
+      {{ lang === Language.EN ? item.label_en : item.label_ar }}
+    </li>
+  </ul>
+</div>

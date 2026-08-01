@@ -1,0 +1,56 @@
+<div
+  class="rate-stars-field"
+  [ngClass]="{
+    'rate-stars-field--rtl': lang === Language.AR,
+    'rate-stars-field--disabled': isDisabled,
+    'rate-stars-field--compact': !showLabel
+  }">
+  @if (showLabel && labelText) {
+    <label class="rate-stars-label" [class.rate-stars-label--required]="isRequired">
+      {{ labelText | translate }}
+      @if (isRequired) {
+        <span class="rate-stars-required" aria-hidden="true">*</span>
+      }
+    </label>
+  }
+
+  <div
+    class="rate-stars-row"
+    role="group"
+    [attr.aria-label]="
+      showLabel && labelText ? (labelText | translate) : (groupAriaLabelKey | translate)
+    ">
+    @for (star of stars; track star) {
+      <button
+        type="button"
+        class="rate-star-btn"
+        [disabled]="isDisabled"
+        [class.rate-star-btn--active]="isFilled(star)"
+        [attr.aria-pressed]="isFilled(star)"
+        [attr.aria-label]="star + ' / 5'"
+        (click)="selectStar(star)">
+        <i
+          class="fa-star rate-star-icon"
+          [ngClass]="isFilled(star) ? 'fa-solid' : 'fa-regular'"
+          aria-hidden="true"></i>
+      </button>
+    }
+  </div>
+
+  <span
+    class="rate-stars-error"
+    [class.rate-stars-error--hidden]="
+      !control?.hasError('required') || !control?.touched
+    ">
+    {{ requiredErrorText | translate }}
+  </span>
+  <span
+    class="rate-stars-error"
+    [class.rate-stars-error--hidden]="
+      !control?.hasError('rateInvalid') ||
+      !control?.touched ||
+      control?.hasError('required')
+    ">
+    {{ rateRangeErrorText | translate }}
+  </span>
+</div>

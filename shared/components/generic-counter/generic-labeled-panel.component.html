@@ -1,0 +1,18 @@
+<div [ngClass]="{'small-size': isSmallLabel}"
+  class="counter-container background-{{backgroundColor}} border-{{borderColor}} style-{{cardStyle}}">
+  <app-Typography [caption]="label" [fontWeight]="'medium'" [fontSizeType]="fontSizeType" [iconClass]="icon"
+    [iconPosition]="'before'" [isIconHasBackground]="isIconHasBackground" [iconBackgroundColor]="iconBackgroundColor"
+    [iconColor]="iconColor" [labelColor]="labelColor" />
+
+  @if(showCounts){
+  <div class="no-of-counts">
+    <app-Typography class="typography-spacing" [caption]="'generic_counter.number_of'" [fontWeight]="'regular'"
+      [fontSizeType]="'subHeading5'" [labelColor]="'darkblue'" />
+    <app-Typography [caption]="label" [specialText]="':'" [fontWeight]="'regular'" [fontSizeType]="'subHeading5'"
+      [labelColor]="'darkblue'" />
+    <app-Typography class="typography-spacing" [caption]="counts+''" [fontWeight]="'medium'"
+      [fontSizeType]="'subHeading5'" [labelColor]="'darkblue'" />
+  </div>
+  }
+  <ng-content select="[option-type]"></ng-content>
+</div>

@@ -1,0 +1,37 @@
+<div
+  class="table-cell-container"
+  [ngClass]="{ disabled: isDisabled, 'table-cell-container-bg': hasBackground }"
+  (click)="onTableCellClick($event)"
+  (keydown.enter)="onTableCellClick($event)"
+>
+  <i
+    *ngIf="prefixIcon"
+    [ngClass]="[
+      prefixIcon,
+      'prefix-icon-color',
+      'prefix-icon',
+      'size-' + prefixIconSize
+    ]"
+  >
+  </i>
+  <div class="text-container">
+    <span class="color-{{ cellTitleColor }} size-{{ cellTitleSize }}">{{
+      cellTitle | translate
+    }}</span>
+    <span
+      *ngIf="subText"
+      class="color-{{ subTextColor }} size-{{ subTextSize }}"
+      >{{ subText | translate }}</span
+    >
+  </div>
+  <i
+    *ngIf="suffixIcon"
+    [ngClass]="[
+      suffixIcon,
+      'suffix-icon',
+      'color-' + suffixIconColor,
+      'size-' + suffixIconSize
+    ]"
+  >
+  </i>
+</div>

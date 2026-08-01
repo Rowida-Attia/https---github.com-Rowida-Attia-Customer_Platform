@@ -1,0 +1,608 @@
+@use "mixins" as mx;
+@use "variables" as vr;
+@use "fonts" as fr;
+@use "colors" as cv;
+
+:host ::ng-deep {
+  .p-calendar {
+    width: 100%;
+  }
+
+  // `showIcon === false` (default): PrimeNG does not add `p-calendar-w-btn` — only `.p-calendar` wraps the input.
+  .p-calendar:not(.p-calendar-w-btn) {
+    border: vr.$size-xxs solid cv.$border-active;
+    border-radius: vr.$size-md;
+    overflow: visible;
+    background-color: cv.$card-background;
+    box-sizing: border-box;
+    width: 100%;
+    transition:
+      border-color 0.2s ease,
+      box-shadow 0.2s ease,
+      background-color 0.2s ease;
+
+    &:focus-within {
+      border-color: cv.$primary-color;
+      box-shadow: 0 0 0 3px cv.alpha("primary-color", 0.22);
+    }
+  }
+
+  // PrimeNG often puts `p-calendar` and `p-calendar-w-btn` on the same element — a
+  // descendant selector `.p-calendar .p-calendar-w-btn` would not match, so the
+  // surface/ input tokens never applied and Lara’s default white input showed in dark mode.
+  .p-calendar.p-calendar-w-btn,
+  .p-calendar .p-calendar-w-btn {
+    border: vr.$size-xxs solid cv.$border-active;
+    border-radius: vr.$size-md;
+    overflow: auto;
+    background-color: cv.$card-background;
+    box-sizing: border-box;
+    transition:
+      border-color 0.2s ease,
+      box-shadow 0.2s ease,
+      background-color 0.2s ease;
+
+    &:focus-within {
+      border-color: cv.$primary-color;
+      box-shadow: 0 0 0 3px cv.alpha("primary-color", 0.22);
+    }
+
+    input,
+    input.p-inputtext {
+      border: 0 !important;
+      box-shadow: none !important;
+      background-color: cv.$card-background !important;
+      color: cv.$text-dark-cove !important;
+    }
+
+    button {
+      background-color: inherit;
+      color: cv.$handle-table-row-icon-color;
+    }
+  }
+
+  // Explicit class on the native input (see template `inputStyleClass`) — wins over Lara defaults.
+  input.elm-range-datepicker-input.p-inputtext,
+  input.elm-range-datepicker-input {
+    border: 0 !important;
+    box-shadow: none !important;
+    background-color: cv.$card-background !important;
+    color: cv.$text-dark-cove !important;
+  }
+
+  .p-button {
+    color: cv.$handle-table-row-icon-color;
+    background: cv.$card-background;
+    border: 0;
+  }
+
+  .p-datepicker:not(.p-disabled)
+    table
+    td
+    span:not(.p-highlight):not(.p-disabled):hover {
+    background: cv.$card-background;
+    border-color: cv.$border-inactive;
+  }
+
+  .p-float-label input:focus ~ label,
+  .p-float-label input.p-filled ~ label,
+  .p-float-label textarea:focus ~ label,
+  .p-float-label textarea.p-filled ~ label,
+  .p-float-label .p-inputwrapper-focus ~ label,
+  .p-float-label .p-inputwrapper-filled ~ label {
+    display: none !important;
+  }
+
+  .p-float-label label {
+    color: cv.$text-dark-blue;
+    // Let clicks reach the readonly input; Prime opens the overlay on input click.
+    pointer-events: none;
+    @include mx.position(absolute, 50%, 10px, 0, 10px);
+  }
+}
+
+::ng-deep {
+  & [dir="rtl"] {
+    .p-datepicker-next {
+      color: cv.$primary-color;
+      @include mx.position(absolute, 25px, initial, auto, 60px);
+    }
+
+    .p-datepicker-prev {
+      color: cv.$primary-color;
+      @include mx.position(absolute, 25px, initial, auto, 30px);
+    }
+    .p-calendar-clear-icon {
+      right: 20rem !important;
+    }
+  }
+
+  .p-datepicker .p-datepicker-header .p-datepicker-title {
+    font-size: vr.$size-7xl;
+    @include mx.position(absolute, 15px, auto, auto, auto);
+  }
+
+  .p-datepicker-next {
+    color: cv.$primary-color;
+    @include mx.position(absolute, 25px, 30px, auto, auto);
+  }
+
+  .p-datepicker-prev {
+    color: cv.$primary-color;
+    @include mx.position(absolute, 25px, 60px, auto, auto);
+  }
+
+  .p-datepicker-calendar th {
+    text-align: center;
+  }
+
+  .p-datepicker {
+    padding: vr.$padding-16;
+    max-width: 480px;
+
+    table td {
+      padding: vr.$padding-4;
+      color: cv.$text-dark-blue;
+      font-family: fr.$basisGrotesqueMedium;
+
+      &:has(.approved),
+      &:has(.pending),
+      &:has(.oncall) {
+        pointer-events: none !important;
+      }
+    }
+  }
+
+  .p-datepicker table td > span {
+    border-radius: 0 !important;
+
+    .common-style {
+      width: vr.$spacing-40;
+      height: vr.$spacing-40;
+      @include mx.flex-display();
+    }
+
+    .vacation {
+      background-color: cv.$BG-disabled;
+    }
+
+    .pending {
+      background-color: cv.$feedback-warning-hover;
+    }
+
+    .approved {
+      background-color: cv.$BG-light-green;
+    }
+
+    .rejected {
+      background-color: cv.$feedback-error-hover;
+      color: cv.$black-color !important;
+    }
+
+    .oncall {
+      background-color: cv.$text-dark-blue !important;
+      color: cv.$black-color !important;
+    }
+  }
+
+  // Light theme: range selection caps — orange primary fill + white day number.
+  .p-datepicker table td > span.p-highlight {
+    background-color: cv.$primary-color !important;
+    color: #ffffff !important;
+    -webkit-text-fill-color: #ffffff !important;
+
+    > div {
+      color: #ffffff !important;
+      -webkit-text-fill-color: #ffffff !important;
+    }
+  }
+
+  // Override PrimeNG Lara theme's default "today" pill so today renders like any other day.
+  // Must live in this bare ::ng-deep block (not :host ::ng-deep) because p-calendar uses
+  // [appendTo]="'body'", which moves the popup outside the component's view encapsulation.
+  // `:not(.p-highlight)` ensures the selected-day fill still paints when today is picked.
+  // Status classes (vacation/pending/etc.) live on the inner div and are unaffected.
+  .p-datepicker table td.p-datepicker-today > span:not(.p-highlight) {
+    background: transparent;
+    color: inherit;
+    border-color: transparent;
+  }
+
+  .app-range-date-picker {
+    @include mx.position(relative);
+  }
+
+  .p-datepicker-month,
+  .p-datepicker-year {
+    font-family: fr.$basisGrotesqueBlack;
+    font-size: vr.$size-7xl;
+    color: cv.$text-dark-cove;
+  }
+
+  thead {
+    color: cv.$text-dark-cove;
+    font-family: fr.$basisGrotesqueBold;
+  }
+
+  // Overlay portaled to body — panelStyleClass scopes theme tokens.
+  .p-datepicker.elm-range-datepicker-panel,
+  .elm-range-datepicker-panel.p-datepicker {
+    background-color: cv.$app-bg !important;
+    color: cv.$text-dark-cove !important;
+    border: 1px solid cv.$border-active !important;
+
+    .p-datepicker-header,
+    .p-datepicker-header .p-datepicker-title {
+      color: cv.$text-dark-cove !important;
+      background: transparent !important;
+    }
+
+    .p-datepicker-title .p-link,
+    .p-datepicker-header .p-datepicker-prev,
+    .p-datepicker-header .p-datepicker-next {
+      color: cv.$primary-color !important;
+    }
+
+    .p-datepicker-calendar thead th {
+      color: cv.$text-dark-cove !important;
+    }
+
+    .p-datepicker-calendar tbody td {
+      color: cv.$text-dark-cove !important;
+    }
+
+    .p-datepicker-calendar tbody td > span:not(.p-highlight) {
+      color: cv.$text-dark-cove !important;
+    }
+
+    .p-datepicker-calendar tbody td > span.p-highlight,
+    .p-datepicker-calendar tbody td > span.p-highlight > div {
+      color: #ffffff !important;
+      -webkit-text-fill-color: #ffffff !important;
+    }
+
+    .p-datepicker-calendar tbody td.p-datepicker-other-month > span {
+      color: cv.$text-disbaled !important;
+    }
+
+    .p-monthpicker .p-monthpicker-month {
+      color: cv.$text-dark-cove !important;
+    }
+
+    .p-monthpicker .p-monthpicker-month:not(.p-disabled):hover {
+      background-color: cv.$BG-fadded-orange !important;
+      color: cv.$text-dark-cove !important;
+    }
+
+    .p-yearpicker .p-yearpicker-year {
+      color: cv.$text-dark-cove !important;
+    }
+
+    .p-yearpicker .p-yearpicker-year:not(.p-disabled):hover {
+      background-color: cv.$BG-fadded-orange !important;
+      color: cv.$text-dark-cove !important;
+    }
+
+    .p-inputtext,
+    input.p-inputtext {
+      background-color: cv.$app-bg !important;
+      color: cv.$text-dark-cove !important;
+      border: 1px solid cv.$border-inactive !important;
+      box-shadow: none !important;
+
+      &::placeholder {
+        color: cv.$text-dark-blue !important;
+      }
+    }
+
+    .p-dropdown {
+      background-color: cv.$app-bg !important;
+      border: 1px solid cv.$border-active !important;
+      color: cv.$text-dark-cove !important;
+    }
+
+    .p-dropdown .p-dropdown-label,
+    .p-dropdown .p-dropdown-label-container,
+    .p-dropdown .p-dropdown-trigger {
+      background: transparent !important;
+      color: cv.$text-dark-cove !important;
+    }
+
+    .p-dropdown .p-dropdown-trigger-icon {
+      color: cv.$text-dark-cove !important;
+    }
+
+    .p-dropdown-filter-container .p-inputtext {
+      background-color: cv.$app-bg !important;
+      color: cv.$text-dark-cove !important;
+      border-color: cv.$border-inactive !important;
+    }
+
+    .p-dropdown-panel .p-dropdown-items .p-dropdown-item {
+      color: cv.$text-dark-cove !important;
+      background-color: cv.$app-bg !important;
+    }
+
+    .p-dropdown-panel .p-dropdown-items .p-dropdown-item.p-focus,
+    .p-dropdown-panel .p-dropdown-items .p-dropdown-item:not(.p-highlight):not(.p-disabled):hover {
+      background-color: cv.$BG-fadded-orange !important;
+      color: cv.$text-dark-cove !important;
+    }
+
+    .p-dropdown-panel {
+      background-color: cv.$app-bg !important;
+      border: 1px solid cv.$border-active !important;
+      color: cv.$text-dark-cove !important;
+    }
+
+    .p-timepicker {
+      color: cv.$text-dark-cove !important;
+
+      span,
+      .p-link {
+        color: cv.$text-dark-cove !important;
+      }
+    }
+
+    .from-to {
+      color: cv.$text-dark-blue !important;
+    }
+
+    .footer-container .title {
+      color: cv.$text-dark-blue !important;
+    }
+  }
+
+  // Dark + range: primary/secondary caps (not orange); in-range days use primary tint.
+  [data-theme="dark"] .elm-range-datepicker-panel.p-datepicker,
+  [data-theme="dark"] .p-datepicker.elm-range-datepicker-panel {
+    .p-datepicker-calendar tbody {
+      // Day hover / focus — override Lara light white pill (keeps day number visible).
+      td > span:not(.p-highlight):not(.p-disabled):hover,
+      td > span:not(.p-highlight):not(.p-disabled).p-focus,
+      td > span:not(.p-highlight):not(.p-disabled):focus,
+      td > span:not(.p-highlight):not(.p-disabled):focus-visible,
+      td.p-datepicker-today > span:not(.p-highlight):not(.p-disabled):hover,
+      td.p-datepicker-today > span:not(.p-highlight):not(.p-disabled).p-focus {
+        background-color: cv.alpha("primary-color", 0.28) !important;
+        color: #ffffff !important;
+        border-color: cv.alpha("primary-color", 0.45) !important;
+      }
+
+      td > span:not(.p-highlight):not(.p-disabled):hover > div,
+      td > span:not(.p-highlight):not(.p-disabled).p-focus > div,
+      td > span:not(.p-highlight):not(.p-disabled):focus > div {
+        color: #ffffff !important;
+      }
+
+      td > span.p-highlight {
+        background-color: cv.alpha("primary-color", 0.28) !important;
+        border: 1px solid cv.alpha("primary-color", 0.45) !important;
+        color: #ffffff !important;
+
+        > div {
+          color: inherit !important;
+        }
+      }
+
+      // Start only (one highlighted day before end is chosen)
+      &:has(td > span.p-highlight):not(:has(td > span.p-highlight ~ td > span.p-highlight)):not(
+          :has(tr:has(td > span.p-highlight) ~ tr:has(td > span.p-highlight))
+        ) {
+        td > span.p-highlight {
+          background-color: cv.$primary-color !important;
+          border-color: cv.$primary-color !important;
+        }
+      }
+
+      // Range start (first highlighted day in calendar)
+      tr:has(td > span.p-highlight):first-of-type
+        td:has(> span.p-highlight):first-of-type
+        > span.p-highlight {
+        background-color: cv.$primary-color !important;
+        border-color: cv.$primary-color !important;
+        color: #ffffff !important;
+      }
+
+      // Range end (last highlighted day) — secondary, distinct from start
+      tr:has(td > span.p-highlight):last-of-type
+        td:has(> span.p-highlight):last-of-type
+        > span.p-highlight {
+        background-color: cv.$secondary-color !important;
+        border-color: cv.$secondary-color !important;
+        color: #ffffff !important;
+      }
+
+      // Single-day range: one row, one highlighted cell — primary only (not secondary end cap)
+      tr:has(td > span.p-highlight):first-of-type:last-of-type
+        td:has(> span.p-highlight):first-of-type:last-of-type
+        > span.p-highlight {
+        background-color: cv.$primary-color !important;
+        border-color: cv.$primary-color !important;
+      }
+    }
+  }
+
+  // ──────────────────────────────────────────────────────────────────────
+  // Dark + range: calendar header chrome.
+  //
+  // Base rules above (~L240) paint the title link + prev/next chevrons
+  // with `cv.$primary-color`, which resolves to the brand navy `#0046ad`
+  // in dark and renders as dark-on-dark against the navy overlay surface.
+  // Force every header text node + the prev/next chevron button (and the
+  // inner SVG/icon-font glyph PrimeNG 17+ uses) to white so the header
+  // stays readable.
+  //
+  // Lives outside the encapsulated `:host-context(...)` branch because
+  // the panel is `appendTo="body"`; we scope via `panelStyleClass` like
+  // the existing range rules in this same `::ng-deep` block.
+  // ──────────────────────────────────────────────────────────────────────
+  [data-theme="dark"] .elm-range-datepicker-panel.p-datepicker,
+  [data-theme="dark"] .p-datepicker.elm-range-datepicker-panel {
+    .p-datepicker-header,
+    .p-datepicker-header .p-datepicker-title,
+    .p-datepicker-header .p-datepicker-title .p-link,
+    .p-datepicker-header .p-datepicker-title .p-datepicker-month,
+    .p-datepicker-header .p-datepicker-title .p-datepicker-year {
+      color: #ffffff !important;
+    }
+
+    // Prev / Next month chevrons — recolor the button host + every glyph
+    // node (PrimeNG 17+ SVG `.p-icon` needs `stroke` + `fill`; legacy
+    // `.pi` / `<i>` icon-font glyphs need `color` on the host + `:before`
+    // pseudo-element). Covers both renderings so the arrows stay visible
+    // across PrimeNG version bumps.
+    .p-datepicker-header .p-datepicker-prev,
+    .p-datepicker-header .p-datepicker-next {
+      color: #ffffff !important;
+
+      .p-datepicker-prev-icon,
+      .p-datepicker-next-icon,
+      .p-icon,
+      .pi,
+      i,
+      i::before {
+        color: #ffffff !important;
+        stroke: #ffffff !important;
+        fill: #ffffff !important;
+      }
+    }
+  }
+
+  .dimmed-field {
+    .p-float-label label {
+      color: cv.$text-disbaled !important;
+    }
+
+    .p-calendar:not(.p-calendar-w-btn) {
+      background-color: cv.$BG-disabled !important;
+      @include mx.border-view(
+        1px,
+        cv.$border-inactive,
+        solid,
+        vr.$border-radius-md
+      );
+    }
+
+    input.elm-range-datepicker-input,
+    input.elm-range-datepicker-input.p-inputtext {
+      background-color: cv.$BG-disabled !important;
+      color: cv.$text-disbaled !important;
+    }
+
+    .p-calendar.p-calendar-w-btn,
+    .p-calendar .p-calendar-w-btn {
+      background-color: cv.$BG-disabled !important;
+      @include mx.border-view(
+        1px,
+        cv.$border-inactive,
+        solid,
+        vr.$border-radius-md
+      );
+
+      input,
+      input.p-inputtext {
+        border: 0 !important;
+        background-color: cv.$BG-disabled !important;
+        color: cv.$text-disbaled !important;
+      }
+    }
+
+    .p-button {
+      color: cv.$text-disbaled !important;
+      background-color: cv.$BG-disabled !important;
+    }
+  }
+}
+
+.calender-container {
+  width: 100%;
+  @include mx.flex-display(column, start, start);
+}
+
+.label-color {
+  color: cv.$text-dark-cove;
+  padding-bottom: vr.$padding-8;
+  @include mx.text-style(vr.$size-3xl, 150%, 400);
+}
+
+.month-title {
+  font-family: fr.$basisGrotesqueBlack;
+  font-size: vr.$size-7xl;
+  color: cv.$text-dark-cove;
+}
+
+.from-to {
+  font-family: fr.$basisGrotesqueMedium;
+  font-size: vr.$size-5xl;
+  color: cv.$text-dark-blue;
+}
+
+.footer-container {
+  text-align: start;
+
+  .line {
+    height: vr.$size-xxs;
+    background: cv.$BG-faded-melrose;
+    margin: vr.$margin-4 auto;
+    width: 75%;
+  }
+
+  .vacation-bg,
+  .pending-bg,
+  .approved-bg,
+  .oncall-bg,
+  .rejected-bg {
+    display: inline-block;
+    width: 20px;
+    height: 20px;
+    margin: 0 vr.$margin-12;
+  }
+
+  .vacation-bg {
+    background-color: cv.$BG-disabled;
+  }
+
+  .pending-bg {
+    background-color: cv.$feedback-warning-hover;
+  }
+
+  .oncall-bg {
+    background-color: cv.$text-dark-blue;
+  }
+
+  .approved-bg {
+    background-color: cv.$BG-light-green;
+  }
+
+  .rejected-bg {
+    background-color: cv.$feedback-error-hover;
+  }
+
+  .title {
+    color: cv.$text-dark-blue;
+    font-family: fr.$basisGrotesqueMedium;
+  }
+}
+
+p-floatlabel {
+  width: 100%;
+}
+
+.error-msg {
+  color: cv.$feedback-error;
+  transition: opacity 0.3s ease;
+  @include mx.position(absolute, auto, auto, -25px, 0);
+}
+
+.approve-text {
+  white-space: nowrap;
+}
+
+// Dark mode: native input bg transparent so the parent .p-calendar surface shows through.
+:host-context([data-theme="dark"]) ::ng-deep {
+  input.elm-range-datepicker-input.p-inputtext,
+  input.elm-range-datepicker-input {
+    background-color: transparent !important;
+  }
+}

@@ -1,0 +1,143 @@
+@use "variables" as vr;
+@use "mixins" as mx;
+@use "colors" as cv;
+
+.form-group {
+  position: relative;
+  margin-bottom: vr.$margin-20;
+
+  &.text-right {
+    i {
+      left: vr.$spacing-20;
+      right: initial;
+    }
+  }
+
+  i {
+    cursor: pointer;
+    color: cv.$text-disbaled;
+    @include mx.position(absolute, 60%, vr.$spacing-20);
+  }
+
+  .text-input-label {
+    display: block;
+    margin-bottom: vr.$margin-8;
+    color: cv.$tertiary-color;
+  }
+
+  // Explicit surface + borders from design tokens so Bootstrap `.form-control`
+  // and Prime light theme defaults do not pin a white background in dark mode.
+  input.form-control.text-input {
+    width: 100%;
+    box-sizing: border-box;
+    background-color: cv.$card-background;
+    color: cv.$text-dark-cove;
+    padding: vr.$padding-12;
+    appearance: none;
+    // Firefox-only: hide the native `<input type="number">` spinner buttons.
+    // (`appearance: textfield` is what Firefox keys off; the shorthand
+    // `appearance: none` above only hides the focus ring/border chrome,
+    // not the spinners.)
+    -moz-appearance: textfield;
+    transition:
+      border-color 0.2s ease,
+      box-shadow 0.2s ease,
+      background-color 0.2s ease;
+    @include mx.border-view(
+      1px,
+      cv.$border-active,
+      solid,
+      vr.$border-radius-md
+    );
+
+    // Chromium / WebKit: hide the inner + outer spinner buttons on
+    // `<input type="number">`. Without this, the browser paints its own
+    // dark up/down arrow chrome inside the input, which renders as a
+    // black block against the navy field in dark mode (see the
+    // "Requested Sub Amount" field on the Temporary Petty Cash form).
+    // Margin reset prevents Webkit from reserving spinner space.
+    &::-webkit-inner-spin-button,
+    &::-webkit-outer-spin-button {
+      appearance: none;
+      -webkit-appearance: none;
+      margin: 0;
+      display: none;
+    }
+
+    &::placeholder {
+      color: cv.$text-dark-blue;
+    }
+
+    &:hover:not(:disabled) {
+      border-color: cv.$border-active;
+    }
+
+    &:focus,
+    &:focus-visible {
+      outline: none;
+      border-color: cv.$primary-color;
+      box-shadow: 0 0 0 3px cv.alpha("primary-color", 0.22);
+    }
+
+    &:-webkit-autofill,
+    &:-webkit-autofill:hover,
+    &:-webkit-autofill:focus {
+      -webkit-text-fill-color: cv.$text-dark-cove;
+      caret-color: cv.$text-dark-cove;
+      box-shadow: 0 0 0 1000px cv.$card-background inset;
+      @include mx.border-view(
+        1px,
+        cv.$border-active,
+        solid,
+        vr.$border-radius-md
+      );
+    }
+
+    &:disabled {
+      background-color: cv.$BG-disabled;
+      color: cv.$text-disbaled;
+      border-color: cv.$border-inactive;
+      box-shadow: none;
+      cursor: not-allowed;
+    }
+  }
+
+  .version-text {
+    display: block;
+    margin-top: vr.$spacing-8;
+    font-size: vr.$size-sm;
+    color: cv.$text-dark-blue;
+    font-style: italic;
+  }
+
+  .error-msg {
+    color: cv.$feedback-error;
+    transition: opacity 0.3s ease;
+    max-width: 100%;
+    overflow: visible;
+    @include mx.position(absolute, auto, auto, -25px, 0);
+  }
+
+  .error-msg-anchor {
+    display: inline-block;
+    max-width: 100%;
+    position: relative;
+    vertical-align: bottom;
+    overflow: visible;
+  }
+
+  .error-msg-text {
+    display: block;
+    max-width: 100%;
+    @include mx.text-truncate();
+  }
+
+  .error-msg-right {
+    left: initial;
+    right: 0;
+  }
+
+  .hidden {
+    display: none;
+  }
+}

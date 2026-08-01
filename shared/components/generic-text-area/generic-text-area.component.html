@@ -1,0 +1,49 @@
+<div class="w-full">
+  <form [formGroup]="formGroup" class="form-group">
+    <label [ngClass]="{ required: isRequired }" [for]="formControlName">{{
+      labelText | translate
+    }}</label>
+    <textarea
+      [formControlName]="formControlName"
+      [id]="formControlName"
+      class="generic-text-area"
+      [ngClass]="{ disabled: isDisable }"
+      [rows]="rows"
+      pInputTextarea
+      placeholder="{{ placeholder | translate }}"
+    ></textarea>
+    <span
+      [ngClass]="{
+        'hidden-span':
+          !formGroup.get(formControlName)?.hasError('required') ||
+          !formGroup.get(formControlName)?.touched
+      }"
+      class="error-msg"
+      >{{ requiredErrorText | translate }}</span
+    >
+    <span [ngClass]="{ 'hidden-span': !formGroup.get(formControlName)?.hasError('maxlength') ||
+      !formGroup.get(formControlName)?.touched }"
+          class="error-msg">
+  {{ maxLengthErrorText | translate }}
+</span>
+    <span
+      [ngClass]="{
+        'hidden-span':
+          !formGroup.get(formControlName)?.hasError('minlength') ||
+          !formGroup.get(formControlName)?.touched ||
+          formGroup.get(formControlName)?.hasError('required')
+      }"
+      class="error-msg"
+    >
+      {{
+        minLengthErrorText
+          | translate
+            : {
+                minLength:
+                  formGroup.get(formControlName)?.getError('minlength')
+                    ?.requiredLength
+              }
+      }}
+    </span>
+  </form>
+</div>

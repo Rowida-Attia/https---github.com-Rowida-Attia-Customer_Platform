@@ -1,0 +1,73 @@
+@use "variables" as vr;
+@use "mixins" as mx;
+@use "fonts" as fr;
+@use "colors" as cv;
+
+.chat-message {
+  @include mx.flex-display(column, start, end);
+
+  .message-content {
+    width: 100%;
+    border-radius: vr.$border-radius-lg;
+
+    .message-header {
+      margin-bottom: 0.5em;
+      @include mx.flex-display(row, space-between, start);
+
+      .user-name {
+        font-family: fr.$basisGrotesqueMedium;
+        color: cv.$text-dark-cove;
+      }
+    }
+
+    .message-body {
+      margin-bottom: vr.$margin-16;
+      @include mx.flex-display(row, start, center);
+
+      .message-container {
+        width: 100%;
+        background: cv.$white-color;
+        padding: vr.$padding-8;
+        overflow: hidden;
+        @include mx.border-view(
+          vr.$spacing-4,
+          cv.$text-melrose,
+          solid,
+          vr.$spacing-20
+        );
+        @include mx.flex-display(row, start, center);
+
+        .toggle-button {
+          background: none;
+          border: none;
+          cursor: pointer;
+
+          i {
+            color: cv.$primary-color;
+          }
+        }
+
+        .audio-waveform {
+          margin: 0 vr.$margin-12;
+          flex-grow: 1;
+          height: 40px;
+        }
+
+        .audio-duration {
+          font-size: 0.85em;
+          color: cv.$text-dark-cove;
+          margin-left: 0.5em;
+        }
+      }
+    }
+  }
+
+  .message-footer {
+    margin-right: vr.$margin-4;
+
+    .timestamp {
+      font-size: vr.$size-xl;
+      color: cv.$text-dark-blue;
+    }
+  }
+}

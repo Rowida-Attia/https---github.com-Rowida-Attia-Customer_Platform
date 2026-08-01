@@ -1,0 +1,22 @@
+<form [formGroup]="formGroup">
+  <div [ngClass]="largeCalender ? 'calendar-large' : 'calendar-small'" class="calender-container">
+    <label class="label-color" [ngClass]="{ required: isRequired }" for="">{{
+      label | translate
+      }}</label>
+    <p-floatLabel>
+      <p-calendar (onSelect)="handleChange($event)" (onBlur)="setDefaultTime()" [timeOnly]="true"
+        [formControlName]="formControlName" [hourFormat]="hourFormat" [showIcon]="!disabled" icon="pi pi-chevron-down"
+        [disabled]="disabled" inputId="place_holder" [minDate]="disablePastTime ? minTime : null"
+        [readonlyInput]="true"
+        panelStyleClass="elm-generic-input-time-panel">
+      </p-calendar>
+      <span [ngClass]="{
+          hidden:
+            !formGroup.get(formControlName)?.hasError('required') ||
+            !formGroup.get(formControlName)?.touched
+        }" class="error-msg">{{ requiredErrorText | translate }}</span>
+
+      <label for="place_holder">{{ placeholder | translate }}</label>
+    </p-floatLabel>
+  </div>
+</form>

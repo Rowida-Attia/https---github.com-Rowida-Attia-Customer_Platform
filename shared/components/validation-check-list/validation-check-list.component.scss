@@ -1,0 +1,56 @@
+@use "variables"as vr;
+@use "mixins"as mx;
+@use "colors"as cv;
+@use "fonts"as fr;
+
+.validation-list {
+  gap: vr.$spacing-8;
+  @include mx.flex-display(column, center, flex-start);
+
+  .header {
+    gap: vr.$spacing-8;
+    color: cv.$text-dark-cove;
+    font-family: fr.$basisGrotesqueMedium;
+    border-bottom: 1px solid cv.$divider !important;
+    padding-bottom: vr.$padding-12;
+    margin: vr.$margin-24 0 0;
+    margin-top: vr.$margin-24;
+    @include mx.flex-display(row);
+  }
+
+  .validation-item {
+    color: cv.$text-dark-blue;
+    transition: color 0.3s ease;
+    @include mx.flex-display(row);
+
+    .icon-wrapper {
+      height: 14px;
+      @include mx.flex-display(row, center, flex-start);
+
+      .icon {
+        margin-right: vr.$margin-8;
+        transition: color 0.3s ease, transform 0.3s ease;
+      }
+    }
+
+    &.pending {
+      .icon {
+        color: cv.$text-dark-blue;
+      }
+    }
+
+    &.valid {
+      .icon {
+        color: cv.$feedback-success;
+        transform: scale(1.1);
+      }
+    }
+
+    &.invalid {
+      .icon {
+        color: cv.$feedback-error;
+        transform: scale(1.1);
+      }
+    }
+  }
+}

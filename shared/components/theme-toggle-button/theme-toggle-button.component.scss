@@ -1,0 +1,55 @@
+@use "variables" as vr;
+@use "mixins" as mx;
+@use "colors" as cv;
+
+.theme-toggle {
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  border: 1px solid transparent;
+  background-color: transparent;
+  cursor: pointer;
+  transition: all 0.2s ease-in-out;
+  @include mx.flex-display();
+  align-items: center;
+  justify-content: center;
+
+  i {
+    font-size: vr.$size-3xl;
+    transition: transform 0.3s ease;
+  }
+
+  &:hover {
+    background-color: rgba(255, 255, 255, 0.12);
+
+    i {
+      transform: rotate(20deg);
+    }
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--primary-color);
+    outline-offset: 2px;
+  }
+
+  // "light" = on dark navbar chrome — force literal white (see nav-bar `$_navbar-text`).
+  &.theme-light {
+    i {
+      color: #ffffff !important;
+    }
+
+    &:hover {
+      background-color: rgba(255, 255, 255, 0.18);
+    }
+  }
+
+  &.theme-dark {
+    i {
+      color: cv.$primary-color;
+    }
+
+    &:hover {
+      background-color: rgba(248, 145, 79, 0.12);
+    }
+  }
+}

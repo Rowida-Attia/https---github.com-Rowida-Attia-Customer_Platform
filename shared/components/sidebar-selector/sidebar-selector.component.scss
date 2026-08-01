@@ -1,0 +1,72 @@
+@use "mixins" as mx;
+@use "variables" as vr;
+@use "colors" as cv;
+
+.active-category {
+  background-color: cv.$BG-faded-melrose;
+  @include mx.border-view(1px, cv.$border-active, solid, vr.$border-radius-md);
+
+  .category-container {
+    i:after {
+      color: cv.$tertiary-color;
+      opacity: 0.7;
+    }
+  }
+}
+
+.inactive-category {
+  background-color: cv.$white-color;
+  @include mx.border-view(1px, cv.$border-inactive, solid, vr.$border-radius-md);
+
+  .category-container {
+    i:after {
+      color: cv.$white-color;
+    }
+  }
+}
+
+.selector-container {
+  padding: vr.$padding-8;
+  @include mx.flex-display(row, space-between, center);
+
+  .category-container {
+    @include mx.flex-display(row, start, center);
+
+    .category-name {
+      padding: vr.$padding-8 vr.$padding-4;
+    }
+
+    .category-icon {
+      padding: vr.$padding-8;
+      color: cv.$tertiary-color;
+    }
+  }
+
+  .selector-icon {
+    padding: vr.$padding-8;
+  }
+}
+
+.selector-container:hover {
+  .category-container {
+    i:after {
+      transition: all 0.2s;
+      color: cv.$tertiary-color;
+      opacity: 0.7;
+    }
+  }
+}
+
+:host ::ng-deep {
+  .selector-container:hover {
+    cursor: pointer;
+    background-color: cv.$BG-faded-melrose;
+    @include mx.border-view(1px, cv.$border-active, solid, 4px);
+
+    .selector-icon {
+      .color-tertiary {
+        color: cv.$primary-color !important;
+      }
+    }
+  }
+}

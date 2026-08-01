@@ -1,0 +1,65 @@
+@use "variables" as vr;
+@use "fonts" as fr;
+@use "mixins" as mx;
+@use "colors" as cv;
+
+$styles: (
+  "primary": (
+    cv.$primary-color,
+    cv.$primary-color,
+    cv.$BG-fadded-orange,
+  ),
+  "melrose": (
+    cv.$border-active,
+    cv.$text-dark-blue,
+    cv.$BG-faded-melrose,
+  ),
+);
+
+@each $name, $style in $styles {
+  .style-#{$name} {
+    background-color: nth($style, 3);
+    @include mx.border-view(1px, nth($style, 1), solid, vr.$border-radius-md);
+
+    .download-btn{
+      background: nth($style, 2);
+    }
+  }
+}
+
+.download-attachment {
+  height: 50px;
+  padding: vr.$padding-8 vr.$padding-16;
+  text-align: center;
+  @include mx.position(relative);
+  @include mx.flex-display(row, space-between, center);
+
+  .text-container {
+    @include mx.flex-display(column, start, start);
+
+    .text {
+      font-family: fr.$basisGrotesqueMedium;
+      font-size: vr.$size-xxl;
+      color: cv.$tertiary-color;
+      @include mx.margin(0, 0, 0, 10px);
+    }
+
+    .title {
+      font-family: fr.$basisGrotesqueBold;
+      color: cv.$tertiary-color;
+      @include mx.text-style(vr.$size-3xl, vr.$spacing-32);
+      @include mx.margin(0, 0, 0, 10px);
+    }
+  }
+
+  .download-btn {
+    text-align: center;
+    line-height: 30px;
+    cursor: pointer;
+    @include mx.circle(32px);
+
+    a i {
+      color: cv.$white-color;
+    }
+  }
+}

@@ -1,0 +1,194 @@
+<form [formGroup]="formGroup">
+  <div class="card-main">
+    <label *ngIf="label" class="dropdown-label d-block mb-2" [for]="formControlName">
+      <div class="flex">
+        <p class="text-truncate m-0" [ngClass]="{ required: required }">
+          {{ label | translate }}
+        </p>
+      </div>
+    </label>
+    @if (!acceptMultiSelect) {
+    <p-dropdown #dropdownRef [tabindex]="tabindex" [emptyFilterMessage]="
+      'generic_components.dropdown_emptylist_msg' | translate
+     " [emptyMessage]="'generic_components.dropdown_emptylist_msg' | translate" [styleClass]="'w-full'"
+      [options]="list" [optionLabel]="listValue" [optionValue]="dataKey || undefined" [showClear]="showClear" [filter]="showFilter" [appendTo]="'body'"
+      [filterBy]="listValue + ',' + subtitle + ',' + secondSubtitle" [filterPlaceholder]="filterPlaceHolder | translate"
+      [placeholder]="dropDownPlaceHolder | translate" (onChange)="handleChange($event)"
+      [formControlName]="formControlName" [panelStyleClass]="'custom-dropdown-panel'"
+      (onShow)="onDropdownShow(dropdownRef)" (onHide)="onDropdownHide()" [lazy]="enableLazyLoad" [panelStyle]="panelStyle"
+      (onFilter)="onFilter($event)" [virtualScroll]="showVirtualScroll" [virtualScrollItemSize]="itemSize">
+      <ng-template *ngIf="showHeader" pTemplate="header" (onClear)="handleClear()">
+        <div class="dropdown-header">
+          <span>{{ headerTitle | translate }}</span>
+
+          <div dir="ltr" class="flex gap-2">
+            <div>{{ numerator | translate }}</div>
+            <div>{{ separator | translate }}</div>
+            <div class="overdue-text">{{ denominator | translate }}</div>
+          </div>
+        </div>
+      </ng-template>
+      <ng-template pTemplate="selectedItem" let-selectedOption>
+        <div class="flex align-items-center gap-2">
+          @if (placeholderSelector) {
+          <div class="text-truncate">
+            {{ selectedOption[placeholderSelector] }}
+          </div>
+          } @else {
+          <i *ngIf="icon" [ngClass]="icon" [ngStyle]="{ color: selectedOption['color'] }"></i>
+          <div class="text-truncate">{{ selectedOption[listValue] }}</div>
+          }
+        </div>
+      </ng-template>
+      <ng-template let-item pTemplate="item">
+        <div class="dropdown-item {{
+              !showStatus ? 'custom-dropdown-item' : ''
+            }}">
+          <div class="flex align-items-center gap-2">
+            @if (showImages) {
+            <i *ngIf="icon" [ngClass]="icon" [ngStyle]="{ color: item.color }"></i>
+            <img *ngIf="item?.image" [src]="item.image" class="avatar-icon" alt="avatar" />
+            <div *ngIf="item?.countryid" class="fflag fflag-{{
+                    item?.countryid?.toUpperCase()
+                  }} ff-round ff-lg"></div>
+            }
+            <div [appTooltip]="allowOptionToolTip?item[listValue]:''" class="d-flex flex-column text-truncate">
+              <div class="text-currency-container">
+
+
+                <div class="text-truncate" [style]="{'color':colorlist}">
+                  {{ item[listValue] }}
+                </div>
+
+                @if(isCurrencyTitle){
+                <app-currency />
+                }
+              </div>
+              @if (showSubtitle) {
+              <div class="text-currency-container">
+                <div class="sub-title" [class.text-primary]="item[subtitle] =='Primary'">{{ item[subtitle] }}
+                </div>
+                @if(isCurrencySubTitle && item[subtitle]){
+                <app-currency />
+                }
+              </div>
+              <div class="text-currency-container">
+                <div class="sub-title">{{ item[secondSubtitle] }}
+                  @if(isCurrencySecondSubtitle){
+                  <app-currency />
+                  }
+                </div>
+
+              </div>
+              }
+            </div>
+          </div>
+          <div *ngIf="isShown" class="flex align-items-center">
+            <div>{{ item.available }}</div>
+            <div>{{ item.total }}</div>
+          </div>
+          <div dir="ltr" *ngIf="showStatus" class="flex align-items-center">
+            <div class="pending-text">{{ item[pending] }}</div>
+            <div class="separate-margin pending-text">
+              {{ separator | translate }}
+            </div>
+            <div class="overdue-text">{{ item[overdue] }}</div>
+          </div>
+        </div>
+      </ng-template>
+    </p-dropdown>
+    }
+    @if (acceptMultiSelect) {
+    <div [class]="showSelectAll && showSelectAllnew ? 'with-all' : 'without-all'">
+      <p-multiSelect [emptyFilterMessage]="
+            'generic_components.dropdown_emptylist_msg' | translate
+          " [emptyMessage]="
+            'generic_components.dropdown_emptylist_msg' | translate
+          " #multiSelectComponent [options]="list" [formControlName]="formControlName"
+        [virtualScroll]="showVirtualScroll" [virtualScrollItemSize]="itemSize" filterBy="{{ listValue }},{{ subtitle }}"
+        [placeholder]="dropDownPlaceHolder | translate" [filterPlaceHolder]="filterPlaceHolder | translate"
+        [optionLabel]="listValue" [optionValue]="dataKey || undefined" (onChange)="handleChange($event)" [filter]="showFilter" [showClear]="showClear"
+        [styleClass]="'w-full'" (onClear)="handleClear()"
+        (onPanelShow)="onDropdownShow(multiSelectComponent)" (onPanelHide)="onDropdownHide()"
+        (onFilter)="onFilter($event)">
+        <ng-template let-value pTemplate="selectedItems">
+          @if (!isComposte) {
+          <div class="inline-flex align-items-center gap-2 padding-4">
+            <div>
+              {{
+              value == null || value.length == 0
+              ? (dropDownPlaceHolder | translate)
+              : (placeHolderSelected | translate)
+              }}
+            </div>
+            <div *ngIf="
+                    this.formGroup.controls[formControlName].value?.length > 0
+                  ">
+              <span class="font-style">({{
+                this.formGroup.controls[formControlName].value?.length ||
+                0
+                }}
+                {{ "generic_components.selected" | translate }})</span>
+            </div>
+          </div>
+          } @else {
+          <div class="inline-flex align-items-center gap-2 padding-4 text-truncate">
+            <ng-container *ngIf="value?.length > 0; else placeholder">
+              <ng-container *ngFor="let item of value; let i = index">
+                {{
+                  showFullCompositeLabel
+                    ? item[placeholderSelector]
+                    : item[placeholderSelector]?.split(" ")[0]
+                }}
+                <span *ngIf="i < value.length - 1">, </span>
+              </ng-container>
+            </ng-container>
+            <ng-template #placeholder>
+              {{ dropDownPlaceHolder | translate }}
+            </ng-template>
+          </div>
+          }
+        </ng-template>
+
+        <ng-template let-item pTemplate="item">
+          <div class="flex-display margin-top-8 multiselect-item-content">
+            @if (showImages) {
+            <img [alt]="item[listValue]" [src]="item.image" class="image-style multiselect-item-image" />
+            }
+            <div class="text-style multiselect-item-text">
+              <div [appTooltip]="allowOptionToolTip ? item[listValue] : ''" class="text-truncate">
+                {{ item[listValue] }}
+              </div>
+              <div *ngIf="item.employee_id" class="text-truncate">{{ "#" + item.employee_id }}</div>
+              @if (showSubtitle) {
+              <div class="sub-title text-truncate">{{ item[subtitle] }}</div>
+              }
+            </div>
+          </div>
+        </ng-template>
+
+        <ng-template pTemplate="footer">
+          <div class="footer-style" (click)="toggleSelectAll({ checked: !selectAllChecked })"
+            (keydown)="toggleSelectAll({ checked: !selectAllChecked })">
+            <span>{{ "request_task_details.all" | translate }} ({{
+              this.formGroup.controls[formControlName].value?.length || 0
+              }})</span>
+            <p-checkbox binary="true" [ngModel]="selectAllChecked" [ngModelOptions]="{ standalone: true }"></p-checkbox>
+          </div>
+        </ng-template>
+      </p-multiSelect>
+    </div>
+    }
+    <span [ngClass]="{
+        hidden:
+          !formGroup.get(formControlName)?.hasError('required') ||
+          !formGroup.get(formControlName)?.touched
+      }" class="error-msg">{{ requiredErrorText | translate }}</span>
+
+    <span [ngClass]="{
+        hidden:
+          !formGroup.get(formControlName)?.hasError(customValidationName) ||
+          !formGroup.get(formControlName)?.touched
+      }" class="error-msg">{{ customValidationErrorText | translate }}</span>
+  </div>
+</form>

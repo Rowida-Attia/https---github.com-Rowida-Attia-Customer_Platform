@@ -1,0 +1,127 @@
+@use "colors" as cv;
+@use "variables" as vr;
+@use "mixins" as mx;
+@use "fonts" as fr;
+
+// Time picker overlay is often rendered outside this host (body). Dark panel tokens live in
+// `styles.scss` under `[data-theme="dark"]` → `.elm-generic-input-time-panel` (see panelStyleClass on p-calendar).
+
+:host ::ng-deep {
+  .p-timepicker {
+    direction: ltr !important;
+    text-align: left;
+  }
+
+  .calendar-large .p-calendar {
+    --custom-width: 100%;
+    --custom-height: 50px;
+    --custom-button-display: block;
+  }
+
+  .calendar-small .p-calendar {
+    --custom-width: 92%;
+    --custom-height: 40px;
+    --custom-button-display: none;
+  }
+
+  .p-datepicker-timeonly {
+    left: 0 !important;
+  }
+
+  .p-calendar {
+    width: var(--custom-width);
+    height: var(--custom-height);
+    border-radius: vr.$border-radius-md;
+    border: 1px solid cv.$border-inactive;
+    background-color: cv.$card-background;
+    box-sizing: border-box;
+    transition:
+      border-color 0.2s ease,
+      box-shadow 0.2s ease,
+      background-color 0.2s ease;
+
+    &:focus-within {
+      border-color: cv.$primary-color;
+      box-shadow: 0 0 0 3px cv.alpha("primary-color", 0.22);
+    }
+
+    input:disabled {
+      background: cv.$BG-disabled !important;
+      text-align: center;
+    }
+  }
+
+  .p-float-label input:focus ~ label,
+  .p-float-label input.p-filled ~ label,
+  .p-float-label textarea:focus ~ label,
+  .p-float-label textarea.p-filled ~ label,
+  .p-float-label .p-inputwrapper-focus ~ label,
+  .p-float-label .p-inputwrapper-filled ~ label {
+    display: none !important;
+  }
+
+  .p-float-label label {
+    color: cv.$text-dark-blue;
+    @include mx.position(absolute, 50%, 10px, 0, 10px);
+  }
+
+  .p-button {
+    display: var(--custom-button-display);
+    background: cv.$card-background;
+    border: unset !important;
+    width: 35px !important;
+    box-shadow: none !important;
+    color: cv.$text-dark-cove;
+    font-size: vr.$size-xxl;
+  }
+
+  .p-inputtext {
+    border: unset !important;
+    border-radius: vr.$border-radius-md;
+    box-shadow: none !important;
+    color: cv.$text-dark-cove !important;
+    background-color: transparent !important;
+
+    &::placeholder {
+      color: cv.$text-dark-blue;
+    }
+  }
+}
+
+.calender-container {
+  width: 100%;
+  @include mx.flex-display(column, start, start);
+}
+
+.label-color {
+  color: cv.$text-dark-cove;
+  padding-bottom: vr.$padding-8;
+  @include mx.text-style(vr.$size-3xl, 150%, 400);
+}
+
+.hidden {
+  display: none;
+}
+
+p-floatlabel {
+  width: 100%;
+}
+
+.error-msg {
+  color: cv.$feedback-error;
+  transition: opacity 0.3s ease;
+  @include mx.position(absolute, auto, auto, -25px, 0);
+}
+
+:host-context([dir="rtl"]) .error-msg {
+  left: initial !important;
+  right: 0 !important;
+}
+
+// Dark mode: chevron-down trigger arrow on the time input is white.
+:host-context([data-theme="dark"]) ::ng-deep {
+  .p-calendar .p-button,
+  .p-calendar .p-button .pi {
+    color: cv.$tertiary-color !important;
+  }
+}

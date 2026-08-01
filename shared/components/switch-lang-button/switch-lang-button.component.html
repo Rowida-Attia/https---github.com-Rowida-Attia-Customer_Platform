@@ -1,0 +1,8 @@
+<div
+  class="lang theme-{{ theme }}"
+  (click)="toggleLang()"
+  (keydown)="toggleLang()"
+>
+  <span><i class="fa-solid fa-globe"></i></span>
+  <span>{{ togglerText | uppercase | translate }}</span>
+</div>

@@ -1,0 +1,202 @@
+@use "mixins" as mx;
+@use "variables" as vr;
+@use "fonts" as fr;
+@use "colors" as cv;
+
+:host ::ng-deep {
+  .p-calendar {
+    width: 100%;
+
+    // Remove spinner arrows from all inputs
+    input,
+    .p-inputtext,
+    input.p-inputtext {
+      appearance: textfield !important;
+      -moz-appearance: textfield !important;
+      -webkit-appearance: textfield !important;
+
+      &::-webkit-outer-spin-button,
+      &::-webkit-inner-spin-button {
+        appearance: none !important;
+        -webkit-appearance: none !important;
+        -moz-appearance: none !important;
+        margin: 0 !important;
+        display: none !important;
+        opacity: 0 !important;
+        visibility: hidden !important;
+        pointer-events: none !important;
+        width: 0 !important;
+        height: 0 !important;
+      }
+
+      &[type="number"],
+      &[type="text"] {
+        appearance: textfield !important;
+        -moz-appearance: textfield !important;
+        -webkit-appearance: textfield !important;
+
+        &::-webkit-outer-spin-button,
+        &::-webkit-inner-spin-button {
+          appearance: none !important;
+          -webkit-appearance: none !important;
+          -moz-appearance: none !important;
+          margin: 0 !important;
+          display: none !important;
+          opacity: 0 !important;
+          visibility: hidden !important;
+          pointer-events: none !important;
+          width: 0 !important;
+          height: 0 !important;
+        }
+      }
+    }
+  }
+
+  .p-calendar.p-calendar-w-btn {
+    border: 1px solid cv.$divider;
+    border-radius: vr.$size-md;
+    overflow: auto;
+
+    &:has(> input:disabled) {
+      button {
+        background-color: cv.$BG-disabled;
+        color: cv.$tertiary-color;
+      }
+    }
+
+    input {
+      border: 0;
+
+      &:disabled {
+        background-color: cv.$BG-disabled;
+      }
+    }
+
+    button {
+      background-color: inherit;
+      color: cv.$handle-table-row-icon-color;
+    }
+  }
+
+  .p-button {
+    color: cv.$handle-table-row-icon-color;
+    background: cv.$white-color;
+    border: 0;
+  }
+
+  .p-datepicker:not(.p-disabled)
+    table
+    td
+    span:not(.p-highlight):not(.p-disabled):hover {
+    background: cv.$white-color;
+    border-color: cv.$border-inactive;
+  }
+
+  .p-float-label input:focus ~ label,
+  .p-float-label input.p-filled ~ label,
+  .p-float-label textarea:focus ~ label,
+  .p-float-label textarea.p-filled ~ label,
+  .p-float-label .p-inputwrapper-focus ~ label,
+  .p-float-label .p-inputwrapper-filled ~ label {
+    display: none !important;
+  }
+
+  .p-float-label label {
+    color: cv.$text-dark-blue;
+    @include mx.position(absolute, 50%, 10px, 0, 10px);
+  }
+}
+
+::ng-deep {
+  & [dir="rtl"] {
+    .p-datepicker-next {
+      @include mx.position(absolute, 25px, initial, auto, 60px);
+    }
+
+    .p-datepicker-prev {
+      @include mx.position(absolute, 25px, initial, auto, 30px);
+    }
+  }
+
+  .p-datepicker .p-datepicker-header .p-datepicker-title {
+    font-size: vr.$size-7xl;
+    @include mx.position(absolute, 15px, auto, auto, auto);
+  }
+
+  .p-datepicker-next {
+    color: cv.$primary-color;
+    @include mx.position(absolute, 25px, 30px, auto, auto);
+  }
+
+  .p-datepicker-prev {
+    color: cv.$primary-color;
+    @include mx.position(absolute, 25px, 60px, auto, auto);
+  }
+
+  .p-datepicker-calendar th {
+    text-align: center;
+  }
+
+  .p-datepicker {
+    padding: vr.$padding-16;
+    max-width: 480px;
+
+    table td {
+      padding: vr.$padding-4;
+    }
+  }
+
+  .p-datepicker table td > span {
+    border-radius: 0 !important;
+  }
+
+  .app-single-date-picker {
+    @include mx.position(relative);
+  }
+
+  .p-datepicker table td > span.p-highlight {
+    background-color: cv.$primary-color !important;
+    color: cv.$white-color;
+  }
+
+  .p-datepicker .p-monthpicker .p-monthpicker-month.p-highlight {
+    color: cv.$primary-color !important;
+    background-color: cv.$BG-fadded-orange !important;
+    border: 1px solid cv.$primary-color;
+  }
+}
+
+p-floatlabel {
+  width: 100%;
+}
+
+.calender-container {
+  width: 100%;
+  @include mx.flex-display(column, start, start);
+}
+
+.label-color {
+  color: cv.$text-dark-cove;
+  padding-bottom: vr.$padding-8;
+  @include mx.text-style(vr.$size-3xl, 150%, 400);
+}
+
+.error-msg {
+  color: cv.$feedback-error;
+  transition: opacity 0.3s ease;
+  @include mx.position(absolute, auto, auto, -25px, 0);
+}
+
+:host-context([dir="rtl"]) .error-msg {
+  left: initial !important;
+  right: 0 !important;
+}
+
+.place-holder-label {
+  color: cv.$text-dark-blue;
+}
+
+.disabled-label {
+  color: cv.$text-disbaled !important;
+}
+

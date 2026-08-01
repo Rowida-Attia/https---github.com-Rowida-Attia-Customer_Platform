@@ -1,0 +1,9 @@
+<div class="selector-container {{categoryState}}-category" (keydown)="categoryClick()" (click)="categoryClick()">
+  <div class="category-container">
+    <i class="category-icon {{categoryIcon}}"></i>
+    <app-Typography class="category-name" [caption]="categoryName" [fontSizeType]="'subHeading5'" />
+  </div>
+  <app-Typography [iconPosition]="'after'"
+    [iconClass]="lang == Language.EN ? 'fa-solid fa-chevron-right' : 'fa-solid fa-chevron-left'" [iconColor]="selectorColor"
+    class="selector-icon" />
+</div>

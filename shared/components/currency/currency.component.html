@@ -1,0 +1,11 @@
+<span class="text-input-label color-{{ color }} {{ isInline ? 'inline' : 'block' }}"
+  [ngClass]="{ required: isRequired }">{{ value | translate }}
+  <span *ngIf="wrapInParentheses">(</span>
+  <ng-container *ngIf="currencyIcon; else currencyText">
+    <i class="{{ currencyIcon }} riyal-class color-{{ color }}"></i>
+  </ng-container>
+  <ng-template #currencyText>
+    <span class="riyal-class color-{{ color }}">{{ currency }}</span>
+  </ng-template>
+  <span *ngIf="wrapInParentheses">)</span>
+</span>

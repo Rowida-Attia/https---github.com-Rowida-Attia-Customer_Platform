@@ -1,0 +1,25 @@
+@use "variables" as vr;
+@use "mixins" as mx;
+@use "colors" as cv;
+
+.loading-container {
+  background: cv.$overlay-scrim;
+  backdrop-filter: blur(2px);
+  position: fixed;
+  height: 100%;
+  width: 100%;
+  z-index: 90000000000;
+  @include mx.flex-display();
+  .loading {
+    animation: spinner 1s linear infinite;
+  }
+}
+
+@keyframes spinner {
+  0% {
+    transform: rotate(0deg);
+  }
+  100% {
+    transform: rotate(360deg);
+  }
+}

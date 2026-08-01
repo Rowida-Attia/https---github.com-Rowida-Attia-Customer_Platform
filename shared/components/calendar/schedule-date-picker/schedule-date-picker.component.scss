@@ -1,0 +1,148 @@
+@use "mixins" as mx;
+@use "variables" as vr;
+@use "colors" as cv;
+@use "fonts" as fr;
+
+:host {
+  display: block;
+  width: 100%;
+}
+
+.calendar-header {
+  font-size: vr.$size-3xl;
+  font-family: fr.$basisGrotesqueBold;
+  gap: vr.$spacing-12;
+  width: 100%;
+  margin-top: vr.$margin-24;
+  @include mx.flex-display(row, center, center);
+
+  ::ng-deep app-generic-button.calendar-nav-btn {
+    display: inline-flex;
+    flex: 0 0 auto;
+    width: auto;
+
+    button {
+      width: auto;
+      min-width: 0;
+      padding: vr.$padding-8;
+    }
+  }
+
+  .calendar-range {
+    color: cv.$tertiary-color;
+    gap: vr.$spacing-8;
+    flex: 0 1 auto;
+    text-align: center;
+    @include mx.flex-display(row, center, center);
+
+    .calendar-range-text {
+      white-space: nowrap;
+    }
+
+    .status {
+      font-family: fr.$basisGrotesqueMedium;
+      font-size: vr.$size-3xl;
+      margin-left: vr.$margin-8;
+      padding: vr.$padding-8 vr.$padding-12;
+      border-radius: vr.$border-radius-md;
+      text-transform: capitalize;
+      background-color: cv.$BG-disabled;
+
+      &.submitted {
+        color: cv.$feedback-success;
+        background-color: cv.$BG-light-green;
+      }
+
+      &.pending {
+        color: cv.$feedback-warning;
+        background-color: cv.$BG-fadded-orange;
+      }
+
+      &.approved,
+      &.partiallyapproved {
+        color: cv.$feedback-success;
+        background-color: cv.$BG-light-green;
+      }
+      &.notsubmit,
+      &.notsubmitted {
+        color: cv.$feedback-error;
+        background-color: cv.$BG-light-orange;
+      }
+    }
+  }
+
+  .pi-calendar {
+    color: cv.$primary-color;
+    padding: 0 vr.$padding-8 0 0;
+  }
+}
+
+::ng-deep [dir="rtl"] {
+  .pi-calendar {
+    padding: 0 0 0 vr.$padding-8 !important;
+  }
+
+  .status {
+    margin-left: 0 !important;
+    margin-right: vr.$margin-8;
+  }
+}
+
+:host-context([data-theme="dark"]) {
+  .calendar-header {
+    .pi-calendar {
+      color: cv.$tertiary-color;
+    }
+
+    ::ng-deep app-generic-button.calendar-nav-btn button {
+      color: cv.$tertiary-color !important;
+    }
+  }
+
+  // Status badges — Figma dark scheme.
+  // Each variant uses a 25% tint of the status hue as background with the
+  // same hue at full opacity for the text, so the chip reads as a soft pill
+  // on the navy surface.
+  //
+  // IMPORTANT: the template binds `[ngClass]="status"` with the raw API
+  // string (lowercased). When a status has a space — e.g. "Not Submitted"
+  // → "not submitted" — Angular splits it into two classes (`not` +
+  // `submitted`), so a plain `.submitted` selector matches "Not Submitted"
+  // and paints it green. We add the compound `.not.submitted` (and
+  // `.partially.approved`) selector with higher specificity to recover
+  // the correct styling.
+  .calendar-header .calendar-range .status {
+    // "Not Submitted" — neutral disabled tint with off-white text.
+    // `.not.submitted` has higher specificity than the `.submitted` rule
+    // below, so it wins even though both contain "!important".
+    &.notsubmit,
+    &.notsubmitted,
+    &.not.submitted {
+      background-color: rgba(247, 248, 252, 0.09) !important;
+      color: rgba(251, 251, 253, 1) !important;
+    }
+
+    &.pending {
+      // Use the dedicated dark-mode Pending tokens so the schedule
+      // header pill stays in sync with every other Pending pill in the
+      // app. Token resolves to:
+      //   • background: rgba(255, 112, 135, 0.25) (pink tint)
+      //   • text     : rgba(248, 145, 79, 1)       (warm orange)
+      background-color: cv.$status-pending-bg !important;
+      color: cv.$status-pending-color !important;
+    }
+
+    &.submitted,
+    &.approved,
+    &.partiallyapproved,
+    &.partially.approved {
+      background-color: rgba(129, 217, 61, 0.25) !important;
+      color: rgba(129, 217, 61, 1) !important;
+    }
+
+    &.rejected {
+      background-color: rgba(255, 112, 135, 0.25) !important;
+      color: rgba(255, 72, 104, 1) !important;
+    }
+  }
+}

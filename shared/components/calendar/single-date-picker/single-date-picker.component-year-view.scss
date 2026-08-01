@@ -1,0 +1,59 @@
+@use "mixins" as mx;
+@use "variables" as vr;
+@use "fonts" as fr;
+@use "colors" as cv;
+
+// Year-only overlay — scope to panelStyleClass so we never paint Lara’s white `.p-button`
+// globally (breaks dark theme on inline calendar triggers).
+::ng-deep {
+  .elm-single-datepicker-panel.p-datepicker,
+  .p-datepicker.elm-single-datepicker-panel {
+    width: 400px !important;
+
+    .p-datepicker-next {
+      top: 15px !important;
+      color: cv.$primary-color !important;
+    }
+
+    .p-datepicker-prev {
+      top: 15px !important;
+      color: cv.$primary-color !important;
+    }
+
+    .p-yearpicker {
+      display: flex !important;
+      flex-wrap: wrap !important;
+    }
+
+    .p-yearpicker .p-yearpicker-year {
+      width: 67px !important;
+      margin: 0 vr.$margin-12 !important;
+    }
+
+    .p-datepicker-header {
+      border-bottom: 0 solid transparent !important;
+    }
+  }
+
+  [data-theme="dark"] .elm-single-datepicker-panel.p-datepicker,
+  [data-theme="dark"] .p-datepicker.elm-single-datepicker-panel {
+    .p-yearpicker .p-yearpicker-year:not(.p-disabled):not(.p-highlight):hover,
+    .p-yearpicker .p-yearpicker-year:not(.p-disabled):not(.p-highlight).p-focus {
+      background-color: cv.alpha("primary-color", 0.28) !important;
+      color: #ffffff !important;
+      border-color: cv.alpha("primary-color", 0.45) !important;
+    }
+  }
+
+  [dir="rtl"]
+    p-calendar.p-calendar-clearable
+    .p-calendar-w-btn
+    .p-calendar-clear-icon {
+    left: 3.75rem;
+    right: auto;
+  }
+
+  [dir="rtl"] p-calendar.p-calendar-clearable .p-inputtext {
+    padding-right: vr.$padding-16;
+  }
+}
