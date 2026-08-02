@@ -45,8 +45,12 @@
                 }
               </td>
               <td class="actions">
-                <button type="button" class="btn-link" (click)="openEdit(group)">Edit</button>
-                <button type="button" class="btn-link" (click)="deleteGroup(group)">Delete</button>
+                <button type="button" class="btn-icon" (click)="openEdit(group)" aria-label="Edit" title="Edit">
+                  <i class="pi pi-pencil" aria-hidden="true"></i>
+                </button>
+                <button type="button" class="btn-icon btn-icon--danger" (click)="deleteGroup(group)" aria-label="Delete" title="Delete">
+                  <i class="pi pi-trash" aria-hidden="true"></i>
+                </button>
               </td>
             </tr>
           }

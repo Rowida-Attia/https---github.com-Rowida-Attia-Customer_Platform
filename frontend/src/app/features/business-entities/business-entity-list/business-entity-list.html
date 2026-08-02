@@ -135,10 +135,16 @@
                   <span class="cell-value">{{ entity.classification || '—' }}</span>
                 </td>
                 <td class="actions">
-                  <button type="button" class="btn-link" (click)="openView(entity)">View</button>
+                  <button type="button" class="btn-icon" (click)="openView(entity)" aria-label="View" title="View">
+                    <i class="pi pi-eye" aria-hidden="true"></i>
+                  </button>
                   @if (auth.isAdmin()) {
-                    <button type="button" class="btn-link" (click)="openEdit(entity)">Edit</button>
-                    <button type="button" class="btn-link" (click)="deleteEntity(entity)">Delete</button>
+                    <button type="button" class="btn-icon" (click)="openEdit(entity)" aria-label="Edit" title="Edit">
+                      <i class="pi pi-pencil" aria-hidden="true"></i>
+                    </button>
+                    <button type="button" class="btn-icon btn-icon--danger" (click)="deleteEntity(entity)" aria-label="Delete" title="Delete">
+                      <i class="pi pi-trash" aria-hidden="true"></i>
+                    </button>
                   }
                 </td>
               </tr>
@@ -183,10 +189,16 @@
             </dl>
 
             <div class="entity-card__actions">
-              <button type="button" class="btn-link" (click)="openView(entity)">View</button>
+              <button type="button" class="btn-icon" (click)="openView(entity)" aria-label="View" title="View">
+                <i class="pi pi-eye" aria-hidden="true"></i>
+              </button>
               @if (auth.isAdmin()) {
-                <button type="button" class="btn-link" (click)="openEdit(entity)">Edit</button>
-                <button type="button" class="btn-link" (click)="deleteEntity(entity)">Delete</button>
+                <button type="button" class="btn-icon" (click)="openEdit(entity)" aria-label="Edit" title="Edit">
+                  <i class="pi pi-pencil" aria-hidden="true"></i>
+                </button>
+                <button type="button" class="btn-icon btn-icon--danger" (click)="deleteEntity(entity)" aria-label="Delete" title="Delete">
+                  <i class="pi pi-trash" aria-hidden="true"></i>
+                </button>
               }
             </div>
           </div>
