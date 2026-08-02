@@ -92,9 +92,11 @@ async function main() {
     classification: "Tier 1",
   };
 
+  // `update: {}` is intentional: once this entity exists, re-running the seed must never
+  // clobber real edits made through the app with these hardcoded demo defaults.
   const entity = await prisma.businessEntity.upsert({
     where: { id: "seed-business-entity-1" },
-    update: sampleCustomerFields,
+    update: {},
     create: {
       id: "seed-business-entity-1",
       name: "Sample Client Co.",
@@ -111,7 +113,11 @@ async function main() {
       id: "seed-audit-1",
       businessEntityId: entity.id,
       action: "CREATE",
-      changesJson: JSON.stringify({ name: entity.name, type: entity.type }),
+      changesJson: JSON.stringify({
+        name: entity.name,
+        type: entity.type,
+        ...sampleCustomerFields,
+      }),
       changedById: admin.id,
     },
   });
@@ -270,21 +276,37 @@ async function main() {
   for (const customer of mockCustomers) {
     const { id, name, type, ...fields } = customer;
     const data = { ...fields, classification: classify(fields.points) };
+    // `update: {}`: don't reset an already-seeded entity back to these demo defaults on
+    // every re-run — that would silently wipe out any edits made through the app.
+    const wasCreated = (await prisma.businessEntity.findUnique({ where: { id } })) === null;
     await prisma.businessEntity.upsert({
       where: { id },
-      update: data,
+      update: {},
       create: { id, name, type, ...data },
     });
+
+    if (wasCreated) {
+      await prisma.businessEntityAudit.create({
+        data: {
+          businessEntityId: id,
+          action: "CREATE",
+          changesJson: JSON.stringify({ name, type, ...data }),
+          changedById: admin.id,
+        },
+      });
+    }
   }
 
+  // `update: {}`: tier thresholds are editable from the UI (Tier Threshold modal) — don't
+  // reset a customized threshold back to these defaults on every seed re-run.
   await prisma.tier.upsert({
     where: { name: "Tier 1" },
-    update: { minScore: 75, maxScore: 100 },
+    update: {},
     create: { name: "Tier 1", level: 1, description: "Highest priority tier", minScore: 75, maxScore: 100 },
   });
   await prisma.tier.upsert({
     where: { name: "Tier 2" },
-    update: { minScore: 50, maxScore: 74 },
+    update: {},
     create: { name: "Tier 2", level: 2, description: "Standard tier", minScore: 50, maxScore: 74 },
   });
 
@@ -420,13 +442,12 @@ async function main() {
     },
   ];
 
+  // `update: {}`: communications are editable through the app — don't reset their
+  // status/notes/schedule back to these demo defaults on every seed re-run.
   for (const { participantIds, ...comm } of mockCommunications) {
     await prisma.communication.upsert({
       where: { id: comm.id },
-      update: {
-        ...comm,
-        participants: { set: participantIds.map((id) => ({ id })) },
-      },
+      update: {},
       create: {
         ...comm,
         participants: { connect: participantIds.map((id) => ({ id })) },
