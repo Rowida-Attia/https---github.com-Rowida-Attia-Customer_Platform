@@ -1,52 +1,92 @@
 .shell {
   min-height: 100vh;
   display: flex;
-  flex-direction: column;
 }
 
-.topbar {
+.sidebar {
+  width: 260px;
+  flex-shrink: 0;
   display: flex;
-  align-items: center;
-  justify-content: space-between;
-  padding: 0.85rem 1.5rem;
+  flex-direction: column;
   background: var(--color-surface);
-  border-bottom: 1px solid var(--color-border);
-  gap: 1rem;
-  flex-wrap: wrap;
+  border-right: 1px solid var(--color-border);
+  min-height: 100vh;
+  position: sticky;
+  top: 0;
+  align-self: flex-start;
 }
 
 .brand {
   font-weight: 700;
   font-size: 1.1rem;
   color: var(--color-primary);
+  padding: 1.1rem 1.25rem;
+  border-bottom: 1px solid var(--color-border);
   white-space: nowrap;
 }
 
 .nav {
+  flex: 1;
+  padding: 1rem 0.75rem;
   display: flex;
+  flex-direction: column;
   gap: 1.25rem;
-  flex-wrap: wrap;
+  overflow-y: auto;
+}
 
-  a {
+.nav-category {
+  display: flex;
+  flex-direction: column;
+  gap: 0.15rem;
+}
+
+.nav-category__label {
+  color: var(--color-text-muted);
+  font-size: 0.7rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  padding: 0.35rem 0.6rem;
+}
+
+.nav-link {
+  display: flex;
+  align-items: center;
+  gap: 0.65rem;
+  padding: 0.55rem 0.6rem;
+  border-radius: var(--radius);
+  color: var(--color-text);
+  text-decoration: none;
+  font-size: 0.9rem;
+  font-weight: 500;
+
+  i {
+    font-size: 0.95rem;
     color: var(--color-text-muted);
-    text-decoration: none;
-    font-size: 0.9rem;
-    font-weight: 500;
-    padding: 0.35rem 0;
-    border-bottom: 2px solid transparent;
+    width: 1rem;
+    text-align: center;
+  }
 
-    &.active,
-    &:hover {
+  &:hover {
+    background: var(--color-bg);
+  }
+
+  &.active {
+    background: #e0e7ff;
+    color: var(--color-primary);
+
+    i {
       color: var(--color-primary);
-      border-bottom-color: var(--color-primary);
     }
   }
 }
 
-.user {
+.sidebar-footer {
+  padding: 1rem 1.25rem;
+  border-top: 1px solid var(--color-border);
   display: flex;
-  align-items: center;
-  gap: 0.85rem;
+  flex-direction: column;
+  gap: 0.6rem;
   font-size: 0.9rem;
 }
 
@@ -54,6 +94,7 @@
   display: flex;
   align-items: center;
   gap: 0.4rem;
+  flex-wrap: wrap;
 }
 
 .role-badge {
@@ -67,4 +108,5 @@
 
 .content {
   flex: 1;
+  min-width: 0;
 }

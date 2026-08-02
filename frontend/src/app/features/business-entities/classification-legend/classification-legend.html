@@ -1,7 +1,7 @@
 <div class="card classification-legend">
   <div class="legend-header">
     <h3>Final Classifications</h3>
-    @if (auth.isAdmin()) {
+    @if (showEditButton && auth.isAdmin()) {
       <button type="button" class="btn btn-secondary" (click)="editTiers()">Edit</button>
     }
   </div>

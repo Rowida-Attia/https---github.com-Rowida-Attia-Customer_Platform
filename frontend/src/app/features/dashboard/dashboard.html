@@ -8,48 +8,32 @@
   } @else if (summary(); as s) {
     <div class="stat-grid">
       @if (auth.isAdmin()) {
-        <button
-          type="button"
-          class="stat-card stat-card--clickable"
-          [class.stat-card--active]="activeSection() === 'groups'"
-          (click)="showGroups()"
-        >
+        <a routerLink="/groups" class="stat-card stat-card--clickable">
           <div class="stat-value">{{ s.groupCount }}</div>
           <div class="stat-label">Business Entity Groups</div>
-        </button>
+        </a>
       } @else {
         <div class="stat-card">
           <div class="stat-value">{{ s.groupCount }}</div>
           <div class="stat-label">Business Entity Groups</div>
         </div>
       }
-      <button type="button" class="stat-card stat-card--clickable" (click)="selectType('PARTNER')">
+      <a routerLink="/business-entities" [queryParams]="{ type: 'PARTNER' }" class="stat-card stat-card--clickable">
         <div class="stat-value">{{ typeCount('PARTNER') }}</div>
         <div class="stat-label">Partners</div>
-      </button>
-      <button type="button" class="stat-card stat-card--clickable" (click)="selectType('CLIENT')">
+      </a>
+      <a routerLink="/business-entities" [queryParams]="{ type: 'CLIENT' }" class="stat-card stat-card--clickable">
         <div class="stat-value">{{ typeCount('CLIENT') }}</div>
         <div class="stat-label">Clients</div>
-      </button>
-      <button type="button" class="stat-card stat-card--clickable" (click)="selectType('END_USER')">
+      </a>
+      <a routerLink="/business-entities" [queryParams]="{ type: 'END_USER' }" class="stat-card stat-card--clickable">
         <div class="stat-value">{{ typeCount('END_USER') }}</div>
         <div class="stat-label">End Users</div>
-      </button>
+      </a>
     </div>
   }
 </div>
 
-<div [hidden]="activeSection() !== 'entities'">
-  <app-business-entity-list [showClassificationLegend]="false" />
-</div>
-
-@if (auth.isAdmin()) {
-  <div [hidden]="activeSection() !== 'groups'">
-    <app-groups />
-  </div>
-}
-
-<!-- Always visible regardless of which section above is active, so it never disappears when switching to Business Entity Groups. -->
 <div class="page">
   <app-classification-legend />
 </div>

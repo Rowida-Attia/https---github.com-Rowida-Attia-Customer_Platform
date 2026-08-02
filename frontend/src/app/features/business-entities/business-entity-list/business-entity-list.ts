@@ -1,5 +1,6 @@
-import { Component, ElementRef, Input, OnInit, computed, inject, signal } from '@angular/core';
+import { Component, OnInit, computed, inject, signal } from '@angular/core';
 import { DatePipe } from '@angular/common';
+import { ActivatedRoute } from '@angular/router';
 import { forkJoin, of } from 'rxjs';
 import { catchError } from 'rxjs/operators';
 import { BusinessEntitiesService } from '../../../core/services/business-entities.service';
@@ -10,7 +11,6 @@ import { BusinessEntity, BusinessEntityAudit, BusinessEntityType } from '../../.
 import { BusinessEntityEditModal } from '../business-entity-edit-modal/business-entity-edit-modal';
 import { BusinessEntityCreateModal } from '../business-entity-create-modal/business-entity-create-modal';
 import { BusinessEntityAssignGroupModal } from '../business-entity-assign-group-modal/business-entity-assign-group-modal';
-import { ClassificationLegend } from '../classification-legend/classification-legend';
 import {
   FieldHistoryEntry,
   HistoryFieldKey,
@@ -54,7 +54,6 @@ type EntityViewMode = 'table' | 'cards';
     BusinessEntityEditModal,
     BusinessEntityCreateModal,
     BusinessEntityAssignGroupModal,
-    ClassificationLegend,
   ],
   templateUrl: './business-entity-list.html',
   styleUrl: './business-entity-list.scss',
@@ -62,11 +61,8 @@ type EntityViewMode = 'table' | 'cards';
 export class BusinessEntityList implements OnInit {
   private readonly entitiesService = inject(BusinessEntitiesService);
   private readonly tiersService = inject(TiersService);
-  private readonly elementRef = inject(ElementRef<HTMLElement>);
+  private readonly route = inject(ActivatedRoute);
   readonly auth = inject(AuthService);
-
-  /** Hide the "Final Classifications" card when a parent (e.g. the dashboard) already renders its own always-visible copy. */
-  @Input() showClassificationLegend = true;
 
   readonly entities = signal<BusinessEntity[]>([]);
   readonly loading = signal(true);
@@ -133,6 +129,11 @@ export class BusinessEntityList implements OnInit {
   ngOnInit(): void {
     this.refresh();
     this.loadTiers();
+
+    const typeParam = this.route.snapshot.queryParamMap.get('type') as BusinessEntityType | null;
+    if (typeParam && TYPE_TABS.some((tab) => tab.type === typeParam)) {
+      this.setTab(typeParam);
+    }
   }
 
   refresh(): void {
@@ -193,11 +194,6 @@ export class BusinessEntityList implements OnInit {
 
   setViewMode(mode: EntityViewMode): void {
     this.viewMode.set(mode);
-  }
-
-  /** Brings this list into view, used when a tab is selected from outside (e.g. a dashboard summary card). */
-  scrollIntoView(): void {
-    this.elementRef.nativeElement.scrollIntoView({ behavior: 'smooth', block: 'start' });
   }
 
   typeCount(type: BusinessEntityType): number {

@@ -1,15 +1,16 @@
-h2 {
+.section-title {
+  margin: 0 0 1rem 0;
   font-size: 1rem;
-  margin-bottom: 0.75rem;
+}
+
+.hint {
+  color: var(--color-text-muted);
+  font-size: 0.8rem;
+  margin: 0 0 0.85rem 0;
 }
 
 .actions-row {
   display: flex;
   gap: 0.75rem;
-}
-
-.actions {
-  display: flex;
-  gap: 0.75rem;
-  justify-content: flex-end;
+  margin-top: 1rem;
 }

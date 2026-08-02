@@ -1,4 +1,4 @@
-import { Component, OnInit, computed, inject, signal } from '@angular/core';
+import { Component, Input, OnInit, computed, inject, signal } from '@angular/core';
 import { AuthService } from '../../../core/services/auth.service';
 import { TiersService } from '../../../core/services/tiers.service';
 import { Tier } from '../../../core/models/tier.model';
@@ -15,6 +15,9 @@ import { TierThresholdEditModal } from '../tier-threshold-edit-modal/tier-thresh
   styleUrl: './classification-legend.scss',
 })
 export class ClassificationLegend implements OnInit {
+  /** Hide the built-in "Edit" button/modal when editing is handled elsewhere on the page. */
+  @Input() showEditButton = true;
+
   private readonly tiersService = inject(TiersService);
   readonly auth = inject(AuthService);
 
@@ -25,10 +28,10 @@ export class ClassificationLegend implements OnInit {
   readonly showTierThresholdModal = signal(false);
 
   ngOnInit(): void {
-    this.loadTiers();
+    this.refresh();
   }
 
-  private loadTiers(): void {
+  refresh(): void {
     this.tiersService.list().subscribe({
       next: (tiers) => this.tiers.set(tiers),
       error: () => {},
@@ -45,6 +48,6 @@ export class ClassificationLegend implements OnInit {
 
   onTierThresholdSaved(): void {
     this.showTierThresholdModal.set(false);
-    this.loadTiers();
+    this.refresh();
   }
 }
