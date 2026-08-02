@@ -14,6 +14,8 @@ import { Group } from '../../../core/models/group.model';
 })
 export class BusinessEntityAssignGroupModal implements OnInit {
   @Input({ required: true }) entities: BusinessEntity[] = [];
+  /** 'single' shows a simplified flow for assigning one business entity to a group, without the customer checklist. */
+  @Input() mode: 'bulk' | 'single' = 'bulk';
   @Output() closed = new EventEmitter<void>();
   @Output() assigned = new EventEmitter<void>();
 
@@ -34,7 +36,21 @@ export class BusinessEntityAssignGroupModal implements OnInit {
     () => this.addedEntityIds().size > 0 || this.removedEntityIds().size > 0
   );
 
+  readonly isSingleMode = computed(() => this.mode === 'single');
+  readonly singleEntity = computed<BusinessEntity | null>(() => this.entities[0] ?? null);
+  /** Local copy of the single entity's groups, kept in sync as memberships change so chips update immediately. */
+  readonly singleEntityGroups = signal<{ id: string; name: string }[]>([]);
+  /** Tracks whether membership changed in single mode, so the parent list is refreshed once the modal closes. */
+  private singleModeChanged = false;
+  /** Groups the single entity can still be added to. */
+  readonly availableGroupsForSingle = computed(() => {
+    const currentIds = new Set(this.singleEntityGroups().map((g) => g.id));
+    return this.allGroups().filter((g) => !currentIds.has(g.id));
+  });
+
   ngOnInit(): void {
+    this.singleEntityGroups.set(this.singleEntity()?.groups ?? []);
+
     this.groupsService.list().subscribe({
       next: (groups) => {
         this.allGroups.set(groups);
@@ -105,7 +121,54 @@ export class BusinessEntityAssignGroupModal implements OnInit {
     });
   }
 
+  assignSingle(): void {
+    const entity = this.singleEntity();
+    const groupId = this.selectedGroupId();
+    if (!entity || !groupId) return;
+
+    this.errorMessage.set(null);
+    this.saving.set(true);
+    this.entitiesService.assignToGroup(entity.id, groupId).subscribe({
+      next: () => {
+        const group = this.allGroups().find((g) => g.id === groupId);
+        if (group) {
+          this.singleEntityGroups.set([...this.singleEntityGroups(), { id: group.id, name: group.name }]);
+        }
+        this.selectedGroupId.set('');
+        this.saving.set(false);
+        this.singleModeChanged = true;
+      },
+      error: () => {
+        this.errorMessage.set('Failed to assign group.');
+        this.saving.set(false);
+      },
+    });
+  }
+
+  removeSingleGroup(groupId: string): void {
+    const entity = this.singleEntity();
+    if (!entity) return;
+
+    this.errorMessage.set(null);
+    this.saving.set(true);
+    this.entitiesService.unassignFromGroup(entity.id, groupId).subscribe({
+      next: () => {
+        this.singleEntityGroups.set(this.singleEntityGroups().filter((g) => g.id !== groupId));
+        this.saving.set(false);
+        this.singleModeChanged = true;
+      },
+      error: () => {
+        this.errorMessage.set('Failed to remove group.');
+        this.saving.set(false);
+      },
+    });
+  }
+
   close(): void {
-    this.closed.emit();
+    if (this.isSingleMode() && this.singleModeChanged) {
+      this.assigned.emit();
+    } else {
+      this.closed.emit();
+    }
   }
 }

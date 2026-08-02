@@ -4,7 +4,6 @@
     @if (auth.isAdmin()) {
       <div class="header-actions">
         <button type="button" class="btn" (click)="openCreate()">+ Add Business Entities</button>
-        <button type="button" class="btn btn-secondary" (click)="openAssignGroup()">Assign Group</button>
       </div>
     }
   </div>
@@ -142,6 +141,9 @@
                     <button type="button" class="btn-icon" (click)="openEdit(entity)" aria-label="Edit" title="Edit">
                       <i class="pi pi-pencil" aria-hidden="true"></i>
                     </button>
+                    <button type="button" class="btn-icon" (click)="openAssignGroupForEntity(entity)" aria-label="Assign to Group" title="Assign to Group">
+                      <i class="pi pi-users" aria-hidden="true"></i>
+                    </button>
                     <button type="button" class="btn-icon btn-icon--danger" (click)="deleteEntity(entity)" aria-label="Delete" title="Delete">
                       <i class="pi pi-trash" aria-hidden="true"></i>
                     </button>
@@ -195,6 +197,9 @@
               @if (auth.isAdmin()) {
                 <button type="button" class="btn-icon" (click)="openEdit(entity)" aria-label="Edit" title="Edit">
                   <i class="pi pi-pencil" aria-hidden="true"></i>
+                </button>
+                <button type="button" class="btn-icon" (click)="openAssignGroupForEntity(entity)" aria-label="Assign to Group" title="Assign to Group">
+                  <i class="pi pi-users" aria-hidden="true"></i>
                 </button>
                 <button type="button" class="btn-icon btn-icon--danger" (click)="deleteEntity(entity)" aria-label="Delete" title="Delete">
                   <i class="pi pi-trash" aria-hidden="true"></i>
@@ -294,7 +299,8 @@
 
 @if (showAssignGroupModal()) {
   <app-business-entity-assign-group-modal
-    [entities]="entities()"
+    [entities]="assignGroupTargetEntities()"
+    [mode]="assignGroupMode()"
     (closed)="closeAssignGroup()"
     (assigned)="onGroupAssigned()"
   />

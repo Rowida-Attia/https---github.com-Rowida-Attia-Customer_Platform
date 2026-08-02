@@ -120,6 +120,9 @@ export class BusinessEntityList implements OnInit {
   readonly editEntityId = signal<string | null>(null);
   readonly showCreateModal = signal(false);
   readonly showAssignGroupModal = signal(false);
+  /** Entities passed to the assign-group modal: all entities when opened from the header button, or a single entity when opened from a row action. */
+  readonly assignGroupTargetEntities = signal<BusinessEntity[]>([]);
+  readonly assignGroupMode = signal<'bulk' | 'single'>('bulk');
 
   /** Cache of raw audit trails per entity, reused between the arrow-visibility check and the popup. */
   private readonly auditsByEntity = new Map<string, BusinessEntityAudit[]>();
@@ -288,7 +291,9 @@ export class BusinessEntityList implements OnInit {
     this.refresh();
   }
 
-  openAssignGroup(): void {
+  openAssignGroupForEntity(entity: BusinessEntity): void {
+    this.assignGroupTargetEntities.set([entity]);
+    this.assignGroupMode.set('single');
     this.showAssignGroupModal.set(true);
   }
 
