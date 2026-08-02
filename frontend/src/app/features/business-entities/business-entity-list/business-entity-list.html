@@ -3,7 +3,7 @@
     <h1>Business Entities</h1>
     @if (auth.isAdmin()) {
       <div class="header-actions">
-        <button type="button" class="btn" (click)="openCreate()">+ Add Customer</button>
+        <button type="button" class="btn" (click)="openCreate()">+ Add Business Entities</button>
         <button type="button" class="btn btn-secondary" (click)="openAssignGroup()">Assign Group</button>
       </div>
     }
@@ -75,7 +75,7 @@
         <table>
           <thead>
             <tr>
-              <th>Customer</th>
+              <th>Business Entities</th>
               <th>Total Revenue</th>
               <th>Successful Opportunity Rate</th>
               <th>Partnership Duration</th>
@@ -92,7 +92,7 @@
                 <td>
                   <span class="cell-value">{{ entity.name }}</span>
                   @if (hasFieldHistory(entity.id, 'name')) {
-                    <button type="button" class="history-toggle" (click)="openHistory(entity, 'name', 'Customer')" aria-label="View history">▾</button>
+                    <button type="button" class="history-toggle" (click)="openHistory(entity, 'name', 'Business Entities')" aria-label="View history">▾</button>
                   }
                 </td>
                 <td>
