@@ -30,6 +30,36 @@
   }
 
   <div class="card">
+    @if (!loading() && entities().length > 0) {
+      <div class="filters-bar">
+        <div class="search-field">
+          <i class="pi pi-search" aria-hidden="true"></i>
+          <input
+            type="text"
+            placeholder="Search by name, email, or phone…"
+            [ngModel]="searchTerm()"
+            (ngModelChange)="setSearchTerm($event)"
+            aria-label="Search business entities"
+          />
+        </div>
+        <select [ngModel]="typeFilter()" (ngModelChange)="setTypeFilter($event)" aria-label="Filter by type">
+          <option value="ALL">All Types</option>
+          <option value="PARTNER">Partner</option>
+          <option value="CLIENT">Client</option>
+          <option value="END_USER">End User</option>
+        </select>
+        <select [ngModel]="classificationFilter()" (ngModelChange)="setClassificationFilter($event)" aria-label="Filter by classification">
+          <option value="ALL">All Classifications</option>
+          <option value="Tier 1">Tier 1</option>
+          <option value="Tier 2">Tier 2</option>
+          <option value="Tier 3">Tier 3</option>
+        </select>
+        @if (hasActiveFilters()) {
+          <button type="button" class="btn-link filters-bar__clear" (click)="clearFilters()">Clear filters</button>
+        }
+      </div>
+    }
+
     @if (!loading() && filteredEntities().length > 0) {
       <div class="view-toggle" role="group" aria-label="Change view type">
         <button
@@ -54,7 +84,9 @@
     @if (loading()) {
       <p class="empty-state">Loading business entities…</p>
     } @else if (filteredEntities().length === 0) {
-      <p class="empty-state">No business entities yet.</p>
+      <p class="empty-state">
+        {{ hasActiveFilters() ? 'No business entities match your search or filters.' : 'No business entities yet.' }}
+      </p>
     } @else if (viewMode() === 'table') {
       <div class="table-scroll">
         <table>

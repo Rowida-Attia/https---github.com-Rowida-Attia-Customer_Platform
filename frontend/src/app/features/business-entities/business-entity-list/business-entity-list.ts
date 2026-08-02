@@ -1,5 +1,6 @@
 import { Component, OnInit, computed, inject, signal } from '@angular/core';
 import { DatePipe } from '@angular/common';
+import { FormsModule } from '@angular/forms';
 import { forkJoin, of } from 'rxjs';
 import { catchError } from 'rxjs/operators';
 import { BusinessEntitiesService } from '../../../core/services/business-entities.service';
@@ -40,11 +41,14 @@ interface TierSummaryCard {
 }
 
 type EntityViewMode = 'table' | 'cards';
+type ClassificationFilter = 'ALL' | 'Tier 1' | 'Tier 2' | 'Tier 3';
+type TypeFilter = BusinessEntityType | 'ALL';
 
 @Component({
   selector: 'app-business-entity-list',
   imports: [
     DatePipe,
+    FormsModule,
     BusinessEntityEditModal,
     BusinessEntityCreateModal,
     BusinessEntityAssignGroupModal,
@@ -62,7 +66,33 @@ export class BusinessEntityList implements OnInit {
   readonly errorMessage = signal<string | null>(null);
 
   readonly viewMode = signal<EntityViewMode>('table');
-  readonly filteredEntities = computed(() => this.entities());
+
+  readonly searchTerm = signal('');
+  readonly typeFilter = signal<TypeFilter>('ALL');
+  readonly classificationFilter = signal<ClassificationFilter>('ALL');
+
+  readonly hasActiveFilters = computed(
+    () => this.searchTerm().trim().length > 0 || this.typeFilter() !== 'ALL' || this.classificationFilter() !== 'ALL'
+  );
+
+  readonly filteredEntities = computed(() => {
+    const term = this.searchTerm().trim().toLowerCase();
+    const type = this.typeFilter();
+    const classification = this.classificationFilter();
+
+    return this.entities().filter((entity) => {
+      if (type !== 'ALL' && entity.type !== type) return false;
+      if (classification !== 'ALL' && entity.classification !== classification) return false;
+      if (term) {
+        const haystack = [entity.name, entity.email, entity.phone]
+          .filter(Boolean)
+          .join(' ')
+          .toLowerCase();
+        if (!haystack.includes(term)) return false;
+      }
+      return true;
+    });
+  });
 
   readonly averagePoints = computed(() => {
     const withPoints = this.filteredEntities().filter((e) => e.points !== null && e.points !== undefined);
@@ -177,6 +207,24 @@ export class BusinessEntityList implements OnInit {
 
   setViewMode(mode: EntityViewMode): void {
     this.viewMode.set(mode);
+  }
+
+  setSearchTerm(value: string): void {
+    this.searchTerm.set(value);
+  }
+
+  setTypeFilter(value: TypeFilter): void {
+    this.typeFilter.set(value);
+  }
+
+  setClassificationFilter(value: ClassificationFilter): void {
+    this.classificationFilter.set(value);
+  }
+
+  clearFilters(): void {
+    this.searchTerm.set('');
+    this.typeFilter.set('ALL');
+    this.classificationFilter.set('ALL');
   }
 
   typeLabel(type: BusinessEntityType): string {
