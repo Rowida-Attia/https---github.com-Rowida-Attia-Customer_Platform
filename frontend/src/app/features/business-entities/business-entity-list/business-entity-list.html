@@ -138,10 +138,12 @@
                   <button type="button" class="btn-icon" (click)="openView(entity)" aria-label="View" title="View">
                     <i class="pi pi-eye" aria-hidden="true"></i>
                   </button>
-                  @if (auth.isAdmin()) {
+                  @if (canEdit(entity)) {
                     <button type="button" class="btn-icon" (click)="openEdit(entity)" aria-label="Edit" title="Edit">
                       <i class="pi pi-pencil" aria-hidden="true"></i>
                     </button>
+                  }
+                  @if (auth.isAdmin()) {
                     <button type="button" class="btn-icon" (click)="openAssignGroupForEntity(entity)" aria-label="Assign to Group" title="Assign to Group">
                       <i class="pi pi-users" aria-hidden="true"></i>
                     </button>
@@ -198,10 +200,12 @@
               <button type="button" class="btn-icon" (click)="openView(entity)" aria-label="View" title="View">
                 <i class="pi pi-eye" aria-hidden="true"></i>
               </button>
-              @if (auth.isAdmin()) {
+              @if (canEdit(entity)) {
                 <button type="button" class="btn-icon" (click)="openEdit(entity)" aria-label="Edit" title="Edit">
                   <i class="pi pi-pencil" aria-hidden="true"></i>
                 </button>
+              }
+              @if (auth.isAdmin()) {
                 <button type="button" class="btn-icon" (click)="openAssignGroupForEntity(entity)" aria-label="Assign to Group" title="Assign to Group">
                   <i class="pi pi-users" aria-hidden="true"></i>
                 </button>

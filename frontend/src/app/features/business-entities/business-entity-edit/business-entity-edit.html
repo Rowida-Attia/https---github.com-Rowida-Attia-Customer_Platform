@@ -104,21 +104,25 @@
           @for (g of entityGroups(); track g.id) {
             <li>
               {{ g.name }}
-              <button type="button" class="btn-link" (click)="unassignGroup(g.id)">Unassign</button>
+              @if (auth.isAdmin()) {
+                <button type="button" class="btn-link" (click)="unassignGroup(g.id)">Unassign</button>
+              }
             </li>
           }
         </ul>
       }
 
-      <div class="add-group">
-        <select [(ngModel)]="selectedGroupId" [ngModelOptions]="{ standalone: true }">
-          <option value="">Select a group to assign…</option>
-          @for (g of availableGroups(); track g.id) {
-            <option [value]="g.id">{{ g.name }}</option>
-          }
-        </select>
-        <button type="button" class="btn btn-secondary" (click)="assignGroup()">Assign to Group</button>
-      </div>
+      @if (auth.isAdmin()) {
+        <div class="add-group">
+          <select [(ngModel)]="selectedGroupId" [ngModelOptions]="{ standalone: true }">
+            <option value="">Select a group to assign…</option>
+            @for (g of availableGroups(); track g.id) {
+              <option [value]="g.id">{{ g.name }}</option>
+            }
+          </select>
+          <button type="button" class="btn btn-secondary" (click)="assignGroup()">Assign to Group</button>
+        </div>
+      }
     </div>
   }
 </div>

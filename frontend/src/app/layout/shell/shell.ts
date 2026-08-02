@@ -23,7 +23,7 @@ const NAV_CATEGORIES: NavCategory[] = [
     label: 'Customer Management',
     items: [
       { label: 'Business Entities', path: '/business-entities', icon: 'pi pi-building' },
-      { label: 'Business Entity Groups', path: '/groups', icon: 'pi pi-sitemap', adminOnly: true },
+      { label: 'Business Entity Groups', path: '/groups', icon: 'pi pi-sitemap' },
       { label: 'Tier Configuration', path: '/tiers', icon: 'pi pi-th-large', adminOnly: true },
     ],
   },

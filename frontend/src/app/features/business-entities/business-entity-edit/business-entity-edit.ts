@@ -5,6 +5,7 @@ import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { forkJoin } from 'rxjs';
 import { BusinessEntitiesService } from '../../../core/services/business-entities.service';
 import { GroupsService } from '../../../core/services/groups.service';
+import { AuthService } from '../../../core/services/auth.service';
 import { BusinessEntityType, calculateClassification } from '../../../core/models/business-entity.model';
 import { Group } from '../../../core/models/group.model';
 
@@ -20,6 +21,7 @@ export class BusinessEntityEdit implements OnInit {
   private readonly groupsService = inject(GroupsService);
   private readonly router = inject(Router);
   private readonly route = inject(ActivatedRoute);
+  readonly auth = inject(AuthService);
 
   readonly entityId: string;
   readonly loading = signal(true);

@@ -1,14 +1,17 @@
 import { Component, OnInit, computed, inject, signal } from '@angular/core';
 import { DatePipe, NgTemplateOutlet } from '@angular/common';
 import { FormsModule } from '@angular/forms';
+import { forkJoin } from 'rxjs';
 import { BusinessEntitiesService } from '../../../core/services/business-entities.service';
 import { AuthService } from '../../../core/services/auth.service';
 import { TiersService } from '../../../core/services/tiers.service';
+import { GroupsService } from '../../../core/services/groups.service';
 import { Tier } from '../../../core/models/tier.model';
 import { BusinessEntity, BusinessEntityAudit, BusinessEntityType } from '../../../core/models/business-entity.model';
 import { BusinessEntityEditModal } from '../business-entity-edit-modal/business-entity-edit-modal';
 import { BusinessEntityCreateModal } from '../business-entity-create-modal/business-entity-create-modal';
 import { BusinessEntityAssignGroupModal } from '../business-entity-assign-group-modal/business-entity-assign-group-modal';
+import { canEditEntity, myGroupIds } from '../../../core/utils/group-access.util';
 import {
   FieldHistoryEntry,
   HistoryFieldKey,
@@ -57,9 +60,11 @@ type TypeFilter = BusinessEntityType | 'ALL';
 export class BusinessEntityList implements OnInit {
   private readonly entitiesService = inject(BusinessEntitiesService);
   private readonly tiersService = inject(TiersService);
+  private readonly groupsService = inject(GroupsService);
   readonly auth = inject(AuthService);
 
   readonly entities = signal<BusinessEntity[]>([]);
+  readonly memberGroupIds = signal<Set<string>>(new Set());
   readonly loading = signal(true);
   readonly errorMessage = signal<string | null>(null);
 
@@ -151,9 +156,14 @@ export class BusinessEntityList implements OnInit {
   refresh(): void {
     this.loading.set(true);
     this.auditsByEntity.clear();
-    this.entitiesService.list().subscribe({
-      next: (entities) => {
+    forkJoin({
+      entities: this.entitiesService.list(),
+      groups: this.groupsService.list(),
+    }).subscribe({
+      next: ({ entities, groups }) => {
         this.entities.set(entities);
+        const userId = this.auth.currentUser()?.id;
+        this.memberGroupIds.set(userId ? myGroupIds(groups, userId) : new Set());
         this.loading.set(false);
       },
       error: () => {
@@ -161,6 +171,10 @@ export class BusinessEntityList implements OnInit {
         this.loading.set(false);
       },
     });
+  }
+
+  canEdit(entity: BusinessEntity): boolean {
+    return canEditEntity(entity, this.auth.isAdmin(), this.memberGroupIds());
   }
 
   private loadTiers(): void {

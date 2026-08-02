@@ -6,6 +6,7 @@ import { asyncHandler } from "../../middleware/asyncHandler";
 import { authenticate, requireRole } from "../../middleware/auth";
 import { HttpError } from "../../middleware/errorHandler";
 import { param } from "../../utils/params";
+import { assertCanEditBusinessEntity } from "../../utils/businessEntityAccess";
 
 const router = Router();
 
@@ -107,11 +108,12 @@ const updateSchema = createSchema.partial();
 
 router.put(
   "/:id",
-  requireRole(Role.ADMIN),
   asyncHandler(async (req, res) => {
     const parsed = updateSchema.parse(req.body);
     const existing = await prisma.businessEntity.findUnique({ where: { id: param(req, "id") } });
     if (!existing) throw new HttpError(404, "Business entity not found");
+
+    await assertCanEditBusinessEntity(req.user!.id, req.user!.role === Role.ADMIN, param(req, "id"));
 
     const nextPoints = "points" in parsed ? parsed.points : existing.points;
     const classification = await calculateClassification(nextPoints);

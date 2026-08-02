@@ -1,6 +1,7 @@
 import { Routes } from '@angular/router';
 import { authGuard } from './core/guards/auth.guard';
 import { adminGuard } from './core/guards/admin.guard';
+import { businessEntityEditGuard } from './core/guards/business-entity-edit.guard';
 
 export const routes: Routes = [
   {
@@ -20,7 +21,6 @@ export const routes: Routes = [
       {
         path: 'groups',
         loadComponent: () => import('./features/groups/groups').then((m) => m.Groups),
-        canActivate: [adminGuard],
       },
       {
         path: 'business-entities',
@@ -35,7 +35,7 @@ export const routes: Routes = [
           import('./features/business-entities/business-entity-edit/business-entity-edit').then(
             (m) => m.BusinessEntityEdit,
           ),
-        canActivate: [adminGuard],
+        canActivate: [businessEntityEditGuard],
       },
       {
         path: 'business-entities/:id',

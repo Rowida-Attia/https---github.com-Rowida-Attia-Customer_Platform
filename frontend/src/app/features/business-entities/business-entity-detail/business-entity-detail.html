@@ -8,7 +8,7 @@
         <h1>{{ e.name }}</h1>
         <span class="badge">{{ e.type }}</span>
       </div>
-      @if (auth.isAdmin()) {
+      @if (canEdit()) {
         <button type="button" class="btn btn-secondary" (click)="openEdit()">Edit</button>
       }
     </div>

@@ -1,9 +1,11 @@
 <div class="page">
   <div class="page-header">
     <h1>Business Entity Groups</h1>
-    <div class="header-actions">
-      <button type="button" class="btn" (click)="openCreate()">+ Create Group</button>
-    </div>
+    @if (auth.isAdmin()) {
+      <div class="header-actions">
+        <button type="button" class="btn" (click)="openCreate()">+ Create Group</button>
+      </div>
+    }
   </div>
 
   @if (errorMessage()) {
@@ -14,8 +16,10 @@
     <h2>Groups</h2>
     @if (loading()) {
       <p class="empty-state">Loading groups…</p>
-    } @else if (groups().length === 0) {
-      <p class="empty-state">No groups yet. Create one above.</p>
+    } @else if (visibleGroups().length === 0) {
+      <p class="empty-state">
+        {{ auth.isAdmin() ? 'No groups yet. Create one above.' : "You aren't assigned to any group yet." }}
+      </p>
     } @else {
       <table>
         <thead>
@@ -24,11 +28,13 @@
             <th>Description</th>
             <th>Members</th>
             <th>Business Entities</th>
-            <th></th>
+            @if (auth.isAdmin()) {
+              <th></th>
+            }
           </tr>
         </thead>
         <tbody>
-          @for (group of groups(); track group.id) {
+          @for (group of visibleGroups(); track group.id) {
             <tr>
               <td>{{ group.name }}</td>
               <td>{{ group.description || '—' }}</td>
@@ -44,14 +50,16 @@
                   <button type="button" class="list-toggle" (click)="showBusinessEntities(group)" aria-label="View business entities">▾</button>
                 }
               </td>
-              <td class="actions">
-                <button type="button" class="btn-icon" (click)="openEdit(group)" aria-label="Edit" title="Edit">
-                  <i class="pi pi-pencil" aria-hidden="true"></i>
-                </button>
-                <button type="button" class="btn-icon btn-icon--danger" (click)="deleteGroup(group)" aria-label="Delete" title="Delete">
-                  <i class="pi pi-trash" aria-hidden="true"></i>
-                </button>
-              </td>
+              @if (auth.isAdmin()) {
+                <td class="actions">
+                  <button type="button" class="btn-icon" (click)="openEdit(group)" aria-label="Edit" title="Edit">
+                    <i class="pi pi-pencil" aria-hidden="true"></i>
+                  </button>
+                  <button type="button" class="btn-icon btn-icon--danger" (click)="deleteGroup(group)" aria-label="Delete" title="Delete">
+                    <i class="pi pi-trash" aria-hidden="true"></i>
+                  </button>
+                </td>
+              }
             </tr>
           }
         </tbody>

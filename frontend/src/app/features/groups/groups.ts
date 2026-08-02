@@ -1,5 +1,6 @@
-import { Component, OnInit, inject, signal } from '@angular/core';
+import { Component, OnInit, computed, inject, signal } from '@angular/core';
 import { GroupsService } from '../../core/services/groups.service';
+import { AuthService } from '../../core/services/auth.service';
 import { Group } from '../../core/models/group.model';
 import { GroupCreateModal } from './group-create-modal/group-create-modal';
 import { GroupEditModal } from './group-edit-modal/group-edit-modal';
@@ -17,6 +18,7 @@ interface GroupListModalState {
 })
 export class Groups implements OnInit {
   private readonly groupsService = inject(GroupsService);
+  readonly auth = inject(AuthService);
 
   readonly groups = signal<Group[]>([]);
   readonly loading = signal(true);
@@ -24,6 +26,13 @@ export class Groups implements OnInit {
   readonly showCreateModal = signal(false);
   readonly editGroupId = signal<string | null>(null);
   readonly listModal = signal<GroupListModalState | null>(null);
+
+  /** Admins see every group; members only see the groups they're assigned to, read-only. */
+  readonly visibleGroups = computed(() => {
+    if (this.auth.isAdmin()) return this.groups();
+    const userId = this.auth.currentUser()?.id;
+    return this.groups().filter((g) => g.members.some((m) => m.id === userId));
+  });
 
   ngOnInit(): void {
     this.refresh();

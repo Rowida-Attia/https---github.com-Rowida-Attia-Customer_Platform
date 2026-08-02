@@ -8,6 +8,7 @@ import { GroupsService } from '../../../core/services/groups.service';
 import { AuthService } from '../../../core/services/auth.service';
 import { BusinessEntity, BusinessEntityAudit } from '../../../core/models/business-entity.model';
 import { Group } from '../../../core/models/group.model';
+import { canEditEntity, myGroupIds } from '../../../core/utils/group-access.util';
 import { BusinessEntityEditModal } from '../business-entity-edit-modal/business-entity-edit-modal';
 import {
   FieldHistoryEntry,
@@ -73,6 +74,14 @@ export class BusinessEntityDetail implements OnInit {
         this.loading.set(false);
       },
     });
+  }
+
+  canEdit(): boolean {
+    const entity = this.entity();
+    if (!entity) return false;
+    const userId = this.auth.currentUser()?.id;
+    const memberGroupIds = userId ? myGroupIds(this.allGroups(), userId) : new Set<string>();
+    return canEditEntity(entity, this.auth.isAdmin(), memberGroupIds);
   }
 
   availableGroups(): Group[] {
