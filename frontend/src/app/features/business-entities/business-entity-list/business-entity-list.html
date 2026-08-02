@@ -12,20 +12,6 @@
     <p class="error-text">{{ errorMessage() }}</p>
   }
 
-  <div class="tabs">
-    @for (tab of tabs; track tab.type) {
-      <button
-        type="button"
-        class="tab"
-        [class.active]="activeTab() === tab.type"
-        (click)="setTab(tab.type)"
-      >
-        {{ tab.label }}
-        <span class="tab-count">{{ typeCount(tab.type) }}</span>
-      </button>
-    }
-  </div>
-
   @if (!loading()) {
     <div class="tier-grid">
       <div class="tier-card tier-card--average">
@@ -68,13 +54,14 @@
     @if (loading()) {
       <p class="empty-state">Loading business entities…</p>
     } @else if (filteredEntities().length === 0) {
-      <p class="empty-state">No business entities in this category yet.</p>
+      <p class="empty-state">No business entities yet.</p>
     } @else if (viewMode() === 'table') {
       <div class="table-scroll">
         <table>
           <thead>
             <tr>
               <th>Business Entities</th>
+              <th>Type</th>
               <th>Total Revenue</th>
               <th>Successful Opportunity Rate</th>
               <th>Partnership Duration</th>
@@ -93,6 +80,9 @@
                   @if (hasFieldHistory(entity.id, 'name')) {
                     <button type="button" class="history-toggle" (click)="openHistory(entity, 'name', 'Business Entities')" aria-label="View history">▾</button>
                   }
+                </td>
+                <td>
+                  <span class="badge">{{ typeLabel(entity.type) }}</span>
                 </td>
                 <td>
                   <span class="cell-value">{{ formatNumber(entity.totalRevenue) }}</span>
@@ -160,7 +150,10 @@
           <div class="entity-card">
             <div class="entity-card__header">
               <h3 class="entity-card__title">{{ entity.name }}</h3>
-              <span class="badge">{{ entity.classification || '—' }}</span>
+              <div class="entity-card__badges">
+                <span class="badge">{{ typeLabel(entity.type) }}</span>
+                <span class="badge">{{ entity.classification || '—' }}</span>
+              </div>
             </div>
 
             <dl class="entity-card__fields">

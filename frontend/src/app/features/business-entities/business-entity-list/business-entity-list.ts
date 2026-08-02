@@ -1,6 +1,5 @@
 import { Component, OnInit, computed, inject, signal } from '@angular/core';
 import { DatePipe } from '@angular/common';
-import { ActivatedRoute } from '@angular/router';
 import { forkJoin, of } from 'rxjs';
 import { catchError } from 'rxjs/operators';
 import { BusinessEntitiesService } from '../../../core/services/business-entities.service';
@@ -19,16 +18,11 @@ import {
   formatHistoryValue,
 } from '../field-history.util';
 
-interface EntityTypeTab {
-  type: BusinessEntityType;
-  label: string;
-}
-
-const TYPE_TABS: EntityTypeTab[] = [
-  { type: 'PARTNER', label: 'Partners' },
-  { type: 'CLIENT', label: 'Clients' },
-  { type: 'END_USER', label: 'End Users' },
-];
+const TYPE_LABELS: Record<BusinessEntityType, string> = {
+  PARTNER: 'Partner',
+  CLIENT: 'Client',
+  END_USER: 'End User',
+};
 
 interface FieldHistoryModalState {
   entityName: string;
@@ -61,19 +55,14 @@ type EntityViewMode = 'table' | 'cards';
 export class BusinessEntityList implements OnInit {
   private readonly entitiesService = inject(BusinessEntitiesService);
   private readonly tiersService = inject(TiersService);
-  private readonly route = inject(ActivatedRoute);
   readonly auth = inject(AuthService);
 
   readonly entities = signal<BusinessEntity[]>([]);
   readonly loading = signal(true);
   readonly errorMessage = signal<string | null>(null);
 
-  readonly tabs = TYPE_TABS;
-  readonly activeTab = signal<BusinessEntityType>('PARTNER');
   readonly viewMode = signal<EntityViewMode>('table');
-  readonly filteredEntities = computed(() =>
-    this.entities().filter((entity) => entity.type === this.activeTab())
-  );
+  readonly filteredEntities = computed(() => this.entities());
 
   readonly averagePoints = computed(() => {
     const withPoints = this.filteredEntities().filter((e) => e.points !== null && e.points !== undefined);
@@ -132,11 +121,6 @@ export class BusinessEntityList implements OnInit {
   ngOnInit(): void {
     this.refresh();
     this.loadTiers();
-
-    const typeParam = this.route.snapshot.queryParamMap.get('type') as BusinessEntityType | null;
-    if (typeParam && TYPE_TABS.some((tab) => tab.type === typeParam)) {
-      this.setTab(typeParam);
-    }
   }
 
   refresh(): void {
@@ -191,16 +175,12 @@ export class BusinessEntityList implements OnInit {
     return (this.fieldHistoryCounts().get(`${entityId}:${field}`) ?? 0) > 1;
   }
 
-  setTab(type: BusinessEntityType): void {
-    this.activeTab.set(type);
-  }
-
   setViewMode(mode: EntityViewMode): void {
     this.viewMode.set(mode);
   }
 
-  typeCount(type: BusinessEntityType): number {
-    return this.entities().filter((entity) => entity.type === type).length;
+  typeLabel(type: BusinessEntityType): string {
+    return TYPE_LABELS[type] ?? type;
   }
 
   groupNames(entity: BusinessEntity): string {
