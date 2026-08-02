@@ -109,48 +109,27 @@
               <tr>
                 <td>
                   <span class="cell-value">{{ entity.name }}</span>
-                  @if (hasFieldHistory(entity.id, 'name')) {
-                    <button type="button" class="history-toggle" (click)="openHistory(entity, 'name', 'Business Entities')" aria-label="View history">▾</button>
-                  }
                 </td>
                 <td>
                   <span class="badge">{{ typeLabel(entity.type) }}</span>
                 </td>
                 <td>
                   <span class="cell-value">{{ formatNumber(entity.totalRevenue) }}</span>
-                  @if (hasFieldHistory(entity.id, 'totalRevenue')) {
-                    <button type="button" class="history-toggle" (click)="openHistory(entity, 'totalRevenue', 'Total Revenue')" aria-label="View history">▾</button>
-                  }
                 </td>
                 <td>
                   <span class="cell-value">{{ formatNumber(entity.successfulOpportunityRate) }}</span>
-                  @if (hasFieldHistory(entity.id, 'successfulOpportunityRate')) {
-                    <button type="button" class="history-toggle" (click)="openHistory(entity, 'successfulOpportunityRate', 'Successful Opportunity Rate')" aria-label="View history">▾</button>
-                  }
                 </td>
                 <td>
                   <span class="cell-value">{{ formatNumber(entity.partnershipDurationMonths) }}</span>
-                  @if (hasFieldHistory(entity.id, 'partnershipDurationMonths')) {
-                    <button type="button" class="history-toggle" (click)="openHistory(entity, 'partnershipDurationMonths', 'Partnership Duration')" aria-label="View history">▾</button>
-                  }
                 </td>
                 <td>
                   <span class="cell-value">{{ formatNumber(entity.strategicAlignment) }}</span>
-                  @if (hasFieldHistory(entity.id, 'strategicAlignment')) {
-                    <button type="button" class="history-toggle" (click)="openHistory(entity, 'strategicAlignment', 'Strategic Alignment')" aria-label="View history">▾</button>
-                  }
                 </td>
                 <td>
                   <span class="cell-value">{{ formatNumber(entity.customerBudgetSize) }}</span>
-                  @if (hasFieldHistory(entity.id, 'customerBudgetSize')) {
-                    <button type="button" class="history-toggle" (click)="openHistory(entity, 'customerBudgetSize', 'Customer Budget Size')" aria-label="View history">▾</button>
-                  }
                 </td>
                 <td>
                   <span class="cell-value">{{ formatNumber(entity.points) }}</span>
-                  @if (hasFieldHistory(entity.id, 'points')) {
-                    <button type="button" class="history-toggle" (click)="openHistory(entity, 'points', 'Points')" aria-label="View history">▾</button>
-                  }
                 </td>
                 <td>
                   <span class="cell-value">{{ entity.classification || '—' }}</span>
@@ -251,68 +230,92 @@
         <button type="button" class="btn-link" (click)="closeView()" aria-label="Close">✕</button>
       </div>
 
-      <dl class="detail-grid">
-        <div><dt>Email</dt><dd>{{ v.email || '—' }}</dd></div>
-        <div><dt>Phone Number</dt><dd>{{ v.phone || '—' }}</dd></div>
-        <div><dt>Total Revenue</dt><dd>{{ formatNumber(v.totalRevenue) }}</dd></div>
-        <div><dt>Successful Opportunity Rate</dt><dd>{{ formatNumber(v.successfulOpportunityRate) }}</dd></div>
-        <div><dt>Partnership Duration</dt><dd>{{ formatNumber(v.partnershipDurationMonths) }}</dd></div>
-        <div><dt>Strategic Alignment</dt><dd>{{ formatNumber(v.strategicAlignment) }}</dd></div>
-        <div><dt>Customer Budget Size</dt><dd>{{ formatNumber(v.customerBudgetSize) }}</dd></div>
-        <div><dt>Points</dt><dd>{{ formatNumber(v.points) }}</dd></div>
-        <div><dt>Classification</dt><dd>{{ v.classification || '—' }}</dd></div>
-        <div><dt>Groups</dt><dd>{{ groupNames(v) || '—' }}</dd></div>
+      @if (viewHistoryLoading()) {
+        <p class="hint view-loading">Loading update history…</p>
+      }
+
+      <dl class="view-fields">
+        <div class="view-field">
+          <dt>Email</dt>
+          <dd>{{ v.email || '—' }}</dd>
+        </div>
+        <div class="view-field">
+          <dt>Phone Number</dt>
+          <dd>{{ v.phone || '—' }}</dd>
+        </div>
+        <div class="view-field">
+          <dt>Total Revenue</dt>
+          <dd>{{ formatNumber(v.totalRevenue) }}</dd>
+          <ng-container *ngTemplateOutlet="fieldHistory; context: { $implicit: historyFor('totalRevenue') }" />
+        </div>
+        <div class="view-field">
+          <dt>Successful Opportunity Rate</dt>
+          <dd>{{ formatNumber(v.successfulOpportunityRate) }}</dd>
+          <ng-container *ngTemplateOutlet="fieldHistory; context: { $implicit: historyFor('successfulOpportunityRate') }" />
+        </div>
+        <div class="view-field">
+          <dt>Partnership Duration</dt>
+          <dd>{{ formatNumber(v.partnershipDurationMonths) }}</dd>
+          <ng-container *ngTemplateOutlet="fieldHistory; context: { $implicit: historyFor('partnershipDurationMonths') }" />
+        </div>
+        <div class="view-field">
+          <dt>Strategic Alignment</dt>
+          <dd>{{ formatNumber(v.strategicAlignment) }}</dd>
+          <ng-container *ngTemplateOutlet="fieldHistory; context: { $implicit: historyFor('strategicAlignment') }" />
+        </div>
+        <div class="view-field">
+          <dt>Customer Budget Size</dt>
+          <dd>{{ formatNumber(v.customerBudgetSize) }}</dd>
+          <ng-container *ngTemplateOutlet="fieldHistory; context: { $implicit: historyFor('customerBudgetSize') }" />
+        </div>
+        <div class="view-field">
+          <dt>Points</dt>
+          <dd>{{ formatNumber(v.points) }}</dd>
+          <ng-container *ngTemplateOutlet="fieldHistory; context: { $implicit: historyFor('points') }" />
+        </div>
+        <div class="view-field">
+          <dt>Classification</dt>
+          <dd>{{ v.classification || '—' }}</dd>
+        </div>
+        <div class="view-field">
+          <dt>Groups</dt>
+          <dd>{{ groupNames(v) || '—' }}</dd>
+        </div>
       </dl>
     </div>
   </div>
 }
 
-@if (historyModal(); as modal) {
-  <div class="modal-backdrop" (click)="closeHistory()">
-    <div class="modal-card" (click)="$event.stopPropagation()">
-      <div class="modal-header">
-        <div>
-          <h3>{{ modal.fieldLabel }} History</h3>
-          <p class="hint">{{ modal.entityName }}</p>
-        </div>
-        <button type="button" class="btn-link" (click)="closeHistory()" aria-label="Close">✕</button>
-      </div>
-
-      @if (historyLoading()) {
-        <p class="empty-state">Loading history…</p>
-      } @else if (modal.entries.length === 0) {
-        <p class="empty-state">No recorded changes for this value yet.</p>
-      } @else {
-        <table>
-          <thead>
-            <tr>
-              <th>Event</th>
-              <th>Value</th>
-              <th>Changed By</th>
-              <th>When</th>
-            </tr>
-          </thead>
-          <tbody>
-            @for (entry of modal.entries; track entry.timestamp) {
-              <tr>
-                <td>
-                  @if (entry.isInitial) {
-                    <span class="badge">Initial value</span>
-                  } @else {
-                    <span class="badge badge-success">Updated</span>
-                  }
-                </td>
-                <td>{{ formatHistoryValue(entry.value) }}</td>
-                <td>{{ entry.changedBy }}</td>
-                <td>{{ entry.timestamp | date: 'short' }}</td>
-              </tr>
-            }
-          </tbody>
-        </table>
-      }
-    </div>
-  </div>
-}
+<ng-template #fieldHistory let-entries>
+  @if (entries.length > 0) {
+    <table class="view-field__history">
+      <thead>
+        <tr>
+          <th>Event</th>
+          <th>Value</th>
+          <th>Changed By</th>
+          <th>When</th>
+        </tr>
+      </thead>
+      <tbody>
+        @for (entry of entries; track entry.timestamp) {
+          <tr>
+            <td>
+              @if (entry.isInitial) {
+                <span class="badge">Initial value</span>
+              } @else {
+                <span class="badge badge-success">Updated</span>
+              }
+            </td>
+            <td>{{ formatHistoryValue(entry.value) }}</td>
+            <td>{{ entry.changedBy }}</td>
+            <td>{{ entry.timestamp | date: 'short' }}</td>
+          </tr>
+        }
+      </tbody>
+    </table>
+  }
+</ng-template>
 
 @if (editEntityId(); as id) {
   <app-business-entity-edit-modal [entityId]="id" (closed)="closeEdit()" (saved)="onEditSaved()" />

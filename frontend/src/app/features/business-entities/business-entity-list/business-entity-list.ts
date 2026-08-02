@@ -1,8 +1,6 @@
 import { Component, OnInit, computed, inject, signal } from '@angular/core';
-import { DatePipe } from '@angular/common';
+import { DatePipe, NgTemplateOutlet } from '@angular/common';
 import { FormsModule } from '@angular/forms';
-import { forkJoin, of } from 'rxjs';
-import { catchError } from 'rxjs/operators';
 import { BusinessEntitiesService } from '../../../core/services/business-entities.service';
 import { AuthService } from '../../../core/services/auth.service';
 import { TiersService } from '../../../core/services/tiers.service';
@@ -25,9 +23,8 @@ const TYPE_LABELS: Record<BusinessEntityType, string> = {
   END_USER: 'End User',
 };
 
-interface FieldHistoryModalState {
-  entityName: string;
-  fieldLabel: string;
+interface FieldHistoryGroup {
+  field: HistoryFieldKey;
   entries: FieldHistoryEntry[];
 }
 
@@ -48,6 +45,7 @@ type TypeFilter = BusinessEntityType | 'ALL';
   selector: 'app-business-entity-list',
   imports: [
     DatePipe,
+    NgTemplateOutlet,
     FormsModule,
     BusinessEntityEditModal,
     BusinessEntityCreateModal,
@@ -132,10 +130,9 @@ export class BusinessEntityList implements OnInit {
     }));
   });
 
-  readonly historyModal = signal<FieldHistoryModalState | null>(null);
-  readonly historyLoading = signal(false);
-
   readonly viewModal = signal<BusinessEntity | null>(null);
+  readonly viewModalHistory = signal<FieldHistoryGroup[]>([]);
+  readonly viewHistoryLoading = signal(false);
   readonly editEntityId = signal<string | null>(null);
   readonly showCreateModal = signal(false);
   readonly showAssignGroupModal = signal(false);
@@ -143,10 +140,8 @@ export class BusinessEntityList implements OnInit {
   readonly assignGroupTargetEntities = signal<BusinessEntity[]>([]);
   readonly assignGroupMode = signal<'bulk' | 'single'>('bulk');
 
-  /** Cache of raw audit trails per entity, reused between the arrow-visibility check and the popup. */
+  /** Cache of raw audit trails per entity, so reopening the view popup doesn't re-fetch. */
   private readonly auditsByEntity = new Map<string, BusinessEntityAudit[]>();
-  /** `${entityId}:${field}` -> number of distinct recorded values (1 = initial value only, no real changes yet). */
-  readonly fieldHistoryCounts = signal<Map<string, number>>(new Map());
 
   ngOnInit(): void {
     this.refresh();
@@ -155,11 +150,11 @@ export class BusinessEntityList implements OnInit {
 
   refresh(): void {
     this.loading.set(true);
+    this.auditsByEntity.clear();
     this.entitiesService.list().subscribe({
       next: (entities) => {
         this.entities.set(entities);
         this.loading.set(false);
-        this.loadHistorySummaries(entities);
       },
       error: () => {
         this.errorMessage.set('Failed to load business entities.');
@@ -175,34 +170,20 @@ export class BusinessEntityList implements OnInit {
     });
   }
 
-  private loadHistorySummaries(entities: BusinessEntity[]): void {
-    this.auditsByEntity.clear();
-    if (entities.length === 0) {
-      this.fieldHistoryCounts.set(new Map());
-      return;
+  /** Builds one history entry list per field that has actually changed, keyed by field. */
+  private buildViewHistory(entity: BusinessEntity, audits: BusinessEntityAudit[]): FieldHistoryGroup[] {
+    const groups: FieldHistoryGroup[] = [];
+    for (const field of TRACKED_HISTORY_FIELDS) {
+      const entries = buildFieldEntries(entity, field, audits);
+      if (entries.length <= 1) continue;
+      groups.push({ field, entries });
     }
-
-    forkJoin(
-      entities.map((entity) =>
-        this.entitiesService.getAudit(entity.id).pipe(catchError(() => of<BusinessEntityAudit[]>([])))
-      )
-    ).subscribe((results) => {
-      const counts = new Map<string, number>();
-      entities.forEach((entity, index) => {
-        const audits = results[index];
-        this.auditsByEntity.set(entity.id, audits);
-        for (const field of TRACKED_HISTORY_FIELDS) {
-          const entries = buildFieldEntries(entity, field, audits);
-          counts.set(`${entity.id}:${field}`, entries.length);
-        }
-      });
-      this.fieldHistoryCounts.set(counts);
-    });
+    return groups;
   }
 
-  /** Only show the history arrow once the value has actually changed at least once. */
-  hasFieldHistory(entityId: string, field: HistoryFieldKey): boolean {
-    return (this.fieldHistoryCounts().get(`${entityId}:${field}`) ?? 0) > 1;
+  /** Update history for a single field, shown directly beneath that field's current value in the view popup. */
+  historyFor(field: HistoryFieldKey): FieldHistoryEntry[] {
+    return this.viewModalHistory().find((g) => g.field === field)?.entries ?? [];
   }
 
   setViewMode(mode: EntityViewMode): void {
@@ -253,44 +234,36 @@ export class BusinessEntityList implements OnInit {
     });
   }
 
-  openHistory(entity: BusinessEntity, field: HistoryFieldKey, fieldLabel: string): void {
-    const cached = this.auditsByEntity.get(entity.id);
-    if (cached) {
-      const entries = buildFieldEntries(entity, field, cached);
-      this.historyModal.set({ entityName: entity.name, fieldLabel, entries });
-      return;
-    }
-
-    this.historyModal.set({ entityName: entity.name, fieldLabel, entries: [] });
-    this.historyLoading.set(true);
-    this.entitiesService.getAudit(entity.id).subscribe({
-      next: (audits) => {
-        this.auditsByEntity.set(entity.id, audits);
-        const entries = buildFieldEntries(entity, field, audits);
-        this.historyModal.set({ entityName: entity.name, fieldLabel, entries });
-        this.historyLoading.set(false);
-      },
-      error: () => {
-        this.historyLoading.set(false);
-        this.errorMessage.set('Failed to load history for this value.');
-      },
-    });
-  }
-
-  closeHistory(): void {
-    this.historyModal.set(null);
-  }
-
   formatHistoryValue(value: unknown): string {
     return formatHistoryValue(value);
   }
 
   openView(entity: BusinessEntity): void {
     this.viewModal.set(entity);
+
+    const cached = this.auditsByEntity.get(entity.id);
+    if (cached) {
+      this.viewModalHistory.set(this.buildViewHistory(entity, cached));
+      return;
+    }
+
+    this.viewModalHistory.set([]);
+    this.viewHistoryLoading.set(true);
+    this.entitiesService.getAudit(entity.id).subscribe({
+      next: (audits) => {
+        this.auditsByEntity.set(entity.id, audits);
+        this.viewModalHistory.set(this.buildViewHistory(entity, audits));
+        this.viewHistoryLoading.set(false);
+      },
+      error: () => {
+        this.viewHistoryLoading.set(false);
+      },
+    });
   }
 
   closeView(): void {
     this.viewModal.set(null);
+    this.viewModalHistory.set([]);
   }
 
   openEdit(entity: BusinessEntity): void {
