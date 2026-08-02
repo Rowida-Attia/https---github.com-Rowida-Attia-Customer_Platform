@@ -7,15 +7,10 @@
 .calendar-nav {
   display: flex;
   align-items: center;
-  justify-content: space-between;
+  justify-content: center;
   gap: 0.75rem;
   margin-bottom: 1rem;
   flex-wrap: wrap;
-
-  h2 {
-    margin: 0;
-    font-size: 1.1rem;
-  }
 }
 
 .nav-buttons {

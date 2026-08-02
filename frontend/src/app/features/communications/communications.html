@@ -37,10 +37,9 @@
       <div class="calendar-nav">
         <div class="nav-buttons">
           <button type="button" class="btn btn-secondary" (click)="prevMonth()" aria-label="Previous month">‹</button>
-          <button type="button" class="btn btn-secondary" (click)="goToday()">Today</button>
+          <button type="button" class="btn btn-secondary" (click)="goToday()" [attr.aria-label]="'Go to ' + monthLabel()">{{ monthLabel() }}</button>
           <button type="button" class="btn btn-secondary" (click)="nextMonth()" aria-label="Next month">›</button>
         </div>
-        <h2>{{ monthLabel() }}</h2>
       </div>
 
       <div class="calendar-grid">
