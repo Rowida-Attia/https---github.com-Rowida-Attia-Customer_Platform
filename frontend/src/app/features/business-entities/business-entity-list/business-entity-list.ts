@@ -45,6 +45,8 @@ interface TierSummaryCard {
   colorClass: string;
 }
 
+type EntityViewMode = 'table' | 'cards';
+
 @Component({
   selector: 'app-business-entity-list',
   imports: [
@@ -72,6 +74,7 @@ export class BusinessEntityList implements OnInit {
 
   readonly tabs = TYPE_TABS;
   readonly activeTab = signal<BusinessEntityType>('PARTNER');
+  readonly viewMode = signal<EntityViewMode>('table');
   readonly filteredEntities = computed(() =>
     this.entities().filter((entity) => entity.type === this.activeTab())
   );
@@ -186,6 +189,10 @@ export class BusinessEntityList implements OnInit {
 
   setTab(type: BusinessEntityType): void {
     this.activeTab.set(type);
+  }
+
+  setViewMode(mode: EntityViewMode): void {
+    this.viewMode.set(mode);
   }
 
   /** Brings this list into view, used when a tab is selected from outside (e.g. a dashboard summary card). */

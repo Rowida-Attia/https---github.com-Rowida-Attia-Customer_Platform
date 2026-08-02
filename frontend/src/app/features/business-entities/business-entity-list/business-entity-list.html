@@ -45,11 +45,32 @@
   }
 
   <div class="card">
+    @if (!loading() && filteredEntities().length > 0) {
+      <div class="view-toggle" role="group" aria-label="Change view type">
+        <button
+          type="button"
+          class="view-toggle__btn"
+          [class.active]="viewMode() === 'table'"
+          (click)="setViewMode('table')"
+        >
+          ☰ Table
+        </button>
+        <button
+          type="button"
+          class="view-toggle__btn"
+          [class.active]="viewMode() === 'cards'"
+          (click)="setViewMode('cards')"
+        >
+          ▦ Cards
+        </button>
+      </div>
+    }
+
     @if (loading()) {
       <p class="empty-state">Loading business entities…</p>
     } @else if (filteredEntities().length === 0) {
       <p class="empty-state">No business entities in this category yet.</p>
-    } @else {
+    } @else if (viewMode() === 'table') {
       <div class="table-scroll">
         <table>
           <thead>
@@ -124,6 +145,52 @@
             }
           </tbody>
         </table>
+      </div>
+    } @else {
+      <div class="entity-cards">
+        @for (entity of filteredEntities(); track entity.id) {
+          <div class="entity-card">
+            <div class="entity-card__header">
+              <h3 class="entity-card__title">{{ entity.name }}</h3>
+              <span class="badge">{{ entity.classification || '—' }}</span>
+            </div>
+
+            <dl class="entity-card__fields">
+              <div class="entity-card__field">
+                <dt>Total Revenue</dt>
+                <dd>{{ formatNumber(entity.totalRevenue) }}</dd>
+              </div>
+              <div class="entity-card__field">
+                <dt>Successful Opportunity Rate</dt>
+                <dd>{{ formatNumber(entity.successfulOpportunityRate) }}</dd>
+              </div>
+              <div class="entity-card__field">
+                <dt>Partnership Duration</dt>
+                <dd>{{ formatNumber(entity.partnershipDurationMonths) }}</dd>
+              </div>
+              <div class="entity-card__field">
+                <dt>Strategic Alignment</dt>
+                <dd>{{ formatNumber(entity.strategicAlignment) }}</dd>
+              </div>
+              <div class="entity-card__field">
+                <dt>Customer Budget Size</dt>
+                <dd>{{ formatNumber(entity.customerBudgetSize) }}</dd>
+              </div>
+              <div class="entity-card__field">
+                <dt>Points</dt>
+                <dd>{{ formatNumber(entity.points) }}</dd>
+              </div>
+            </dl>
+
+            <div class="entity-card__actions">
+              <button type="button" class="btn-link" (click)="openView(entity)">View</button>
+              @if (auth.isAdmin()) {
+                <button type="button" class="btn-link" (click)="openEdit(entity)">Edit</button>
+                <button type="button" class="btn-link" (click)="deleteEntity(entity)">Delete</button>
+              }
+            </div>
+          </div>
+        }
       </div>
     }
   </div>
