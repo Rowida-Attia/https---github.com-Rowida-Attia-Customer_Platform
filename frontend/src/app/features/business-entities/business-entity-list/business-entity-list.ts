@@ -7,6 +7,7 @@ import { AuthService } from '../../../core/services/auth.service';
 import { TiersService } from '../../../core/services/tiers.service';
 import { GroupsService } from '../../../core/services/groups.service';
 import { Tier } from '../../../core/models/tier.model';
+import { Group } from '../../../core/models/group.model';
 import { BusinessEntity, BusinessEntityAudit, BusinessEntityType } from '../../../core/models/business-entity.model';
 import { BusinessEntityEditModal } from '../business-entity-edit-modal/business-entity-edit-modal';
 import { BusinessEntityCreateModal } from '../business-entity-create-modal/business-entity-create-modal';
@@ -70,22 +71,31 @@ export class BusinessEntityList implements OnInit {
 
   readonly viewMode = signal<EntityViewMode>('table');
 
+  readonly groups = signal<Group[]>([]);
+
   readonly searchTerm = signal('');
   readonly typeFilter = signal<TypeFilter>('ALL');
   readonly classificationFilter = signal<ClassificationFilter>('ALL');
+  readonly groupFilter = signal<string>('ALL');
 
   readonly hasActiveFilters = computed(
-    () => this.searchTerm().trim().length > 0 || this.typeFilter() !== 'ALL' || this.classificationFilter() !== 'ALL'
+    () =>
+      this.searchTerm().trim().length > 0 ||
+      this.typeFilter() !== 'ALL' ||
+      this.classificationFilter() !== 'ALL' ||
+      this.groupFilter() !== 'ALL'
   );
 
   readonly filteredEntities = computed(() => {
     const term = this.searchTerm().trim().toLowerCase();
     const type = this.typeFilter();
     const classification = this.classificationFilter();
+    const groupId = this.groupFilter();
 
     return this.entities().filter((entity) => {
       if (type !== 'ALL' && entity.type !== type) return false;
       if (classification !== 'ALL' && entity.classification !== classification) return false;
+      if (groupId !== 'ALL' && !entity.groups.some((g) => g.id === groupId)) return false;
       if (term) {
         const haystack = [entity.name, entity.email, entity.phone]
           .filter(Boolean)
@@ -162,6 +172,7 @@ export class BusinessEntityList implements OnInit {
     }).subscribe({
       next: ({ entities, groups }) => {
         this.entities.set(entities);
+        this.groups.set(groups);
         const userId = this.auth.currentUser()?.id;
         this.memberGroupIds.set(userId ? myGroupIds(groups, userId) : new Set());
         this.loading.set(false);
@@ -216,10 +227,15 @@ export class BusinessEntityList implements OnInit {
     this.classificationFilter.set(value);
   }
 
+  setGroupFilter(value: string): void {
+    this.groupFilter.set(value);
+  }
+
   clearFilters(): void {
     this.searchTerm.set('');
     this.typeFilter.set('ALL');
     this.classificationFilter.set('ALL');
+    this.groupFilter.set('ALL');
   }
 
   typeLabel(type: BusinessEntityType): string {

@@ -54,6 +54,12 @@
           <option value="Tier 2">Tier 2</option>
           <option value="Tier 3">Tier 3</option>
         </select>
+        <select [ngModel]="groupFilter()" (ngModelChange)="setGroupFilter($event)" aria-label="Filter by group">
+          <option value="ALL">All Groups</option>
+          @for (group of groups(); track group.id) {
+            <option [value]="group.id">{{ group.name }}</option>
+          }
+        </select>
         @if (hasActiveFilters()) {
           <button type="button" class="btn-link filters-bar__clear" (click)="clearFilters()">Clear filters</button>
         }
