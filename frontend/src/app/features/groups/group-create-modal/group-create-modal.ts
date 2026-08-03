@@ -7,6 +7,7 @@ import { BusinessEntitiesService } from '../../../core/services/business-entitie
 import { Group } from '../../../core/models/group.model';
 import { User } from '../../../core/models/user.model';
 import { BusinessEntity, BusinessEntityType } from '../../../core/models/business-entity.model';
+import { Modal, ModalFooter } from '../../../shared/components/modal/modal';
 
 interface AvatarStyle {
   bg: string;
@@ -30,7 +31,7 @@ const ENTITY_TYPE_STYLE: Record<BusinessEntityType, AvatarStyle> = {
 
 @Component({
   selector: 'app-group-create-modal',
-  imports: [ReactiveFormsModule],
+  imports: [ReactiveFormsModule, Modal, ModalFooter],
   templateUrl: './group-create-modal.html',
   styleUrl: './group-create-modal.scss',
 })
