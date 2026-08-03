@@ -110,3 +110,53 @@
   flex: 1;
   min-width: 0;
 }
+
+// Below tablet the 260px sidebar leaves too little room for the content to be
+// usable, so it becomes a horizontally scrollable bar above the content.
+@media (max-width: 768px) {
+  .shell {
+    flex-direction: column;
+  }
+
+  .sidebar {
+    width: 100%;
+    min-height: 0;
+    position: static;
+    align-self: stretch;
+    border-right: none;
+    border-bottom: 1px solid var(--color-border);
+  }
+
+  .brand {
+    padding: 0.85rem 1rem;
+    border-bottom: none;
+  }
+
+  .nav {
+    flex-direction: row;
+    align-items: center;
+    gap: 0.4rem;
+    padding: 0 0.75rem 0.6rem;
+    overflow-x: auto;
+  }
+
+  .nav-category {
+    flex-direction: row;
+    gap: 0.4rem;
+  }
+
+  .nav-category__label {
+    display: none;
+  }
+
+  .nav-link {
+    white-space: nowrap;
+  }
+
+  .sidebar-footer {
+    flex-direction: row;
+    align-items: center;
+    justify-content: space-between;
+    padding: 0.6rem 1rem;
+  }
+}

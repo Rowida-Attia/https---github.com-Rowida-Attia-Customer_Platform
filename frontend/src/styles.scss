@@ -133,6 +133,10 @@ button {
   display: flex;
   flex-direction: column;
   gap: 1.25rem;
+
+  @media (max-width: 768px) {
+    padding: 1rem;
+  }
 }
 
 .page-header {
