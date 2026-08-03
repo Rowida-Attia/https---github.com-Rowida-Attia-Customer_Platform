@@ -80,15 +80,16 @@ export class CommunicationCreateModal implements OnInit {
   readonly entityTypes: BusinessEntityType[] = ['PARTNER', 'CLIENT', 'END_USER'];
 
   selectedUserId = '';
+  selectedAttendeeId = '';
   entitySearch = '';
   entityTypeFilter: BusinessEntityType | '' = '';
   selectedContactId = '';
 
-  /** Participants added automatically from the entity's groups, so they can be swapped out on entity change. */
-  private autoAddedIds = new Set<string>();
-
   /** What we last auto-filled into the contact fields, so manual edits are never overwritten or wiped. */
   private autoFilledContact: ContactDetails | null = null;
+
+  /** The attendee mirrored from the Contact Details pick, so it can be swapped when that pick changes. */
+  private contactAttendeeId: string | null = null;
 
   readonly form = this.fb.group({
     type: ['MEETING' as CommunicationType, [Validators.required]],
@@ -98,9 +99,9 @@ export class CommunicationCreateModal implements OnInit {
     contactPerson: [''],
     position: [''],
     contactEmail: [''],
-    businessPartnerType: ['' as BusinessEntityType | ''],
     contactPhone: [''],
     participantIds: this.fb.control<string[]>([], [Validators.required]),
+    entityAttendeeIds: this.fb.control<string[]>([]),
   });
 
   ngOnInit(): void {
@@ -114,9 +115,9 @@ export class CommunicationCreateModal implements OnInit {
         contactPerson: this.editing.contactPerson ?? '',
         position: this.editing.position ?? '',
         contactEmail: this.editing.contactEmail ?? '',
-        businessPartnerType: this.editing.businessPartnerType ?? '',
         contactPhone: this.editing.contactPhone ?? '',
         participantIds: this.editing.participants.map((p) => p.id),
+        entityAttendeeIds: (this.editing.entityAttendees ?? []).map((a) => a.id),
       });
       // Treat the saved contact as auto-filled so picking another entity refreshes it.
       this.autoFilledContact = {
@@ -127,6 +128,7 @@ export class CommunicationCreateModal implements OnInit {
       };
       this.selectedContactId =
         this.entityContacts.find((c) => c.name === this.editing?.contactPerson)?.id ?? '';
+      this.contactAttendeeId = this.selectedContactId || null;
     } else if (this.defaultDate) {
       this.form.controls.scheduledDate.setValue(this.defaultDate);
     }
@@ -159,18 +161,22 @@ export class CommunicationCreateModal implements OnInit {
   selectEntity(entity: BusinessEntity): void {
     this.form.controls.businessEntityId.setValue(entity.id);
     this.entitySearch = '';
-    this.form.controls.businessPartnerType.setValue(entity.type);
     const contact = this.defaultContactFor(entity);
     this.selectedContactId = contact?.id ?? '';
     this.applyContactDetails(this.contactDetailsFor(entity, contact));
-    this.syncEntityTeam(entity);
+    // Only the contact we are meeting joins by default; anyone else is added deliberately.
+    this.contactAttendeeId = contact?.id ?? null;
+    this.form.controls.entityAttendeeIds.setValue(contact ? [contact.id] : []);
+    this.selectedAttendeeId = '';
   }
 
   clearEntity(): void {
     this.form.controls.businessEntityId.setValue('');
     this.selectedContactId = '';
     this.applyContactDetails({ contactPerson: '', position: '', contactEmail: '', contactPhone: '' });
-    this.removeAutoAdded();
+    this.contactAttendeeId = null;
+    this.form.controls.entityAttendeeIds.setValue([]);
+    this.selectedAttendeeId = '';
   }
 
   // --- Contact details ------------------------------------------------------
@@ -199,6 +205,7 @@ export class CommunicationCreateModal implements OnInit {
     if (!entity) return;
     const contact = this.entityContacts.find((c) => c.id === this.selectedContactId) ?? null;
     this.applyContactDetails(this.contactDetailsFor(entity, contact));
+    this.syncContactAttendee(contact);
   }
 
   /** Contact's own details, falling back to the entity's shared email/phone when the contact has none. */
@@ -233,32 +240,38 @@ export class CommunicationCreateModal implements OnInit {
     this.autoFilledContact = filled;
   }
 
-  /** Members of the groups this entity is assigned to — our default attendees for it. */
-  private entityTeamIds(entity: BusinessEntity): string[] {
-    const entityGroupIds = new Set(entity.groups.map((g) => g.id));
-    const ids = new Set<string>();
-    for (const group of this.groups) {
-      if (!entityGroupIds.has(group.id)) continue;
-      for (const member of group.members) ids.add(member.id);
-    }
-    return [...ids];
+  // --- Business entity attendees --------------------------------------------
+
+  get selectedEntityAttendeeIds(): string[] {
+    return this.form.controls.entityAttendeeIds.value ?? [];
   }
 
-  /** Swaps the previous entity's auto-added attendees for the new entity's, keeping manual picks. */
-  private syncEntityTeam(entity: BusinessEntity): void {
-    const manualIds = this.selectedIds.filter((id) => !this.autoAddedIds.has(id));
-    const teamIds = this.entityTeamIds(entity).filter((id) => this.users.some((u) => u.id === id));
-    this.autoAddedIds = new Set(teamIds.filter((id) => !manualIds.includes(id)));
-    this.form.controls.participantIds.setValue([...manualIds, ...this.autoAddedIds]);
+  get selectedEntityAttendees(): BusinessEntityAttendee[] {
+    return this.entityContacts.filter((a) => this.selectedEntityAttendeeIds.includes(a.id));
   }
 
-  private removeAutoAdded(): void {
-    this.form.controls.participantIds.setValue(this.selectedIds.filter((id) => !this.autoAddedIds.has(id)));
-    this.autoAddedIds.clear();
+  get availableEntityAttendees(): BusinessEntityAttendee[] {
+    return this.entityContacts.filter((a) => !this.selectedEntityAttendeeIds.includes(a.id));
   }
 
-  isAutoAdded(userId: string): boolean {
-    return this.autoAddedIds.has(userId);
+  /** Follows the Contact Details pick, replacing the previous contact but keeping deliberate additions. */
+  private syncContactAttendee(contact: BusinessEntityAttendee | null): void {
+    const ids = this.selectedEntityAttendeeIds.filter((id) => id !== this.contactAttendeeId);
+    this.contactAttendeeId = contact?.id ?? null;
+    if (contact && !ids.includes(contact.id)) ids.push(contact.id);
+    this.form.controls.entityAttendeeIds.setValue(ids);
+  }
+
+  addEntityAttendee(): void {
+    if (!this.selectedAttendeeId) return;
+    this.form.controls.entityAttendeeIds.setValue([...this.selectedEntityAttendeeIds, this.selectedAttendeeId]);
+    this.selectedAttendeeId = '';
+  }
+
+  removeEntityAttendee(attendeeId: string): void {
+    this.form.controls.entityAttendeeIds.setValue(
+      this.selectedEntityAttendeeIds.filter((id) => id !== attendeeId)
+    );
   }
 
   // --- Participants ---------------------------------------------------------
@@ -295,8 +308,8 @@ export class CommunicationCreateModal implements OnInit {
     return (parts[0][0] + parts[1][0]).toUpperCase();
   }
 
-  memberAvatar(user: User): AvatarStyle {
-    return MEMBER_AVATAR_COLORS[this.hashCode(user.id) % MEMBER_AVATAR_COLORS.length];
+  avatarFor(id: string): AvatarStyle {
+    return MEMBER_AVATAR_COLORS[this.hashCode(id) % MEMBER_AVATAR_COLORS.length];
   }
 
   private hashCode(value: string): number {
@@ -309,13 +322,11 @@ export class CommunicationCreateModal implements OnInit {
 
   addParticipant(): void {
     if (!this.selectedUserId) return;
-    this.autoAddedIds.delete(this.selectedUserId);
     this.form.controls.participantIds.setValue([...this.selectedIds, this.selectedUserId]);
     this.selectedUserId = '';
   }
 
   removeParticipant(userId: string): void {
-    this.autoAddedIds.delete(userId);
     this.form.controls.participantIds.setValue(this.selectedIds.filter((id) => id !== userId));
   }
 
@@ -334,7 +345,6 @@ export class CommunicationCreateModal implements OnInit {
       contactPerson,
       position,
       contactEmail,
-      businessPartnerType,
       contactPhone,
       participantIds,
     } = this.form.getRawValue();
@@ -342,14 +352,16 @@ export class CommunicationCreateModal implements OnInit {
       type: type!,
       businessEntityId: businessEntityId!,
       scheduledAt: new Date(`${scheduledDate}T${scheduledTime}`).toISOString(),
-      // Snapshot of the entity name so past communications keep their label if the entity is renamed.
+      // Snapshot of the entity name and type so past communications keep their labels if the entity changes.
       organization: this.selectedEntity?.name ?? null,
+      businessPartnerType: this.selectedEntity?.type ?? null,
       contactPerson: contactPerson || null,
       position: position || null,
       contactEmail: contactEmail || null,
       contactPhone: contactPhone || null,
-      businessPartnerType: businessPartnerType || null,
       participantIds: participantIds!,
+      // Resolved against the entity's current attendees so removed ones are never sent.
+      entityAttendeeIds: this.selectedEntityAttendees.map((a) => a.id),
     };
 
     const request = this.editing

@@ -177,6 +177,30 @@
           }
         </div>
 
+        @let entityAttendees = c.entityAttendees ?? [];
+        @if (entityAttendees.length > 0) {
+          <div class="detail-field">
+            <label>
+              <i class="pi pi-briefcase" aria-hidden="true"></i>
+              {{ c.businessEntity?.name || c.organization || 'Business Entity' }} Attendees
+              <span class="detail-count">{{ entityAttendees.length }}</span>
+            </label>
+            <div class="participant-picker">
+              @for (a of entityAttendees; track a.id) {
+                <span class="participant-chip participant-chip--entity">
+                  <span class="avatar" [style.background]="memberAvatar(a.id).bg" [style.color]="memberAvatar(a.id).color">
+                    {{ getInitials(a.name) }}
+                  </span>
+                  <span class="participant-chip__name">{{ a.name }}</span>
+                  @if (a.position) {
+                    <span class="badge badge--entity">{{ a.position }}</span>
+                  }
+                </span>
+              }
+            </div>
+          </div>
+        }
+
         <div class="detail-field">
           <label>
             <i class="pi pi-flag" aria-hidden="true"></i>

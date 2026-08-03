@@ -17,6 +17,7 @@ export interface CommunicationPayload {
   contactPhone?: string | null;
   businessPartnerType?: BusinessEntityType | null;
   participantIds: string[];
+  entityAttendeeIds?: string[];
 }
 
 @Injectable({ providedIn: 'root' })

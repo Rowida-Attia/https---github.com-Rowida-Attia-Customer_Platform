@@ -368,6 +368,17 @@
   color: var(--color-text);
 }
 
+/** The entity's own people are tinted apart from our side's attendees. */
+.participant-chip--entity {
+  background: #fff7ed;
+  border-color: #fed7aa;
+}
+
+.badge--entity {
+  background: #ffedd5;
+  color: #c2410c;
+}
+
 .avatar {
   display: inline-flex;
   align-items: center;

@@ -132,9 +132,9 @@
   }
 }
 
-/** Keeps the contact fields on a stable 3-column grid instead of stretching the last row. */
-.form-row--thirds .form-field {
-  flex: 0 1 calc((100% - 2rem) / 3);
+/** Keeps the contact fields on a stable 2-column grid instead of stretching the last row. */
+.form-row--pairs .form-field {
+  flex: 0 1 calc((100% - 1rem) / 2);
 }
 
 .btn-link {
@@ -420,18 +420,19 @@
   padding: 0.25rem 0.5rem 0.25rem 0.3rem;
 }
 
-.participant-chip--auto {
-  background: #eef2ff;
-  border-color: #c7d2fe;
-}
-
 .participant-chip__name {
   color: var(--color-text);
 }
 
-.badge--auto {
-  background: #e0e7ff;
-  color: var(--color-primary);
+/** The entity's own people are tinted apart from our side's attendees. */
+.participant-chip--entity {
+  background: #fff7ed;
+  border-color: #fed7aa;
+}
+
+.badge--entity {
+  background: #ffedd5;
+  color: #c2410c;
 }
 
 .avatar {

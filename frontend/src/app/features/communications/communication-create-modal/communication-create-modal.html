@@ -93,7 +93,7 @@
           }
         }
 
-        <div class="form-row form-row--thirds">
+        <div class="form-row form-row--pairs">
           <div class="form-field">
             <label for="contactPerson">Contact Person</label>
             <input id="contactPerson" type="text" formControlName="contactPerson" placeholder="Who we are meeting" />
@@ -105,15 +105,6 @@
           <div class="form-field">
             <label for="contactEmail">Email</label>
             <input id="contactEmail" type="email" formControlName="contactEmail" placeholder="Email address" />
-          </div>
-          <div class="form-field">
-            <label for="businessPartnerType">Business Partner Type</label>
-            <select id="businessPartnerType" formControlName="businessPartnerType">
-              <option value="">Not specified</option>
-              @for (t of entityTypes; track t) {
-                <option [value]="t">{{ entityTypeLabel(t) }}</option>
-              }
-            </select>
           </div>
           <div class="form-field">
             <label for="contactPhone">Phone Number</label>
@@ -216,12 +207,96 @@
       <section class="form-section">
         <div class="form-section__header">
           <h4 class="form-section__title">
+            <i class="pi pi-users" aria-hidden="true"></i>
+            Business Entity Attendees
+          </h4>
+          @if (selectedEntity) {
+            <span class="picker__count">{{ selectedEntityAttendees.length }} selected</span>
+          }
+        </div>
+
+        @if (selectedEntity; as entity) {
+          @if (entityContacts.length > 0) {
+            <p class="member-hint member-hint--top">
+              The contact from Contact Details joins by default. Add anyone else from {{ entity.name }} who should join.
+            </p>
+
+            <div class="member-add-row">
+              <div class="input-icon">
+                <i class="pi pi-user-plus" aria-hidden="true"></i>
+                <select
+                  id="entityAttendee"
+                  name="entityAttendee"
+                  [(ngModel)]="selectedAttendeeId"
+                  [ngModelOptions]="{ standalone: true }"
+                >
+                  <option value="" disabled>Select an attendee</option>
+                  @for (attendee of availableEntityAttendees; track attendee.id) {
+                    <option [value]="attendee.id">{{ contactLabel(attendee) }}</option>
+                  }
+                </select>
+              </div>
+              <button
+                type="button"
+                class="btn btn-secondary"
+                (click)="addEntityAttendee()"
+                [disabled]="!selectedAttendeeId"
+              >
+                <i class="pi pi-plus" aria-hidden="true"></i>
+                Add
+              </button>
+            </div>
+
+            @if (selectedEntityAttendees.length > 0) {
+              <div class="participant-picker">
+                @for (attendee of selectedEntityAttendees; track attendee.id) {
+                  <span class="participant-chip participant-chip--entity">
+                    <span
+                      class="avatar"
+                      [style.background]="avatarFor(attendee.id).bg"
+                      [style.color]="avatarFor(attendee.id).color"
+                    >
+                      {{ getInitials(attendee.name) }}
+                    </span>
+                    <span class="participant-chip__name">{{ attendee.name }}</span>
+                    @if (attendee.position) {
+                      <span class="badge badge--entity">{{ attendee.position }}</span>
+                    }
+                    <button
+                      type="button"
+                      class="chip-remove"
+                      (click)="removeEntityAttendee(attendee.id)"
+                      [attr.aria-label]="'Remove ' + attendee.name"
+                    >
+                      <i class="pi pi-times" aria-hidden="true"></i>
+                    </button>
+                  </span>
+                }
+              </div>
+            } @else {
+              <p class="member-hint">No attendees from {{ entity.name }} yet. Select an attendee and click Add.</p>
+            }
+          } @else {
+            <p class="member-hint member-hint--top">
+              {{ entity.name }} has no saved attendees yet — add them on the entity to invite them here.
+            </p>
+          }
+        } @else {
+          <p class="member-hint member-hint--top">
+            Select a business entity first to choose who joins from their side.
+          </p>
+        }
+      </section>
+
+      <section class="form-section">
+        <div class="form-section__header">
+          <h4 class="form-section__title">
             <i class="pi pi-users" aria-hidden="true"></i> elm Attendees <span class="required">*</span>
           </h4>
           <span class="picker__count">{{ selectedMembers.length }} selected</span>
         </div>
         <p class="member-hint member-hint--top">
-          The entity's group members are added automatically. Add anyone else from our side who should join.
+          Add everyone from our side who should join.
         </p>
 
         <div class="member-add-row">
@@ -243,16 +318,12 @@
         @if (selectedMembers.length > 0) {
           <div class="participant-picker">
             @for (user of selectedMembers; track user.id) {
-              <span class="participant-chip" [class.participant-chip--auto]="isAutoAdded(user.id)">
-                <span class="avatar" [style.background]="memberAvatar(user).bg" [style.color]="memberAvatar(user).color">
+              <span class="participant-chip">
+                <span class="avatar" [style.background]="avatarFor(user.id).bg" [style.color]="avatarFor(user.id).color">
                   {{ getInitials(user.name) }}
                 </span>
                 <span class="participant-chip__name">{{ user.name }}</span>
-                @if (isAutoAdded(user.id)) {
-                  <span class="badge badge--auto">From group</span>
-                } @else {
-                  <span class="badge">{{ user.role }}</span>
-                }
+                <span class="badge">{{ user.role }}</span>
                 <button type="button" class="chip-remove" (click)="removeParticipant(user.id)" [attr.aria-label]="'Remove ' + user.name">
                   <i class="pi pi-times" aria-hidden="true"></i>
                 </button>

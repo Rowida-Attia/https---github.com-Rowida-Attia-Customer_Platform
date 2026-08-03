@@ -104,6 +104,8 @@ model BusinessEntityAttendee {
   businessEntityId String
   businessEntity   BusinessEntity @relation(fields: [businessEntityId], references: [id], onDelete: Cascade)
 
+  communications Communication[] @relation("CommunicationEntityAttendees")
+
   @@index([businessEntityId])
 }
 
@@ -153,6 +155,9 @@ model Communication {
   businessEntity   BusinessEntity? @relation(fields: [businessEntityId], references: [id], onDelete: SetNull)
 
   participants User[] @relation("CommunicationParticipants")
+
+  // Who attends from the entity's side, picked from the entity's own attendee list.
+  entityAttendees BusinessEntityAttendee[] @relation("CommunicationEntityAttendees")
 
   @@index([businessEntityId])
 }
