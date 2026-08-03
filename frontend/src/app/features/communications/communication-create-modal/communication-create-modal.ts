@@ -2,7 +2,7 @@ import { Component, EventEmitter, Input, OnInit, Output, inject, signal } from '
 import { FormBuilder, FormsModule, ReactiveFormsModule, Validators } from '@angular/forms';
 import { CommunicationsService } from '../../../core/services/communications.service';
 import { Communication, CommunicationType } from '../../../core/models/communication.model';
-import { BusinessEntity, BusinessEntityType } from '../../../core/models/business-entity.model';
+import { BusinessEntity, BusinessEntityAttendee, BusinessEntityType } from '../../../core/models/business-entity.model';
 import { Group } from '../../../core/models/group.model';
 import { User } from '../../../core/models/user.model';
 
@@ -24,6 +24,13 @@ interface AvatarStyle {
   color: string;
 }
 
+interface ContactDetails {
+  contactPerson: string;
+  position: string;
+  contactEmail: string;
+  contactPhone: string;
+}
+
 /** Decorative avatar colors cycled per member, purely for visual variety. */
 const MEMBER_AVATAR_COLORS: AvatarStyle[] = [
   { bg: '#dbeafe', color: '#1d4ed8' },
@@ -38,6 +45,9 @@ const TYPE_ICON: Record<CommunicationType, string> = {
   CALL: 'pi-phone',
   MESSAGE: 'pi-comment',
 };
+
+/** Position marking the entity contact we deal with, matched case-insensitively. */
+const BUSINESS_PARTNER_POSITION = 'business partner';
 
 const ENTITY_TYPE_LABEL: Record<BusinessEntityType, string> = {
   PARTNER: 'Partner',
@@ -72,9 +82,13 @@ export class CommunicationCreateModal implements OnInit {
   selectedUserId = '';
   entitySearch = '';
   entityTypeFilter: BusinessEntityType | '' = '';
+  selectedContactId = '';
 
   /** Participants added automatically from the entity's groups, so they can be swapped out on entity change. */
   private autoAddedIds = new Set<string>();
+
+  /** What we last auto-filled into the contact fields, so manual edits are never overwritten or wiped. */
+  private autoFilledContact: ContactDetails | null = null;
 
   readonly form = this.fb.group({
     type: ['MEETING' as CommunicationType, [Validators.required]],
@@ -104,6 +118,15 @@ export class CommunicationCreateModal implements OnInit {
         contactPhone: this.editing.contactPhone ?? '',
         participantIds: this.editing.participants.map((p) => p.id),
       });
+      // Treat the saved contact as auto-filled so picking another entity refreshes it.
+      this.autoFilledContact = {
+        contactPerson: this.editing.contactPerson ?? '',
+        position: this.editing.position ?? '',
+        contactEmail: this.editing.contactEmail ?? '',
+        contactPhone: this.editing.contactPhone ?? '',
+      };
+      this.selectedContactId =
+        this.entityContacts.find((c) => c.name === this.editing?.contactPerson)?.id ?? '';
     } else if (this.defaultDate) {
       this.form.controls.scheduledDate.setValue(this.defaultDate);
     }
@@ -136,15 +159,78 @@ export class CommunicationCreateModal implements OnInit {
   selectEntity(entity: BusinessEntity): void {
     this.form.controls.businessEntityId.setValue(entity.id);
     this.entitySearch = '';
-    this.form.controls.contactEmail.setValue(entity.email ?? '');
-    this.form.controls.contactPhone.setValue(entity.phone ?? '');
     this.form.controls.businessPartnerType.setValue(entity.type);
+    const contact = this.defaultContactFor(entity);
+    this.selectedContactId = contact?.id ?? '';
+    this.applyContactDetails(this.contactDetailsFor(entity, contact));
     this.syncEntityTeam(entity);
   }
 
   clearEntity(): void {
     this.form.controls.businessEntityId.setValue('');
+    this.selectedContactId = '';
+    this.applyContactDetails({ contactPerson: '', position: '', contactEmail: '', contactPhone: '' });
     this.removeAutoAdded();
+  }
+
+  // --- Contact details ------------------------------------------------------
+
+  /** Contacts saved on the selected entity, offered as ready-made "who we are meeting" options. */
+  get entityContacts(): BusinessEntityAttendee[] {
+    return this.selectedEntity?.attendees ?? [];
+  }
+
+  contactLabel(contact: BusinessEntityAttendee): string {
+    return contact.position ? `${contact.name} — ${contact.position}` : contact.name;
+  }
+
+  isBusinessPartnerContact(contact: BusinessEntityAttendee): boolean {
+    return (contact.position ?? '').trim().toLowerCase() === BUSINESS_PARTNER_POSITION;
+  }
+
+  /** The entity's business partner is who we deal with by default; anyone else is a deliberate pick. */
+  private defaultContactFor(entity: BusinessEntity): BusinessEntityAttendee | null {
+    const contacts = entity.attendees ?? [];
+    return contacts.find((c) => this.isBusinessPartnerContact(c)) ?? contacts[0] ?? null;
+  }
+
+  onContactChange(): void {
+    const entity = this.selectedEntity;
+    if (!entity) return;
+    const contact = this.entityContacts.find((c) => c.id === this.selectedContactId) ?? null;
+    this.applyContactDetails(this.contactDetailsFor(entity, contact));
+  }
+
+  /** Contact's own details, falling back to the entity's shared email/phone when the contact has none. */
+  private contactDetailsFor(entity: BusinessEntity, contact: BusinessEntityAttendee | null): ContactDetails {
+    return {
+      contactPerson: contact?.name ?? '',
+      position: contact?.position ?? '',
+      contactEmail: contact?.email ?? entity.email ?? '',
+      contactPhone: contact?.phone ?? entity.phone ?? '',
+    };
+  }
+
+  /** Writes the auto-filled values, leaving any field the user typed in themselves untouched. */
+  private applyContactDetails(details: ContactDetails): void {
+    const controls = this.form.controls;
+    const current: ContactDetails = {
+      contactPerson: controls.contactPerson.value ?? '',
+      position: controls.position.value ?? '',
+      contactEmail: controls.contactEmail.value ?? '',
+      contactPhone: controls.contactPhone.value ?? '',
+    };
+    const previous = this.autoFilledContact;
+    const filled: ContactDetails = { ...current };
+
+    for (const key of Object.keys(details) as (keyof ContactDetails)[]) {
+      const isManual = current[key] !== '' && current[key] !== (previous?.[key] ?? '');
+      if (isManual) continue;
+      controls[key].setValue(details[key]);
+      filled[key] = details[key];
+    }
+
+    this.autoFilledContact = filled;
   }
 
   /** Members of the groups this entity is assigned to — our default attendees for it. */

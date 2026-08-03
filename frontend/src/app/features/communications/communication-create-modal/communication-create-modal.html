@@ -63,6 +63,36 @@
       <section class="form-section">
         <h4 class="form-section__title"><i class="pi pi-id-card" aria-hidden="true"></i> Contact Details</h4>
 
+        @if (selectedEntity; as entity) {
+          @if (entityContacts.length > 0) {
+            <div class="form-field contact-picker">
+              <label for="entityContact">Contact at {{ entity.name }}</label>
+              <div class="input-icon">
+                <i class="pi pi-user" aria-hidden="true"></i>
+                <select
+                  id="entityContact"
+                  name="entityContact"
+                  [(ngModel)]="selectedContactId"
+                  [ngModelOptions]="{ standalone: true }"
+                  (ngModelChange)="onContactChange()"
+                >
+                  <option value="">Enter manually</option>
+                  @for (contact of entityContacts; track contact.id) {
+                    <option [value]="contact.id">{{ contactLabel(contact) }}</option>
+                  }
+                </select>
+              </div>
+              <p class="member-hint member-hint--tight">
+                Filled with this entity's business partner. Pick another contact to fill their details instead.
+              </p>
+            </div>
+          } @else {
+            <p class="member-hint member-hint--top">
+              {{ entity.name }} has no saved contacts yet — add them on the entity to fill this in automatically.
+            </p>
+          }
+        }
+
         <div class="form-row form-row--thirds">
           <div class="form-field">
             <label for="contactPerson">Contact Person</label>
