@@ -45,6 +45,11 @@ h4 {
 }
 
 .actions-row {
+  position: sticky;
+  bottom: 0;
+  background: var(--color-surface);
+  border-top: 1px solid var(--color-border);
+  padding-top: 0.85rem;
   display: flex;
   gap: 0.75rem;
   margin-top: 0.5rem;

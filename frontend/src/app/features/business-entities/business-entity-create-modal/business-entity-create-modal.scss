@@ -136,7 +136,14 @@ h4 {
   margin: 0.3rem 0 0 0;
 }
 
+// The card is the scroll container, so the footer has to stick or the submit
+// button scrolls out of the visible area on shorter viewports.
 .actions-row {
+  position: sticky;
+  bottom: 0;
+  background: var(--color-surface);
+  border-top: 1px solid var(--color-border);
+  padding-top: 0.85rem;
   display: flex;
   justify-content: flex-end;
   gap: 0.75rem;

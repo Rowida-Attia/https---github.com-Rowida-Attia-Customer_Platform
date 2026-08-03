@@ -99,6 +99,11 @@
 }
 
 .actions-row {
+  position: sticky;
+  bottom: 0;
+  background: var(--color-surface);
+  border-top: 1px solid var(--color-border);
+  padding-top: 0.85rem;
   display: flex;
   justify-content: flex-end;
   gap: 0.75rem;
