@@ -12,6 +12,7 @@ import { BusinessEntity, BusinessEntityType } from '../../core/models/business-e
 import { Group } from '../../core/models/group.model';
 import { User } from '../../core/models/user.model';
 import { CommunicationCreateModal } from './communication-create-modal/communication-create-modal';
+import { Modal, ModalFooter } from '../../shared/components/modal/modal';
 
 interface CalendarDay {
   date: Date;
@@ -61,7 +62,7 @@ function toDateInputValue(date: Date): string {
 
 @Component({
   selector: 'app-communications',
-  imports: [FormsModule, DatePipe, CommunicationCreateModal],
+  imports: [FormsModule, DatePipe, CommunicationCreateModal, Modal, ModalFooter],
   templateUrl: './communications.html',
   styleUrl: './communications.scss',
 })
@@ -177,6 +178,12 @@ export class Communications implements OnInit {
 
   closeDetail(): void {
     this.selectedCommunication.set(null);
+  }
+
+  /** Contact person and position, whichever of the two the record has. */
+  detailSubtitle(communication: Communication): string | null {
+    const parts = [communication.contactPerson, communication.position].filter(Boolean);
+    return parts.length > 0 ? parts.join(' — ') : null;
   }
 
   openCreate(): void {

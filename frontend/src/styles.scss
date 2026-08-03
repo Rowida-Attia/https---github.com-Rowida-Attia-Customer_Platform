@@ -252,6 +252,16 @@ th {
   }
 }
 
+// Modal footer controls are projected into app-modal, so a group of them that has
+// to stay together under one condition needs its row layout defined globally
+// rather than inside the shell's scoped styles.
+.modal-footer-group {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  flex-wrap: wrap;
+}
+
 .badge {
   display: inline-block;
   padding: 0.15rem 0.55rem;
