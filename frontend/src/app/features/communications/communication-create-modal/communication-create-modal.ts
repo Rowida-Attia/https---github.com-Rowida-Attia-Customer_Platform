@@ -5,6 +5,7 @@ import { Communication, CommunicationType } from '../../../core/models/communica
 import { BusinessEntity, BusinessEntityAttendee, BusinessEntityType } from '../../../core/models/business-entity.model';
 import { Group } from '../../../core/models/group.model';
 import { User } from '../../../core/models/user.model';
+import { Modal, ModalFooter } from '../../../shared/components/modal/modal';
 
 function toDateInputValue(date: Date): string {
   const year = date.getFullYear();
@@ -57,7 +58,7 @@ const ENTITY_TYPE_LABEL: Record<BusinessEntityType, string> = {
 
 @Component({
   selector: 'app-communication-create-modal',
-  imports: [ReactiveFormsModule, FormsModule],
+  imports: [ReactiveFormsModule, FormsModule, Modal, ModalFooter],
   templateUrl: './communication-create-modal.html',
   styleUrl: './communication-create-modal.scss',
 })

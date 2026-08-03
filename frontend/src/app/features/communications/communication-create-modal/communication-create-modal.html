@@ -1,347 +1,337 @@
-<div class="modal-backdrop" (click)="close()">
-  <div class="modal-card" (click)="$event.stopPropagation()">
-    <div class="modal-header">
-      <div class="modal-header__title">
-        <span class="modal-icon"><i class="pi pi-calendar-plus" aria-hidden="true"></i></span>
-        <div>
-          <h3>{{ editing ? 'Edit Communication' : 'Schedule Meeting or Call' }}</h3>
-          <p class="modal-subtitle">
-            {{ editing ? 'Update the details of this communication.' : 'Plan a new communication and invite people from our side.' }}
-          </p>
-        </div>
-      </div>
-      <button type="button" class="btn-close" (click)="close()" aria-label="Close">
-        <i class="pi pi-times" aria-hidden="true"></i>
-      </button>
-    </div>
+<app-modal
+  [title]="editing ? 'Edit Communication' : 'Schedule Meeting or Call'"
+  [subtitle]="
+    editing
+      ? 'Update the details of this communication.'
+      : 'Plan a new communication and invite people from our side.'
+  "
+  icon="pi-calendar-plus"
+  (closed)="close()"
+>
+  @if (errorMessage()) {
+    <p class="error-text">{{ errorMessage() }}</p>
+  }
 
-    @if (errorMessage()) {
-      <p class="error-text">{{ errorMessage() }}</p>
-    }
+  <form id="communication-form" [formGroup]="form" (ngSubmit)="save()">
+    <section class="form-section">
+      <h4 class="form-section__title"><i class="pi pi-clock" aria-hidden="true"></i> Schedule</h4>
 
-    <form [formGroup]="form" (ngSubmit)="save()">
-      <section class="form-section">
-        <h4 class="form-section__title"><i class="pi pi-clock" aria-hidden="true"></i> Schedule</h4>
-
-        <div class="form-field">
-          <label>Type <span class="required">*</span></label>
-          <div class="type-options" role="radiogroup" aria-label="Communication type">
-            @for (t of types; track t) {
-              <button
-                type="button"
-                class="type-option"
-                [class.type-option--active]="form.controls.type.value === t"
-                role="radio"
-                [attr.aria-checked]="form.controls.type.value === t"
-                (click)="setType(t)"
-              >
-                <i [class]="'pi ' + typeIcon(t)" aria-hidden="true"></i>
-                <span>{{ formatType(t) }}</span>
-              </button>
-            }
-          </div>
-        </div>
-
-        <div class="form-row">
-          <div class="form-field">
-            <label for="scheduledDate">Scheduled Date <span class="required">*</span></label>
-            <div class="input-icon">
-              <i class="pi pi-calendar" aria-hidden="true"></i>
-              <input id="scheduledDate" type="date" formControlName="scheduledDate" />
-            </div>
-          </div>
-          <div class="form-field">
-            <label for="scheduledTime">Scheduled Time <span class="required">*</span></label>
-            <div class="input-icon">
-              <i class="pi pi-clock" aria-hidden="true"></i>
-              <input id="scheduledTime" type="time" formControlName="scheduledTime" />
-            </div>
-          </div>
-        </div>
-      </section>
-
-      <section class="form-section">
-        <h4 class="form-section__title"><i class="pi pi-id-card" aria-hidden="true"></i> Contact Details</h4>
-
-        @if (selectedEntity; as entity) {
-          @if (entityContacts.length > 0) {
-            <div class="form-field contact-picker">
-              <label for="entityContact">Contact at {{ entity.name }}</label>
-              <div class="input-icon">
-                <i class="pi pi-user" aria-hidden="true"></i>
-                <select
-                  id="entityContact"
-                  name="entityContact"
-                  [(ngModel)]="selectedContactId"
-                  [ngModelOptions]="{ standalone: true }"
-                  (ngModelChange)="onContactChange()"
-                >
-                  <option value="">Enter manually</option>
-                  @for (contact of entityContacts; track contact.id) {
-                    <option [value]="contact.id">{{ contactLabel(contact) }}</option>
-                  }
-                </select>
-              </div>
-              <p class="member-hint member-hint--tight">
-                Filled with this entity's business partner. Pick another contact to fill their details instead.
-              </p>
-            </div>
-          } @else {
-            <p class="member-hint member-hint--top">
-              {{ entity.name }} has no saved contacts yet — add them on the entity to fill this in automatically.
-            </p>
-          }
-        }
-
-        <div class="form-row form-row--pairs">
-          <div class="form-field">
-            <label for="contactPerson">Contact Person</label>
-            <input id="contactPerson" type="text" formControlName="contactPerson" placeholder="Who we are meeting" />
-          </div>
-          <div class="form-field">
-            <label for="position">Position</label>
-            <input id="position" type="text" formControlName="position" placeholder="Position" />
-          </div>
-          <div class="form-field">
-            <label for="contactEmail">Email</label>
-            <input id="contactEmail" type="email" formControlName="contactEmail" placeholder="Email address" />
-          </div>
-          <div class="form-field">
-            <label for="contactPhone">Phone Number</label>
-            <input id="contactPhone" type="tel" formControlName="contactPhone" placeholder="Phone number" />
-          </div>
-        </div>
-      </section>
-
-      <section class="form-section">
-        <div class="form-section__header">
-          <h4 class="form-section__title">
-            <i class="pi pi-building" aria-hidden="true"></i> Business Entity <span class="required">*</span>
-          </h4>
-          @if (selectedEntity) {
-            <button type="button" class="btn-link" (click)="clearEntity()">
-              <i class="pi pi-replay" aria-hidden="true"></i>
-              Change
+      <div class="form-field">
+        <label>Type <span class="required">*</span></label>
+        <div class="type-options" role="radiogroup" aria-label="Communication type">
+          @for (t of types; track t) {
+            <button
+              type="button"
+              class="type-option"
+              [class.type-option--active]="form.controls.type.value === t"
+              role="radio"
+              [attr.aria-checked]="form.controls.type.value === t"
+              (click)="setType(t)"
+            >
+              <i [class]="'pi ' + typeIcon(t)" aria-hidden="true"></i>
+              <span>{{ formatType(t) }}</span>
             </button>
           }
         </div>
+      </div>
 
-        @if (selectedEntity; as entity) {
-          <div class="entity-card entity-card--selected">
-            <div class="entity-card__main">
-              <span class="entity-name">{{ entity.name }}</span>
-              <span class="entity-type" [class]="'entity-type--' + entity.type.toLowerCase()">
-                {{ entityTypeLabel(entity.type) }}
-              </span>
-            </div>
-            <div class="entity-card__meta">
-              @if (entity.email) {
-                <span class="entity-meta"><i class="pi pi-envelope" aria-hidden="true"></i>{{ entity.email }}</span>
-              }
-              @if (entity.phone) {
-                <span class="entity-meta"><i class="pi pi-phone" aria-hidden="true"></i>{{ entity.phone }}</span>
-              }
-              @if (entity.groups.length > 0) {
-                @for (group of entity.groups; track group.id) {
-                  <span class="entity-meta"><i class="pi pi-sitemap" aria-hidden="true"></i>{{ group.name }}</span>
-                }
-              } @else {
-                <span class="entity-meta entity-meta--warn">
-                  <i class="pi pi-exclamation-circle" aria-hidden="true"></i>No group assigned
-                </span>
-              }
-            </div>
+      <div class="form-row">
+        <div class="form-field">
+          <label for="scheduledDate">Scheduled Date <span class="required">*</span></label>
+          <div class="input-icon">
+            <i class="pi pi-calendar" aria-hidden="true"></i>
+            <input id="scheduledDate" type="date" formControlName="scheduledDate" />
           </div>
-        } @else {
-          <div class="entity-filters">
-            <div class="input-icon entity-filters__search">
-              <i class="pi pi-search" aria-hidden="true"></i>
-              <input
-                type="text"
-                name="entitySearch"
-                placeholder="Search by name, email or group"
-                [(ngModel)]="entitySearch"
+        </div>
+        <div class="form-field">
+          <label for="scheduledTime">Scheduled Time <span class="required">*</span></label>
+          <div class="input-icon">
+            <i class="pi pi-clock" aria-hidden="true"></i>
+            <input id="scheduledTime" type="time" formControlName="scheduledTime" />
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="form-section">
+      <h4 class="form-section__title"><i class="pi pi-id-card" aria-hidden="true"></i> Contact Details</h4>
+
+      @if (selectedEntity; as entity) {
+        @if (entityContacts.length > 0) {
+          <div class="form-field contact-picker">
+            <label for="entityContact">Contact at {{ entity.name }}</label>
+            <div class="input-icon">
+              <i class="pi pi-user" aria-hidden="true"></i>
+              <select
+                id="entityContact"
+                name="entityContact"
+                [(ngModel)]="selectedContactId"
                 [ngModelOptions]="{ standalone: true }"
-              />
-            </div>
-            <div class="input-icon entity-filters__type">
-              <i class="pi pi-filter" aria-hidden="true"></i>
-              <select name="entityTypeFilter" [(ngModel)]="entityTypeFilter" [ngModelOptions]="{ standalone: true }">
-                <option value="">All types</option>
-                @for (t of entityTypes; track t) {
-                  <option [value]="t">{{ entityTypeLabel(t) }}</option>
+                (ngModelChange)="onContactChange()"
+              >
+                <option value="">Enter manually</option>
+                @for (contact of entityContacts; track contact.id) {
+                  <option [value]="contact.id">{{ contactLabel(contact) }}</option>
                 }
               </select>
             </div>
-          </div>
-
-          <div class="entity-results">
-            @for (entity of filteredEntities; track entity.id) {
-              <button type="button" class="entity-card entity-card--option" (click)="selectEntity(entity)">
-                <div class="entity-card__main">
-                  <span class="entity-name">{{ entity.name }}</span>
-                  <span class="entity-type" [class]="'entity-type--' + entity.type.toLowerCase()">
-                    {{ entityTypeLabel(entity.type) }}
-                  </span>
-                </div>
-                <div class="entity-card__meta">
-                  @for (group of entity.groups; track group.id) {
-                    <span class="entity-meta"><i class="pi pi-sitemap" aria-hidden="true"></i>{{ group.name }}</span>
-                  }
-                  @if (entity.email) {
-                    <span class="entity-meta"><i class="pi pi-envelope" aria-hidden="true"></i>{{ entity.email }}</span>
-                  }
-                </div>
-              </button>
-            } @empty {
-              <p class="member-hint">No business entities match this filter.</p>
-            }
-          </div>
-
-          @if (form.controls.businessEntityId.touched && form.controls.businessEntityId.invalid) {
-            <p class="field-error">Select a business entity to continue.</p>
-          }
-        }
-      </section>
-
-      <section class="form-section">
-        <div class="form-section__header">
-          <h4 class="form-section__title">
-            <i class="pi pi-users" aria-hidden="true"></i>
-            Business Entity Attendees
-          </h4>
-          @if (selectedEntity) {
-            <span class="picker__count">{{ selectedEntityAttendees.length }} selected</span>
-          }
-        </div>
-
-        @if (selectedEntity; as entity) {
-          @if (entityContacts.length > 0) {
-            <p class="member-hint member-hint--top">
-              The contact from Contact Details joins by default. Add anyone else from {{ entity.name }} who should join.
+            <p class="member-hint member-hint--tight">
+              Filled with this entity's business partner. Pick another contact to fill their details instead.
             </p>
-
-            <div class="member-add-row">
-              <div class="input-icon">
-                <i class="pi pi-user-plus" aria-hidden="true"></i>
-                <select
-                  id="entityAttendee"
-                  name="entityAttendee"
-                  [(ngModel)]="selectedAttendeeId"
-                  [ngModelOptions]="{ standalone: true }"
-                >
-                  <option value="" disabled>Select an attendee</option>
-                  @for (attendee of availableEntityAttendees; track attendee.id) {
-                    <option [value]="attendee.id">{{ contactLabel(attendee) }}</option>
-                  }
-                </select>
-              </div>
-              <button
-                type="button"
-                class="btn btn-secondary"
-                (click)="addEntityAttendee()"
-                [disabled]="!selectedAttendeeId"
-              >
-                <i class="pi pi-plus" aria-hidden="true"></i>
-                Add
-              </button>
-            </div>
-
-            @if (selectedEntityAttendees.length > 0) {
-              <div class="participant-picker">
-                @for (attendee of selectedEntityAttendees; track attendee.id) {
-                  <span class="participant-chip participant-chip--entity">
-                    <span
-                      class="avatar"
-                      [style.background]="avatarFor(attendee.id).bg"
-                      [style.color]="avatarFor(attendee.id).color"
-                    >
-                      {{ getInitials(attendee.name) }}
-                    </span>
-                    <span class="participant-chip__name">{{ attendee.name }}</span>
-                    @if (attendee.position) {
-                      <span class="badge badge--entity">{{ attendee.position }}</span>
-                    }
-                    <button
-                      type="button"
-                      class="chip-remove"
-                      (click)="removeEntityAttendee(attendee.id)"
-                      [attr.aria-label]="'Remove ' + attendee.name"
-                    >
-                      <i class="pi pi-times" aria-hidden="true"></i>
-                    </button>
-                  </span>
-                }
-              </div>
-            } @else {
-              <p class="member-hint">No attendees from {{ entity.name }} yet. Select an attendee and click Add.</p>
-            }
-          } @else {
-            <p class="member-hint member-hint--top">
-              {{ entity.name }} has no saved attendees yet — add them on the entity to invite them here.
-            </p>
-          }
+          </div>
         } @else {
           <p class="member-hint member-hint--top">
-            Select a business entity first to choose who joins from their side.
+            {{ entity.name }} has no saved contacts yet — add them on the entity to fill this in automatically.
           </p>
         }
-      </section>
+      }
 
-      <section class="form-section">
-        <div class="form-section__header">
-          <h4 class="form-section__title">
-            <i class="pi pi-users" aria-hidden="true"></i> elm Attendees <span class="required">*</span>
-          </h4>
-          <span class="picker__count">{{ selectedMembers.length }} selected</span>
+      <div class="form-row form-row--pairs">
+        <div class="form-field">
+          <label for="contactPerson">Contact Person</label>
+          <input id="contactPerson" type="text" formControlName="contactPerson" placeholder="Who we are meeting" />
         </div>
-        <p class="member-hint member-hint--top">
-          Add everyone from our side who should join.
-        </p>
+        <div class="form-field">
+          <label for="position">Position</label>
+          <input id="position" type="text" formControlName="position" placeholder="Position" />
+        </div>
+        <div class="form-field">
+          <label for="contactEmail">Email</label>
+          <input id="contactEmail" type="email" formControlName="contactEmail" placeholder="Email address" />
+        </div>
+        <div class="form-field">
+          <label for="contactPhone">Phone Number</label>
+          <input id="contactPhone" type="tel" formControlName="contactPhone" placeholder="Phone number" />
+        </div>
+      </div>
+    </section>
 
-        <div class="member-add-row">
-          <div class="input-icon">
-            <i class="pi pi-user-plus" aria-hidden="true"></i>
-            <select id="member" name="member" [(ngModel)]="selectedUserId" [ngModelOptions]="{ standalone: true }">
-              <option value="" disabled>Select a member</option>
-              @for (user of availableUsers; track user.id) {
-                <option [value]="user.id">{{ user.name }} ({{ user.role }})</option>
-              }
-            </select>
-          </div>
-          <button type="button" class="btn btn-secondary" (click)="addParticipant()" [disabled]="!selectedUserId">
-            <i class="pi pi-plus" aria-hidden="true"></i>
-            Add
+    <section class="form-section">
+      <div class="form-section__header">
+        <h4 class="form-section__title">
+          <i class="pi pi-building" aria-hidden="true"></i> Business Entity <span class="required">*</span>
+        </h4>
+        @if (selectedEntity) {
+          <button type="button" class="btn-link" (click)="clearEntity()">
+            <i class="pi pi-replay" aria-hidden="true"></i>
+            Change
           </button>
-        </div>
+        }
+      </div>
 
-        @if (selectedMembers.length > 0) {
-          <div class="participant-picker">
-            @for (user of selectedMembers; track user.id) {
-              <span class="participant-chip">
-                <span class="avatar" [style.background]="avatarFor(user.id).bg" [style.color]="avatarFor(user.id).color">
-                  {{ getInitials(user.name) }}
-                </span>
-                <span class="participant-chip__name">{{ user.name }}</span>
-                <span class="badge">{{ user.role }}</span>
-                <button type="button" class="chip-remove" (click)="removeParticipant(user.id)" [attr.aria-label]="'Remove ' + user.name">
-                  <i class="pi pi-times" aria-hidden="true"></i>
-                </button>
+      @if (selectedEntity; as entity) {
+        <div class="entity-card entity-card--selected">
+          <div class="entity-card__main">
+            <span class="entity-name">{{ entity.name }}</span>
+            <span class="entity-type" [class]="'entity-type--' + entity.type.toLowerCase()">
+              {{ entityTypeLabel(entity.type) }}
+            </span>
+          </div>
+          <div class="entity-card__meta">
+            @if (entity.email) {
+              <span class="entity-meta"><i class="pi pi-envelope" aria-hidden="true"></i>{{ entity.email }}</span>
+            }
+            @if (entity.phone) {
+              <span class="entity-meta"><i class="pi pi-phone" aria-hidden="true"></i>{{ entity.phone }}</span>
+            }
+            @if (entity.groups.length > 0) {
+              @for (group of entity.groups; track group.id) {
+                <span class="entity-meta"><i class="pi pi-sitemap" aria-hidden="true"></i>{{ group.name }}</span>
+              }
+            } @else {
+              <span class="entity-meta entity-meta--warn">
+                <i class="pi pi-exclamation-circle" aria-hidden="true"></i>No group assigned
               </span>
             }
           </div>
-        } @else {
-          <p class="member-hint">No attendees added yet. Select a member and click Add.</p>
-        }
-      </section>
+        </div>
+      } @else {
+        <div class="entity-filters">
+          <div class="input-icon entity-filters__search">
+            <i class="pi pi-search" aria-hidden="true"></i>
+            <input
+              type="text"
+              name="entitySearch"
+              placeholder="Search by name, email or group"
+              [(ngModel)]="entitySearch"
+              [ngModelOptions]="{ standalone: true }"
+            />
+          </div>
+          <div class="input-icon entity-filters__type">
+            <i class="pi pi-filter" aria-hidden="true"></i>
+            <select name="entityTypeFilter" [(ngModel)]="entityTypeFilter" [ngModelOptions]="{ standalone: true }">
+              <option value="">All types</option>
+              @for (t of entityTypes; track t) {
+                <option [value]="t">{{ entityTypeLabel(t) }}</option>
+              }
+            </select>
+          </div>
+        </div>
 
-      <div class="actions-row">
-        <button type="button" class="btn btn-secondary" (click)="close()">Cancel</button>
-        <button type="submit" class="btn" [disabled]="saving()">
-          <i class="pi pi-check" aria-hidden="true"></i>
-          {{ saving() ? (editing ? 'Saving…' : 'Scheduling…') : editing ? 'Save Changes' : 'Schedule' }}
+        <div class="entity-results">
+          @for (entity of filteredEntities; track entity.id) {
+            <button type="button" class="entity-card entity-card--option" (click)="selectEntity(entity)">
+              <div class="entity-card__main">
+                <span class="entity-name">{{ entity.name }}</span>
+                <span class="entity-type" [class]="'entity-type--' + entity.type.toLowerCase()">
+                  {{ entityTypeLabel(entity.type) }}
+                </span>
+              </div>
+              <div class="entity-card__meta">
+                @for (group of entity.groups; track group.id) {
+                  <span class="entity-meta"><i class="pi pi-sitemap" aria-hidden="true"></i>{{ group.name }}</span>
+                }
+                @if (entity.email) {
+                  <span class="entity-meta"><i class="pi pi-envelope" aria-hidden="true"></i>{{ entity.email }}</span>
+                }
+              </div>
+            </button>
+          } @empty {
+            <p class="member-hint">No business entities match this filter.</p>
+          }
+        </div>
+
+        @if (form.controls.businessEntityId.touched && form.controls.businessEntityId.invalid) {
+          <p class="field-error">Select a business entity to continue.</p>
+        }
+      }
+    </section>
+
+    <section class="form-section">
+      <div class="form-section__header">
+        <h4 class="form-section__title">
+          <i class="pi pi-users" aria-hidden="true"></i>
+          Business Entity Attendees
+        </h4>
+        @if (selectedEntity) {
+          <span class="picker__count">{{ selectedEntityAttendees.length }} selected</span>
+        }
+      </div>
+
+      @if (selectedEntity; as entity) {
+        @if (entityContacts.length > 0) {
+          <p class="member-hint member-hint--top">
+            The contact from Contact Details joins by default. Add anyone else from {{ entity.name }} who should join.
+          </p>
+
+          <div class="member-add-row">
+            <div class="input-icon">
+              <i class="pi pi-user-plus" aria-hidden="true"></i>
+              <select
+                id="entityAttendee"
+                name="entityAttendee"
+                [(ngModel)]="selectedAttendeeId"
+                [ngModelOptions]="{ standalone: true }"
+              >
+                <option value="" disabled>Select an attendee</option>
+                @for (attendee of availableEntityAttendees; track attendee.id) {
+                  <option [value]="attendee.id">{{ contactLabel(attendee) }}</option>
+                }
+              </select>
+            </div>
+            <button
+              type="button"
+              class="btn btn-secondary"
+              (click)="addEntityAttendee()"
+              [disabled]="!selectedAttendeeId"
+            >
+              <i class="pi pi-plus" aria-hidden="true"></i>
+              Add
+            </button>
+          </div>
+
+          @if (selectedEntityAttendees.length > 0) {
+            <div class="participant-picker">
+              @for (attendee of selectedEntityAttendees; track attendee.id) {
+                <span class="participant-chip participant-chip--entity">
+                  <span
+                    class="avatar"
+                    [style.background]="avatarFor(attendee.id).bg"
+                    [style.color]="avatarFor(attendee.id).color"
+                  >
+                    {{ getInitials(attendee.name) }}
+                  </span>
+                  <span class="participant-chip__name">{{ attendee.name }}</span>
+                  @if (attendee.position) {
+                    <span class="badge badge--entity">{{ attendee.position }}</span>
+                  }
+                  <button
+                    type="button"
+                    class="chip-remove"
+                    (click)="removeEntityAttendee(attendee.id)"
+                    [attr.aria-label]="'Remove ' + attendee.name"
+                  >
+                    <i class="pi pi-times" aria-hidden="true"></i>
+                  </button>
+                </span>
+              }
+            </div>
+          } @else {
+            <p class="member-hint">No attendees from {{ entity.name }} yet. Select an attendee and click Add.</p>
+          }
+        } @else {
+          <p class="member-hint member-hint--top">
+            {{ entity.name }} has no saved attendees yet — add them on the entity to invite them here.
+          </p>
+        }
+      } @else {
+        <p class="member-hint member-hint--top">
+          Select a business entity first to choose who joins from their side.
+        </p>
+      }
+    </section>
+
+    <section class="form-section">
+      <div class="form-section__header">
+        <h4 class="form-section__title">
+          <i class="pi pi-users" aria-hidden="true"></i> elm Attendees <span class="required">*</span>
+        </h4>
+        <span class="picker__count">{{ selectedMembers.length }} selected</span>
+      </div>
+      <p class="member-hint member-hint--top">
+        Add everyone from our side who should join.
+      </p>
+
+      <div class="member-add-row">
+        <div class="input-icon">
+          <i class="pi pi-user-plus" aria-hidden="true"></i>
+          <select id="member" name="member" [(ngModel)]="selectedUserId" [ngModelOptions]="{ standalone: true }">
+            <option value="" disabled>Select a member</option>
+            @for (user of availableUsers; track user.id) {
+              <option [value]="user.id">{{ user.name }} ({{ user.role }})</option>
+            }
+          </select>
+        </div>
+        <button type="button" class="btn btn-secondary" (click)="addParticipant()" [disabled]="!selectedUserId">
+          <i class="pi pi-plus" aria-hidden="true"></i>
+          Add
         </button>
       </div>
-    </form>
-  </div>
-</div>
+
+      @if (selectedMembers.length > 0) {
+        <div class="participant-picker">
+          @for (user of selectedMembers; track user.id) {
+            <span class="participant-chip">
+              <span class="avatar" [style.background]="avatarFor(user.id).bg" [style.color]="avatarFor(user.id).color">
+                {{ getInitials(user.name) }}
+              </span>
+              <span class="participant-chip__name">{{ user.name }}</span>
+              <span class="badge">{{ user.role }}</span>
+              <button type="button" class="chip-remove" (click)="removeParticipant(user.id)" [attr.aria-label]="'Remove ' + user.name">
+                <i class="pi pi-times" aria-hidden="true"></i>
+              </button>
+            </span>
+          }
+        </div>
+      } @else {
+        <p class="member-hint">No attendees added yet. Select a member and click Add.</p>
+      }
+    </section>
+  </form>
+
+  <button modalFooter type="button" class="btn btn-secondary" (click)="close()">Cancel</button>
+  <button modalFooter type="submit" form="communication-form" class="btn" [disabled]="saving()">
+    <i class="pi pi-check" aria-hidden="true"></i>
+    {{ saving() ? (editing ? 'Saving…' : 'Scheduling…') : editing ? 'Save Changes' : 'Schedule' }}
+  </button>
+</app-modal>
