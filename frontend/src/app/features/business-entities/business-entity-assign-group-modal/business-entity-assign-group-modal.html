@@ -1,130 +1,106 @@
-<div class="modal-backdrop" (click)="close()">
-  <div class="modal-card" (click)="$event.stopPropagation()">
-    <div class="modal-header">
-      <div class="modal-header__title">
-        <span class="modal-icon"><i class="pi pi-users" aria-hidden="true"></i></span>
-        <div>
-          <h3>{{ isSingleMode() ? 'Assign to Group' : 'Assign Customers to Group' }}</h3>
-          <p class="modal-subtitle">Assign business entities to a group to manage their access and visibility.</p>
-        </div>
+<app-modal
+  [title]="isSingleMode() ? 'Assign to Group' : 'Assign Customers to Group'"
+  subtitle="Assign business entities to a group to manage their access and visibility."
+  icon="pi-users"
+  size="sm"
+  (closed)="close()"
+>
+  @if (errorMessage()) {
+    <p class="error-text">{{ errorMessage() }}</p>
+  }
+
+  @if (isSingleMode()) {
+    @if (singleEntityGroups().length > 0) {
+      <div class="chip-box">
+        @for (g of singleEntityGroups(); track g.id) {
+          <span class="chip">
+            {{ g.name }}
+            <button
+              type="button"
+              class="chip__remove"
+              (click)="removeSingleGroup(g.id)"
+              [disabled]="saving()"
+              aria-label="Remove from group"
+            >
+              <i class="pi pi-times" aria-hidden="true"></i>
+            </button>
+          </span>
+        }
       </div>
-      <button type="button" class="btn-close" (click)="close()" aria-label="Close">
-        <i class="pi pi-times" aria-hidden="true"></i>
-      </button>
-    </div>
+    }
 
-    <div class="modal-body">
-      @if (errorMessage()) {
-        <p class="error-text">{{ errorMessage() }}</p>
-      }
-
-      @if (isSingleMode()) {
-        @if (singleEntityGroups().length > 0) {
-          <div class="chip-box">
-            @for (g of singleEntityGroups(); track g.id) {
-              <span class="chip">
-                {{ g.name }}
-                <button
-                  type="button"
-                  class="chip__remove"
-                  (click)="removeSingleGroup(g.id)"
-                  [disabled]="saving()"
-                  aria-label="Remove from group"
-                >
-                  <i class="pi pi-times" aria-hidden="true"></i>
-                </button>
-              </span>
-            }
-          </div>
-        }
-
-        @if (loadingGroups()) {
-          <p class="empty-state">Loading groups…</p>
-        } @else if (availableGroupsForSingle().length === 0) {
-          <p class="empty-state">
-            {{ allGroups().length === 0 ? 'No groups available. Create a group first.' : 'Already assigned to all groups.' }}
-          </p>
-        } @else {
-          <div class="form-field">
-            <label for="assign-group-select">Group <span class="required">*</span></label>
-            <select id="assign-group-select" [(ngModel)]="selectedGroupId">
-              <option value="">Select a group</option>
-              @for (g of availableGroupsForSingle(); track g.id) {
-                <option [value]="g.id">{{ g.name }}</option>
-              }
-            </select>
-            <p class="field-help">Choose the group you want to assign these entities to.</p>
-          </div>
-        }
-      } @else {
-        @if (loadingGroups()) {
-          <p class="empty-state">Loading groups…</p>
-        } @else if (allGroups().length === 0) {
-          <p class="empty-state">No groups available. Create a group first.</p>
-        } @else {
-          <div class="form-field">
-            <label for="assign-group-select">Group <span class="required">*</span></label>
-            <select id="assign-group-select" [(ngModel)]="selectedGroupId" (ngModelChange)="onGroupChange()">
-              <option value="">Select a group</option>
-              @for (g of allGroups(); track g.id) {
-                <option [value]="g.id">{{ g.name }}</option>
-              }
-            </select>
-            <p class="field-help">Choose the group you want to assign these entities to.</p>
-          </div>
-
-          @if (selectedGroupId()) {
-            <div class="entity-picker">
-              <p class="hint">Check or uncheck customers to update this group's membership.</p>
-              @if (entities.length === 0) {
-                <p class="empty-state">No customers available.</p>
-              } @else {
-                <ul class="entity-list">
-                  @for (entity of entities; track entity.id) {
-                    <li>
-                      <label>
-                        <input
-                          type="checkbox"
-                          [checked]="isChecked(entity.id)"
-                          (change)="toggle(entity.id)"
-                        />
-                        <span>{{ entity.name }}</span>
-                        @if (isPendingChange(entity.id)) {
-                          @if (isChecked(entity.id)) {
-                            <span class="hint hint-pending">(will be added)</span>
-                          } @else {
-                            <span class="hint hint-pending">(will be removed)</span>
-                          }
-                        } @else if (alreadyInGroup(entity.id)) {
-                          <span class="hint">(in group)</span>
-                        }
-                      </label>
-                    </li>
-                  }
-                </ul>
-              }
-            </div>
+    @if (loadingGroups()) {
+      <p class="empty-state">Loading groups…</p>
+    } @else if (availableGroupsForSingle().length === 0) {
+      <p class="empty-state">
+        {{ allGroups().length === 0 ? 'No groups available. Create a group first.' : 'Already assigned to all groups.' }}
+      </p>
+    } @else {
+      <div class="form-field">
+        <label for="assign-group-select">Group <span class="required">*</span></label>
+        <select id="assign-group-select" [(ngModel)]="selectedGroupId">
+          <option value="">Select a group</option>
+          @for (g of availableGroupsForSingle(); track g.id) {
+            <option [value]="g.id">{{ g.name }}</option>
           }
-        }
-      }
-    </div>
+        </select>
+        <p class="field-help">Choose the group you want to assign these entities to.</p>
+      </div>
+    }
+  } @else {
+    @if (loadingGroups()) {
+      <p class="empty-state">Loading groups…</p>
+    } @else if (allGroups().length === 0) {
+      <p class="empty-state">No groups available. Create a group first.</p>
+    } @else {
+      <div class="form-field">
+        <label for="assign-group-select">Group <span class="required">*</span></label>
+        <select id="assign-group-select" [(ngModel)]="selectedGroupId" (ngModelChange)="onGroupChange()">
+          <option value="">Select a group</option>
+          @for (g of allGroups(); track g.id) {
+            <option [value]="g.id">{{ g.name }}</option>
+          }
+        </select>
+        <p class="field-help">Choose the group you want to assign these entities to.</p>
+      </div>
 
-    <div class="actions-row">
-      <button type="button" class="btn btn-secondary" (click)="close()">Cancel</button>
-      @if (isSingleMode()) {
-        <button type="button" class="btn" [disabled]="!selectedGroupId() || saving()" (click)="assignSingle()">
-          {{ saving() ? 'Saving…' : 'Assign' }}
-        </button>
-      } @else {
-        <button
-          type="button"
-          class="btn"
-          [disabled]="!selectedGroupId() || !hasChanges() || saving()"
-          (click)="assign()"
-        >
-          {{ saving() ? 'Saving…' : 'Save Changes' }}
-        </button>
+      @if (selectedGroupId()) {
+        <div class="entity-picker">
+          <p class="hint">Check or uncheck customers to update this group's membership.</p>
+          @if (entities.length === 0) {
+            <p class="empty-state">No customers available.</p>
+          } @else {
+            <ul class="entity-list">
+              @for (entity of entities; track entity.id) {
+                <li>
+                  <label>
+                    <input
+                      type="checkbox"
+                      [checked]="isChecked(entity.id)"
+                      (change)="toggle(entity.id)"
+                    />
+                    <span>{{ entity.name }}</span>
+                    @if (isPendingChange(entity.id)) {
+                      @if (isChecked(entity.id)) {
+                        <span class="hint hint-pending">(will be added)</span>
+                      } @else {
+                        <span class="hint hint-pending">(will be removed)</span>
+                      }
+                    } @else if (alreadyInGroup(entity.id)) {
+                      <span class="hint">(in group)</span>
+                    }
+                  </label>
+                </li>
+              }
+            </ul>
+          }
+        </div>
       }
-    </div>
-  </div>
-</div>
+    }
+  }
+
+  <button modalFooter type="button" class="btn btn-secondary" (click)="close()">Cancel</button>
+  <button modalFooter type="button" class="btn" [disabled]="primaryDisabled()" (click)="submit()">
+    {{ saving() ? 'Saving…' : primaryLabel() }}
+  </button>
+</app-modal>

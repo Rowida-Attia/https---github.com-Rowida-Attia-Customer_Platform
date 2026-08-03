@@ -5,10 +5,11 @@ import { GroupsService } from '../../../core/services/groups.service';
 import { BusinessEntitiesService } from '../../../core/services/business-entities.service';
 import { BusinessEntity } from '../../../core/models/business-entity.model';
 import { Group } from '../../../core/models/group.model';
+import { Modal, ModalFooter } from '../../../shared/components/modal/modal';
 
 @Component({
   selector: 'app-business-entity-assign-group-modal',
-  imports: [FormsModule],
+  imports: [FormsModule, Modal, ModalFooter],
   templateUrl: './business-entity-assign-group-modal.html',
   styleUrl: './business-entity-assign-group-modal.scss',
 })
@@ -37,6 +38,13 @@ export class BusinessEntityAssignGroupModal implements OnInit {
   );
 
   readonly isSingleMode = computed(() => this.mode === 'single');
+  // The footer is projected into the modal shell, so the two modes resolve their
+  // primary action here rather than through a template branch.
+  readonly primaryLabel = computed(() => (this.isSingleMode() ? 'Assign' : 'Save Changes'));
+  readonly primaryDisabled = computed(() => {
+    if (this.saving() || !this.selectedGroupId()) return true;
+    return this.isSingleMode() ? false : !this.hasChanges();
+  });
   readonly singleEntity = computed<BusinessEntity | null>(() => this.entities[0] ?? null);
   /** Local copy of the single entity's groups, kept in sync as memberships change so chips update immediately. */
   readonly singleEntityGroups = signal<{ id: string; name: string }[]>([]);
@@ -94,6 +102,14 @@ export class BusinessEntityAssignGroupModal implements OnInit {
       const next = new Set(this.addedEntityIds());
       next.has(entityId) ? next.delete(entityId) : next.add(entityId);
       this.addedEntityIds.set(next);
+    }
+  }
+
+  submit(): void {
+    if (this.isSingleMode()) {
+      this.assignSingle();
+    } else {
+      this.assign();
     }
   }
 
