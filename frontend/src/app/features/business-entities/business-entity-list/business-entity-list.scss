@@ -476,7 +476,10 @@
   th.actions,
   td.actions {
     position: sticky;
-    right: 0;
+    // This container carries 1.25rem of side padding, so right: 0 stops short of
+    // the card edge and leaves a strip of the column beneath showing through.
+    right: -1.25rem;
+    padding-right: 2rem;
     background: var(--color-surface);
     box-shadow: -8px 0 8px -8px rgba(15, 23, 42, 0.18);
   }
