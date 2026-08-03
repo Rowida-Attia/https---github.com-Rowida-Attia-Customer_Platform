@@ -1,6 +1,6 @@
 import { Component, OnInit, computed, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
-import { RouterLink } from '@angular/router';
+import { ActivatedRoute, RouterLink } from '@angular/router';
 import { forkJoin } from 'rxjs';
 import { BusinessEntitiesService } from '../../../core/services/business-entities.service';
 import { AuthService } from '../../../core/services/auth.service';
@@ -48,6 +48,7 @@ export class BusinessEntityList implements OnInit {
   private readonly entitiesService = inject(BusinessEntitiesService);
   private readonly tiersService = inject(TiersService);
   private readonly groupsService = inject(GroupsService);
+  private readonly route = inject(ActivatedRoute);
   readonly auth = inject(AuthService);
 
   readonly entities = signal<BusinessEntity[]>([]);
@@ -169,6 +170,13 @@ export class BusinessEntityList implements OnInit {
   readonly entityPendingDelete = signal<BusinessEntity | null>(null);
 
   ngOnInit(): void {
+    // The dashboard cards link here with ?type=, so honour it and open the filter
+    // bar to show why the list is narrowed.
+    const type = this.route.snapshot.queryParamMap.get('type');
+    if (type === 'PARTNER' || type === 'CLIENT' || type === 'END_USER') {
+      this.typeFilter.set(type);
+      this.filtersOpen.set(true);
+    }
     this.refresh();
     this.loadTiers();
   }

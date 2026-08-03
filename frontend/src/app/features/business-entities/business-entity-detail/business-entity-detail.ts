@@ -23,6 +23,7 @@ import {
   formatHistoryValue,
 } from '../field-history.util';
 import { EntityRowStyle, rowStyleFor, typeLabel } from '../entity-presentation.util';
+import { previousSnapshot, summarizeAudit } from '../../../core/utils/audit-summary.util';
 
 interface FieldHistoryModalState {
   fieldLabel: string;
@@ -148,12 +149,8 @@ export class BusinessEntityDetail implements OnInit {
     });
   }
 
-  formatChanges(changesJson: string): string {
-    try {
-      return JSON.stringify(JSON.parse(changesJson));
-    } catch {
-      return changesJson;
-    }
+  describeChange(audit: BusinessEntityAudit): string {
+    return summarizeAudit(audit, previousSnapshot(audit, this.audits()));
   }
 
   /** Only show the history arrow once the value has actually changed at least once. */

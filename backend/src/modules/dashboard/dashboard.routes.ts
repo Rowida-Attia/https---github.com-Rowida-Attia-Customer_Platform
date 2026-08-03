@@ -17,7 +17,9 @@ router.get(
         prisma.businessEntity.groupBy({ by: ["type"], _count: { _all: true } }),
         prisma.tier.count(),
         prisma.communication.findMany({
-          where: { status: CommunicationStatus.SCHEDULED },
+          // Scheduled alone let elapsed meetings sit under "upcoming" forever; the
+          // dashboard surfaces those separately as overdue.
+          where: { status: CommunicationStatus.SCHEDULED, scheduledAt: { gte: new Date() } },
           include: { participants: { select: { id: true, name: true } } },
           orderBy: { scheduledAt: "asc" },
           take: 5,

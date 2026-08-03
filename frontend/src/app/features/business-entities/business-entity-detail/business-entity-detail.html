@@ -149,7 +149,7 @@
           <thead>
             <tr>
               <th>Action</th>
-              <th>Changes</th>
+              <th>Change</th>
               <th>Changed By</th>
               <th>When</th>
             </tr>
@@ -158,7 +158,7 @@
             @for (audit of audits(); track audit.id) {
               <tr>
                 <td><span class="badge">{{ audit.action }}</span></td>
-                <td class="changes-cell">{{ formatChanges(audit.changesJson) }}</td>
+                <td>{{ describeChange(audit) }}</td>
                 <td>{{ audit.changedBy.name }}</td>
                 <td>{{ audit.timestamp | date: 'short' }}</td>
               </tr>

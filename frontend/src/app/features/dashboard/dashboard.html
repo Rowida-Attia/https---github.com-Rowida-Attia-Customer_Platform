@@ -1,35 +1,153 @@
 <div class="page">
   <div class="page-header">
-    <h1>Dashboard</h1>
+    <div>
+      <h1>Dashboard</h1>
+      <p class="page-subtitle">What's scheduled, what changed, and what needs your attention</p>
+    </div>
   </div>
 
   @if (loading()) {
     <p class="empty-state">Loading dashboard…</p>
   } @else if (summary(); as s) {
-    <div class="stat-grid">
+    <div class="count-strip">
       @if (auth.isAdmin()) {
-        <a routerLink="/groups" class="stat-card stat-card--clickable">
-          <div class="stat-value">{{ s.groupCount }}</div>
-          <div class="stat-label">Business Entity Groups</div>
+        <a routerLink="/groups" class="count-strip__item count-strip__item--link">
+          <span class="count-strip__value">{{ s.groupCount }}</span>
+          <span class="count-strip__label">Business Entity Groups</span>
         </a>
       } @else {
-        <div class="stat-card">
-          <div class="stat-value">{{ s.groupCount }}</div>
-          <div class="stat-label">Business Entity Groups</div>
+        <div class="count-strip__item">
+          <span class="count-strip__value">{{ s.groupCount }}</span>
+          <span class="count-strip__label">Business Entity Groups</span>
         </div>
       }
-      <a routerLink="/business-entities" [queryParams]="{ type: 'PARTNER' }" class="stat-card stat-card--clickable">
-        <div class="stat-value">{{ typeCount('PARTNER') }}</div>
-        <div class="stat-label">Partners</div>
+      <a
+        routerLink="/business-entities"
+        [queryParams]="{ type: 'PARTNER' }"
+        class="count-strip__item count-strip__item--link"
+      >
+        <span class="count-strip__value">{{ typeCount('PARTNER') }}</span>
+        <span class="count-strip__label">Partners</span>
       </a>
-      <a routerLink="/business-entities" [queryParams]="{ type: 'CLIENT' }" class="stat-card stat-card--clickable">
-        <div class="stat-value">{{ typeCount('CLIENT') }}</div>
-        <div class="stat-label">Clients</div>
+      <a
+        routerLink="/business-entities"
+        [queryParams]="{ type: 'CLIENT' }"
+        class="count-strip__item count-strip__item--link"
+      >
+        <span class="count-strip__value">{{ typeCount('CLIENT') }}</span>
+        <span class="count-strip__label">Clients</span>
       </a>
-      <a routerLink="/business-entities" [queryParams]="{ type: 'END_USER' }" class="stat-card stat-card--clickable">
-        <div class="stat-value">{{ typeCount('END_USER') }}</div>
-        <div class="stat-label">End Users</div>
+      <a
+        routerLink="/business-entities"
+        [queryParams]="{ type: 'END_USER' }"
+        class="count-strip__item count-strip__item--link"
+      >
+        <span class="count-strip__value">{{ typeCount('END_USER') }}</span>
+        <span class="count-strip__label">End Users</span>
       </a>
+    </div>
+
+    <section class="card attention" [class.attention--clear]="attentionCount() === 0">
+      <div class="section-header">
+        <h2>Needs attention</h2>
+        @if (attentionCount() > 0) {
+          <span class="section-header__count">{{ attentionCount() }}</span>
+        }
+      </div>
+
+      @if (attentionCount() === 0) {
+        <p class="section-empty">
+          Every meeting is closed out and every business entity has its metrics recorded.
+        </p>
+      } @else {
+        <ul class="attention-list">
+          @for (c of overdue(); track c.id) {
+            <li class="attention-item">
+              <span class="attention-item__mark attention-item__mark--overdue">
+                <i class="pi pi-clock" aria-hidden="true"></i>
+              </span>
+              <div class="attention-item__text">
+                <p class="attention-item__title">
+                  {{ typeLabel(c) }} with {{ counterpart(c) }} is still marked scheduled
+                </p>
+                <p class="attention-item__meta">Was due {{ c.scheduledAt | date: 'MMM d, y, h:mm a' }}</p>
+              </div>
+              <a class="btn-link" routerLink="/communications">Open calendar</a>
+            </li>
+          }
+          @for (entity of incomplete(); track entity.id) {
+            <li class="attention-item">
+              <span class="attention-item__mark attention-item__mark--incomplete">
+                <i class="pi pi-exclamation-circle" aria-hidden="true"></i>
+              </span>
+              <div class="attention-item__text">
+                <p class="attention-item__title">{{ entity.name }} can't be classified</p>
+                <p class="attention-item__meta">{{ missingSummary(entity) }}</p>
+              </div>
+              <a class="btn-link" [routerLink]="['/business-entities', entity.id]">Add metrics</a>
+            </li>
+          }
+        </ul>
+      }
+    </section>
+
+    <div class="panel-grid">
+      <section class="card">
+        <div class="section-header">
+          <h2>Upcoming communications</h2>
+          <a class="btn-link" routerLink="/communications">Calendar</a>
+        </div>
+
+        @if (upcoming().length === 0) {
+          <div class="section-empty section-empty--action">
+            <p>Nothing is scheduled yet.</p>
+            <a class="btn" routerLink="/communications">Schedule a meeting</a>
+          </div>
+        } @else {
+          <ul class="upcoming-list">
+            @for (c of upcoming(); track c.id) {
+              <li class="upcoming-item">
+                <span class="upcoming-item__icon"><i class="pi {{ typeIcon(c) }}" aria-hidden="true"></i></span>
+                <div class="upcoming-item__text">
+                  <p class="upcoming-item__title">{{ typeLabel(c) }} with {{ counterpart(c) }}</p>
+                  <p class="upcoming-item__meta">{{ participantNames(c) }}</p>
+                </div>
+                <time class="upcoming-item__when" [attr.datetime]="c.scheduledAt">
+                  {{ c.scheduledAt | date: 'MMM d' }}
+                  <span>{{ c.scheduledAt | date: 'h:mm a' }}</span>
+                </time>
+              </li>
+            }
+          </ul>
+        }
+      </section>
+
+      <section class="card">
+        <div class="section-header">
+          <h2>Recent activity</h2>
+        </div>
+
+        @if (activity().length === 0) {
+          <p class="section-empty">No changes recorded yet.</p>
+        } @else {
+          <ul class="activity-list">
+            @for (item of activity(); track item.id) {
+              <li class="activity-item">
+                <div class="activity-item__text">
+                  <p class="activity-item__title">{{ item.summary }}</p>
+                  <p class="activity-item__meta">
+                    <a [routerLink]="['/business-entities', item.entityId]">{{ item.entityName }}</a>
+                    · {{ item.changedBy }}
+                  </p>
+                </div>
+                <time class="activity-item__when" [attr.datetime]="item.timestamp">
+                  {{ item.timestamp | date: 'MMM d, h:mm a' }}
+                </time>
+              </li>
+            }
+          </ul>
+        }
+      </section>
     </div>
   }
 </div>
