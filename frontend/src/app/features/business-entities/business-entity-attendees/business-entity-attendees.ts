@@ -2,10 +2,11 @@ import { Component, Input, OnInit, inject, signal } from '@angular/core';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { BusinessEntitiesService } from '../../../core/services/business-entities.service';
 import { BusinessEntityAttendee } from '../../../core/models/business-entity.model';
+import { ConfirmDialog } from '../../../shared/components/confirm-dialog/confirm-dialog';
 
 @Component({
   selector: 'app-business-entity-attendees',
-  imports: [ReactiveFormsModule],
+  imports: [ReactiveFormsModule, ConfirmDialog],
   templateUrl: './business-entity-attendees.html',
   styleUrl: './business-entity-attendees.scss',
 })
@@ -24,6 +25,7 @@ export class BusinessEntityAttendees implements OnInit {
   /** Null while adding a new attendee; holds the attendee id while editing an existing one. */
   readonly editingId = signal<string | null>(null);
   readonly formOpen = signal(false);
+  readonly attendeePendingDelete = signal<BusinessEntityAttendee | null>(null);
 
   readonly form = this.fb.group({
     name: ['', [Validators.required]],
@@ -107,15 +109,26 @@ export class BusinessEntityAttendees implements OnInit {
     });
   }
 
+  askRemove(attendee: BusinessEntityAttendee): void {
+    this.attendeePendingDelete.set(attendee);
+  }
+
+  cancelRemove(): void {
+    this.attendeePendingDelete.set(null);
+  }
+
   remove(attendee: BusinessEntityAttendee): void {
-    if (!confirm(`Delete attendee "${attendee.name}"?`)) return;
     this.errorMessage.set(null);
     this.entitiesService.deleteAttendee(this.entityId, attendee.id).subscribe({
       next: () => {
+        this.attendeePendingDelete.set(null);
         if (this.editingId() === attendee.id) this.cancel();
         this.refresh();
       },
-      error: (err) => this.errorMessage.set(this.messageFor(err, 'Failed to delete attendee.')),
+      error: (err) => {
+        this.attendeePendingDelete.set(null);
+        this.errorMessage.set(this.messageFor(err, 'Failed to delete attendee.'));
+      },
     });
   }
 

@@ -42,7 +42,7 @@
                 <button type="button" class="btn-circle" (click)="startEdit(attendee)" aria-label="Edit attendee" title="Edit">
                   <i class="pi pi-pencil" aria-hidden="true"></i>
                 </button>
-                <button type="button" class="btn-circle btn-circle--danger" (click)="remove(attendee)" aria-label="Delete attendee" title="Delete">
+                <button type="button" class="btn-circle btn-circle--danger" (click)="askRemove(attendee)" aria-label="Delete attendee" title="Delete">
                   <i class="pi pi-trash" aria-hidden="true"></i>
                 </button>
               </td>
@@ -86,3 +86,13 @@
     </form>
   }
 </div>
+
+@if (attendeePendingDelete(); as attendee) {
+  <app-confirm-dialog
+    title="Delete attendee"
+    [message]="'\u201C' + attendee.name + '\u201D will be removed from this business entity.'"
+    confirmLabel="Delete attendee"
+    (confirmed)="remove(attendee)"
+    (cancelled)="cancelRemove()"
+  />
+}

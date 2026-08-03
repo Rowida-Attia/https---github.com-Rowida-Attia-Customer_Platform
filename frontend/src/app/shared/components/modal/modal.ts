@@ -16,6 +16,7 @@ import {
 } from '@angular/core';
 
 export type ModalSize = 'sm' | 'md' | 'lg';
+export type ModalTone = 'default' | 'danger';
 
 /**
  * Marks the controls the shell docks in the footer. Put it on the buttons
@@ -38,6 +39,8 @@ export class Modal implements OnInit, AfterViewInit, OnDestroy {
   /** PrimeIcons class for the header ornament, e.g. `pi-users`. Omit for none. */
   @Input() icon: string | null = null;
   @Input() size: ModalSize = 'md';
+  /** `danger` tints the header icon red for destructive confirmations. */
+  @Input() tone: ModalTone = 'default';
 
   @Output() closed = new EventEmitter<void>();
 

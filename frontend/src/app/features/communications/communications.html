@@ -209,7 +209,7 @@
       <div modalFooter class="modal-footer-group">
         <button type="button" class="btn btn-secondary" (click)="closeDetail()">Close</button>
         @if (auth.isAdmin()) {
-          <button type="button" class="btn btn-outline-danger" (click)="deleteCommunication(c)">
+          <button type="button" class="btn btn-outline-danger" (click)="askDeleteCommunication(c)">
             <i class="pi pi-trash" aria-hidden="true"></i>
             Delete
           </button>
@@ -222,3 +222,18 @@
     </app-modal>
   }
 </div>
+
+@if (communicationPendingDelete(); as c) {
+  <app-confirm-dialog
+    title="Delete communication"
+    [message]="
+      (c.businessEntity?.name || c.organization || c.type) +
+      ' on ' +
+      (c.scheduledAt | date: 'MMM d, y, h:mm a') +
+      ' will be deleted, along with its attendee list.'
+    "
+    confirmLabel="Delete communication"
+    (confirmed)="deleteCommunication(c)"
+    (cancelled)="cancelDeleteCommunication()"
+  />
+}

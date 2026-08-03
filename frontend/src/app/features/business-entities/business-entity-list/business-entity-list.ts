@@ -18,6 +18,7 @@ import { BusinessEntityEditModal } from '../business-entity-edit-modal/business-
 import { BusinessEntityCreateModal } from '../business-entity-create-modal/business-entity-create-modal';
 import { BusinessEntityAssignGroupModal } from '../business-entity-assign-group-modal/business-entity-assign-group-modal';
 import { canEditEntity, myGroupIds } from '../../../core/utils/group-access.util';
+import { ConfirmDialog } from '../../../shared/components/confirm-dialog/confirm-dialog';
 import {
   FieldHistoryEntry,
   HistoryFieldKey,
@@ -92,6 +93,7 @@ type TypeFilter = BusinessEntityType | 'ALL';
     BusinessEntityEditModal,
     BusinessEntityCreateModal,
     BusinessEntityAssignGroupModal,
+    ConfirmDialog,
   ],
   templateUrl: './business-entity-list.html',
   styleUrl: './business-entity-list.scss',
@@ -221,6 +223,7 @@ export class BusinessEntityList implements OnInit {
   /** Entities passed to the assign-group modal: all entities when opened from the header button, or a single entity when opened from a row action. */
   readonly assignGroupTargetEntities = signal<BusinessEntity[]>([]);
   readonly assignGroupMode = signal<'bulk' | 'single'>('bulk');
+  readonly entityPendingDelete = signal<BusinessEntity | null>(null);
 
   /** Cache of raw audit trails per entity, so reopening the view popup doesn't re-fetch. */
   private readonly auditsByEntity = new Map<string, BusinessEntityAudit[]>();
@@ -395,11 +398,24 @@ export class BusinessEntityList implements OnInit {
     return `${value}`;
   }
 
+  askDeleteEntity(entity: BusinessEntity): void {
+    this.entityPendingDelete.set(entity);
+  }
+
+  cancelDeleteEntity(): void {
+    this.entityPendingDelete.set(null);
+  }
+
   deleteEntity(entity: BusinessEntity): void {
-    if (!confirm(`Delete business entity "${entity.name}"?`)) return;
     this.entitiesService.delete(entity.id).subscribe({
-      next: () => this.refresh(),
-      error: () => this.errorMessage.set('Failed to delete business entity.'),
+      next: () => {
+        this.entityPendingDelete.set(null);
+        this.refresh();
+      },
+      error: () => {
+        this.entityPendingDelete.set(null);
+        this.errorMessage.set('Failed to delete business entity.');
+      },
     });
   }
 

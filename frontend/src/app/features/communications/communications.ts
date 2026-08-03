@@ -13,6 +13,7 @@ import { Group } from '../../core/models/group.model';
 import { User } from '../../core/models/user.model';
 import { CommunicationCreateModal } from './communication-create-modal/communication-create-modal';
 import { Modal, ModalFooter } from '../../shared/components/modal/modal';
+import { ConfirmDialog } from '../../shared/components/confirm-dialog/confirm-dialog';
 
 interface CalendarDay {
   date: Date;
@@ -62,7 +63,7 @@ function toDateInputValue(date: Date): string {
 
 @Component({
   selector: 'app-communications',
-  imports: [FormsModule, DatePipe, CommunicationCreateModal, Modal, ModalFooter],
+  imports: [FormsModule, DatePipe, CommunicationCreateModal, Modal, ModalFooter, ConfirmDialog],
   templateUrl: './communications.html',
   styleUrl: './communications.scss',
 })
@@ -83,6 +84,7 @@ export class Communications implements OnInit {
   readonly createDefaultDate = signal<string | null>(null);
   readonly editingCommunication = signal<Communication | null>(null);
   readonly selectedCommunication = signal<Communication | null>(null);
+  readonly communicationPendingDelete = signal<Communication | null>(null);
   readonly statuses: CommunicationStatus[] = ['SCHEDULED', 'COMPLETED', 'CANCELLED'];
   readonly weekDayLabels = WEEKDAY_LABELS;
 
@@ -259,14 +261,25 @@ export class Communications implements OnInit {
     });
   }
 
+  askDeleteCommunication(communication: Communication): void {
+    this.communicationPendingDelete.set(communication);
+  }
+
+  cancelDeleteCommunication(): void {
+    this.communicationPendingDelete.set(null);
+  }
+
   deleteCommunication(communication: Communication): void {
-    if (!confirm('Delete this communication?')) return;
     this.communicationsService.delete(communication.id).subscribe({
       next: () => {
+        this.communicationPendingDelete.set(null);
         this.selectedCommunication.set(null);
         this.refresh();
       },
-      error: () => this.errorMessage.set('Failed to delete communication.'),
+      error: () => {
+        this.communicationPendingDelete.set(null);
+        this.errorMessage.set('Failed to delete communication.');
+      },
     });
   }
 }

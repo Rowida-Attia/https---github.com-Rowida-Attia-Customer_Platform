@@ -1,0 +1,15 @@
+<app-modal
+  [title]="title"
+  icon="pi-exclamation-triangle"
+  size="sm"
+  tone="danger"
+  (closed)="cancelled.emit()"
+>
+  <p class="confirm-message">{{ message }}</p>
+  <p class="confirm-note">This cannot be undone.</p>
+
+  <button modalFooter type="button" class="btn btn-secondary" (click)="cancelled.emit()">Cancel</button>
+  <button modalFooter type="button" class="btn btn-danger" [disabled]="busy" (click)="confirmed.emit()">
+    {{ busy ? 'Deleting…' : confirmLabel }}
+  </button>
+</app-modal>

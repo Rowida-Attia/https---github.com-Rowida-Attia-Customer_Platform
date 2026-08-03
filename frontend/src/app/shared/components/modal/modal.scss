@@ -68,6 +68,11 @@
   background: #e0e7ff;
   color: var(--color-primary);
   font-size: var(--text-lg);
+
+  &--danger {
+    background: #fee2e2;
+    color: var(--color-danger);
+  }
 }
 
 .modal-subtitle {

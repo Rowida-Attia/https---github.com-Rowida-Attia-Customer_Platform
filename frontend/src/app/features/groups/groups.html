@@ -127,7 +127,7 @@
                       <button type="button" class="btn-circle btn-circle--edit" (click)="openEdit(group)" aria-label="Edit" title="Edit">
                         <i class="pi pi-pencil" aria-hidden="true"></i>
                       </button>
-                      <button type="button" class="btn-circle btn-circle--danger" (click)="deleteGroup(group)" aria-label="Delete" title="Delete">
+                      <button type="button" class="btn-circle btn-circle--danger" (click)="askDeleteGroup(group)" aria-label="Delete" title="Delete">
                         <i class="pi pi-trash" aria-hidden="true"></i>
                       </button>
                     </div>
@@ -220,4 +220,14 @@
 
     <button modalFooter type="button" class="btn btn-secondary" (click)="closeListModal()">Close</button>
   </app-modal>
+}
+
+@if (groupPendingDelete(); as group) {
+  <app-confirm-dialog
+    title="Delete group"
+    [message]="'\u201C' + group.name + '\u201D will be removed, along with every business entity assignment to it.'"
+    confirmLabel="Delete group"
+    (confirmed)="deleteGroup(group)"
+    (cancelled)="cancelDeleteGroup()"
+  />
 }

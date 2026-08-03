@@ -201,7 +201,7 @@
                       <button type="button" class="btn-circle btn-circle--success" (click)="openAssignGroupForEntity(entity)" aria-label="Assign to Group" title="Assign to Group">
                         <i class="pi pi-users" aria-hidden="true"></i>
                       </button>
-                      <button type="button" class="btn-circle btn-circle--danger" (click)="deleteEntity(entity)" aria-label="Delete" title="Delete">
+                      <button type="button" class="btn-circle btn-circle--danger" (click)="askDeleteEntity(entity)" aria-label="Delete" title="Delete">
                         <i class="pi pi-trash" aria-hidden="true"></i>
                       </button>
                     }
@@ -310,7 +310,7 @@
                 <button type="button" class="btn-circle btn-circle--success" (click)="openAssignGroupForEntity(entity)" aria-label="Assign to Group" title="Assign to Group">
                   <i class="pi pi-users" aria-hidden="true"></i>
                 </button>
-                <button type="button" class="btn-circle btn-circle--danger" (click)="deleteEntity(entity)" aria-label="Delete" title="Delete">
+                <button type="button" class="btn-circle btn-circle--danger" (click)="askDeleteEntity(entity)" aria-label="Delete" title="Delete">
                   <i class="pi pi-trash" aria-hidden="true"></i>
                 </button>
               }
@@ -506,5 +506,15 @@
     [mode]="assignGroupMode()"
     (closed)="closeAssignGroup()"
     (assigned)="onGroupAssigned()"
+  />
+}
+
+@if (entityPendingDelete(); as entity) {
+  <app-confirm-dialog
+    title="Delete business entity"
+    [message]="'\u201C' + entity.name + '\u201D will be deleted, along with its attendees, metrics history and group assignments.'"
+    confirmLabel="Delete business entity"
+    (confirmed)="deleteEntity(entity)"
+    (cancelled)="cancelDeleteEntity()"
   />
 }

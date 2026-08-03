@@ -6,6 +6,7 @@ import { Group } from '../../core/models/group.model';
 import { GroupCreateModal } from './group-create-modal/group-create-modal';
 import { GroupEditModal } from './group-edit-modal/group-edit-modal';
 import { Modal, ModalFooter } from '../../shared/components/modal/modal';
+import { ConfirmDialog } from '../../shared/components/confirm-dialog/confirm-dialog';
 
 type ListModalTone = 'violet' | 'indigo' | 'amber' | 'slate';
 
@@ -52,7 +53,7 @@ type SortDirection = 'asc' | 'desc';
 
 @Component({
   selector: 'app-groups',
-  imports: [FormsModule, GroupCreateModal, GroupEditModal, Modal, ModalFooter],
+  imports: [FormsModule, GroupCreateModal, GroupEditModal, Modal, ModalFooter, ConfirmDialog],
   templateUrl: './groups.html',
   styleUrl: './groups.scss',
 })
@@ -66,6 +67,7 @@ export class Groups implements OnInit {
   readonly showCreateModal = signal(false);
   readonly editGroupId = signal<string | null>(null);
   readonly listModal = signal<GroupListModalState | null>(null);
+  readonly groupPendingDelete = signal<Group | null>(null);
 
   readonly searchTerm = signal('');
   readonly sortDirection = signal<SortDirection>('asc');
@@ -229,11 +231,24 @@ export class Groups implements OnInit {
     this.listModal.set(null);
   }
 
+  askDeleteGroup(group: Group): void {
+    this.groupPendingDelete.set(group);
+  }
+
+  cancelDeleteGroup(): void {
+    this.groupPendingDelete.set(null);
+  }
+
   deleteGroup(group: Group): void {
-    if (!confirm(`Delete group "${group.name}"?`)) return;
     this.groupsService.delete(group.id).subscribe({
-      next: () => this.refresh(),
-      error: () => this.errorMessage.set('Failed to delete group.'),
+      next: () => {
+        this.groupPendingDelete.set(null);
+        this.refresh();
+      },
+      error: () => {
+        this.groupPendingDelete.set(null);
+        this.errorMessage.set('Failed to delete group.');
+      },
     });
   }
 }

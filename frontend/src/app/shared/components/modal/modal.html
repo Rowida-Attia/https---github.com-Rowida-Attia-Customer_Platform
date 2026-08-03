@@ -14,7 +14,9 @@
     <header class="modal-header">
       <div class="modal-header__title">
         @if (icon) {
-          <span class="modal-icon"><i class="pi {{ icon }}" aria-hidden="true"></i></span>
+          <span class="modal-icon" [class.modal-icon--danger]="tone === 'danger'">
+            <i class="pi {{ icon }}" aria-hidden="true"></i>
+          </span>
         }
         <div>
           <h3 [id]="titleId">{{ title }}</h3>
