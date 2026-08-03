@@ -4,19 +4,19 @@ h1 {
 }
 
 h2 {
-  font-size: 1rem;
+  font-size: var(--text-base);
   margin-bottom: 0.5rem;
 }
 
 .hint {
   color: var(--color-text-muted);
-  font-size: 0.85rem;
+  font-size: var(--text-sm);
   margin-top: 0;
 }
 
 .success-text {
   color: var(--color-success);
-  font-size: 0.85rem;
+  font-size: var(--text-sm);
 }
 
 .group-list {
@@ -53,20 +53,20 @@ h2 {
   margin: 0;
 
   dt {
-    font-size: 0.8rem;
+    font-size: var(--text-sm);
     color: var(--color-text-muted);
     margin-bottom: 0.15rem;
   }
 
   dd {
     margin: 0;
-    font-size: 0.95rem;
+    font-size: var(--text-base);
   }
 }
 
 .changes-cell {
   font-family: monospace;
-  font-size: 0.8rem;
+  font-size: var(--text-sm);
   max-width: 320px;
   overflow-wrap: anywhere;
 }
@@ -80,7 +80,7 @@ h2 {
   border: none;
   padding: 0 0.15rem;
   color: var(--color-text-muted);
-  font-size: 0.7rem;
+  font-size: var(--text-xs);
   cursor: pointer;
   border-radius: 4px;
   vertical-align: middle;
@@ -122,12 +122,12 @@ h2 {
 
   h3 {
     margin: 0;
-    font-size: 1rem;
+    font-size: var(--text-base);
   }
 
   .hint {
     margin: 0.15rem 0 0 0;
     color: var(--color-text-muted);
-    font-size: 0.85rem;
+    font-size: var(--text-sm);
   }
 }

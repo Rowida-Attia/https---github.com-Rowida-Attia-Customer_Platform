@@ -7,7 +7,7 @@
 .page-subtitle {
   margin: 0;
   color: var(--color-text-muted);
-  font-size: 0.9rem;
+  font-size: var(--text-base);
 }
 
 .header-actions {
@@ -38,21 +38,21 @@
   overflow: hidden;
 
   &__value {
-    font-size: 1.9rem;
+    font-size: var(--text-3xl);
     font-weight: 700;
     line-height: 1.2;
   }
 
   &__label {
     margin-top: 0.35rem;
-    font-size: 0.85rem;
+    font-size: var(--text-sm);
     font-weight: 500;
     color: var(--color-text);
   }
 
   &__sub {
     margin-top: 0.15rem;
-    font-size: 0.75rem;
+    font-size: var(--text-xs);
     color: var(--color-text-muted);
   }
 
@@ -115,7 +115,7 @@
 
   h2 {
     margin: 0;
-    font-size: 1rem;
+    font-size: var(--text-base);
   }
 }
 
@@ -128,7 +128,7 @@
   border-radius: calc(var(--radius) - 2px);
   background: #e0e7ff;
   color: var(--color-primary);
-  font-size: 0.95rem;
+  font-size: var(--text-base);
 }
 
 .entities-card__tools {
@@ -148,13 +148,13 @@
   border-radius: var(--radius);
   background: var(--color-surface);
   color: var(--color-text);
-  font-size: 0.85rem;
+  font-size: var(--text-sm);
   font-weight: 500;
   white-space: nowrap;
   cursor: pointer;
 
   i {
-    font-size: 0.75rem;
+    font-size: var(--text-xs);
     color: var(--color-text-muted);
   }
 
@@ -208,7 +208,7 @@
     padding: 0.5rem 0.65rem;
     border: 1px solid var(--color-border);
     border-radius: var(--radius);
-    font-size: 0.85rem;
+    font-size: var(--text-sm);
     font-family: inherit;
     color: var(--color-text);
     background: var(--color-surface);
@@ -236,7 +236,7 @@
     left: 0.65rem;
     transform: translateY(-50%);
     color: var(--color-text-muted);
-    font-size: 0.85rem;
+    font-size: var(--text-sm);
     pointer-events: none;
   }
 
@@ -245,7 +245,7 @@
     padding: 0.5rem 0.65rem 0.5rem 2.1rem;
     border: 1px solid var(--color-border);
     border-radius: var(--radius);
-    font-size: 0.85rem;
+    font-size: var(--text-sm);
     font-family: inherit;
 
     &:focus {
@@ -269,7 +269,7 @@
   cursor: pointer;
 
   i {
-    font-size: 0.7rem;
+    font-size: var(--text-xs);
   }
 
   &:hover {
@@ -296,7 +296,7 @@
   height: 2.1rem;
   flex-shrink: 0;
   border-radius: calc(var(--radius) - 2px);
-  font-size: 0.95rem;
+  font-size: var(--text-base);
 }
 
 .actions {
@@ -319,7 +319,7 @@
   border: none;
   background: #eff6ff;
   color: var(--color-primary);
-  font-size: 0.85rem;
+  font-size: var(--text-sm);
   cursor: pointer;
   transition: background 0.15s ease, color 0.15s ease;
 
@@ -362,7 +362,7 @@
     border: none;
     background: none;
     padding: 0.4rem 0.85rem;
-    font-size: 0.85rem;
+    font-size: var(--text-sm);
     font-weight: 500;
     color: var(--color-text-muted);
     border-radius: calc(var(--radius) - 4px);
@@ -415,7 +415,7 @@
 
   &__title {
     margin: 0;
-    font-size: 1rem;
+    font-size: var(--text-base);
     font-weight: 600;
     color: var(--color-text);
   }
@@ -437,7 +437,7 @@
 
   &__field {
     dt {
-      font-size: 0.72rem;
+      font-size: var(--text-xs);
       text-transform: uppercase;
       letter-spacing: 0.03em;
       color: var(--color-text-muted);
@@ -446,7 +446,7 @@
 
     dd {
       margin: 0;
-      font-size: 0.95rem;
+      font-size: var(--text-base);
       font-weight: 500;
       color: var(--color-text);
     }
@@ -492,7 +492,7 @@
 .view-loading {
   margin: 1.25rem 0 0 0;
   color: var(--color-text-muted);
-  font-size: 0.85rem;
+  font-size: var(--text-sm);
 }
 
 .table-footer {
@@ -507,7 +507,7 @@
 .table-footer__summary {
   margin: 0;
   color: var(--color-text-muted);
-  font-size: 0.85rem;
+  font-size: var(--text-sm);
 }
 
 .pagination {
@@ -527,7 +527,7 @@
   border-radius: calc(var(--radius) - 2px);
   background: var(--color-surface);
   color: var(--color-text);
-  font-size: 0.85rem;
+  font-size: var(--text-sm);
   cursor: pointer;
 
   &:hover:not(:disabled) {
@@ -550,7 +550,7 @@
   padding: 0.45rem 0.65rem;
   border: 1px solid var(--color-border);
   border-radius: var(--radius);
-  font-size: 0.85rem;
+  font-size: var(--text-sm);
   font-family: inherit;
   color: var(--color-text);
   background: var(--color-surface);
@@ -609,7 +609,7 @@
 
   h3 {
     margin: 0 0 0.4rem 0;
-    font-size: 1.2rem;
+    font-size: var(--text-xl);
     font-weight: 700;
     letter-spacing: -0.01em;
   }
@@ -625,13 +625,13 @@
   border-radius: 12px;
   background: #eef2ff;
   color: #4f46e5;
-  font-size: 1.15rem;
+  font-size: var(--text-lg);
 }
 
 .view-modal__type {
   text-transform: uppercase;
   letter-spacing: 0.05em;
-  font-size: 0.68rem;
+  font-size: var(--text-xs);
 }
 
 .view-modal__close {
@@ -645,7 +645,7 @@
   border-radius: 6px;
   background: none;
   color: #3b82f6;
-  font-size: 0.95rem;
+  font-size: var(--text-base);
 
   &:hover {
     background: var(--color-bg);
@@ -692,7 +692,7 @@
   height: 2.15rem;
   flex-shrink: 0;
   border-radius: 10px;
-  font-size: 0.85rem;
+  font-size: var(--text-sm);
 
   &.tone-indigo {
     background: #eef2ff;
@@ -729,14 +729,14 @@
   min-width: 0;
 
   dt {
-    font-size: 0.75rem;
+    font-size: var(--text-xs);
     color: var(--color-text-muted);
     margin-bottom: 0.15rem;
   }
 
   dd {
     margin: 0;
-    font-size: 0.9rem;
+    font-size: var(--text-base);
     font-weight: 600;
     color: var(--color-text);
     overflow-wrap: anywhere;
@@ -772,7 +772,7 @@
 
   h4 {
     margin: 0;
-    font-size: 0.92rem;
+    font-size: var(--text-base);
     font-weight: 700;
     color: var(--color-text);
   }
@@ -784,7 +784,7 @@
   border-radius: 999px;
   background: #eef2ff;
   color: #4f46e5;
-  font-size: 0.72rem;
+  font-size: var(--text-xs);
   font-weight: 600;
   white-space: nowrap;
 }
@@ -792,13 +792,13 @@
 .view-history__table {
   border-collapse: separate;
   border-spacing: 0;
-  font-size: 0.82rem;
+  font-size: var(--text-sm);
 
   th {
     padding: 0.55rem 0.75rem;
     background: #f8fafc;
     border-bottom: 1px solid var(--color-border);
-    font-size: 0.68rem;
+    font-size: var(--text-xs);
     letter-spacing: 0.05em;
 
     &:first-child {
@@ -836,6 +836,6 @@
 
   i {
     color: #60a5fa;
-    font-size: 0.75rem;
+    font-size: var(--text-xs);
   }
 }

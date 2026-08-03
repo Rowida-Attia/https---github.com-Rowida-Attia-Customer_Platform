@@ -29,7 +29,7 @@
 
   h3 {
     margin: 0;
-    font-size: 1.05rem;
+    font-size: var(--text-lg);
   }
 }
 
@@ -49,13 +49,13 @@
   border-radius: calc(var(--radius) - 2px);
   background: #e0e7ff;
   color: var(--color-primary);
-  font-size: 1.1rem;
+  font-size: var(--text-lg);
 }
 
 .modal-subtitle {
   margin: 0.15rem 0 0 0;
   color: var(--color-text-muted);
-  font-size: 0.85rem;
+  font-size: var(--text-sm);
 }
 
 .btn-close {
@@ -67,7 +67,7 @@
   background: none;
   border: none;
   color: var(--color-primary);
-  font-size: 0.9rem;
+  font-size: var(--text-base);
   border-radius: 4px;
   flex-shrink: 0;
 
@@ -84,12 +84,12 @@ h4 {
   display: flex;
   align-items: center;
   gap: 0.45rem;
-  font-size: 0.95rem;
+  font-size: var(--text-base);
   margin: 0 0 0.85rem 0;
 
   i {
     color: var(--color-primary);
-    font-size: 0.85rem;
+    font-size: var(--text-sm);
   }
 
   &:not(:first-child) {
@@ -114,13 +114,13 @@ h4 {
     display: flex;
     align-items: center;
     gap: 0.4rem;
-    font-size: 0.9rem;
+    font-size: var(--text-base);
     font-weight: 600;
     color: var(--color-text);
 
     i {
       color: var(--color-primary);
-      font-size: 0.85rem;
+      font-size: var(--text-sm);
     }
   }
 
@@ -132,7 +132,7 @@ h4 {
 
 .hint {
   color: var(--color-text-muted);
-  font-size: 0.8rem;
+  font-size: var(--text-sm);
   margin: 0.3rem 0 0 0;
 }
 

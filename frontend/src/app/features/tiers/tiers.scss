@@ -7,7 +7,7 @@
 .page-subtitle {
   margin: 0;
   color: var(--color-text-muted);
-  font-size: 0.9rem;
+  font-size: var(--text-base);
 }
 
 .config-card {
@@ -22,7 +22,7 @@
 
   h2 {
     margin: 0;
-    font-size: 1.05rem;
+    font-size: var(--text-lg);
   }
 }
 
@@ -36,13 +36,13 @@
   border-radius: calc(var(--radius) + 2px);
   background: #e0e7ff;
   color: var(--color-primary);
-  font-size: 1.05rem;
+  font-size: var(--text-lg);
 }
 
 .config-card__subtitle {
   margin: 0.2rem 0 0 0;
   color: var(--color-text-muted);
-  font-size: 0.85rem;
+  font-size: var(--text-sm);
 }
 
 .form-row {
@@ -61,7 +61,7 @@
 
     i {
       color: var(--color-text-muted);
-      font-size: 0.8rem;
+      font-size: var(--text-sm);
     }
   }
 
@@ -80,7 +80,7 @@
   border: 1px solid #e2e9fb;
   border-radius: var(--radius);
   color: var(--color-text);
-  font-size: 0.85rem;
+  font-size: var(--text-sm);
 }
 
 .info-banner__icon {
@@ -93,7 +93,7 @@
   border-radius: 50%;
   background: var(--color-primary);
   color: #fff;
-  font-size: 1.1rem;
+  font-size: var(--text-lg);
 }
 
 .actions-row {

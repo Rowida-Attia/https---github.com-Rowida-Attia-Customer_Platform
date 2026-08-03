@@ -3,7 +3,7 @@
 
   h3 {
     margin: 0;
-    font-size: 1.05rem;
+    font-size: var(--text-lg);
   }
 }
 
@@ -31,13 +31,13 @@
   border-radius: calc(var(--radius) + 2px);
   background: #e0e7ff;
   color: var(--color-primary);
-  font-size: 1.05rem;
+  font-size: var(--text-lg);
 }
 
 .legend-header__subtitle {
   margin: 0.2rem 0 0 0;
   color: var(--color-text-muted);
-  font-size: 0.85rem;
+  font-size: var(--text-sm);
 }
 
 .legend-list {
@@ -67,11 +67,11 @@
   height: 2.1rem;
   flex-shrink: 0;
   border-radius: 50%;
-  font-size: 0.95rem;
+  font-size: var(--text-base);
 }
 
 .legend-row__tier {
-  font-size: 0.9rem;
+  font-size: var(--text-base);
   font-weight: 700;
 }
 
@@ -83,7 +83,7 @@
 
 .legend-row__points {
   min-width: 5.5rem;
-  font-size: 0.85rem;
+  font-size: var(--text-sm);
   font-weight: 600;
 }
 
@@ -93,7 +93,7 @@
 
 .legend-row__desc {
   color: var(--color-text);
-  font-size: 0.9rem;
+  font-size: var(--text-base);
 }
 
 .legend-row--tier-1 {
@@ -149,13 +149,13 @@
   flex-shrink: 0;
   padding: 0.3rem 0.85rem;
   border-radius: 999px;
-  font-size: 0.8rem;
+  font-size: var(--text-sm);
   font-weight: 600;
   border: 1px solid transparent;
   white-space: nowrap;
 
   i {
-    font-size: 0.8rem;
+    font-size: var(--text-sm);
   }
 
   &--tier-1 {
