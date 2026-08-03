@@ -4,6 +4,7 @@ import { toSignal } from '@angular/core/rxjs-interop';
 import { BusinessEntitiesService } from '../../../core/services/business-entities.service';
 import { BusinessEntity, BusinessEntityType, calculateClassification } from '../../../core/models/business-entity.model';
 import { Modal, ModalFooter } from '../../../shared/components/modal/modal';
+import { typeLabel } from '../entity-presentation.util';
 
 @Component({
   selector: 'app-business-entity-edit-modal',
@@ -46,6 +47,10 @@ export class BusinessEntityEditModal implements OnInit {
 
   ngOnInit(): void {
     this.refresh();
+  }
+
+  typeLabel(type: BusinessEntityType): string {
+    return typeLabel(type);
   }
 
   refresh(): void {

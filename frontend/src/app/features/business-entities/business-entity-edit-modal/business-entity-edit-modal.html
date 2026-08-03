@@ -28,7 +28,7 @@
           <label for="modal-type">Business Partner Type</label>
           <select id="modal-type" formControlName="type">
             @for (t of types; track t) {
-              <option [value]="t">{{ t }}</option>
+              <option [value]="t">{{ typeLabel(t) }}</option>
             }
           </select>
         </div>
@@ -38,11 +38,11 @@
         </div>
       </div>
 
-      <h4>Business Entities Information</h4>
+      <h4>Performance Metrics</h4>
       <div class="form-row">
         <div class="form-field">
           <label for="modal-totalRevenue">Total Revenue</label>
-          <input id="modal-totalRevenue" type="number" formControlName="totalRevenue" placeholder="0.00" />
+          <input id="modal-totalRevenue" type="number" min="0" formControlName="totalRevenue" placeholder="0" />
         </div>
         <div class="form-field">
           <label for="modal-successfulOpportunityRate">Successful Opportunity Rate</label>
@@ -52,31 +52,39 @@
             min="0"
             max="100"
             formControlName="successfulOpportunityRate"
-            placeholder="0-100"
+            placeholder="0–100"
           />
         </div>
         <div class="form-field">
-          <label for="modal-partnershipDurationMonths">Partnership Duration</label>
+          <label for="modal-partnershipDurationMonths">Partnership Duration (months)</label>
           <input
             id="modal-partnershipDurationMonths"
             type="number"
+            min="0"
             formControlName="partnershipDurationMonths"
-            placeholder="e.g. 18"
+            placeholder="0"
           />
         </div>
       </div>
       <div class="form-row">
         <div class="form-field">
           <label for="modal-strategicAlignment">Strategic Alignment</label>
-          <input id="modal-strategicAlignment" type="number" formControlName="strategicAlignment" placeholder="e.g. 8" />
+          <input
+            id="modal-strategicAlignment"
+            type="number"
+            min="0"
+            max="100"
+            formControlName="strategicAlignment"
+            placeholder="0–100"
+          />
         </div>
         <div class="form-field">
           <label for="modal-customerBudgetSize">Customer Budget Size</label>
-          <input id="modal-customerBudgetSize" type="number" formControlName="customerBudgetSize" placeholder="0.00" />
+          <input id="modal-customerBudgetSize" type="number" min="0" formControlName="customerBudgetSize" placeholder="0" />
         </div>
         <div class="form-field">
           <label for="modal-points">Points</label>
-          <input id="modal-points" type="number" formControlName="points" placeholder="0" />
+          <input id="modal-points" type="number" min="0" max="100" formControlName="points" placeholder="0–100" />
         </div>
       </div>
       <div class="form-row">

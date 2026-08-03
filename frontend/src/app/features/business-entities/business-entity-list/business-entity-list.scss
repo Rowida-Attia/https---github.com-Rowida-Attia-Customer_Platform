@@ -101,34 +101,15 @@
 .entities-card__header {
   display: flex;
   align-items: center;
-  justify-content: space-between;
+  justify-content: flex-end;
   gap: 1rem;
   flex-wrap: wrap;
   padding: 1.1rem 1.25rem;
   border-bottom: 1px solid var(--color-border);
-}
 
-.entities-card__title {
-  display: flex;
-  align-items: center;
-  gap: 0.6rem;
-
-  h2 {
-    margin: 0;
-    font-size: var(--text-base);
+  &:empty {
+    display: none;
   }
-}
-
-.entities-card__icon {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: 2rem;
-  height: 2rem;
-  border-radius: calc(var(--radius) - 2px);
-  background: #e0e7ff;
-  color: var(--color-primary);
-  font-size: var(--text-base);
 }
 
 .entities-card__tools {
@@ -173,7 +154,8 @@
 }
 
 .entities-card {
-  .empty-state {
+  .empty-state,
+  .empty-panel {
     padding: 2rem 1.25rem;
     margin: 0;
   }
@@ -277,26 +259,9 @@
   }
 }
 
-.entity-name {
-  display: flex;
-  align-items: center;
-  gap: 0.65rem;
-
-  &__text {
-    font-weight: 600;
-    color: var(--color-text);
-  }
-}
-
-.entity-avatar {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: 2.1rem;
-  height: 2.1rem;
-  flex-shrink: 0;
-  border-radius: calc(var(--radius) - 2px);
-  font-size: var(--text-base);
+.entity-name__text {
+  font-weight: 600;
+  color: var(--color-text);
 }
 
 .actions {

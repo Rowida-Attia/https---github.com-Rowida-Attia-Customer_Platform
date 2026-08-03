@@ -7,15 +7,9 @@
   </div>
 
   <div class="card config-card">
-    <div class="config-card__header">
-      <span class="config-card__icon"><i class="pi pi-sliders-h" aria-hidden="true"></i></span>
-      <div>
-        <h2>Edit Tier Configuration</h2>
-        <p class="config-card__subtitle">
-          Set the minimum points required for each tier. Points are used to determine the final classification.
-        </p>
-      </div>
-    </div>
+    <p class="config-card__subtitle">
+      Set the minimum points required for each tier. Points are used to determine the final classification.
+    </p>
 
     @if (errorMessage()) {
       <p class="error-text">{{ errorMessage() }}</p>

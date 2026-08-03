@@ -16,7 +16,16 @@
   @if (loading()) {
     <p class="empty-state">Loading…</p>
   } @else if (attendees().length === 0) {
-    <p class="empty-state">No attendees added yet.</p>
+    <div class="empty-panel">
+      <span class="empty-panel__icon"><i class="pi pi-user" aria-hidden="true"></i></span>
+      <p class="empty-panel__title">No attendees yet</p>
+      <p class="empty-panel__hint">
+        Attendees are the people you can invite from this business entity when scheduling a meeting.
+      </p>
+      @if (canEdit && !formOpen()) {
+        <button type="button" class="btn" (click)="startAdd()">Add Attendee</button>
+      }
+    </div>
   } @else {
     <table>
       <thead>

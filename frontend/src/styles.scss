@@ -28,6 +28,13 @@
   --text-3xl: 2rem;
   --leading-tight: 1.2;
   --leading-normal: 1.5;
+
+  // Control sizing. --control-h is the resting height of a button, input or select;
+  // --tap-min is the finger target every control grows to on a coarse pointer, and
+  // --hit-min is the floor a control never goes below even under a mouse.
+  --control-h: 2.5rem;
+  --tap-min: 2.75rem;
+  --hit-min: 1.5rem;
 }
 
 html,
@@ -75,7 +82,9 @@ button {
 .btn {
   display: inline-flex;
   align-items: center;
+  justify-content: center;
   gap: 0.4rem;
+  min-height: var(--control-h);
   padding: 0.5rem 1rem;
   border-radius: var(--radius);
   border: 1px solid transparent;
@@ -228,16 +237,33 @@ th {
   input,
   select,
   textarea {
+    min-height: var(--control-h);
     padding: 0.5rem 0.65rem;
     border: 1px solid var(--color-border);
     border-radius: var(--radius);
     font-size: var(--text-base);
     font-family: inherit;
+    color: var(--color-text);
+    background: var(--color-surface);
 
     &:focus {
       outline: 2px solid var(--color-primary);
       outline-offset: 1px;
     }
+  }
+
+  textarea {
+    min-height: 5rem;
+  }
+
+  // Native select chrome ignores the border radius and font of everything around it,
+  // so draw the chevron instead and keep the control consistent with the inputs.
+  select {
+    appearance: none;
+    padding-right: 2rem;
+    background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'><path d='M1 1.5 6 6.5l5-5' fill='none' stroke='%23566070' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'/></svg>");
+    background-repeat: no-repeat;
+    background-position: right 0.7rem center;
   }
 }
 
@@ -298,49 +324,86 @@ th {
   padding: 2rem 0;
 }
 
-.stat-grid {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
-  gap: 1rem;
+// A real empty state: say what's missing, why, and offer the action that fixes it.
+// .empty-state stays for transient lines like "Loading…".
+.empty-panel {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 2.5rem 1rem;
+  text-align: center;
 }
 
-.stat-card {
-  background: var(--color-surface);
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius);
-  box-shadow: var(--shadow);
-  padding: 1.25rem;
-  text-align: left;
-  width: 100%;
-  font: inherit;
-
-  .stat-value {
-    font-size: var(--text-3xl);
-    font-weight: 700;
-    color: var(--color-primary);
-  }
-
-  .stat-label {
-    color: var(--color-text-muted);
-    font-size: var(--text-sm);
-  }
+.empty-panel__icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 3rem;
+  height: 3rem;
+  margin-bottom: 0.25rem;
+  border-radius: 50%;
+  background: var(--color-bg);
+  color: var(--color-text-muted);
+  font-size: var(--text-xl);
 }
 
-.stat-card--clickable {
-  cursor: pointer;
-  transition: border-color 0.15s ease, box-shadow 0.15s ease, transform 0.15s ease;
-
-  &:hover {
-    border-color: var(--color-primary);
-    transform: translateY(-1px);
-  }
-
-  &:active {
-    transform: translateY(0);
-  }
+.empty-panel__title {
+  margin: 0;
+  font-size: var(--text-base);
+  font-weight: 600;
 }
 
-.stat-card--active {
-  border-color: var(--color-primary);
-  box-shadow: 0 0 0 1px var(--color-primary);
+.empty-panel__hint {
+  margin: 0;
+  max-width: 44ch;
+  color: var(--color-text-muted);
+}
+
+.empty-panel .btn {
+  margin-top: 0.5rem;
+}
+
+// Target size. Icon-only controls in dense contexts (table actions, pagination,
+// calendar cells) are deliberately small on a mouse, but they still need a floor,
+// and on a touch screen they have to reach the finger target. Setting min-height
+// rather than height wins over the components' own sizing without a specificity
+// fight, and only the coarse-pointer branch changes the desktop layout.
+.btn-icon,
+.btn-circle,
+.btn-close,
+.sort-btn,
+.pagination__btn,
+.view-toggle__btn,
+.day-add-btn,
+.history-toggle,
+.count-pill--clickable {
+  min-height: var(--hit-min);
+  min-width: var(--hit-min);
+}
+
+@media (pointer: coarse) {
+  .btn,
+  .btn-icon,
+  .btn-circle,
+  .btn-close,
+  .pagination__btn,
+  .view-toggle__btn,
+  .day-add-btn,
+  .nav-link,
+  .form-field input,
+  .form-field select,
+  .form-field textarea,
+  select,
+  input {
+    min-height: var(--tap-min);
+  }
+
+  .btn-icon,
+  .btn-circle,
+  .btn-close,
+  .pagination__btn,
+  .day-add-btn {
+    min-width: var(--tap-min);
+  }
 }

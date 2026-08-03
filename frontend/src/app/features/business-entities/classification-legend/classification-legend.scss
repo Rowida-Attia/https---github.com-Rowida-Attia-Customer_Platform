@@ -15,29 +15,10 @@
   margin-bottom: 1.15rem;
 }
 
-.legend-header__title {
-  display: flex;
-  align-items: flex-start;
-  gap: 0.75rem;
-}
-
-.legend-header__icon {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: 2.4rem;
-  height: 2.4rem;
-  flex-shrink: 0;
-  border-radius: calc(var(--radius) + 2px);
-  background: #e0e7ff;
-  color: var(--color-primary);
-  font-size: var(--text-lg);
-}
-
 .legend-header__subtitle {
   margin: 0.2rem 0 0 0;
   color: var(--color-text-muted);
-  font-size: var(--text-sm);
+  font-size: var(--text-base);
 }
 
 .legend-list {
@@ -59,17 +40,6 @@
   border-radius: var(--radius);
 }
 
-.legend-row__icon {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: 2.1rem;
-  height: 2.1rem;
-  flex-shrink: 0;
-  border-radius: 50%;
-  font-size: var(--text-base);
-}
-
 .legend-row__tier {
   font-size: var(--text-base);
   font-weight: 700;
@@ -85,10 +55,7 @@
   min-width: 5.5rem;
   font-size: var(--text-sm);
   font-weight: 600;
-}
-
-.legend-row__dash {
-  color: var(--color-text-muted);
+  font-variant-numeric: tabular-nums;
 }
 
 .legend-row__desc {
@@ -97,82 +64,31 @@
 }
 
 .legend-row--tier-1 {
-  background: linear-gradient(90deg, #f0fdf4 0%, #fbfffc 100%);
+  background: #f0fdf4;
   border-color: #dcfce7;
-
-  .legend-row__icon {
-    background: #dcfce7;
-    color: var(--color-success);
-  }
 
   .legend-row__tier,
   .legend-row__points {
-    color: #16a34a;
+    color: #15803d;
   }
 }
 
 .legend-row--tier-2 {
-  background: linear-gradient(90deg, #fff7ed 0%, #fffdfa 100%);
+  background: #fffbeb;
   border-color: #fde3ad;
-
-  .legend-row__icon {
-    background: #fef3c7;
-    color: #ea8c1a;
-  }
 
   .legend-row__tier,
   .legend-row__points {
-    color: #ea8c1a;
+    color: #b45309;
   }
 }
 
 .legend-row--tier-3 {
-  background: linear-gradient(90deg, #fef2f2 0%, #fffbfb 100%);
+  background: #fef2f2;
   border-color: #fbcfcf;
-
-  .legend-row__icon {
-    background: #fee2e2;
-    color: var(--color-danger);
-  }
 
   .legend-row__tier,
   .legend-row__points {
-    color: #ef4444;
-  }
-}
-
-.badge-pill {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.35rem;
-  margin-left: auto;
-  flex-shrink: 0;
-  padding: 0.3rem 0.85rem;
-  border-radius: 999px;
-  font-size: var(--text-sm);
-  font-weight: 600;
-  border: 1px solid transparent;
-  white-space: nowrap;
-
-  i {
-    font-size: var(--text-sm);
-  }
-
-  &--tier-1 {
-    background: #f0fdf4;
-    border-color: #bbf0c9;
-    color: #16a34a;
-  }
-
-  &--tier-2 {
-    background: #fffbeb;
-    border-color: #fde3ad;
-    color: #ea8c1a;
-  }
-
-  &--tier-3 {
-    background: #fef2f2;
-    border-color: #fbcfcf;
-    color: #ef4444;
+    color: #b91c1c;
   }
 }

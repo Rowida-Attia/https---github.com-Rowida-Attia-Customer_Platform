@@ -1,11 +1,8 @@
 <div class="card classification-legend">
   <div class="legend-header">
-    <div class="legend-header__title">
-      <span class="legend-header__icon"><i class="pi pi-file" aria-hidden="true"></i></span>
-      <div>
-        <h3>Final Classifications</h3>
-        <p class="legend-header__subtitle">Tiers are automatically assigned based on the total points.</p>
-      </div>
+    <div>
+      <h3>Final Classifications</h3>
+      <p class="legend-header__subtitle">Tiers are automatically assigned based on the total points.</p>
     </div>
     @if (showEditButton && auth.isAdmin()) {
       <button type="button" class="btn btn-secondary" (click)="editTiers()">
@@ -17,40 +14,22 @@
 
   <ul class="legend-list">
     <li class="legend-row legend-row--tier-1">
-      <span class="legend-row__icon"><i class="pi pi-star" aria-hidden="true"></i></span>
       <span class="legend-row__tier">Tier 1</span>
       <span class="legend-row__divider" aria-hidden="true"></span>
       <span class="legend-row__points">≥ {{ tier1MinScore() }} points</span>
-      <span class="legend-row__dash" aria-hidden="true">—</span>
       <span class="legend-row__desc">Strategic Partner: direct contact from the CEO</span>
-      <span class="badge-pill badge-pill--tier-1">
-        Tier 1
-        <i class="pi pi-star" aria-hidden="true"></i>
-      </span>
     </li>
     <li class="legend-row legend-row--tier-2">
-      <span class="legend-row__icon"><i class="pi pi-trophy" aria-hidden="true"></i></span>
       <span class="legend-row__tier">Tier 2</span>
       <span class="legend-row__divider" aria-hidden="true"></span>
       <span class="legend-row__points">≥ {{ tier2MinScore() }} points</span>
-      <span class="legend-row__dash" aria-hidden="true">—</span>
       <span class="legend-row__desc">Advanced Partner</span>
-      <span class="badge-pill badge-pill--tier-2">
-        Tier 2
-        <i class="pi pi-star" aria-hidden="true"></i>
-      </span>
     </li>
     <li class="legend-row legend-row--tier-3">
-      <span class="legend-row__icon"><i class="pi pi-user" aria-hidden="true"></i></span>
       <span class="legend-row__tier">Tier 3</span>
       <span class="legend-row__divider" aria-hidden="true"></span>
       <span class="legend-row__points">&lt; {{ tier2MinScore() }} points</span>
-      <span class="legend-row__dash" aria-hidden="true">—</span>
       <span class="legend-row__desc">Emerging Partner</span>
-      <span class="badge-pill badge-pill--tier-3">
-        Tier 3
-        <i class="pi pi-star" aria-hidden="true"></i>
-      </span>
     </li>
   </ul>
 </div>

@@ -37,10 +37,6 @@
 
   <div class="card entities-card">
     <div class="entities-card__header">
-      <div class="entities-card__title">
-        <span class="entities-card__icon"><i class="pi pi-building" aria-hidden="true"></i></span>
-        <h2>Business Entities</h2>
-      </div>
       @if (!loading() && entities().length > 0) {
         <div class="entities-card__tools">
           <div class="search-field">
@@ -118,9 +114,27 @@
     @if (loading()) {
       <p class="empty-state">Loading business entities…</p>
     } @else if (filteredEntities().length === 0) {
-      <p class="empty-state">
-        {{ hasActiveFilters() ? 'No business entities match your search or filters.' : 'No business entities yet.' }}
-      </p>
+      <div class="empty-panel">
+        <span class="empty-panel__icon"><i class="pi pi-building" aria-hidden="true"></i></span>
+        @if (hasActiveFilters()) {
+          <p class="empty-panel__title">No business entities match these filters</p>
+          <p class="empty-panel__hint">
+            {{ entities().length }} business entities exist — widen the search or clear the filters to see them.
+          </p>
+          <button type="button" class="btn btn-secondary" (click)="clearFilters()">Clear filters</button>
+        } @else {
+          <p class="empty-panel__title">No business entities yet</p>
+          <p class="empty-panel__hint">
+            Partners, clients and end users you add here are scored into tiers and can be scheduled for meetings.
+          </p>
+          @if (auth.isAdmin()) {
+            <button type="button" class="btn" (click)="openCreate()">
+              <i class="pi pi-plus" aria-hidden="true"></i>
+              Add Business Entity
+            </button>
+          }
+        }
+      </div>
     } @else if (viewMode() === 'table') {
       <div class="table-scroll">
         <table>
@@ -128,7 +142,7 @@
             <tr>
               <th>
                 <button type="button" class="sort-btn" (click)="toggleSort()">
-                  Business Entities
+                  Business Entity
                   <i
                     class="pi"
                     [class.pi-sort-amount-up]="sortDirection() === 'asc'"
@@ -137,12 +151,12 @@
                   ></i>
                 </button>
               </th>
-              <th>Business Partner Type</th>
-              <th>Total Revenue</th>
-              <th>Successful Opportunity Rate</th>
-              <th>Partnership Duration</th>
-              <th>Strategic Alignment</th>
-              <th>Customer Budget Size</th>
+              <th>Type</th>
+              <th>Revenue</th>
+              <th title="Successful Opportunity Rate">Opportunity Rate</th>
+              <th title="Partnership Duration in months">Duration</th>
+              <th title="Strategic Alignment">Alignment</th>
+              <th title="Customer Budget Size">Budget</th>
               <th>Points</th>
               <th>Classification</th>
               <th class="actions">Actions</th>
@@ -152,16 +166,7 @@
             @for (entity of pagedEntities(); track entity.id) {
               <tr>
                 <td>
-                  <div class="entity-name">
-                    <span
-                      class="entity-avatar"
-                      [style.background]="rowStyle(entity).bg"
-                      [style.color]="rowStyle(entity).color"
-                    >
-                      <i class="pi {{ rowStyle(entity).icon }}" aria-hidden="true"></i>
-                    </span>
-                    <span class="entity-name__text">{{ entity.name }}</span>
-                  </div>
+                  <span class="entity-name__text">{{ entity.name }}</span>
                 </td>
                 <td>
                   <span class="badge">{{ typeLabel(entity.type) }}</span>

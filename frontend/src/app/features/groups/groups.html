@@ -20,10 +20,6 @@
 
   <div class="card groups-card">
     <div class="groups-card__header">
-      <div class="groups-card__title">
-        <span class="groups-card__icon"><i class="pi pi-users" aria-hidden="true"></i></span>
-        <h2>Groups</h2>
-      </div>
       <div class="groups-card__tools">
         <div class="search-field">
           <i class="pi pi-search" aria-hidden="true"></i>
@@ -35,26 +31,33 @@
             aria-label="Search groups"
           />
         </div>
-        <button type="button" class="btn-filter">
-          <i class="pi pi-filter" aria-hidden="true"></i>
-          Filter
-          <i class="pi pi-chevron-down" aria-hidden="true"></i>
-        </button>
       </div>
     </div>
 
     @if (loading()) {
       <p class="empty-state">Loading groups…</p>
     } @else if (filteredGroups().length === 0) {
-      <p class="empty-state">
-        {{
-          auth.isAdmin()
-            ? searchTerm()
-              ? 'No groups match your search.'
-              : 'No groups yet. Create one above.'
-            : "You aren't assigned to any group yet."
-        }}
-      </p>
+      <div class="empty-panel">
+        <span class="empty-panel__icon"><i class="pi pi-users" aria-hidden="true"></i></span>
+        @if (searchTerm()) {
+          <p class="empty-panel__title">No groups match “{{ searchTerm() }}”</p>
+          <p class="empty-panel__hint">Try a shorter search term.</p>
+        } @else if (auth.isAdmin()) {
+          <p class="empty-panel__title">No groups yet</p>
+          <p class="empty-panel__hint">
+            A group ties members to the business entities they are allowed to maintain.
+          </p>
+          <button type="button" class="btn" (click)="openCreate()">
+            <i class="pi pi-plus" aria-hidden="true"></i>
+            Create Group
+          </button>
+        } @else {
+          <p class="empty-panel__title">You aren't in a group yet</p>
+          <p class="empty-panel__hint">
+            An administrator adds you to a group to give you access to its business entities.
+          </p>
+        }
+      </div>
     } @else {
       <div class="table-scroll">
         <table>

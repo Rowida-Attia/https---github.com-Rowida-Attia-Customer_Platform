@@ -14,7 +14,7 @@ import { BusinessEntityCreateModal } from '../business-entity-create-modal/busin
 import { BusinessEntityAssignGroupModal } from '../business-entity-assign-group-modal/business-entity-assign-group-modal';
 import { canEditEntity, myGroupIds } from '../../../core/utils/group-access.util';
 import { ConfirmDialog } from '../../../shared/components/confirm-dialog/confirm-dialog';
-import { EntityRowStyle, rowStyleFor, typeLabel } from '../entity-presentation.util';
+import { typeLabel } from '../entity-presentation.util';
 
 type SortDirection = 'asc' | 'desc';
 
@@ -267,10 +267,6 @@ export class BusinessEntityList implements OnInit {
 
   nextPage(): void {
     this.goToPage(this.currentPage() + 1);
-  }
-
-  rowStyle(entity: BusinessEntity): EntityRowStyle {
-    return rowStyleFor(entity.type);
   }
 
   typeLabel(type: BusinessEntityType): string {

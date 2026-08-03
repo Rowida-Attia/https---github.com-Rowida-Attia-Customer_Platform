@@ -95,6 +95,11 @@
     opacity: 1;
   }
 
+  // No hover on a touch screen, so revealing it that way hides it for good.
+  @media (pointer: coarse) {
+    opacity: 1;
+  }
+
   &:hover {
     border-color: var(--color-primary, #2563eb);
     color: var(--color-primary, #2563eb);
@@ -124,13 +129,16 @@
     border-color: var(--color-primary, #2563eb);
   }
 
+  // A completed meeting happened, so striking it through read as though it had been
+  // called off. Muted means elapsed; only a cancellation is struck through.
   &.status-completed {
-    opacity: 0.6;
-    text-decoration: line-through;
+    color: var(--color-text-muted);
+    background: transparent;
   }
 
   &.status-cancelled {
-    opacity: 0.5;
+    color: var(--color-text-muted);
+    background: transparent;
     text-decoration: line-through;
   }
 }

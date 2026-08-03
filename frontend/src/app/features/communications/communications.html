@@ -3,7 +3,10 @@
     <h1>Communications</h1>
     @if (auth.isAdmin()) {
       <div class="header-actions">
-        <button type="button" class="btn" (click)="openCreate()">+ Schedule</button>
+        <button type="button" class="btn" (click)="openCreate()">
+          <i class="pi pi-plus" aria-hidden="true"></i>
+          Schedule
+        </button>
       </div>
     }
   </div>
@@ -85,7 +88,19 @@
       </div>
 
       @if (communications().length === 0) {
-        <p class="empty-state">No meetings or calls scheduled yet.</p>
+        <div class="empty-panel">
+          <span class="empty-panel__icon"><i class="pi pi-calendar" aria-hidden="true"></i></span>
+          <p class="empty-panel__title">Nothing scheduled yet</p>
+          <p class="empty-panel__hint">
+            Meetings, calls and messages you schedule appear on this calendar with everyone attending.
+          </p>
+          @if (auth.isAdmin()) {
+            <button type="button" class="btn" (click)="openCreate()">
+              <i class="pi pi-plus" aria-hidden="true"></i>
+              Schedule a communication
+            </button>
+          }
+        </div>
       }
     }
   </div>

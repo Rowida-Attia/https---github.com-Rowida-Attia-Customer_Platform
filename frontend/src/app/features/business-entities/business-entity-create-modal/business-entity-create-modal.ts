@@ -4,6 +4,7 @@ import { toSignal } from '@angular/core/rxjs-interop';
 import { BusinessEntitiesService } from '../../../core/services/business-entities.service';
 import { BusinessEntity, BusinessEntityType, calculateClassification } from '../../../core/models/business-entity.model';
 import { Modal, ModalFooter } from '../../../shared/components/modal/modal';
+import { typeLabel } from '../entity-presentation.util';
 
 @Component({
   selector: 'app-business-entity-create-modal',
@@ -53,6 +54,10 @@ export class BusinessEntityCreateModal {
         return 'badge';
     }
   });
+
+  typeLabel(type: BusinessEntityType): string {
+    return typeLabel(type);
+  }
 
   save(): void {
     if (this.form.invalid) {
