@@ -1,0 +1,88 @@
+<div class="card">
+  <div class="card-header">
+    <div>
+      <h2>Attendees</h2>
+      <p class="hint">People to contact at this business entity.</p>
+    </div>
+    @if (canEdit && !formOpen()) {
+      <button type="button" class="btn btn-secondary" (click)="startAdd()">Add Attendee</button>
+    }
+  </div>
+
+  @if (errorMessage()) {
+    <p class="error-text">{{ errorMessage() }}</p>
+  }
+
+  @if (loading()) {
+    <p class="empty-state">Loading…</p>
+  } @else if (attendees().length === 0) {
+    <p class="empty-state">No attendees added yet.</p>
+  } @else {
+    <table>
+      <thead>
+        <tr>
+          <th>Name</th>
+          <th>Position</th>
+          <th>Email</th>
+          <th>Phone Number</th>
+          @if (canEdit) {
+            <th class="actions-col">Actions</th>
+          }
+        </tr>
+      </thead>
+      <tbody>
+        @for (attendee of attendees(); track attendee.id) {
+          <tr>
+            <td>{{ attendee.name }}</td>
+            <td>{{ attendee.position || '—' }}</td>
+            <td>{{ attendee.email || '—' }}</td>
+            <td>{{ attendee.phone || '—' }}</td>
+            @if (canEdit) {
+              <td class="actions-col">
+                <button type="button" class="btn-circle" (click)="startEdit(attendee)" aria-label="Edit attendee" title="Edit">
+                  <i class="pi pi-pencil" aria-hidden="true"></i>
+                </button>
+                <button type="button" class="btn-circle btn-circle--danger" (click)="remove(attendee)" aria-label="Delete attendee" title="Delete">
+                  <i class="pi pi-trash" aria-hidden="true"></i>
+                </button>
+              </td>
+            }
+          </tr>
+        }
+      </tbody>
+    </table>
+  }
+
+  @if (canEdit && formOpen()) {
+    <form class="attendee-form" [formGroup]="form" (ngSubmit)="save()">
+      <h3>{{ editingId() ? 'Edit Attendee' : 'New Attendee' }}</h3>
+      <div class="form-row">
+        <div class="form-field">
+          <label for="attendee-name">Name</label>
+          <input id="attendee-name" type="text" formControlName="name" placeholder="Full name" />
+          @if (form.controls.name.touched && form.controls.name.invalid) {
+            <p class="error-text">Name is required.</p>
+          }
+        </div>
+        <div class="form-field">
+          <label for="attendee-position">Position</label>
+          <input id="attendee-position" type="text" formControlName="position" placeholder="e.g. Procurement Manager" />
+        </div>
+      </div>
+      <div class="form-row">
+        <div class="form-field">
+          <label for="attendee-email">Email</label>
+          <input id="attendee-email" type="email" formControlName="email" placeholder="Email address" />
+        </div>
+        <div class="form-field">
+          <label for="attendee-phone">Phone Number</label>
+          <input id="attendee-phone" type="text" formControlName="phone" placeholder="Phone number" />
+        </div>
+      </div>
+      <div class="actions-row">
+        <button type="submit" class="btn" [disabled]="saving()">{{ saving() ? 'Saving…' : 'Save Attendee' }}</button>
+        <button type="button" class="btn btn-secondary" (click)="cancel()">Cancel</button>
+      </div>
+    </form>
+  }
+</div>

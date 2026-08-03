@@ -734,6 +734,22 @@
   margin-top: 1.5rem;
 }
 
+.view-attendees {
+  margin-top: 1.5rem;
+}
+
+.view-attendees__table {
+  table-layout: fixed;
+}
+
+.view-attendees__name {
+  font-weight: 600;
+}
+
+.view-attendees__contact {
+  overflow-wrap: anywhere;
+}
+
 .view-history__header {
   display: flex;
   align-items: center;

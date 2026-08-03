@@ -2,7 +2,13 @@ import { Injectable } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
 import { Observable } from 'rxjs';
 import { environment } from '../../../environments/environment';
-import { BusinessEntity, BusinessEntityAudit, BusinessEntityEditPayload } from '../models/business-entity.model';
+import {
+  BusinessEntity,
+  BusinessEntityAttendee,
+  BusinessEntityAttendeePayload,
+  BusinessEntityAudit,
+  BusinessEntityEditPayload,
+} from '../models/business-entity.model';
 
 @Injectable({ providedIn: 'root' })
 export class BusinessEntitiesService {
@@ -45,5 +51,25 @@ export class BusinessEntitiesService {
 
   maintainData(id: string, data: string): Observable<BusinessEntity> {
     return this.http.patch<BusinessEntity>(`${this.dataUrl}/${id}`, { data });
+  }
+
+  listAttendees(id: string): Observable<BusinessEntityAttendee[]> {
+    return this.http.get<BusinessEntityAttendee[]>(`${this.baseUrl}/${id}/attendees`);
+  }
+
+  createAttendee(id: string, payload: BusinessEntityAttendeePayload): Observable<BusinessEntityAttendee> {
+    return this.http.post<BusinessEntityAttendee>(`${this.baseUrl}/${id}/attendees`, payload);
+  }
+
+  updateAttendee(
+    id: string,
+    attendeeId: string,
+    payload: BusinessEntityAttendeePayload,
+  ): Observable<BusinessEntityAttendee> {
+    return this.http.put<BusinessEntityAttendee>(`${this.baseUrl}/${id}/attendees/${attendeeId}`, payload);
+  }
+
+  deleteAttendee(id: string, attendeeId: string): Observable<void> {
+    return this.http.delete<void>(`${this.baseUrl}/${id}/attendees/${attendeeId}`);
   }
 }

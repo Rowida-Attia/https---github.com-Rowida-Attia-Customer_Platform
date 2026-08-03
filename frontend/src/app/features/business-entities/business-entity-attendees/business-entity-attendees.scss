@@ -1,0 +1,77 @@
+.card-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 1rem;
+  margin-bottom: 0.5rem;
+}
+
+h2 {
+  font-size: 1rem;
+  margin-bottom: 0.25rem;
+}
+
+h3 {
+  font-size: 0.95rem;
+  margin: 0 0 0.75rem 0;
+}
+
+.hint {
+  color: var(--color-text-muted);
+  font-size: 0.85rem;
+  margin: 0;
+}
+
+.error-text {
+  margin: 0.3rem 0 0 0;
+}
+
+.empty-state {
+  padding: 1.25rem 0;
+}
+
+.actions-col {
+  width: 6rem;
+  white-space: nowrap;
+}
+
+.attendee-form {
+  margin-top: 1.25rem;
+  padding-top: 1.25rem;
+  border-top: 1px solid var(--color-border);
+}
+
+.actions-row {
+  display: flex;
+  gap: 0.75rem;
+}
+
+.btn-circle {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 2rem;
+  height: 2rem;
+  border-radius: 50%;
+  border: none;
+  background: #eff6ff;
+  color: var(--color-primary);
+  font-size: 0.85rem;
+  cursor: pointer;
+  transition: background 0.15s ease, color 0.15s ease;
+
+  &:hover {
+    background: #dbeafe;
+    color: var(--color-primary-dark);
+  }
+
+  &--danger {
+    background: #fef2f2;
+    color: var(--color-danger);
+
+    &:hover {
+      background: #fee2e2;
+      color: #b91c1c;
+    }
+  }
+}

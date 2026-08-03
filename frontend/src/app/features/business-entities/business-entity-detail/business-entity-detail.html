@@ -113,6 +113,8 @@
       }
     </div>
 
+    <app-business-entity-attendees [entityId]="entityId" [canEdit]="canEdit()" />
+
     <div class="card">
       <h2>Maintain Business Entity Data</h2>
       <p class="hint">Editable by admins and members of a group assigned to this business entity. All changes are recorded in history below.</p>

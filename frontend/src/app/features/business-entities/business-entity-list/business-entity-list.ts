@@ -8,7 +8,12 @@ import { TiersService } from '../../../core/services/tiers.service';
 import { GroupsService } from '../../../core/services/groups.service';
 import { Tier } from '../../../core/models/tier.model';
 import { Group } from '../../../core/models/group.model';
-import { BusinessEntity, BusinessEntityAudit, BusinessEntityType } from '../../../core/models/business-entity.model';
+import {
+  BusinessEntity,
+  BusinessEntityAttendee,
+  BusinessEntityAudit,
+  BusinessEntityType,
+} from '../../../core/models/business-entity.model';
 import { BusinessEntityEditModal } from '../business-entity-edit-modal/business-entity-edit-modal';
 import { BusinessEntityCreateModal } from '../business-entity-create-modal/business-entity-create-modal';
 import { BusinessEntityAssignGroupModal } from '../business-entity-assign-group-modal/business-entity-assign-group-modal';
@@ -267,6 +272,8 @@ export class BusinessEntityList implements OnInit {
     }
     return groups;
   }
+
+  readonly viewAttendees = computed<BusinessEntityAttendee[]>(() => this.viewModal()?.attendees ?? []);
 
   readonly viewSummary = computed<ViewSummaryItem[]>(() => {
     const entity = this.viewModal();

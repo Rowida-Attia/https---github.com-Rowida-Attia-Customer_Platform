@@ -14,6 +14,7 @@ router.use(authenticate);
 
 const entityInclude = {
   groups: { select: { id: true, name: true } },
+  attendees: { orderBy: { createdAt: "asc" } },
 } as const;
 
 // Classification is derived from Points, based on the configurable tier thresholds
@@ -196,6 +197,115 @@ router.get(
       orderBy: { timestamp: "desc" },
     });
     res.json(audits);
+  })
+);
+
+const attendeeCreateSchema = z.object({
+  name: z.string().min(1),
+  position: z.string().optional().nullable(),
+  email: z.string().optional().nullable(),
+  phone: z.string().optional().nullable(),
+});
+
+const attendeeUpdateSchema = attendeeCreateSchema.partial();
+
+/** Ensures the attendee exists and actually belongs to the business entity in the URL. */
+async function findAttendeeOrThrow(businessEntityId: string, attendeeId: string) {
+  const attendee = await prisma.businessEntityAttendee.findFirst({
+    where: { id: attendeeId, businessEntityId },
+  });
+  if (!attendee) throw new HttpError(404, "Attendee not found");
+  return attendee;
+}
+
+router.get(
+  "/:id/attendees",
+  asyncHandler(async (req, res) => {
+    const entity = await prisma.businessEntity.findUnique({ where: { id: param(req, "id") } });
+    if (!entity) throw new HttpError(404, "Business entity not found");
+
+    const attendees = await prisma.businessEntityAttendee.findMany({
+      where: { businessEntityId: param(req, "id") },
+      orderBy: { createdAt: "asc" },
+    });
+    res.json(attendees);
+  })
+);
+
+router.post(
+  "/:id/attendees",
+  asyncHandler(async (req, res) => {
+    const parsed = attendeeCreateSchema.parse(req.body);
+    const entityId = param(req, "id");
+
+    const entity = await prisma.businessEntity.findUnique({ where: { id: entityId } });
+    if (!entity) throw new HttpError(404, "Business entity not found");
+
+    await assertCanEditBusinessEntity(req.user!.id, req.user!.role === Role.ADMIN, entityId);
+
+    const attendee = await prisma.businessEntityAttendee.create({
+      data: { ...parsed, businessEntityId: entityId },
+    });
+
+    await prisma.businessEntityAudit.create({
+      data: {
+        businessEntityId: entityId,
+        action: AuditAction.CREATE,
+        changesJson: JSON.stringify({ attendee: { id: attendee.id, ...parsed } }),
+        changedById: req.user!.id,
+      },
+    });
+
+    res.status(201).json(attendee);
+  })
+);
+
+router.put(
+  "/:id/attendees/:attendeeId",
+  asyncHandler(async (req, res) => {
+    const parsed = attendeeUpdateSchema.parse(req.body);
+    const entityId = param(req, "id");
+
+    await findAttendeeOrThrow(entityId, param(req, "attendeeId"));
+    await assertCanEditBusinessEntity(req.user!.id, req.user!.role === Role.ADMIN, entityId);
+
+    const attendee = await prisma.businessEntityAttendee.update({
+      where: { id: param(req, "attendeeId") },
+      data: parsed,
+    });
+
+    await prisma.businessEntityAudit.create({
+      data: {
+        businessEntityId: entityId,
+        action: AuditAction.UPDATE,
+        changesJson: JSON.stringify({ attendee: { id: attendee.id, ...parsed } }),
+        changedById: req.user!.id,
+      },
+    });
+
+    res.json(attendee);
+  })
+);
+
+router.delete(
+  "/:id/attendees/:attendeeId",
+  asyncHandler(async (req, res) => {
+    const entityId = param(req, "id");
+    const attendee = await findAttendeeOrThrow(entityId, param(req, "attendeeId"));
+    await assertCanEditBusinessEntity(req.user!.id, req.user!.role === Role.ADMIN, entityId);
+
+    await prisma.businessEntityAttendee.delete({ where: { id: attendee.id } });
+
+    await prisma.businessEntityAudit.create({
+      data: {
+        businessEntityId: entityId,
+        action: AuditAction.DELETE,
+        changesJson: JSON.stringify({ attendee: { id: attendee.id, name: attendee.name } }),
+        changedById: req.user!.id,
+      },
+    });
+
+    res.status(204).send();
   })
 );
 

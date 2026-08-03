@@ -1,0 +1,127 @@
+import { Component, Input, OnInit, inject, signal } from '@angular/core';
+import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
+import { BusinessEntitiesService } from '../../../core/services/business-entities.service';
+import { BusinessEntityAttendee } from '../../../core/models/business-entity.model';
+
+@Component({
+  selector: 'app-business-entity-attendees',
+  imports: [ReactiveFormsModule],
+  templateUrl: './business-entity-attendees.html',
+  styleUrl: './business-entity-attendees.scss',
+})
+export class BusinessEntityAttendees implements OnInit {
+  @Input({ required: true }) entityId!: string;
+  @Input() canEdit = false;
+
+  private readonly fb = inject(FormBuilder);
+  private readonly entitiesService = inject(BusinessEntitiesService);
+
+  readonly attendees = signal<BusinessEntityAttendee[]>([]);
+  readonly loading = signal(true);
+  readonly saving = signal(false);
+  readonly errorMessage = signal<string | null>(null);
+
+  /** Null while adding a new attendee; holds the attendee id while editing an existing one. */
+  readonly editingId = signal<string | null>(null);
+  readonly formOpen = signal(false);
+
+  readonly form = this.fb.group({
+    name: ['', [Validators.required]],
+    position: [''],
+    email: [''],
+    phone: [''],
+  });
+
+  ngOnInit(): void {
+    this.refresh();
+  }
+
+  refresh(): void {
+    this.loading.set(true);
+    this.entitiesService.listAttendees(this.entityId).subscribe({
+      next: (attendees) => {
+        this.attendees.set(attendees);
+        this.loading.set(false);
+      },
+      error: () => {
+        this.errorMessage.set('Failed to load attendees.');
+        this.loading.set(false);
+      },
+    });
+  }
+
+  startAdd(): void {
+    this.errorMessage.set(null);
+    this.editingId.set(null);
+    this.form.reset({ name: '', position: '', email: '', phone: '' });
+    this.formOpen.set(true);
+  }
+
+  startEdit(attendee: BusinessEntityAttendee): void {
+    this.errorMessage.set(null);
+    this.editingId.set(attendee.id);
+    this.form.reset({
+      name: attendee.name,
+      position: attendee.position || '',
+      email: attendee.email || '',
+      phone: attendee.phone || '',
+    });
+    this.formOpen.set(true);
+  }
+
+  cancel(): void {
+    this.formOpen.set(false);
+    this.editingId.set(null);
+  }
+
+  save(): void {
+    if (this.form.invalid) {
+      this.form.markAllAsTouched();
+      return;
+    }
+    this.errorMessage.set(null);
+    this.saving.set(true);
+
+    const raw = this.form.getRawValue();
+    const payload = {
+      name: raw.name!,
+      position: raw.position || null,
+      email: raw.email || null,
+      phone: raw.phone || null,
+    };
+    const editingId = this.editingId();
+    const request = editingId
+      ? this.entitiesService.updateAttendee(this.entityId, editingId, payload)
+      : this.entitiesService.createAttendee(this.entityId, payload);
+
+    request.subscribe({
+      next: () => {
+        this.saving.set(false);
+        this.cancel();
+        this.refresh();
+      },
+      error: (err) => {
+        this.saving.set(false);
+        this.errorMessage.set(this.messageFor(err, 'Failed to save attendee.'));
+      },
+    });
+  }
+
+  remove(attendee: BusinessEntityAttendee): void {
+    if (!confirm(`Delete attendee "${attendee.name}"?`)) return;
+    this.errorMessage.set(null);
+    this.entitiesService.deleteAttendee(this.entityId, attendee.id).subscribe({
+      next: () => {
+        if (this.editingId() === attendee.id) this.cancel();
+        this.refresh();
+      },
+      error: (err) => this.errorMessage.set(this.messageFor(err, 'Failed to delete attendee.')),
+    });
+  }
+
+  private messageFor(err: { status?: number }, fallback: string): string {
+    return err.status === 403
+      ? 'You are not a member of a group assigned to this business entity.'
+      : fallback;
+  }
+}

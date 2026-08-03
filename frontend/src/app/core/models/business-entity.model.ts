@@ -1,5 +1,21 @@
 export type BusinessEntityType = 'PARTNER' | 'CLIENT' | 'END_USER';
 
+export interface BusinessEntityAttendee {
+  id: string;
+  businessEntityId: string;
+  name: string;
+  position?: string | null;
+  email?: string | null;
+  phone?: string | null;
+  createdAt?: string;
+  updatedAt?: string;
+}
+
+export type BusinessEntityAttendeePayload = Omit<
+  BusinessEntityAttendee,
+  'id' | 'businessEntityId' | 'createdAt' | 'updatedAt'
+>;
+
 export interface BusinessEntity {
   id: string;
   name: string;
@@ -8,6 +24,7 @@ export interface BusinessEntity {
   email?: string | null;
   phone?: string | null;
   groups: { id: string; name: string }[];
+  attendees?: BusinessEntityAttendee[];
   createdAt?: string;
   updatedAt?: string;
 

@@ -297,6 +297,88 @@ async function main() {
     }
   }
 
+  // Ten attendees for every business entity currently in the database, including ones
+  // created through the app. Names rotate through the pool so no entity repeats a name.
+  const attendeeNamePool = [
+    "Huda Al-Amri",
+    "Yasir Al-Fahad",
+    "Mona Al-Zahrani",
+    "Faris Al-Otaibi",
+    "Reema Al-Dossari",
+    "Bandar Al-Harbi",
+    "Aisha Al-Qahtani",
+    "Talal Al-Ghamdi",
+    "Nawal Al-Shehri",
+    "Salem Al-Malki",
+    "Dalal Al-Subaie",
+    "Majed Al-Rashidi",
+    "Hind Al-Mutairi",
+    "Ziyad Al-Anazi",
+    "Latifa Al-Juhani",
+    "Rakan Al-Balawi",
+    "Amal Al-Hazmi",
+    "Nasser Al-Yami",
+    "Sahar Al-Bishi",
+    "Turki Al-Suwailem",
+    "Ruba Al-Nasser",
+    "Anas Al-Khaldi",
+    "Maha Al-Jaber",
+    "Waleed Al-Tamimi",
+    "Shatha Al-Sanea",
+    "Ibrahim Al-Hamdan",
+    "Ghada Al-Mansour",
+    "Sultan Al-Rowaili",
+    "Jumana Al-Faraj",
+    "Hatem Al-Duwaish",
+  ];
+
+  const attendeePositions = [
+    "Chief Executive Officer",
+    "Chief Technology Officer",
+    "Operations Director",
+    "Procurement Manager",
+    "Finance Manager",
+    "IT Manager",
+    "Partnership Manager",
+    "Support Lead",
+    "Account Manager",
+    "Legal Counsel",
+    // Appended rather than inserted: the attendee id is derived from this index, so
+    // reordering would leave already-seeded rows pointing at the wrong position.
+    "Business Partner",
+  ];
+
+  const ATTENDEES_PER_ENTITY = attendeePositions.length;
+
+  const allEntities = await prisma.businessEntity.findMany({
+    select: { id: true, email: true },
+    orderBy: { createdAt: "asc" },
+  });
+
+  for (const [entityIndex, businessEntity] of allEntities.entries()) {
+    const domain = businessEntity.email?.split("@")[1] || "example.com";
+
+    for (let i = 0; i < ATTENDEES_PER_ENTITY; i++) {
+      const name = attendeeNamePool[(entityIndex * ATTENDEES_PER_ENTITY + i) % attendeeNamePool.length];
+      const localPart = name.toLowerCase().replace(/[^a-z]+/g, ".");
+
+      // `update: {}`: attendees are editable through the app — a re-run must not overwrite
+      // real edits, and the deterministic id keeps re-runs from piling up duplicates.
+      await prisma.businessEntityAttendee.upsert({
+        where: { id: `seed-attendee-${businessEntity.id}-${i + 1}` },
+        update: {},
+        create: {
+          id: `seed-attendee-${businessEntity.id}-${i + 1}`,
+          businessEntityId: businessEntity.id,
+          name,
+          position: attendeePositions[i],
+          email: `${localPart}@${domain}`,
+          phone: `+966 55 ${String(entityIndex + 1).padStart(3, "0")} ${String(i + 1).padStart(4, "0")}`,
+        },
+      });
+    }
+  }
+
   // `update: {}`: tier thresholds are editable from the UI (Tier Threshold modal) — don't
   // reset a customized threshold back to these defaults on every seed re-run.
   await prisma.tier.upsert({
@@ -456,6 +538,7 @@ async function main() {
   }
 
   console.log("Seed complete.");
+  console.log(`Attendees: ${ATTENDEES_PER_ENTITY} per business entity across ${allEntities.length} entities.`);
   console.log("Admin login: admin@elm.sa / Admin@123");
   for (const member of allMembers) {
     console.log(`Member login: ${member.email} / Member@123`);
