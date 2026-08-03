@@ -159,46 +159,44 @@
 }
 
 @if (historyModal(); as modal) {
-  <div class="modal-backdrop" (click)="closeHistory()">
-    <div class="modal-card" (click)="$event.stopPropagation()">
-      <div class="modal-header">
-        <div>
-          <h3>{{ modal.fieldLabel }} History</h3>
-          <p class="hint">{{ entity()?.name }}</p>
-        </div>
-        <button type="button" class="btn-link" (click)="closeHistory()" aria-label="Close">✕</button>
-      </div>
-
-      @if (modal.entries.length === 0) {
-        <p class="empty-state">No recorded changes for this value yet.</p>
-      } @else {
-        <table>
-          <thead>
+  <app-modal
+    [title]="modal.fieldLabel + ' History'"
+    [subtitle]="entity()?.name ?? null"
+    icon="pi-history"
+    size="sm"
+    (closed)="closeHistory()"
+  >
+    @if (modal.entries.length === 0) {
+      <p class="empty-state">No recorded changes for this value yet.</p>
+    } @else {
+      <table>
+        <thead>
+          <tr>
+            <th>Event</th>
+            <th>Value</th>
+            <th>Changed By</th>
+            <th>When</th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (entry of modal.entries; track entry.timestamp) {
             <tr>
-              <th>Event</th>
-              <th>Value</th>
-              <th>Changed By</th>
-              <th>When</th>
+              <td>
+                @if (entry.isInitial) {
+                  <span class="badge">Initial value</span>
+                } @else {
+                  <span class="badge badge-success">Updated</span>
+                }
+              </td>
+              <td>{{ formatHistoryValue(entry.value) }}</td>
+              <td>{{ entry.changedBy }}</td>
+              <td>{{ entry.timestamp | date: 'short' }}</td>
             </tr>
-          </thead>
-          <tbody>
-            @for (entry of modal.entries; track entry.timestamp) {
-              <tr>
-                <td>
-                  @if (entry.isInitial) {
-                    <span class="badge">Initial value</span>
-                  } @else {
-                    <span class="badge badge-success">Updated</span>
-                  }
-                </td>
-                <td>{{ formatHistoryValue(entry.value) }}</td>
-                <td>{{ entry.changedBy }}</td>
-                <td>{{ entry.timestamp | date: 'short' }}</td>
-              </tr>
-            }
-          </tbody>
-        </table>
-      }
-    </div>
-  </div>
+          }
+        </tbody>
+      </table>
+    }
+
+    <button modalFooter type="button" class="btn btn-secondary" (click)="closeHistory()">Close</button>
+  </app-modal>
 }

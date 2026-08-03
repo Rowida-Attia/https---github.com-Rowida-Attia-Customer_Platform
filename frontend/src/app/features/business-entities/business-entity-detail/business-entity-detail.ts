@@ -10,6 +10,7 @@ import { BusinessEntity, BusinessEntityAudit } from '../../../core/models/busine
 import { Group } from '../../../core/models/group.model';
 import { canEditEntity, myGroupIds } from '../../../core/utils/group-access.util';
 import { BusinessEntityEditModal } from '../business-entity-edit-modal/business-entity-edit-modal';
+import { Modal, ModalFooter } from '../../../shared/components/modal/modal';
 import { BusinessEntityAttendees } from '../business-entity-attendees/business-entity-attendees';
 import {
   FieldHistoryEntry,
@@ -25,7 +26,15 @@ interface FieldHistoryModalState {
 
 @Component({
   selector: 'app-business-entity-detail',
-  imports: [FormsModule, RouterLink, DatePipe, BusinessEntityEditModal, BusinessEntityAttendees],
+  imports: [
+    FormsModule,
+    RouterLink,
+    DatePipe,
+    BusinessEntityEditModal,
+    BusinessEntityAttendees,
+    Modal,
+    ModalFooter,
+  ],
   templateUrl: './business-entity-detail.html',
   styleUrl: './business-entity-detail.scss',
 })
