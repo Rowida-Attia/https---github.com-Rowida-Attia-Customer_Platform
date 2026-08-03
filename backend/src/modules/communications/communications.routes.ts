@@ -1,6 +1,6 @@
 import { Router } from "express";
 import { z } from "zod";
-import { CommunicationStatus, CommunicationType, Role } from "@prisma/client";
+import { BusinessEntityType, CommunicationStatus, CommunicationType, Role } from "@prisma/client";
 import { prisma } from "../../lib/prisma";
 import { asyncHandler } from "../../middleware/asyncHandler";
 import { authenticate, requireRole } from "../../middleware/auth";
@@ -13,6 +13,7 @@ router.use(authenticate);
 
 const communicationInclude = {
   participants: { select: { id: true, name: true, email: true, role: true } },
+  businessEntity: { select: { id: true, name: true, type: true, email: true, phone: true } },
 } as const;
 
 router.get(
@@ -42,17 +43,27 @@ const createSchema = z.object({
   type: z.nativeEnum(CommunicationType),
   scheduledAt: z.coerce.date(),
   notes: z.string().optional().nullable(),
+  businessEntityId: z.string().min(1),
   organization: z.string().optional().nullable(),
   contactPerson: z.string().optional().nullable(),
   position: z.string().optional().nullable(),
+  contactEmail: z.string().optional().nullable(),
+  contactPhone: z.string().optional().nullable(),
+  businessPartnerType: z.nativeEnum(BusinessEntityType).optional().nullable(),
   participantIds: z.array(z.string().min(1)).min(1),
 });
+
+async function assertBusinessEntityExists(businessEntityId: string): Promise<void> {
+  const entity = await prisma.businessEntity.findUnique({ where: { id: businessEntityId } });
+  if (!entity) throw new HttpError(404, "Business entity not found");
+}
 
 router.post(
   "/",
   requireRole(Role.ADMIN),
   asyncHandler(async (req, res) => {
     const { participantIds, ...rest } = createSchema.parse(req.body);
+    await assertBusinessEntityExists(rest.businessEntityId);
     const communication = await prisma.communication.create({
       data: {
         ...rest,
@@ -68,9 +79,13 @@ const updateSchema = z.object({
   type: z.nativeEnum(CommunicationType).optional(),
   scheduledAt: z.coerce.date().optional(),
   notes: z.string().optional().nullable(),
+  businessEntityId: z.string().min(1).optional(),
   organization: z.string().optional().nullable(),
   contactPerson: z.string().optional().nullable(),
   position: z.string().optional().nullable(),
+  contactEmail: z.string().optional().nullable(),
+  contactPhone: z.string().optional().nullable(),
+  businessPartnerType: z.nativeEnum(BusinessEntityType).optional().nullable(),
   participantIds: z.array(z.string().min(1)).optional(),
 });
 
@@ -79,6 +94,7 @@ router.put(
   requireRole(Role.ADMIN),
   asyncHandler(async (req, res) => {
     const { participantIds, ...rest } = updateSchema.parse(req.body);
+    if (rest.businessEntityId) await assertBusinessEntityExists(rest.businessEntityId);
     const communication = await prisma.communication
       .update({
         where: { id: param(req, "id") },

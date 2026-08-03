@@ -114,6 +114,164 @@
   margin-bottom: 0.75rem;
 }
 
+/** Keeps the contact fields on a stable 3-column grid instead of stretching the last row. */
+.form-row--thirds .form-field {
+  flex: 0 1 calc((100% - 2rem) / 3);
+}
+
+.btn-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  border: none;
+  background: none;
+  padding: 0;
+  color: var(--color-primary);
+  font-family: inherit;
+  font-size: 0.8rem;
+  font-weight: 500;
+  cursor: pointer;
+
+  &:hover {
+    text-decoration: underline;
+  }
+}
+
+.entity-filters {
+  display: flex;
+  gap: 0.6rem;
+  flex-wrap: wrap;
+  margin-bottom: 0.75rem;
+
+  input,
+  select {
+    width: 100%;
+    padding: 0.5rem 0.65rem 0.5rem 2.1rem;
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius);
+    font-size: 0.9rem;
+    font-family: inherit;
+    background: var(--color-surface);
+
+    &:focus {
+      outline: 2px solid var(--color-primary);
+      outline-offset: 1px;
+    }
+  }
+}
+
+.entity-filters__search {
+  flex: 2 1 240px;
+}
+
+.entity-filters__type {
+  flex: 1 1 150px;
+}
+
+.entity-results {
+  display: flex;
+  flex-direction: column;
+  gap: 0.4rem;
+  max-height: 13rem;
+  overflow-y: auto;
+  margin-bottom: 0.65rem;
+}
+
+.entity-card {
+  display: flex;
+  flex-direction: column;
+  gap: 0.3rem;
+  width: 100%;
+  text-align: left;
+  padding: 0.55rem 0.7rem;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius);
+  background: var(--color-surface);
+  font-family: inherit;
+
+  &--option {
+    cursor: pointer;
+    transition: background 0.15s ease, border-color 0.15s ease;
+
+    &:hover {
+      background: var(--color-bg);
+      border-color: var(--color-primary);
+    }
+  }
+
+  &--selected {
+    border-color: var(--color-primary);
+    background: #eef2ff;
+    margin-bottom: 0.65rem;
+  }
+}
+
+.entity-card__main {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  flex-wrap: wrap;
+}
+
+.entity-card__meta {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  flex-wrap: wrap;
+}
+
+.entity-name {
+  font-size: 0.9rem;
+  font-weight: 600;
+  color: var(--color-text);
+}
+
+.entity-type {
+  font-size: 0.7rem;
+  font-weight: 600;
+  padding: 0.1rem 0.45rem;
+  border-radius: 999px;
+  background: var(--color-bg);
+  color: var(--color-text-muted);
+
+  &--partner {
+    background: #ede9fe;
+    color: #6d28d9;
+  }
+
+  &--client {
+    background: #dbeafe;
+    color: #1d4ed8;
+  }
+
+  &--end_user {
+    background: #d1fae5;
+    color: #047857;
+  }
+}
+
+.entity-meta {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  font-size: 0.75rem;
+  color: var(--color-text-muted);
+
+  i {
+    font-size: 0.7rem;
+  }
+
+  &--warn {
+    color: var(--color-danger);
+  }
+}
+
+.field-error {
+  margin: 0 0 0.65rem;
+  color: var(--color-danger);
+  font-size: 0.78rem;
+}
+
 .type-options {
   display: flex;
   gap: 0.6rem;
@@ -206,6 +364,11 @@
   margin: 0.75rem 0;
   color: var(--color-text-muted);
   font-size: 0.8rem;
+
+  &--top {
+    margin-top: 0;
+    margin-bottom: 0.65rem;
+  }
 }
 
 .picker__count {
@@ -235,8 +398,18 @@
   padding: 0.25rem 0.5rem 0.25rem 0.3rem;
 }
 
+.participant-chip--auto {
+  background: #eef2ff;
+  border-color: #c7d2fe;
+}
+
 .participant-chip__name {
   color: var(--color-text);
+}
+
+.badge--auto {
+  background: #e0e7ff;
+  color: var(--color-primary);
 }
 
 .avatar {

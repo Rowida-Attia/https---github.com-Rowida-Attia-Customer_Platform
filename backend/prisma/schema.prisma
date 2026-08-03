@@ -86,8 +86,9 @@ model BusinessEntity {
   points                     Int?
   classification             String?
 
-  groups Group[]               @relation("GroupBusinessEntities")
-  audits BusinessEntityAudit[]
+  groups         Group[]               @relation("GroupBusinessEntities")
+  audits         BusinessEntityAudit[]
+  communications Communication[]
 }
 
 model BusinessEntityAudit {
@@ -116,16 +117,26 @@ model Tier {
 }
 
 model Communication {
-  id             String              @id @default(uuid())
-  type           CommunicationType
-  scheduledAt    DateTime
-  status         CommunicationStatus @default(SCHEDULED)
-  notes          String?
-  organization   String?
-  contactPerson  String?
-  position       String?
-  createdAt      DateTime            @default(now())
-  updatedAt      DateTime            @updatedAt
+  id                  String              @id @default(uuid())
+  type                CommunicationType
+  scheduledAt         DateTime
+  status              CommunicationStatus @default(SCHEDULED)
+  notes               String?
+  organization        String?
+  contactPerson       String?
+  position            String?
+  contactEmail        String?
+  contactPhone        String?
+  businessPartnerType String?
+  createdAt           DateTime            @default(now())
+  updatedAt           DateTime            @updatedAt
+
+  // The customer/partner this communication is with. Contact fields above are
+  // snapshots taken at scheduling time, so they survive later entity edits.
+  businessEntityId String?
+  businessEntity   BusinessEntity? @relation(fields: [businessEntityId], references: [id], onDelete: SetNull)
 
   participants User[] @relation("CommunicationParticipants")
+
+  @@index([businessEntityId])
 }

@@ -6,7 +6,7 @@
         <div>
           <h3>{{ editing ? 'Edit Communication' : 'Schedule Meeting or Call' }}</h3>
           <p class="modal-subtitle">
-            {{ editing ? 'Update the details of this communication.' : 'Plan a new communication and invite members.' }}
+            {{ editing ? 'Update the details of this communication.' : 'Plan a new communication and invite people from our side.' }}
           </p>
         </div>
       </div>
@@ -63,32 +63,136 @@
       <section class="form-section">
         <h4 class="form-section__title"><i class="pi pi-id-card" aria-hidden="true"></i> Contact Details</h4>
 
-        <div class="form-row">
-          <div class="form-field">
-            <label for="organization">Organization</label>
-            <input id="organization" type="text" formControlName="organization" placeholder="Organization" />
-          </div>
+        <div class="form-row form-row--thirds">
           <div class="form-field">
             <label for="contactPerson">Contact Person</label>
-            <input id="contactPerson" type="text" formControlName="contactPerson" placeholder="Contact person" />
+            <input id="contactPerson" type="text" formControlName="contactPerson" placeholder="Who we are meeting" />
           </div>
           <div class="form-field">
             <label for="position">Position</label>
             <input id="position" type="text" formControlName="position" placeholder="Position" />
           </div>
-        </div>
-
-        <div class="form-field">
-          <label for="notes">Notes</label>
-          <textarea id="notes" rows="3" formControlName="notes" placeholder="Optional notes"></textarea>
+          <div class="form-field">
+            <label for="contactEmail">Email</label>
+            <input id="contactEmail" type="email" formControlName="contactEmail" placeholder="Email address" />
+          </div>
+          <div class="form-field">
+            <label for="businessPartnerType">Business Partner Type</label>
+            <select id="businessPartnerType" formControlName="businessPartnerType">
+              <option value="">Not specified</option>
+              @for (t of entityTypes; track t) {
+                <option [value]="t">{{ entityTypeLabel(t) }}</option>
+              }
+            </select>
+          </div>
+          <div class="form-field">
+            <label for="contactPhone">Phone Number</label>
+            <input id="contactPhone" type="tel" formControlName="contactPhone" placeholder="Phone number" />
+          </div>
         </div>
       </section>
 
       <section class="form-section">
         <div class="form-section__header">
-          <h4 class="form-section__title"><i class="pi pi-users" aria-hidden="true"></i> Members <span class="required">*</span></h4>
+          <h4 class="form-section__title">
+            <i class="pi pi-building" aria-hidden="true"></i> Business Entity <span class="required">*</span>
+          </h4>
+          @if (selectedEntity) {
+            <button type="button" class="btn-link" (click)="clearEntity()">
+              <i class="pi pi-replay" aria-hidden="true"></i>
+              Change
+            </button>
+          }
+        </div>
+
+        @if (selectedEntity; as entity) {
+          <div class="entity-card entity-card--selected">
+            <div class="entity-card__main">
+              <span class="entity-name">{{ entity.name }}</span>
+              <span class="entity-type" [class]="'entity-type--' + entity.type.toLowerCase()">
+                {{ entityTypeLabel(entity.type) }}
+              </span>
+            </div>
+            <div class="entity-card__meta">
+              @if (entity.email) {
+                <span class="entity-meta"><i class="pi pi-envelope" aria-hidden="true"></i>{{ entity.email }}</span>
+              }
+              @if (entity.phone) {
+                <span class="entity-meta"><i class="pi pi-phone" aria-hidden="true"></i>{{ entity.phone }}</span>
+              }
+              @if (entity.groups.length > 0) {
+                @for (group of entity.groups; track group.id) {
+                  <span class="entity-meta"><i class="pi pi-sitemap" aria-hidden="true"></i>{{ group.name }}</span>
+                }
+              } @else {
+                <span class="entity-meta entity-meta--warn">
+                  <i class="pi pi-exclamation-circle" aria-hidden="true"></i>No group assigned
+                </span>
+              }
+            </div>
+          </div>
+        } @else {
+          <div class="entity-filters">
+            <div class="input-icon entity-filters__search">
+              <i class="pi pi-search" aria-hidden="true"></i>
+              <input
+                type="text"
+                name="entitySearch"
+                placeholder="Search by name, email or group"
+                [(ngModel)]="entitySearch"
+                [ngModelOptions]="{ standalone: true }"
+              />
+            </div>
+            <div class="input-icon entity-filters__type">
+              <i class="pi pi-filter" aria-hidden="true"></i>
+              <select name="entityTypeFilter" [(ngModel)]="entityTypeFilter" [ngModelOptions]="{ standalone: true }">
+                <option value="">All types</option>
+                @for (t of entityTypes; track t) {
+                  <option [value]="t">{{ entityTypeLabel(t) }}</option>
+                }
+              </select>
+            </div>
+          </div>
+
+          <div class="entity-results">
+            @for (entity of filteredEntities; track entity.id) {
+              <button type="button" class="entity-card entity-card--option" (click)="selectEntity(entity)">
+                <div class="entity-card__main">
+                  <span class="entity-name">{{ entity.name }}</span>
+                  <span class="entity-type" [class]="'entity-type--' + entity.type.toLowerCase()">
+                    {{ entityTypeLabel(entity.type) }}
+                  </span>
+                </div>
+                <div class="entity-card__meta">
+                  @for (group of entity.groups; track group.id) {
+                    <span class="entity-meta"><i class="pi pi-sitemap" aria-hidden="true"></i>{{ group.name }}</span>
+                  }
+                  @if (entity.email) {
+                    <span class="entity-meta"><i class="pi pi-envelope" aria-hidden="true"></i>{{ entity.email }}</span>
+                  }
+                </div>
+              </button>
+            } @empty {
+              <p class="member-hint">No business entities match this filter.</p>
+            }
+          </div>
+
+          @if (form.controls.businessEntityId.touched && form.controls.businessEntityId.invalid) {
+            <p class="field-error">Select a business entity to continue.</p>
+          }
+        }
+      </section>
+
+      <section class="form-section">
+        <div class="form-section__header">
+          <h4 class="form-section__title">
+            <i class="pi pi-users" aria-hidden="true"></i> elm Attendees <span class="required">*</span>
+          </h4>
           <span class="picker__count">{{ selectedMembers.length }} selected</span>
         </div>
+        <p class="member-hint member-hint--top">
+          The entity's group members are added automatically. Add anyone else from our side who should join.
+        </p>
 
         <div class="member-add-row">
           <div class="input-icon">
@@ -109,12 +213,16 @@
         @if (selectedMembers.length > 0) {
           <div class="participant-picker">
             @for (user of selectedMembers; track user.id) {
-              <span class="participant-chip">
+              <span class="participant-chip" [class.participant-chip--auto]="isAutoAdded(user.id)">
                 <span class="avatar" [style.background]="memberAvatar(user).bg" [style.color]="memberAvatar(user).color">
                   {{ getInitials(user.name) }}
                 </span>
                 <span class="participant-chip__name">{{ user.name }}</span>
-                <span class="badge">{{ user.role }}</span>
+                @if (isAutoAdded(user.id)) {
+                  <span class="badge badge--auto">From group</span>
+                } @else {
+                  <span class="badge">{{ user.role }}</span>
+                }
                 <button type="button" class="chip-remove" (click)="removeParticipant(user.id)" [attr.aria-label]="'Remove ' + user.name">
                   <i class="pi pi-times" aria-hidden="true"></i>
                 </button>
@@ -122,7 +230,7 @@
             }
           </div>
         } @else {
-          <p class="member-hint">No members added yet. Select a member and click Add.</p>
+          <p class="member-hint">No attendees added yet. Select a member and click Add.</p>
         }
       </section>
 

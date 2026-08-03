@@ -3,6 +3,21 @@ import { HttpClient } from '@angular/common/http';
 import { Observable } from 'rxjs';
 import { environment } from '../../../environments/environment';
 import { Communication, CommunicationStatus, CommunicationType } from '../models/communication.model';
+import { BusinessEntityType } from '../models/business-entity.model';
+
+export interface CommunicationPayload {
+  type: CommunicationType;
+  scheduledAt: string;
+  notes?: string | null;
+  businessEntityId: string;
+  organization?: string | null;
+  contactPerson?: string | null;
+  position?: string | null;
+  contactEmail?: string | null;
+  contactPhone?: string | null;
+  businessPartnerType?: BusinessEntityType | null;
+  participantIds: string[];
+}
 
 @Injectable({ providedIn: 'root' })
 export class CommunicationsService {
@@ -14,30 +29,11 @@ export class CommunicationsService {
     return this.http.get<Communication[]>(this.baseUrl);
   }
 
-  create(payload: {
-    type: CommunicationType;
-    scheduledAt: string;
-    notes?: string | null;
-    organization?: string | null;
-    contactPerson?: string | null;
-    position?: string | null;
-    participantIds: string[];
-  }): Observable<Communication> {
+  create(payload: CommunicationPayload): Observable<Communication> {
     return this.http.post<Communication>(this.baseUrl, payload);
   }
 
-  update(
-    id: string,
-    payload: {
-      type: CommunicationType;
-      scheduledAt: string;
-      notes?: string | null;
-      organization?: string | null;
-      contactPerson?: string | null;
-      position?: string | null;
-      participantIds: string[];
-    }
-  ): Observable<Communication> {
+  update(id: string, payload: CommunicationPayload): Observable<Communication> {
     return this.http.put<Communication>(`${this.baseUrl}/${id}`, payload);
   }
 

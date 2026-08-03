@@ -11,6 +11,8 @@
   @if (showCreateModal()) {
     <app-communication-create-modal
       [users]="users()"
+      [businessEntities]="businessEntities()"
+      [groups]="groups()"
       [defaultDate]="createDefaultDate()"
       (closed)="closeCreate()"
       (created)="onCreated()"
@@ -20,6 +22,8 @@
   @if (editingCommunication(); as editing) {
     <app-communication-create-modal
       [users]="users()"
+      [businessEntities]="businessEntities()"
+      [groups]="groups()"
       [editing]="editing"
       (closed)="closeEdit()"
       (updated)="onUpdated()"
@@ -71,7 +75,7 @@
                     [class.status-cancelled]="c.status === 'CANCELLED'"
                     (click)="selectCommunication(c)"
                   >
-                    {{ c.organization || c.type }}
+                    {{ c.businessEntity?.name || c.organization || c.type }}
                   </button>
                 }
               </div>
@@ -95,7 +99,7 @@
               <i [class]="'pi ' + typeIcon(c.type)" aria-hidden="true"></i>
             </span>
             <div>
-              <h3 class="detail-title">{{ c.organization || c.type }}</h3>
+              <h3 class="detail-title">{{ c.businessEntity?.name || c.organization || c.type }}</h3>
               @if (c.contactPerson || c.position) {
                 <p class="detail-subtitle">
                   {{ c.contactPerson }}{{ c.contactPerson && c.position ? ' — ' : '' }}{{ c.position }}
@@ -123,6 +127,24 @@
             <i class="pi pi-clock" aria-hidden="true"></i>
             {{ c.scheduledAt | date: 'shortTime' }}
           </span>
+          @if (c.businessPartnerType || c.businessEntity?.type; as partnerType) {
+            <span class="meta-chip">
+              <i class="pi pi-building" aria-hidden="true"></i>
+              {{ entityTypeLabel(partnerType) }}
+            </span>
+          }
+          @if (c.contactEmail || c.businessEntity?.email; as email) {
+            <span class="meta-chip">
+              <i class="pi pi-envelope" aria-hidden="true"></i>
+              {{ email }}
+            </span>
+          }
+          @if (c.contactPhone || c.businessEntity?.phone; as phone) {
+            <span class="meta-chip">
+              <i class="pi pi-phone" aria-hidden="true"></i>
+              {{ phone }}
+            </span>
+          }
         </div>
 
         @if (c.notes) {

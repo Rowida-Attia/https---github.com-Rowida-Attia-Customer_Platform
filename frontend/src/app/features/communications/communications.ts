@@ -4,8 +4,12 @@ import { FormsModule } from '@angular/forms';
 import { forkJoin } from 'rxjs';
 import { CommunicationsService } from '../../core/services/communications.service';
 import { UsersService } from '../../core/services/users.service';
+import { BusinessEntitiesService } from '../../core/services/business-entities.service';
+import { GroupsService } from '../../core/services/groups.service';
 import { AuthService } from '../../core/services/auth.service';
 import { Communication, CommunicationStatus, CommunicationType } from '../../core/models/communication.model';
+import { BusinessEntity, BusinessEntityType } from '../../core/models/business-entity.model';
+import { Group } from '../../core/models/group.model';
 import { User } from '../../core/models/user.model';
 import { CommunicationCreateModal } from './communication-create-modal/communication-create-modal';
 
@@ -38,6 +42,12 @@ const TYPE_ICON: Record<CommunicationType, string> = {
   MESSAGE: 'pi-comment',
 };
 
+const ENTITY_TYPE_LABEL: Record<BusinessEntityType, string> = {
+  PARTNER: 'Partner',
+  CLIENT: 'Client',
+  END_USER: 'End User',
+};
+
 function dateKey(date: Date): string {
   return `${date.getFullYear()}-${date.getMonth()}-${date.getDate()}`;
 }
@@ -58,10 +68,14 @@ function toDateInputValue(date: Date): string {
 export class Communications implements OnInit {
   private readonly communicationsService = inject(CommunicationsService);
   private readonly usersService = inject(UsersService);
+  private readonly businessEntitiesService = inject(BusinessEntitiesService);
+  private readonly groupsService = inject(GroupsService);
   readonly auth = inject(AuthService);
 
   readonly communications = signal<Communication[]>([]);
   readonly users = signal<User[]>([]);
+  readonly businessEntities = signal<BusinessEntity[]>([]);
+  readonly groups = signal<Group[]>([]);
   readonly loading = signal(true);
   readonly errorMessage = signal<string | null>(null);
   readonly showCreateModal = signal(false);
@@ -118,10 +132,17 @@ export class Communications implements OnInit {
 
   refresh(): void {
     this.loading.set(true);
-    forkJoin({ communications: this.communicationsService.list(), users: this.usersService.list() }).subscribe({
-      next: ({ communications, users }) => {
+    forkJoin({
+      communications: this.communicationsService.list(),
+      users: this.usersService.list(),
+      businessEntities: this.businessEntitiesService.list(),
+      groups: this.groupsService.list(),
+    }).subscribe({
+      next: ({ communications, users, businessEntities, groups }) => {
         this.communications.set(communications);
         this.users.set(users);
+        this.businessEntities.set(businessEntities);
+        this.groups.set(groups);
         this.loading.set(false);
 
         const selected = this.selectedCommunication();
@@ -193,6 +214,10 @@ export class Communications implements OnInit {
 
   typeIcon(type: CommunicationType): string {
     return TYPE_ICON[type] ?? 'pi-calendar';
+  }
+
+  entityTypeLabel(type: BusinessEntityType): string {
+    return ENTITY_TYPE_LABEL[type] ?? type;
   }
 
   getInitials(name: string): string {

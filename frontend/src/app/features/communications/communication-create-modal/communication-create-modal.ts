@@ -2,6 +2,8 @@ import { Component, EventEmitter, Input, OnInit, Output, inject, signal } from '
 import { FormBuilder, FormsModule, ReactiveFormsModule, Validators } from '@angular/forms';
 import { CommunicationsService } from '../../../core/services/communications.service';
 import { Communication, CommunicationType } from '../../../core/models/communication.model';
+import { BusinessEntity, BusinessEntityType } from '../../../core/models/business-entity.model';
+import { Group } from '../../../core/models/group.model';
 import { User } from '../../../core/models/user.model';
 
 function toDateInputValue(date: Date): string {
@@ -37,6 +39,12 @@ const TYPE_ICON: Record<CommunicationType, string> = {
   MESSAGE: 'pi-comment',
 };
 
+const ENTITY_TYPE_LABEL: Record<BusinessEntityType, string> = {
+  PARTNER: 'Partner',
+  CLIENT: 'Client',
+  END_USER: 'End User',
+};
+
 @Component({
   selector: 'app-communication-create-modal',
   imports: [ReactiveFormsModule, FormsModule],
@@ -45,6 +53,8 @@ const TYPE_ICON: Record<CommunicationType, string> = {
 })
 export class CommunicationCreateModal implements OnInit {
   @Input() users: User[] = [];
+  @Input() businessEntities: BusinessEntity[] = [];
+  @Input() groups: Group[] = [];
   @Input() editing: Communication | null = null;
   @Input() defaultDate: string | null = null;
   @Output() closed = new EventEmitter<void>();
@@ -57,16 +67,25 @@ export class CommunicationCreateModal implements OnInit {
   readonly saving = signal(false);
   readonly errorMessage = signal<string | null>(null);
   readonly types: CommunicationType[] = ['MEETING', 'CALL', 'MESSAGE'];
+  readonly entityTypes: BusinessEntityType[] = ['PARTNER', 'CLIENT', 'END_USER'];
+
   selectedUserId = '';
+  entitySearch = '';
+  entityTypeFilter: BusinessEntityType | '' = '';
+
+  /** Participants added automatically from the entity's groups, so they can be swapped out on entity change. */
+  private autoAddedIds = new Set<string>();
 
   readonly form = this.fb.group({
     type: ['MEETING' as CommunicationType, [Validators.required]],
+    businessEntityId: ['', [Validators.required]],
     scheduledDate: ['', [Validators.required]],
     scheduledTime: ['', [Validators.required]],
-    organization: [''],
     contactPerson: [''],
     position: [''],
-    notes: [''],
+    contactEmail: [''],
+    businessPartnerType: ['' as BusinessEntityType | ''],
+    contactPhone: [''],
     participantIds: this.fb.control<string[]>([], [Validators.required]),
   });
 
@@ -75,18 +94,88 @@ export class CommunicationCreateModal implements OnInit {
       const scheduledAt = new Date(this.editing.scheduledAt);
       this.form.setValue({
         type: this.editing.type,
+        businessEntityId: this.editing.businessEntity?.id ?? this.editing.businessEntityId ?? '',
         scheduledDate: toDateInputValue(scheduledAt),
         scheduledTime: toTimeInputValue(scheduledAt),
-        organization: this.editing.organization ?? '',
         contactPerson: this.editing.contactPerson ?? '',
         position: this.editing.position ?? '',
-        notes: this.editing.notes ?? '',
+        contactEmail: this.editing.contactEmail ?? '',
+        businessPartnerType: this.editing.businessPartnerType ?? '',
+        contactPhone: this.editing.contactPhone ?? '',
         participantIds: this.editing.participants.map((p) => p.id),
       });
     } else if (this.defaultDate) {
       this.form.controls.scheduledDate.setValue(this.defaultDate);
     }
   }
+
+  // --- Business entity selection -------------------------------------------
+
+  get selectedEntity(): BusinessEntity | null {
+    const id = this.form.controls.businessEntityId.value;
+    return this.businessEntities.find((e) => e.id === id) ?? null;
+  }
+
+  get filteredEntities(): BusinessEntity[] {
+    const term = this.entitySearch.trim().toLowerCase();
+    return this.businessEntities.filter((entity) => {
+      if (this.entityTypeFilter && entity.type !== this.entityTypeFilter) return false;
+      if (!term) return true;
+      return (
+        entity.name.toLowerCase().includes(term) ||
+        (entity.email ?? '').toLowerCase().includes(term) ||
+        entity.groups.some((g) => g.name.toLowerCase().includes(term))
+      );
+    });
+  }
+
+  entityTypeLabel(type: BusinessEntityType): string {
+    return ENTITY_TYPE_LABEL[type] ?? type;
+  }
+
+  selectEntity(entity: BusinessEntity): void {
+    this.form.controls.businessEntityId.setValue(entity.id);
+    this.entitySearch = '';
+    this.form.controls.contactEmail.setValue(entity.email ?? '');
+    this.form.controls.contactPhone.setValue(entity.phone ?? '');
+    this.form.controls.businessPartnerType.setValue(entity.type);
+    this.syncEntityTeam(entity);
+  }
+
+  clearEntity(): void {
+    this.form.controls.businessEntityId.setValue('');
+    this.removeAutoAdded();
+  }
+
+  /** Members of the groups this entity is assigned to — our default attendees for it. */
+  private entityTeamIds(entity: BusinessEntity): string[] {
+    const entityGroupIds = new Set(entity.groups.map((g) => g.id));
+    const ids = new Set<string>();
+    for (const group of this.groups) {
+      if (!entityGroupIds.has(group.id)) continue;
+      for (const member of group.members) ids.add(member.id);
+    }
+    return [...ids];
+  }
+
+  /** Swaps the previous entity's auto-added attendees for the new entity's, keeping manual picks. */
+  private syncEntityTeam(entity: BusinessEntity): void {
+    const manualIds = this.selectedIds.filter((id) => !this.autoAddedIds.has(id));
+    const teamIds = this.entityTeamIds(entity).filter((id) => this.users.some((u) => u.id === id));
+    this.autoAddedIds = new Set(teamIds.filter((id) => !manualIds.includes(id)));
+    this.form.controls.participantIds.setValue([...manualIds, ...this.autoAddedIds]);
+  }
+
+  private removeAutoAdded(): void {
+    this.form.controls.participantIds.setValue(this.selectedIds.filter((id) => !this.autoAddedIds.has(id)));
+    this.autoAddedIds.clear();
+  }
+
+  isAutoAdded(userId: string): boolean {
+    return this.autoAddedIds.has(userId);
+  }
+
+  // --- Participants ---------------------------------------------------------
 
   get selectedIds(): string[] {
     return this.form.controls.participantIds.value ?? [];
@@ -134,11 +223,13 @@ export class CommunicationCreateModal implements OnInit {
 
   addParticipant(): void {
     if (!this.selectedUserId) return;
+    this.autoAddedIds.delete(this.selectedUserId);
     this.form.controls.participantIds.setValue([...this.selectedIds, this.selectedUserId]);
     this.selectedUserId = '';
   }
 
   removeParticipant(userId: string): void {
+    this.autoAddedIds.delete(userId);
     this.form.controls.participantIds.setValue(this.selectedIds.filter((id) => id !== userId));
   }
 
@@ -149,15 +240,29 @@ export class CommunicationCreateModal implements OnInit {
     }
     this.errorMessage.set(null);
     this.saving.set(true);
-    const { type, scheduledDate, scheduledTime, organization, contactPerson, position, notes, participantIds } =
-      this.form.getRawValue();
+    const {
+      type,
+      businessEntityId,
+      scheduledDate,
+      scheduledTime,
+      contactPerson,
+      position,
+      contactEmail,
+      businessPartnerType,
+      contactPhone,
+      participantIds,
+    } = this.form.getRawValue();
     const payload = {
       type: type!,
+      businessEntityId: businessEntityId!,
       scheduledAt: new Date(`${scheduledDate}T${scheduledTime}`).toISOString(),
-      organization: organization || null,
+      // Snapshot of the entity name so past communications keep their label if the entity is renamed.
+      organization: this.selectedEntity?.name ?? null,
       contactPerson: contactPerson || null,
       position: position || null,
-      notes: notes || null,
+      contactEmail: contactEmail || null,
+      contactPhone: contactPhone || null,
+      businessPartnerType: businessPartnerType || null,
       participantIds: participantIds!,
     };
 
