@@ -390,6 +390,9 @@ th {
   .pagination__btn,
   .view-toggle__btn,
   .day-add-btn,
+  .sort-btn,
+  .history-toggle,
+  .count-pill--clickable,
   .nav-link,
   .form-field input,
   .form-field select,
@@ -403,7 +406,8 @@ th {
   .btn-circle,
   .btn-close,
   .pagination__btn,
-  .day-add-btn {
+  .day-add-btn,
+  .sort-btn {
     min-width: var(--tap-min);
   }
 }
