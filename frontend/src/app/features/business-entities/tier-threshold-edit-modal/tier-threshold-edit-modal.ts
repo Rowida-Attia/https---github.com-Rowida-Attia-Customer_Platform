@@ -3,10 +3,11 @@ import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { forkJoin } from 'rxjs';
 import { TiersService } from '../../../core/services/tiers.service';
 import { Tier } from '../../../core/models/tier.model';
+import { Modal, ModalFooter } from '../../../shared/components/modal/modal';
 
 @Component({
   selector: 'app-tier-threshold-edit-modal',
-  imports: [ReactiveFormsModule],
+  imports: [ReactiveFormsModule, Modal, ModalFooter],
   templateUrl: './tier-threshold-edit-modal.html',
   styleUrl: './tier-threshold-edit-modal.scss',
 })

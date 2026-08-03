@@ -1,70 +1,20 @@
-.modal-backdrop {
-  position: fixed;
-  inset: 0;
-  background: rgba(15, 23, 42, 0.45);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  padding: 1.5rem;
-  z-index: 100;
-  overflow-y: auto;
-}
-
-.modal-card {
-  width: 100%;
-  max-width: 1000px;
-  max-height: 92vh;
-  overflow-y: auto;
-  display: flex;
-  flex-direction: column;
-  gap: 1.25rem;
-}
-
-.modal-close-row {
-  display: flex;
-  justify-content: flex-end;
-
-  .btn-link {
-    color: #fff;
-    font-size: var(--text-lg);
-  }
-}
-
-.section-title {
-  margin: 0 0 1rem 0;
-  font-size: var(--text-base);
-}
-
 .hint {
   color: var(--color-text-muted);
   font-size: var(--text-sm);
   margin: 0 0 0.85rem 0;
 }
 
-.actions-row {
-  position: sticky;
-  bottom: 0;
-  background: var(--color-surface);
-  border-top: 1px solid var(--color-border);
-  padding-top: 0.85rem;
-  display: flex;
-  gap: 0.75rem;
-  margin-top: 1rem;
-}
-
 .classification-legend {
-  h3 {
-    margin: 0;
+  margin-top: 1.25rem;
+  padding: 1rem 1.15rem;
+  background: var(--color-bg);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius);
+
+  h4 {
+    margin: 0 0 0.9rem 0;
     font-size: var(--text-base);
   }
-}
-
-.legend-header {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 1rem;
-  margin-bottom: 0.9rem;
 }
 
 .legend-list {
