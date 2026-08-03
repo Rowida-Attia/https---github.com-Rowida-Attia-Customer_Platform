@@ -470,6 +470,16 @@
   td {
     white-space: nowrap;
   }
+
+  // The table is wider than the card, so the row actions sat off-screen with no
+  // hint they existed. Pin the column to the right edge of the scroll area.
+  th.actions,
+  td.actions {
+    position: sticky;
+    right: 0;
+    background: var(--color-surface);
+    box-shadow: -8px 0 8px -8px rgba(15, 23, 42, 0.18);
+  }
 }
 
 .cell-value {
