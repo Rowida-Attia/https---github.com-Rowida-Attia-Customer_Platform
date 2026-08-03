@@ -189,9 +189,9 @@
                 </td>
                 <td class="actions">
                   <div class="actions-inner">
-                    <button type="button" class="btn-circle" (click)="openView(entity)" aria-label="View" title="View">
+                    <a class="btn-circle" [routerLink]="['/business-entities', entity.id]" aria-label="View" title="View">
                       <i class="pi pi-eye" aria-hidden="true"></i>
-                    </button>
+                    </a>
                     @if (canEdit(entity)) {
                       <button type="button" class="btn-circle" (click)="openEdit(entity)" aria-label="Edit" title="Edit">
                         <i class="pi pi-pencil" aria-hidden="true"></i>
@@ -298,9 +298,9 @@
             </dl>
 
             <div class="entity-card__actions">
-              <button type="button" class="btn-circle" (click)="openView(entity)" aria-label="View" title="View">
+              <a class="btn-circle" [routerLink]="['/business-entities', entity.id]" aria-label="View" title="View">
                 <i class="pi pi-eye" aria-hidden="true"></i>
-              </button>
+              </a>
               @if (canEdit(entity)) {
                 <button type="button" class="btn-circle" (click)="openEdit(entity)" aria-label="Edit" title="Edit">
                   <i class="pi pi-pencil" aria-hidden="true"></i>
@@ -367,130 +367,6 @@
     }
   </div>
 </div>
-
-@if (viewModal(); as v) {
-  <div class="modal-backdrop" (click)="closeView()">
-    <div class="modal-card view-modal" (click)="$event.stopPropagation()">
-      <div class="view-modal__header">
-        <div class="view-modal__identity">
-          <span class="view-modal__avatar">
-            <i class="pi {{ rowStyle(v).icon }}" aria-hidden="true"></i>
-          </span>
-          <div>
-            <h3>{{ v.name }}</h3>
-            <span class="badge view-modal__type">{{ typeLabel(v.type) }}</span>
-          </div>
-        </div>
-        <button type="button" class="view-modal__close" (click)="closeView()" aria-label="Close">
-          <i class="pi pi-times" aria-hidden="true"></i>
-        </button>
-      </div>
-
-      <div class="view-modal__body">
-        <dl class="view-summary">
-          @for (item of viewSummary(); track item.label) {
-            <div class="view-summary__item">
-              <span class="view-summary__icon tone-{{ item.tone }}">
-                <i class="pi {{ item.icon }}" aria-hidden="true"></i>
-              </span>
-              <div class="view-summary__text">
-                <dt>{{ item.label }}</dt>
-                <dd>{{ item.value }}</dd>
-              </div>
-            </div>
-          }
-        </dl>
-
-        <section class="view-attendees">
-          <div class="view-history__header">
-            <h4>Attendees</h4>
-            <span class="view-history__count">
-              {{ viewAttendees().length }} {{ viewAttendees().length === 1 ? 'attendee' : 'attendees' }}
-            </span>
-          </div>
-          @if (viewAttendees().length === 0) {
-            <p class="view-loading">No attendees added for this business entity yet.</p>
-          } @else {
-            <table class="view-history__table view-attendees__table">
-              <thead>
-                <tr>
-                  <th>Name</th>
-                  <th>Position</th>
-                  <th>Email</th>
-                  <th>Phone Number</th>
-                </tr>
-              </thead>
-              <tbody>
-                @for (attendee of viewAttendees(); track attendee.id) {
-                  <tr>
-                    <td class="view-attendees__name">{{ attendee.name }}</td>
-                    <td>{{ attendee.position || '—' }}</td>
-                    <td class="view-attendees__contact">{{ attendee.email || '—' }}</td>
-                    <td class="view-attendees__contact">{{ attendee.phone || '—' }}</td>
-                  </tr>
-                }
-              </tbody>
-            </table>
-          }
-        </section>
-
-        @if (viewHistoryLoading()) {
-          <p class="view-loading">Loading update history…</p>
-        } @else if (viewModalHistory().length === 0) {
-          <p class="view-loading">No recorded changes for this business entity yet.</p>
-        }
-
-        @for (group of viewModalHistory(); track group.field) {
-          <section class="view-history">
-            <div class="view-history__header">
-              <h4>{{ historyLabel(group.field) }} History</h4>
-              <span class="view-history__count">
-                {{ group.entries.length }} {{ group.entries.length === 1 ? 'change' : 'changes' }}
-              </span>
-            </div>
-            <table class="view-history__table">
-              <thead>
-                <tr>
-                  <th>Event</th>
-                  <th>Value</th>
-                  <th>Changed By</th>
-                  <th>When</th>
-                </tr>
-              </thead>
-              <tbody>
-                @for (entry of group.entries; track entry.timestamp) {
-                  <tr>
-                    <td>
-                      @if (entry.isInitial) {
-                        <span class="badge">Initial value</span>
-                      } @else {
-                        <span class="badge badge-success">Updated</span>
-                      }
-                    </td>
-                    <td class="view-history__value" [class.is-updated]="!entry.isInitial">
-                      {{ formatHistoryValue(entry.value) }}
-                    </td>
-                    <td>{{ entry.changedBy }}</td>
-                    <td>
-                      <span class="view-history__when">
-                        <i class="pi pi-calendar" aria-hidden="true"></i>
-                        {{ entry.timestamp | date: 'short' }}
-                      </span>
-                    </td>
-                  </tr>
-                }
-              </tbody>
-            </table>
-          </section>
-        }
-      </div>
-
-      <div class="view-modal__footer">
-        <button type="button" class="btn btn-secondary" (click)="closeView()">Close</button>
-      </div>
-    </div>
-  </div>
-}
 
 @if (editEntityId(); as id) {
   <app-business-entity-edit-modal [entityId]="id" (closed)="closeEdit()" (saved)="onEditSaved()" />

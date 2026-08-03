@@ -6,7 +6,11 @@ import { forkJoin } from 'rxjs';
 import { BusinessEntitiesService } from '../../../core/services/business-entities.service';
 import { GroupsService } from '../../../core/services/groups.service';
 import { AuthService } from '../../../core/services/auth.service';
-import { BusinessEntity, BusinessEntityAudit } from '../../../core/models/business-entity.model';
+import {
+  BusinessEntity,
+  BusinessEntityAudit,
+  BusinessEntityType,
+} from '../../../core/models/business-entity.model';
 import { Group } from '../../../core/models/group.model';
 import { canEditEntity, myGroupIds } from '../../../core/utils/group-access.util';
 import { BusinessEntityEditModal } from '../business-entity-edit-modal/business-entity-edit-modal';
@@ -18,6 +22,7 @@ import {
   buildFieldEntries,
   formatHistoryValue,
 } from '../field-history.util';
+import { EntityRowStyle, rowStyleFor, typeLabel } from '../entity-presentation.util';
 
 interface FieldHistoryModalState {
   fieldLabel: string;
@@ -84,6 +89,14 @@ export class BusinessEntityDetail implements OnInit {
         this.loading.set(false);
       },
     });
+  }
+
+  rowStyle(entity: BusinessEntity): EntityRowStyle {
+    return rowStyleFor(entity.type);
+  }
+
+  typeLabel(type: BusinessEntityType): string {
+    return typeLabel(type);
   }
 
   canEdit(): boolean {

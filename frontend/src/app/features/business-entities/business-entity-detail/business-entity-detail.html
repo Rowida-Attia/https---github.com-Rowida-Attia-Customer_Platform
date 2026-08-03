@@ -4,9 +4,25 @@
   } @else if (entity(); as e) {
     <div class="page-header">
       <div>
-        <a class="btn-link" routerLink="/business-entities">← Back to Business Entities</a>
-        <h1>{{ e.name }}</h1>
-        <span class="badge">{{ e.type }}</span>
+        <nav class="breadcrumb" aria-label="Breadcrumb">
+          <a routerLink="/business-entities">Business Entities</a>
+          <span aria-hidden="true">/</span>
+          <span aria-current="page">{{ e.name }}</span>
+        </nav>
+        <div class="identity">
+          <span class="identity__avatar" [style.background]="rowStyle(e).bg" [style.color]="rowStyle(e).color">
+            <i class="pi {{ rowStyle(e).icon }}" aria-hidden="true"></i>
+          </span>
+          <div>
+            <h1>{{ e.name }}</h1>
+            <div class="identity__badges">
+              <span class="badge">{{ typeLabel(e.type) }}</span>
+              @if (e.classification) {
+                <span class="badge">{{ e.classification }}</span>
+              }
+            </div>
+          </div>
+        </div>
       </div>
       @if (canEdit()) {
         <button type="button" class="btn btn-secondary" (click)="openEdit()">Edit</button>

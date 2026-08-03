@@ -1,6 +1,6 @@
 import { Component, OnInit, computed, inject, signal } from '@angular/core';
-import { DatePipe } from '@angular/common';
 import { FormsModule } from '@angular/forms';
+import { RouterLink } from '@angular/router';
 import { forkJoin } from 'rxjs';
 import { BusinessEntitiesService } from '../../../core/services/business-entities.service';
 import { AuthService } from '../../../core/services/auth.service';
@@ -8,69 +8,15 @@ import { TiersService } from '../../../core/services/tiers.service';
 import { GroupsService } from '../../../core/services/groups.service';
 import { Tier } from '../../../core/models/tier.model';
 import { Group } from '../../../core/models/group.model';
-import {
-  BusinessEntity,
-  BusinessEntityAttendee,
-  BusinessEntityAudit,
-  BusinessEntityType,
-} from '../../../core/models/business-entity.model';
+import { BusinessEntity, BusinessEntityType } from '../../../core/models/business-entity.model';
 import { BusinessEntityEditModal } from '../business-entity-edit-modal/business-entity-edit-modal';
 import { BusinessEntityCreateModal } from '../business-entity-create-modal/business-entity-create-modal';
 import { BusinessEntityAssignGroupModal } from '../business-entity-assign-group-modal/business-entity-assign-group-modal';
 import { canEditEntity, myGroupIds } from '../../../core/utils/group-access.util';
 import { ConfirmDialog } from '../../../shared/components/confirm-dialog/confirm-dialog';
-import {
-  FieldHistoryEntry,
-  HistoryFieldKey,
-  TRACKED_HISTORY_FIELDS,
-  buildFieldEntries,
-  formatHistoryValue,
-} from '../field-history.util';
-
-const TYPE_LABELS: Record<BusinessEntityType, string> = {
-  PARTNER: 'Partner',
-  CLIENT: 'Client',
-  END_USER: 'End User',
-};
-
-interface EntityRowStyle {
-  bg: string;
-  color: string;
-  icon: string;
-}
-
-/** Decorative avatar look per business entity type, for visual scannability in the list. */
-const TYPE_ROW_STYLES: Record<BusinessEntityType, EntityRowStyle> = {
-  PARTNER: { bg: '#e0e7ff', color: '#4338ca', icon: 'pi-briefcase' },
-  CLIENT: { bg: '#d1fae5', color: '#047857', icon: 'pi-building' },
-  END_USER: { bg: '#fef3c7', color: '#b45309', icon: 'pi-user' },
-};
+import { EntityRowStyle, rowStyleFor, typeLabel } from '../entity-presentation.util';
 
 type SortDirection = 'asc' | 'desc';
-
-interface FieldHistoryGroup {
-  field: HistoryFieldKey;
-  entries: FieldHistoryEntry[];
-}
-
-const HISTORY_FIELD_LABELS: Record<HistoryFieldKey, string> = {
-  name: 'Name',
-  totalRevenue: 'Total Revenue',
-  successfulOpportunityRate: 'Successful Opportunity Rate',
-  partnershipDurationMonths: 'Partnership Duration',
-  strategicAlignment: 'Strategic Alignment',
-  customerBudgetSize: 'Customer Budget Size',
-  points: 'Points',
-  classification: 'Classification',
-};
-
-/** One labelled row of the view popup summary grid. */
-interface ViewSummaryItem {
-  label: string;
-  value: string;
-  icon: string;
-  tone: 'indigo' | 'green' | 'blue' | 'amber' | 'purple' | 'teal';
-}
 
 interface TierSummaryCard {
   level: 1 | 2 | 3;
@@ -88,8 +34,8 @@ type TypeFilter = BusinessEntityType | 'ALL';
 @Component({
   selector: 'app-business-entity-list',
   imports: [
-    DatePipe,
     FormsModule,
+    RouterLink,
     BusinessEntityEditModal,
     BusinessEntityCreateModal,
     BusinessEntityAssignGroupModal,
@@ -214,9 +160,6 @@ export class BusinessEntityList implements OnInit {
     }));
   });
 
-  readonly viewModal = signal<BusinessEntity | null>(null);
-  readonly viewModalHistory = signal<FieldHistoryGroup[]>([]);
-  readonly viewHistoryLoading = signal(false);
   readonly editEntityId = signal<string | null>(null);
   readonly showCreateModal = signal(false);
   readonly showAssignGroupModal = signal(false);
@@ -225,9 +168,6 @@ export class BusinessEntityList implements OnInit {
   readonly assignGroupMode = signal<'bulk' | 'single'>('bulk');
   readonly entityPendingDelete = signal<BusinessEntity | null>(null);
 
-  /** Cache of raw audit trails per entity, so reopening the view popup doesn't re-fetch. */
-  private readonly auditsByEntity = new Map<string, BusinessEntityAudit[]>();
-
   ngOnInit(): void {
     this.refresh();
     this.loadTiers();
@@ -235,7 +175,6 @@ export class BusinessEntityList implements OnInit {
 
   refresh(): void {
     this.loading.set(true);
-    this.auditsByEntity.clear();
     forkJoin({
       entities: this.entitiesService.list(),
       groups: this.groupsService.list(),
@@ -263,60 +202,6 @@ export class BusinessEntityList implements OnInit {
       next: (tiers) => this.tiers.set(tiers),
       error: () => {},
     });
-  }
-
-  /** Builds one history entry list per field that has actually changed, keyed by field. */
-  private buildViewHistory(entity: BusinessEntity, audits: BusinessEntityAudit[]): FieldHistoryGroup[] {
-    const groups: FieldHistoryGroup[] = [];
-    for (const field of TRACKED_HISTORY_FIELDS) {
-      const entries = buildFieldEntries(entity, field, audits);
-      if (entries.length <= 1) continue;
-      groups.push({ field, entries });
-    }
-    return groups;
-  }
-
-  readonly viewAttendees = computed<BusinessEntityAttendee[]>(() => this.viewModal()?.attendees ?? []);
-
-  readonly viewSummary = computed<ViewSummaryItem[]>(() => {
-    const entity = this.viewModal();
-    if (!entity) return [];
-    return [
-      { label: 'Email', value: entity.email || '—', icon: 'pi-envelope', tone: 'indigo' },
-      { label: 'Phone Number', value: entity.phone || '—', icon: 'pi-phone', tone: 'indigo' },
-      { label: 'Total Revenue', value: this.formatNumber(entity.totalRevenue), icon: 'pi-dollar', tone: 'green' },
-      {
-        label: 'Successful Opportunity Rate',
-        value: this.formatNumber(entity.successfulOpportunityRate),
-        icon: 'pi-chart-line',
-        tone: 'blue',
-      },
-      {
-        label: 'Partnership Duration',
-        value: this.formatNumber(entity.partnershipDurationMonths),
-        icon: 'pi-calendar',
-        tone: 'purple',
-      },
-      {
-        label: 'Strategic Alignment',
-        value: this.formatNumber(entity.strategicAlignment),
-        icon: 'pi-compass',
-        tone: 'teal',
-      },
-      {
-        label: 'Customer Budget Size',
-        value: this.formatNumber(entity.customerBudgetSize),
-        icon: 'pi-wallet',
-        tone: 'amber',
-      },
-      { label: 'Points', value: this.formatNumber(entity.points), icon: 'pi-star', tone: 'amber' },
-      { label: 'Classification', value: entity.classification || '—', icon: 'pi-tag', tone: 'indigo' },
-      { label: 'Groups', value: this.groupNames(entity) || '—', icon: 'pi-users', tone: 'teal' },
-    ];
-  });
-
-  historyLabel(field: HistoryFieldKey): string {
-    return HISTORY_FIELD_LABELS[field] ?? field;
   }
 
   setViewMode(mode: EntityViewMode): void {
@@ -377,11 +262,11 @@ export class BusinessEntityList implements OnInit {
   }
 
   rowStyle(entity: BusinessEntity): EntityRowStyle {
-    return TYPE_ROW_STYLES[entity.type] ?? TYPE_ROW_STYLES.END_USER;
+    return rowStyleFor(entity.type);
   }
 
   typeLabel(type: BusinessEntityType): string {
-    return TYPE_LABELS[type] ?? type;
+    return typeLabel(type);
   }
 
   groupNames(entity: BusinessEntity): string {
@@ -417,38 +302,6 @@ export class BusinessEntityList implements OnInit {
         this.errorMessage.set('Failed to delete business entity.');
       },
     });
-  }
-
-  formatHistoryValue(value: unknown): string {
-    return formatHistoryValue(value);
-  }
-
-  openView(entity: BusinessEntity): void {
-    this.viewModal.set(entity);
-
-    const cached = this.auditsByEntity.get(entity.id);
-    if (cached) {
-      this.viewModalHistory.set(this.buildViewHistory(entity, cached));
-      return;
-    }
-
-    this.viewModalHistory.set([]);
-    this.viewHistoryLoading.set(true);
-    this.entitiesService.getAudit(entity.id).subscribe({
-      next: (audits) => {
-        this.auditsByEntity.set(entity.id, audits);
-        this.viewModalHistory.set(this.buildViewHistory(entity, audits));
-        this.viewHistoryLoading.set(false);
-      },
-      error: () => {
-        this.viewHistoryLoading.set(false);
-      },
-    });
-  }
-
-  closeView(): void {
-    this.viewModal.set(null);
-    this.viewModalHistory.set([]);
   }
 
   openEdit(entity: BusinessEntity): void {
