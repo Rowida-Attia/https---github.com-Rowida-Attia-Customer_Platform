@@ -1,6 +1,6 @@
 import { Component, OnInit, computed, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
-import { ActivatedRoute, RouterLink } from '@angular/router';
+import { ActivatedRoute } from '@angular/router';
 import { forkJoin } from 'rxjs';
 import { BusinessEntitiesService } from '../../../core/services/business-entities.service';
 import { AuthService } from '../../../core/services/auth.service';
@@ -10,6 +10,7 @@ import { Tier } from '../../../core/models/tier.model';
 import { Group } from '../../../core/models/group.model';
 import { BusinessEntity, BusinessEntityType } from '../../../core/models/business-entity.model';
 import { BusinessEntityEditModal } from '../business-entity-edit-modal/business-entity-edit-modal';
+import { BusinessEntityViewModal } from '../business-entity-view-modal/business-entity-view-modal';
 import { BusinessEntityCreateModal } from '../business-entity-create-modal/business-entity-create-modal';
 import { BusinessEntityAssignGroupModal } from '../business-entity-assign-group-modal/business-entity-assign-group-modal';
 import { canEditEntity, myGroupIds } from '../../../core/utils/group-access.util';
@@ -35,7 +36,7 @@ type TypeFilter = BusinessEntityType | 'ALL';
   selector: 'app-business-entity-list',
   imports: [
     FormsModule,
-    RouterLink,
+    BusinessEntityViewModal,
     BusinessEntityEditModal,
     BusinessEntityCreateModal,
     BusinessEntityAssignGroupModal,
@@ -161,6 +162,7 @@ export class BusinessEntityList implements OnInit {
     }));
   });
 
+  readonly viewEntityId = signal<string | null>(null);
   readonly editEntityId = signal<string | null>(null);
   readonly showCreateModal = signal(false);
   readonly showAssignGroupModal = signal(false);
@@ -306,6 +308,14 @@ export class BusinessEntityList implements OnInit {
         this.errorMessage.set('Failed to delete business entity.');
       },
     });
+  }
+
+  openView(entity: BusinessEntity): void {
+    this.viewEntityId.set(entity.id);
+  }
+
+  closeView(): void {
+    this.viewEntityId.set(null);
   }
 
   openEdit(entity: BusinessEntity): void {

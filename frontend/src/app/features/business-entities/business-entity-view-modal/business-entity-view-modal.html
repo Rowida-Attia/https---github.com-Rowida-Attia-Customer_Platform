@@ -1,0 +1,114 @@
+<app-modal [title]="title()" [icon]="headerIcon()" size="md" (closed)="close()">
+  @if (loading()) {
+    <p class="empty-state">Loading…</p>
+  } @else if (errorMessage()) {
+    <p class="error-text">{{ errorMessage() }}</p>
+  } @else if (entity()) {
+    <div class="view-badges">
+      <span class="badge">{{ typeName() }}</span>
+    </div>
+
+    <dl class="view-grid">
+      @for (field of fields(); track field.label) {
+        <div class="view-grid__item">
+          <span class="view-grid__icon view-grid__icon--{{ field.tone }}">
+            <i class="pi {{ field.icon }}" aria-hidden="true"></i>
+          </span>
+          <div class="view-grid__text">
+            <dt>{{ field.label }}</dt>
+            <dd>
+              <span class="view-grid__value">{{ field.value }}</span>
+              @if (hasHistory(field)) {
+                <button
+                  type="button"
+                  class="history-toggle"
+                  [class.history-toggle--open]="isHistoryOpen(field)"
+                  (click)="toggleHistory(field)"
+                  [attr.aria-label]="'View ' + field.label + ' history'"
+                  [attr.aria-expanded]="isHistoryOpen(field)"
+                  [title]="field.historyCount + ' recorded values'"
+                >
+                  <i class="pi pi-history" aria-hidden="true"></i>
+                </button>
+              }
+            </dd>
+          </div>
+        </div>
+      }
+    </dl>
+
+    @if (openHistory(); as history) {
+      <section class="view-section">
+        <div class="view-section__header">
+          <h4>{{ history.label }} History</h4>
+          <span class="badge">{{ history.entries.length }} changes</span>
+        </div>
+        <div class="view-section__scroll">
+          <table>
+            <thead>
+              <tr>
+                <th>Event</th>
+                <th>Value</th>
+                <th>Changed By</th>
+                <th>When</th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (entry of history.entries; track entry.timestamp) {
+                <tr>
+                  <td>
+                    @if (entry.isInitial) {
+                      <span class="badge">Initial value</span>
+                    } @else {
+                      <span class="badge badge-success">Updated</span>
+                    }
+                  </td>
+                  <td>{{ formatHistoryValue(entry.value) }}</td>
+                  <td>{{ entry.changedBy }}</td>
+                  <td>
+                    <i class="pi pi-calendar view-section__cell-icon" aria-hidden="true"></i>
+                    {{ entry.timestamp | date: 'short' }}
+                  </td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+      </section>
+    }
+
+    @if (attendees().length > 0) {
+      <section class="view-section">
+        <div class="view-section__header">
+          <h4>Attendees</h4>
+          <span class="badge">{{ attendees().length }} attendees</span>
+        </div>
+        <div class="view-section__scroll">
+          <table>
+            <thead>
+              <tr>
+                <th>Name</th>
+                <th>Position</th>
+                <th>Email</th>
+                <th>Phone Number</th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (attendee of attendees(); track attendee.id) {
+                <tr>
+                  <td class="view-section__name">{{ attendee.name }}</td>
+                  <td>{{ attendee.position || '—' }}</td>
+                  <td>{{ attendee.email || '—' }}</td>
+                  <td>{{ attendee.phone || '—' }}</td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+      </section>
+    }
+  }
+
+  <a modalFooter class="btn-link" [routerLink]="['/business-entities', entityId]">Open full page</a>
+  <button modalFooter type="button" class="btn btn-secondary" (click)="close()">Close</button>
+</app-modal>

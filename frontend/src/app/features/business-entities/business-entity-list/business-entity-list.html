@@ -194,9 +194,9 @@
                 </td>
                 <td class="actions">
                   <div class="actions-inner">
-                    <a class="btn-circle" [routerLink]="['/business-entities', entity.id]" aria-label="View" title="View">
+                    <button type="button" class="btn-circle" (click)="openView(entity)" aria-label="View" title="View">
                       <i class="pi pi-eye" aria-hidden="true"></i>
-                    </a>
+                    </button>
                     @if (canEdit(entity)) {
                       <button type="button" class="btn-circle" (click)="openEdit(entity)" aria-label="Edit" title="Edit">
                         <i class="pi pi-pencil" aria-hidden="true"></i>
@@ -303,9 +303,9 @@
             </dl>
 
             <div class="entity-card__actions">
-              <a class="btn-circle" [routerLink]="['/business-entities', entity.id]" aria-label="View" title="View">
+              <button type="button" class="btn-circle" (click)="openView(entity)" aria-label="View" title="View">
                 <i class="pi pi-eye" aria-hidden="true"></i>
-              </a>
+              </button>
               @if (canEdit(entity)) {
                 <button type="button" class="btn-circle" (click)="openEdit(entity)" aria-label="Edit" title="Edit">
                   <i class="pi pi-pencil" aria-hidden="true"></i>
@@ -372,6 +372,10 @@
     }
   </div>
 </div>
+
+@if (viewEntityId(); as id) {
+  <app-business-entity-view-modal [entityId]="id" (closed)="closeView()" />
+}
 
 @if (editEntityId(); as id) {
   <app-business-entity-edit-modal [entityId]="id" (closed)="closeEdit()" (saved)="onEditSaved()" />

@@ -286,8 +286,6 @@
   color: var(--color-primary);
   font-size: var(--text-sm);
   cursor: pointer;
-  // The View action is an anchor now that it navigates to the detail route.
-  text-decoration: none;
   transition: background 0.15s ease, color 0.15s ease;
 
   &:hover {
