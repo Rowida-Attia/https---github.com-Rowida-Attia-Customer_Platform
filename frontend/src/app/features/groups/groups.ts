@@ -5,6 +5,7 @@ import { AuthService } from '../../core/services/auth.service';
 import { Group } from '../../core/models/group.model';
 import { GroupCreateModal } from './group-create-modal/group-create-modal';
 import { GroupEditModal } from './group-edit-modal/group-edit-modal';
+import { Modal, ModalFooter } from '../../shared/components/modal/modal';
 
 type ListModalTone = 'violet' | 'indigo' | 'amber' | 'slate';
 
@@ -51,7 +52,7 @@ type SortDirection = 'asc' | 'desc';
 
 @Component({
   selector: 'app-groups',
-  imports: [FormsModule, GroupCreateModal, GroupEditModal],
+  imports: [FormsModule, GroupCreateModal, GroupEditModal, Modal, ModalFooter],
   templateUrl: './groups.html',
   styleUrl: './groups.scss',
 })

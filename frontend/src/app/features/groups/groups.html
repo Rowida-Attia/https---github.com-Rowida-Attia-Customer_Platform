@@ -197,36 +197,27 @@
 }
 
 @if (listModal(); as modal) {
-  <div class="modal-backdrop" (click)="closeListModal()">
-    <div class="modal-card list-modal" (click)="$event.stopPropagation()">
-      <div class="list-modal__header">
-        <span class="list-modal__icon"><i class="pi {{ modal.icon }}" aria-hidden="true"></i></span>
-        <div class="list-modal__heading">
-          <h3>{{ modal.title }}</h3>
-          <p class="list-modal__subtitle">{{ modal.subtitle }}</p>
-        </div>
-        <button type="button" class="list-modal__close" (click)="closeListModal()" aria-label="Close">
-          <i class="pi pi-times" aria-hidden="true"></i>
-        </button>
-      </div>
+  <app-modal
+    [title]="modal.title"
+    [subtitle]="modal.subtitle"
+    [icon]="modal.icon"
+    size="sm"
+    (closed)="closeListModal()"
+  >
+    @if (modal.items.length === 0) {
+      <p class="empty-state">Nothing to show.</p>
+    } @else {
+      <ul class="list-modal__list">
+        @for (item of modal.items; track item.label) {
+          <li class="list-modal__row">
+            <span class="list-modal__avatar"><i class="pi {{ modal.itemIcon }}" aria-hidden="true"></i></span>
+            <span class="list-modal__label">{{ item.label }}</span>
+            <span class="list-modal__badge list-modal__badge--{{ item.tone }}">{{ item.badge }}</span>
+          </li>
+        }
+      </ul>
+    }
 
-      @if (modal.items.length === 0) {
-        <p class="empty-state">Nothing to show.</p>
-      } @else {
-        <ul class="list-modal__list">
-          @for (item of modal.items; track item.label) {
-            <li class="list-modal__row">
-              <span class="list-modal__avatar"><i class="pi {{ modal.itemIcon }}" aria-hidden="true"></i></span>
-              <span class="list-modal__label">{{ item.label }}</span>
-              <span class="list-modal__badge list-modal__badge--{{ item.tone }}">{{ item.badge }}</span>
-            </li>
-          }
-        </ul>
-      }
-
-      <div class="list-modal__footer">
-        <button type="button" class="btn btn-secondary" (click)="closeListModal()">Close</button>
-      </div>
-    </div>
-  </div>
+    <button modalFooter type="button" class="btn btn-secondary" (click)="closeListModal()">Close</button>
+  </app-modal>
 }

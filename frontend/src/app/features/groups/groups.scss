@@ -321,124 +321,17 @@ td {
   }
 }
 
-.modal-backdrop {
-  position: fixed;
-  inset: 0;
-  background: rgba(15, 23, 42, 0.45);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  padding: 1.5rem;
-  z-index: 100;
-}
-
-.modal-card {
-  background: var(--color-surface);
-  border-radius: var(--radius);
-  box-shadow: 0 10px 40px rgba(0, 0, 0, 0.25);
-  padding: 1.5rem;
-  width: 100%;
-  max-width: 420px;
-  max-height: 80vh;
-  overflow-y: auto;
-}
-
-.list-modal {
-  max-width: 480px;
-  padding: 0;
-  overflow: hidden;
-  border-radius: 16px;
-  box-shadow: 0 20px 50px rgba(15, 23, 42, 0.22);
-  display: flex;
-  flex-direction: column;
-
-  .empty-state {
-    padding: 2rem 1.35rem;
-    margin: 0;
-  }
-}
-
-.list-modal__header {
-  display: flex;
-  align-items: flex-start;
-  gap: 0.85rem;
-  flex-shrink: 0;
-  padding: 1.35rem 1.35rem 1.15rem;
-}
-
-.list-modal__icon {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  flex-shrink: 0;
-  width: 2.75rem;
-  height: 2.75rem;
-  border-radius: 12px;
-  background: #eef2ff;
-  color: #4f46e5;
-  font-size: var(--text-lg);
-}
-
-.list-modal__heading {
-  flex: 1;
-  min-width: 0;
-
-  h3 {
-    margin: 0;
-    font-size: var(--text-lg);
-    font-weight: 700;
-    color: #1e293b;
-  }
-}
-
-.list-modal__subtitle {
-  margin: 0.25rem 0 0;
-  font-size: var(--text-sm);
-  color: var(--color-text-muted);
-}
-
-.list-modal__close {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  flex-shrink: 0;
-  width: 2rem;
-  height: 2rem;
-  border: 1px solid #dbeafe;
-  border-radius: 8px;
-  background: var(--color-surface);
-  color: #3b82f6;
-  font-size: var(--text-base);
-  transition: background 0.15s ease, border-color 0.15s ease, color 0.15s ease;
-
-  &:hover {
-    background: #eff6ff;
-    border-color: #bfdbfe;
-    color: #1d4ed8;
-  }
-}
-
 .list-modal__list {
   list-style: none;
   padding: 0;
   margin: 0;
-  flex: 1;
-  min-height: 0;
-  overflow-y: auto;
-}
-
-.list-modal__footer {
-  display: flex;
-  justify-content: flex-end;
-  padding: 0.9rem 1.35rem;
-  border-top: 1px solid #eef1f6;
 }
 
 .list-modal__row {
   display: flex;
   align-items: center;
   gap: 0.85rem;
-  padding: 0.7rem 1.35rem;
+  padding: 0.7rem 0;
   border-top: 1px solid #eef1f6;
 }
 
