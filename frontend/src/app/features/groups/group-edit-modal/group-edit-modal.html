@@ -1,133 +1,121 @@
-<div class="modal-backdrop" (click)="close()">
-  <div class="modal-card" (click)="$event.stopPropagation()">
-    <div class="modal-header">
-      <div class="modal-header__title">
-        <span class="modal-icon"><i class="pi pi-users" aria-hidden="true"></i></span>
-        <div>
-          <h3>Edit Group</h3>
-          <p class="modal-subtitle">Update group details and manage members and business entities.</p>
+<app-modal
+  title="Edit Group"
+  subtitle="Update group details and manage members and business entities."
+  icon="pi-users"
+  (closed)="close()"
+>
+  @if (errorMessage()) {
+    <p class="error-text">{{ errorMessage() }}</p>
+  }
+
+  @if (loading()) {
+    <p class="empty-state">Loading group…</p>
+  } @else {
+    <form id="edit-group-form" [formGroup]="form" (ngSubmit)="save()">
+      <div class="form-row">
+        <div class="form-field">
+          <label for="edit-group-name">Group Name <span class="required">*</span></label>
+          <div class="input-icon">
+            <i class="pi pi-user" aria-hidden="true"></i>
+            <input id="edit-group-name" type="text" formControlName="name" placeholder="e.g. Non Gov Customers" />
+          </div>
+        </div>
+        <div class="form-field">
+          <label for="edit-group-description">Description</label>
+          <input id="edit-group-description" type="text" formControlName="description" placeholder="Optional description" />
         </div>
       </div>
-      <button type="button" class="btn-close" (click)="close()" aria-label="Close">
-        <i class="pi pi-times" aria-hidden="true"></i>
-      </button>
-    </div>
 
-    @if (errorMessage()) {
-      <p class="error-text">{{ errorMessage() }}</p>
-    }
-
-    @if (loading()) {
-      <p class="empty-state">Loading group…</p>
-    } @else {
-      <form [formGroup]="form" (ngSubmit)="save()">
-        <div class="form-row">
-          <div class="form-field">
-            <label for="edit-group-name">Group Name <span class="required">*</span></label>
-            <div class="input-icon">
-              <i class="pi pi-user" aria-hidden="true"></i>
-              <input id="edit-group-name" type="text" formControlName="name" placeholder="e.g. Non Gov Customers" />
+      <div class="picker-row">
+        <div class="picker">
+          <div class="picker__header">
+            <div class="picker__title">
+              <i class="pi pi-users" aria-hidden="true"></i>
+              <span>Members</span>
+              <span class="picker__count">{{ selectedMemberCount() }} selected</span>
+            </div>
+            <div class="picker-search">
+              <i class="pi pi-search" aria-hidden="true"></i>
+              <input
+                type="text"
+                placeholder="Search members…"
+                [value]="memberSearch()"
+                (input)="setMemberSearch($any($event.target).value)"
+                aria-label="Search members"
+              />
             </div>
           </div>
-          <div class="form-field">
-            <label for="edit-group-description">Description</label>
-            <input id="edit-group-description" type="text" formControlName="description" placeholder="Optional description" />
-          </div>
+
+          @if (filteredUsers().length === 0) {
+            <p class="empty-state">No members found.</p>
+          } @else {
+            <ul class="picker-list">
+              @for (user of filteredUsers(); track user.id) {
+                <li>
+                  <label>
+                    <input type="checkbox" [checked]="isMemberChecked(user.id)" (change)="toggleMember(user.id)" />
+                    <span class="avatar" [style.background]="memberAvatar(user).bg" [style.color]="memberAvatar(user).color">
+                      {{ getInitials(user.name) }}
+                    </span>
+                    <span class="picker-list__name">{{ user.name }}</span>
+                    <span class="badge">{{ user.role }}</span>
+                  </label>
+                </li>
+              }
+            </ul>
+          }
         </div>
 
-        <div class="picker-row">
-          <div class="picker">
-            <div class="picker__header">
-              <div class="picker__title">
-                <i class="pi pi-users" aria-hidden="true"></i>
-                <span>Members</span>
-                <span class="picker__count">{{ selectedMemberCount() }} selected</span>
-              </div>
-              <div class="picker-search">
-                <i class="pi pi-search" aria-hidden="true"></i>
-                <input
-                  type="text"
-                  placeholder="Search members…"
-                  [value]="memberSearch()"
-                  (input)="setMemberSearch($any($event.target).value)"
-                  aria-label="Search members"
-                />
-              </div>
+        <div class="picker">
+          <div class="picker__header">
+            <div class="picker__title">
+              <i class="pi pi-building" aria-hidden="true"></i>
+              <span>Business Entities</span>
+              <span class="picker__count">{{ selectedEntityCount() }} selected</span>
             </div>
-
-            @if (filteredUsers().length === 0) {
-              <p class="empty-state">No members found.</p>
-            } @else {
-              <ul class="picker-list">
-                @for (user of filteredUsers(); track user.id) {
-                  <li>
-                    <label>
-                      <input type="checkbox" [checked]="isMemberChecked(user.id)" (change)="toggleMember(user.id)" />
-                      <span class="avatar" [style.background]="memberAvatar(user).bg" [style.color]="memberAvatar(user).color">
-                        {{ getInitials(user.name) }}
-                      </span>
-                      <span class="picker-list__name">{{ user.name }}</span>
-                      <span class="badge">{{ user.role }}</span>
-                    </label>
-                  </li>
-                }
-              </ul>
-            }
-          </div>
-
-          <div class="picker">
-            <div class="picker__header">
-              <div class="picker__title">
-                <i class="pi pi-building" aria-hidden="true"></i>
-                <span>Business Entities</span>
-                <span class="picker__count">{{ selectedEntityCount() }} selected</span>
-              </div>
-              <div class="picker-search">
-                <i class="pi pi-search" aria-hidden="true"></i>
-                <input
-                  type="text"
-                  placeholder="Search entities…"
-                  [value]="entitySearch()"
-                  (input)="setEntitySearch($any($event.target).value)"
-                  aria-label="Search business entities"
-                />
-              </div>
+            <div class="picker-search">
+              <i class="pi pi-search" aria-hidden="true"></i>
+              <input
+                type="text"
+                placeholder="Search entities…"
+                [value]="entitySearch()"
+                (input)="setEntitySearch($any($event.target).value)"
+                aria-label="Search business entities"
+              />
             </div>
-
-            @if (filteredEntities().length === 0) {
-              <p class="empty-state">No business entities found.</p>
-            } @else {
-              <ul class="picker-list">
-                @for (entity of filteredEntities(); track entity.id) {
-                  <li>
-                    <label>
-                      <input type="checkbox" [checked]="isEntityChecked(entity.id)" (change)="toggleEntity(entity.id)" />
-                      <span class="avatar avatar--square" [style.background]="entityAvatar(entity).bg" [style.color]="entityAvatar(entity).color">
-                        <i class="pi pi-building" aria-hidden="true"></i>
-                      </span>
-                      <span class="picker-list__name">{{ entity.name }}</span>
-                      <span class="badge">{{ formatType(entity.type) }}</span>
-                    </label>
-                  </li>
-                }
-              </ul>
-            }
           </div>
-        </div>
 
-        <div class="info-banner">
-          <i class="pi pi-info-circle" aria-hidden="true"></i>
-          <span>You can select multiple members and business entities.</span>
+          @if (filteredEntities().length === 0) {
+            <p class="empty-state">No business entities found.</p>
+          } @else {
+            <ul class="picker-list">
+              @for (entity of filteredEntities(); track entity.id) {
+                <li>
+                  <label>
+                    <input type="checkbox" [checked]="isEntityChecked(entity.id)" (change)="toggleEntity(entity.id)" />
+                    <span class="avatar avatar--square" [style.background]="entityAvatar(entity).bg" [style.color]="entityAvatar(entity).color">
+                      <i class="pi pi-building" aria-hidden="true"></i>
+                    </span>
+                    <span class="picker-list__name">{{ entity.name }}</span>
+                    <span class="badge">{{ formatType(entity.type) }}</span>
+                  </label>
+                </li>
+              }
+            </ul>
+          }
         </div>
+      </div>
 
-        <div class="actions-row">
-          <button type="button" class="btn btn-secondary" (click)="close()">Cancel</button>
-          <button type="submit" class="btn" [disabled]="saving()">
-            <i class="pi pi-users" aria-hidden="true"></i>
-            {{ saving() ? 'Saving…' : 'Save Changes' }}
-          </button>
-        </div>
-      </form>
-    }
-  </div>
-</div>
+      <div class="info-banner">
+        <i class="pi pi-info-circle" aria-hidden="true"></i>
+        <span>You can select multiple members and business entities.</span>
+      </div>
+    </form>
+  }
+
+  <button modalFooter type="button" class="btn btn-secondary" (click)="close()">Cancel</button>
+  <button modalFooter type="submit" form="edit-group-form" class="btn" [disabled]="saving() || loading()">
+    <i class="pi pi-users" aria-hidden="true"></i>
+    {{ saving() ? 'Saving…' : 'Save Changes' }}
+  </button>
+</app-modal>
