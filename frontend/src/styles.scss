@@ -9,7 +9,8 @@
   --color-surface: #ffffff;
   --color-border: #e2e6ed;
   --color-text: #1f2937;
-  --color-text-muted: #6b7280;
+  // #6b7280 measured 4.47:1 against --color-bg, just under the WCAG AA floor.
+  --color-text-muted: #566070;
   --color-danger: #dc2626;
   --color-success: #16a34a;
   --radius: 8px;
