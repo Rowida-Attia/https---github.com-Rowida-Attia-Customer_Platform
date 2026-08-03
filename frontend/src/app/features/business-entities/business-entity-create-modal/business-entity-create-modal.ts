@@ -40,6 +40,19 @@ export class BusinessEntityCreateModal {
 
   readonly classificationPreview = computed(() => calculateClassification(this.pointsValue()) ?? '—');
 
+  readonly classificationBadgeClass = computed(() => {
+    switch (this.classificationPreview()) {
+      case 'Tier 1':
+        return 'badge-success';
+      case 'Tier 2':
+        return 'badge-warning';
+      case 'Tier 3':
+        return 'badge-danger';
+      default:
+        return 'badge';
+    }
+  });
+
   save(): void {
     if (this.form.invalid) {
       this.form.markAllAsTouched();

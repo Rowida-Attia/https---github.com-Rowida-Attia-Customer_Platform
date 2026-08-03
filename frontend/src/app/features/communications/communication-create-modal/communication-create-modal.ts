@@ -17,6 +17,26 @@ function toTimeInputValue(date: Date): string {
   return `${hours}:${minutes}`;
 }
 
+interface AvatarStyle {
+  bg: string;
+  color: string;
+}
+
+/** Decorative avatar colors cycled per member, purely for visual variety. */
+const MEMBER_AVATAR_COLORS: AvatarStyle[] = [
+  { bg: '#dbeafe', color: '#1d4ed8' },
+  { bg: '#fce7f3', color: '#be185d' },
+  { bg: '#ede9fe', color: '#6d28d9' },
+  { bg: '#fef3c7', color: '#b45309' },
+  { bg: '#d1fae5', color: '#047857' },
+];
+
+const TYPE_ICON: Record<CommunicationType, string> = {
+  MEETING: 'pi-users',
+  CALL: 'pi-phone',
+  MESSAGE: 'pi-comment',
+};
+
 @Component({
   selector: 'app-communication-create-modal',
   imports: [ReactiveFormsModule, FormsModule],
@@ -78,6 +98,38 @@ export class CommunicationCreateModal implements OnInit {
 
   get selectedMembers(): User[] {
     return this.users.filter((u) => this.selectedIds.includes(u.id));
+  }
+
+  setType(type: CommunicationType): void {
+    this.form.controls.type.setValue(type);
+  }
+
+  typeIcon(type: CommunicationType): string {
+    return TYPE_ICON[type] ?? 'pi-calendar';
+  }
+
+  formatType(type: string): string {
+    const label = type.replace(/_/g, ' ').toLowerCase();
+    return label.charAt(0).toUpperCase() + label.slice(1);
+  }
+
+  getInitials(name: string): string {
+    const parts = name.trim().split(/\s+/).filter(Boolean);
+    if (parts.length === 0) return '?';
+    if (parts.length === 1) return parts[0][0].toUpperCase();
+    return (parts[0][0] + parts[1][0]).toUpperCase();
+  }
+
+  memberAvatar(user: User): AvatarStyle {
+    return MEMBER_AVATAR_COLORS[this.hashCode(user.id) % MEMBER_AVATAR_COLORS.length];
+  }
+
+  private hashCode(value: string): number {
+    let hash = 0;
+    for (let i = 0; i < value.length; i++) {
+      hash = (hash * 31 + value.charCodeAt(i)) | 0;
+    }
+    return Math.abs(hash);
   }
 
   addParticipant(): void {

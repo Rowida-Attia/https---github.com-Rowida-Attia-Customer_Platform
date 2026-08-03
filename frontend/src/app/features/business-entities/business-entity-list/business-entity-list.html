@@ -1,9 +1,15 @@
 <div class="page">
   <div class="page-header">
-    <h1>Business Entities</h1>
+    <div>
+      <h1>Business Entities</h1>
+      <p class="page-subtitle">Manage and monitor business entity performance</p>
+    </div>
     @if (auth.isAdmin()) {
       <div class="header-actions">
-        <button type="button" class="btn" (click)="openCreate()">+ Add Business Entities</button>
+        <button type="button" class="btn" (click)="openCreate()">
+          <i class="pi pi-plus" aria-hidden="true"></i>
+          Add Business Entities
+        </button>
       </div>
     }
   </div>
@@ -29,19 +35,41 @@
     </div>
   }
 
-  <div class="card">
-    @if (!loading() && entities().length > 0) {
-      <div class="filters-bar">
-        <div class="search-field">
-          <i class="pi pi-search" aria-hidden="true"></i>
-          <input
-            type="text"
-            placeholder="Search by name, email, or phone…"
-            [ngModel]="searchTerm()"
-            (ngModelChange)="setSearchTerm($event)"
-            aria-label="Search business entities"
-          />
+  <div class="card entities-card">
+    <div class="entities-card__header">
+      <div class="entities-card__title">
+        <span class="entities-card__icon"><i class="pi pi-building" aria-hidden="true"></i></span>
+        <h2>Business Entities</h2>
+      </div>
+      @if (!loading() && entities().length > 0) {
+        <div class="entities-card__tools">
+          <div class="search-field">
+            <i class="pi pi-search" aria-hidden="true"></i>
+            <input
+              type="text"
+              placeholder="Search by name, email, or phone…"
+              [ngModel]="searchTerm()"
+              (ngModelChange)="setSearchTerm($event)"
+              aria-label="Search business entities"
+            />
+          </div>
+          <button
+            type="button"
+            class="btn-filter"
+            [class.active]="hasActiveFilters()"
+            (click)="toggleFilters()"
+            aria-label="Toggle filters"
+          >
+            <i class="pi pi-filter" aria-hidden="true"></i>
+            Filter
+            <i class="pi" [class.pi-chevron-down]="!filtersOpen()" [class.pi-chevron-up]="filtersOpen()" aria-hidden="true"></i>
+          </button>
         </div>
+      }
+    </div>
+
+    @if (filtersOpen() && !loading() && entities().length > 0) {
+      <div class="filters-bar">
         <select [ngModel]="typeFilter()" (ngModelChange)="setTypeFilter($event)" aria-label="Filter by type">
           <option value="ALL">All Types</option>
           <option value="PARTNER">Partner</option>
@@ -98,7 +126,17 @@
         <table>
           <thead>
             <tr>
-              <th>Business Entities</th>
+              <th>
+                <button type="button" class="sort-btn" (click)="toggleSort()">
+                  Business Entities
+                  <i
+                    class="pi"
+                    [class.pi-sort-amount-up]="sortDirection() === 'asc'"
+                    [class.pi-sort-amount-down]="sortDirection() === 'desc'"
+                    aria-hidden="true"
+                  ></i>
+                </button>
+              </th>
               <th>Business Partner Type</th>
               <th>Total Revenue</th>
               <th>Successful Opportunity Rate</th>
@@ -107,14 +145,23 @@
               <th>Customer Budget Size</th>
               <th>Points</th>
               <th>Classification</th>
-              <th></th>
+              <th>Actions</th>
             </tr>
           </thead>
           <tbody>
-            @for (entity of filteredEntities(); track entity.id) {
+            @for (entity of pagedEntities(); track entity.id) {
               <tr>
                 <td>
-                  <span class="cell-value">{{ entity.name }}</span>
+                  <div class="entity-name">
+                    <span
+                      class="entity-avatar"
+                      [style.background]="rowStyle(entity).bg"
+                      [style.color]="rowStyle(entity).color"
+                    >
+                      <i class="pi {{ rowStyle(entity).icon }}" aria-hidden="true"></i>
+                    </span>
+                    <span class="entity-name__text">{{ entity.name }}</span>
+                  </div>
                 </td>
                 <td>
                   <span class="badge">{{ typeLabel(entity.type) }}</span>
@@ -141,31 +188,79 @@
                   <span class="cell-value">{{ entity.classification || '—' }}</span>
                 </td>
                 <td class="actions">
-                  <button type="button" class="btn-icon" (click)="openView(entity)" aria-label="View" title="View">
-                    <i class="pi pi-eye" aria-hidden="true"></i>
-                  </button>
-                  @if (canEdit(entity)) {
-                    <button type="button" class="btn-icon" (click)="openEdit(entity)" aria-label="Edit" title="Edit">
-                      <i class="pi pi-pencil" aria-hidden="true"></i>
+                  <div class="actions-inner">
+                    <button type="button" class="btn-circle" (click)="openView(entity)" aria-label="View" title="View">
+                      <i class="pi pi-eye" aria-hidden="true"></i>
                     </button>
-                  }
-                  @if (auth.isAdmin()) {
-                    <button type="button" class="btn-icon" (click)="openAssignGroupForEntity(entity)" aria-label="Assign to Group" title="Assign to Group">
-                      <i class="pi pi-users" aria-hidden="true"></i>
-                    </button>
-                    <button type="button" class="btn-icon btn-icon--danger" (click)="deleteEntity(entity)" aria-label="Delete" title="Delete">
-                      <i class="pi pi-trash" aria-hidden="true"></i>
-                    </button>
-                  }
+                    @if (canEdit(entity)) {
+                      <button type="button" class="btn-circle" (click)="openEdit(entity)" aria-label="Edit" title="Edit">
+                        <i class="pi pi-pencil" aria-hidden="true"></i>
+                      </button>
+                    }
+                    @if (auth.isAdmin()) {
+                      <button type="button" class="btn-circle btn-circle--success" (click)="openAssignGroupForEntity(entity)" aria-label="Assign to Group" title="Assign to Group">
+                        <i class="pi pi-users" aria-hidden="true"></i>
+                      </button>
+                      <button type="button" class="btn-circle btn-circle--danger" (click)="deleteEntity(entity)" aria-label="Delete" title="Delete">
+                        <i class="pi pi-trash" aria-hidden="true"></i>
+                      </button>
+                    }
+                  </div>
                 </td>
               </tr>
             }
           </tbody>
         </table>
       </div>
+
+      <div class="table-footer">
+        <p class="table-footer__summary">
+          Showing {{ rangeStart() }} to {{ rangeEnd() }} of {{ filteredEntities().length }} business entities
+        </p>
+        <div class="pagination">
+          <button
+            type="button"
+            class="pagination__btn"
+            (click)="prevPage()"
+            [disabled]="currentPage() === 1"
+            aria-label="Previous page"
+          >
+            <i class="pi pi-chevron-left" aria-hidden="true"></i>
+          </button>
+          @for (page of pageNumbers(); track page) {
+            <button
+              type="button"
+              class="pagination__btn"
+              [class.active]="page === currentPage()"
+              (click)="goToPage(page)"
+            >
+              {{ page }}
+            </button>
+          }
+          <button
+            type="button"
+            class="pagination__btn"
+            (click)="nextPage()"
+            [disabled]="currentPage() === totalPages()"
+            aria-label="Next page"
+          >
+            <i class="pi pi-chevron-right" aria-hidden="true"></i>
+          </button>
+        </div>
+        <select
+          class="page-size-select"
+          [ngModel]="pageSize()"
+          (ngModelChange)="setPageSize($event)"
+          aria-label="Business entities per page"
+        >
+          @for (size of pageSizeOptions; track size) {
+            <option [ngValue]="size">{{ size }} / page</option>
+          }
+        </select>
+      </div>
     } @else {
       <div class="entity-cards">
-        @for (entity of filteredEntities(); track entity.id) {
+        @for (entity of pagedEntities(); track entity.id) {
           <div class="entity-card">
             <div class="entity-card__header">
               <h3 class="entity-card__title">{{ entity.name }}</h3>
@@ -203,19 +298,19 @@
             </dl>
 
             <div class="entity-card__actions">
-              <button type="button" class="btn-icon" (click)="openView(entity)" aria-label="View" title="View">
+              <button type="button" class="btn-circle" (click)="openView(entity)" aria-label="View" title="View">
                 <i class="pi pi-eye" aria-hidden="true"></i>
               </button>
               @if (canEdit(entity)) {
-                <button type="button" class="btn-icon" (click)="openEdit(entity)" aria-label="Edit" title="Edit">
+                <button type="button" class="btn-circle" (click)="openEdit(entity)" aria-label="Edit" title="Edit">
                   <i class="pi pi-pencil" aria-hidden="true"></i>
                 </button>
               }
               @if (auth.isAdmin()) {
-                <button type="button" class="btn-icon" (click)="openAssignGroupForEntity(entity)" aria-label="Assign to Group" title="Assign to Group">
+                <button type="button" class="btn-circle btn-circle--success" (click)="openAssignGroupForEntity(entity)" aria-label="Assign to Group" title="Assign to Group">
                   <i class="pi pi-users" aria-hidden="true"></i>
                 </button>
-                <button type="button" class="btn-icon btn-icon--danger" (click)="deleteEntity(entity)" aria-label="Delete" title="Delete">
+                <button type="button" class="btn-circle btn-circle--danger" (click)="deleteEntity(entity)" aria-label="Delete" title="Delete">
                   <i class="pi pi-trash" aria-hidden="true"></i>
                 </button>
               }
@@ -223,109 +318,146 @@
           </div>
         }
       </div>
+
+      <div class="table-footer">
+        <p class="table-footer__summary">
+          Showing {{ rangeStart() }} to {{ rangeEnd() }} of {{ filteredEntities().length }} business entities
+        </p>
+        <div class="pagination">
+          <button
+            type="button"
+            class="pagination__btn"
+            (click)="prevPage()"
+            [disabled]="currentPage() === 1"
+            aria-label="Previous page"
+          >
+            <i class="pi pi-chevron-left" aria-hidden="true"></i>
+          </button>
+          @for (page of pageNumbers(); track page) {
+            <button
+              type="button"
+              class="pagination__btn"
+              [class.active]="page === currentPage()"
+              (click)="goToPage(page)"
+            >
+              {{ page }}
+            </button>
+          }
+          <button
+            type="button"
+            class="pagination__btn"
+            (click)="nextPage()"
+            [disabled]="currentPage() === totalPages()"
+            aria-label="Next page"
+          >
+            <i class="pi pi-chevron-right" aria-hidden="true"></i>
+          </button>
+        </div>
+        <select
+          class="page-size-select"
+          [ngModel]="pageSize()"
+          (ngModelChange)="setPageSize($event)"
+          aria-label="Business entities per page"
+        >
+          @for (size of pageSizeOptions; track size) {
+            <option [ngValue]="size">{{ size }} / page</option>
+          }
+        </select>
+      </div>
     }
   </div>
 </div>
 
 @if (viewModal(); as v) {
   <div class="modal-backdrop" (click)="closeView()">
-    <div class="modal-card" (click)="$event.stopPropagation()">
-      <div class="modal-header">
-        <div>
-          <h3>{{ v.name }}</h3>
-          <p class="hint">
-            <span class="badge">{{ v.type }}</span>
-          </p>
+    <div class="modal-card view-modal" (click)="$event.stopPropagation()">
+      <div class="view-modal__header">
+        <div class="view-modal__identity">
+          <span class="view-modal__avatar">
+            <i class="pi {{ rowStyle(v).icon }}" aria-hidden="true"></i>
+          </span>
+          <div>
+            <h3>{{ v.name }}</h3>
+            <span class="badge view-modal__type">{{ typeLabel(v.type) }}</span>
+          </div>
         </div>
-        <button type="button" class="btn-link" (click)="closeView()" aria-label="Close">✕</button>
+        <button type="button" class="view-modal__close" (click)="closeView()" aria-label="Close">
+          <i class="pi pi-times" aria-hidden="true"></i>
+        </button>
       </div>
 
-      @if (viewHistoryLoading()) {
-        <p class="hint view-loading">Loading update history…</p>
-      }
+      <div class="view-modal__body">
+        <dl class="view-summary">
+          @for (item of viewSummary(); track item.label) {
+            <div class="view-summary__item">
+              <span class="view-summary__icon tone-{{ item.tone }}">
+                <i class="pi {{ item.icon }}" aria-hidden="true"></i>
+              </span>
+              <div class="view-summary__text">
+                <dt>{{ item.label }}</dt>
+                <dd>{{ item.value }}</dd>
+              </div>
+            </div>
+          }
+        </dl>
 
-      <dl class="view-fields">
-        <div class="view-field">
-          <dt>Email</dt>
-          <dd>{{ v.email || '—' }}</dd>
-        </div>
-        <div class="view-field">
-          <dt>Phone Number</dt>
-          <dd>{{ v.phone || '—' }}</dd>
-        </div>
-        <div class="view-field">
-          <dt>Total Revenue</dt>
-          <dd>{{ formatNumber(v.totalRevenue) }}</dd>
-          <ng-container *ngTemplateOutlet="fieldHistory; context: { $implicit: historyFor('totalRevenue') }" />
-        </div>
-        <div class="view-field">
-          <dt>Successful Opportunity Rate</dt>
-          <dd>{{ formatNumber(v.successfulOpportunityRate) }}</dd>
-          <ng-container *ngTemplateOutlet="fieldHistory; context: { $implicit: historyFor('successfulOpportunityRate') }" />
-        </div>
-        <div class="view-field">
-          <dt>Partnership Duration</dt>
-          <dd>{{ formatNumber(v.partnershipDurationMonths) }}</dd>
-          <ng-container *ngTemplateOutlet="fieldHistory; context: { $implicit: historyFor('partnershipDurationMonths') }" />
-        </div>
-        <div class="view-field">
-          <dt>Strategic Alignment</dt>
-          <dd>{{ formatNumber(v.strategicAlignment) }}</dd>
-          <ng-container *ngTemplateOutlet="fieldHistory; context: { $implicit: historyFor('strategicAlignment') }" />
-        </div>
-        <div class="view-field">
-          <dt>Customer Budget Size</dt>
-          <dd>{{ formatNumber(v.customerBudgetSize) }}</dd>
-          <ng-container *ngTemplateOutlet="fieldHistory; context: { $implicit: historyFor('customerBudgetSize') }" />
-        </div>
-        <div class="view-field">
-          <dt>Points</dt>
-          <dd>{{ formatNumber(v.points) }}</dd>
-          <ng-container *ngTemplateOutlet="fieldHistory; context: { $implicit: historyFor('points') }" />
-        </div>
-        <div class="view-field">
-          <dt>Classification</dt>
-          <dd>{{ v.classification || '—' }}</dd>
-        </div>
-        <div class="view-field">
-          <dt>Groups</dt>
-          <dd>{{ groupNames(v) || '—' }}</dd>
-        </div>
-      </dl>
+        @if (viewHistoryLoading()) {
+          <p class="view-loading">Loading update history…</p>
+        } @else if (viewModalHistory().length === 0) {
+          <p class="view-loading">No recorded changes for this business entity yet.</p>
+        }
+
+        @for (group of viewModalHistory(); track group.field) {
+          <section class="view-history">
+            <div class="view-history__header">
+              <h4>{{ historyLabel(group.field) }} History</h4>
+              <span class="view-history__count">
+                {{ group.entries.length }} {{ group.entries.length === 1 ? 'change' : 'changes' }}
+              </span>
+            </div>
+            <table class="view-history__table">
+              <thead>
+                <tr>
+                  <th>Event</th>
+                  <th>Value</th>
+                  <th>Changed By</th>
+                  <th>When</th>
+                </tr>
+              </thead>
+              <tbody>
+                @for (entry of group.entries; track entry.timestamp) {
+                  <tr>
+                    <td>
+                      @if (entry.isInitial) {
+                        <span class="badge">Initial value</span>
+                      } @else {
+                        <span class="badge badge-success">Updated</span>
+                      }
+                    </td>
+                    <td class="view-history__value" [class.is-updated]="!entry.isInitial">
+                      {{ formatHistoryValue(entry.value) }}
+                    </td>
+                    <td>{{ entry.changedBy }}</td>
+                    <td>
+                      <span class="view-history__when">
+                        <i class="pi pi-calendar" aria-hidden="true"></i>
+                        {{ entry.timestamp | date: 'short' }}
+                      </span>
+                    </td>
+                  </tr>
+                }
+              </tbody>
+            </table>
+          </section>
+        }
+      </div>
+
+      <div class="view-modal__footer">
+        <button type="button" class="btn btn-secondary" (click)="closeView()">Close</button>
+      </div>
     </div>
   </div>
 }
-
-<ng-template #fieldHistory let-entries>
-  @if (entries.length > 0) {
-    <table class="view-field__history">
-      <thead>
-        <tr>
-          <th>Event</th>
-          <th>Value</th>
-          <th>Changed By</th>
-          <th>When</th>
-        </tr>
-      </thead>
-      <tbody>
-        @for (entry of entries; track entry.timestamp) {
-          <tr>
-            <td>
-              @if (entry.isInitial) {
-                <span class="badge">Initial value</span>
-              } @else {
-                <span class="badge badge-success">Updated</span>
-              }
-            </td>
-            <td>{{ formatHistoryValue(entry.value) }}</td>
-            <td>{{ entry.changedBy }}</td>
-            <td>{{ entry.timestamp | date: 'short' }}</td>
-          </tr>
-        }
-      </tbody>
-    </table>
-  }
-</ng-template>
 
 @if (editEntityId(); as id) {
   <app-business-entity-edit-modal [entityId]="id" (closed)="closeEdit()" (saved)="onEditSaved()" />

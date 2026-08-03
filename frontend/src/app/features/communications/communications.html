@@ -89,56 +89,104 @@
   @if (selectedCommunication(); as c) {
     <div class="modal-backdrop" (click)="closeDetail()">
       <div class="modal-card detail-card" (click)="$event.stopPropagation()">
-        <button type="button" class="btn-link close-btn" (click)="closeDetail()" aria-label="Close">✕</button>
-
-        <h3 class="detail-title">{{ c.organization || c.type }}</h3>
-        @if (c.contactPerson || c.position) {
-          <p class="detail-subtitle">
-            {{ c.contactPerson }}{{ c.contactPerson && c.position ? ' — ' : '' }}{{ c.position }}
-          </p>
-        }
+        <div class="detail-header">
+          <div class="detail-header__title">
+            <span class="detail-icon" [class]="'type-' + c.type.toLowerCase()">
+              <i [class]="'pi ' + typeIcon(c.type)" aria-hidden="true"></i>
+            </span>
+            <div>
+              <h3 class="detail-title">{{ c.organization || c.type }}</h3>
+              @if (c.contactPerson || c.position) {
+                <p class="detail-subtitle">
+                  {{ c.contactPerson }}{{ c.contactPerson && c.position ? ' — ' : '' }}{{ c.position }}
+                </p>
+              }
+            </div>
+          </div>
+          <button type="button" class="btn-close" (click)="closeDetail()" aria-label="Close">
+            <i class="pi pi-times" aria-hidden="true"></i>
+          </button>
+        </div>
 
         <hr class="detail-divider" />
 
         <div class="detail-meta-row">
-          <span class="type-badge" [class]="'type-' + c.type.toLowerCase()">{{ c.type }}</span>
-          <span class="detail-date">{{ c.scheduledAt | date: 'EEEE d MMMM' }}</span>
+          <span class="type-badge" [class]="'type-' + c.type.toLowerCase()">
+            <i [class]="'pi ' + typeIcon(c.type)" aria-hidden="true"></i>
+            {{ c.type }}
+          </span>
+          <span class="meta-chip">
+            <i class="pi pi-calendar" aria-hidden="true"></i>
+            {{ c.scheduledAt | date: 'EEEE d MMMM' }}
+          </span>
+          <span class="meta-chip">
+            <i class="pi pi-clock" aria-hidden="true"></i>
+            {{ c.scheduledAt | date: 'shortTime' }}
+          </span>
         </div>
 
         @if (c.notes) {
-          <p class="detail-notes">{{ c.notes }}</p>
+          <div class="detail-notes">
+            <i class="pi pi-align-left" aria-hidden="true"></i>
+            <p>{{ c.notes }}</p>
+          </div>
         }
 
         <div class="detail-field">
-          <label>Members</label>
+          <label>
+            <i class="pi pi-users" aria-hidden="true"></i>
+            Members
+            <span class="detail-count">{{ c.participants.length }}</span>
+          </label>
           @if (c.participants.length > 0) {
             <div class="participant-picker">
               @for (p of c.participants; track p.id) {
-                <span class="participant-chip">{{ p.name }} ({{ p.role }})</span>
+                <span class="participant-chip">
+                  <span class="avatar" [style.background]="memberAvatar(p.id).bg" [style.color]="memberAvatar(p.id).color">
+                    {{ getInitials(p.name) }}
+                  </span>
+                  <span class="participant-chip__name">{{ p.name }}</span>
+                  <span class="badge">{{ p.role }}</span>
+                </span>
               }
             </div>
           } @else {
-            <p class="empty-state">No members assigned.</p>
+            <p class="detail-hint">No members assigned.</p>
           }
         </div>
 
         <div class="detail-field">
-          <label>Status</label>
+          <label>
+            <i class="pi pi-flag" aria-hidden="true"></i>
+            Status
+          </label>
           @if (canUpdateStatus(c)) {
-            <select [ngModel]="c.status" (ngModelChange)="updateStatus(c, $event)" [ngModelOptions]="{ standalone: true }">
+            <select
+              [class]="'status-select status-' + c.status.toLowerCase()"
+              [ngModel]="c.status"
+              (ngModelChange)="updateStatus(c, $event)"
+              [ngModelOptions]="{ standalone: true }"
+            >
               @for (s of statuses; track s) {
                 <option [value]="s">{{ s }}</option>
               }
             </select>
           } @else {
-            <span class="badge">{{ c.status }}</span>
+            <span class="status-badge" [class]="'status-' + c.status.toLowerCase()">{{ c.status }}</span>
           }
         </div>
 
         @if (auth.isAdmin()) {
+          <hr class="detail-divider" />
           <div class="actions-row">
-            <button type="button" class="btn btn-secondary" (click)="openEdit(c)">Edit</button>
-            <button type="button" class="btn-link" (click)="deleteCommunication(c)">Delete</button>
+            <button type="button" class="btn btn-secondary" (click)="openEdit(c)">
+              <i class="pi pi-pencil" aria-hidden="true"></i>
+              Edit
+            </button>
+            <button type="button" class="btn btn-outline-danger" (click)="deleteCommunication(c)">
+              <i class="pi pi-trash" aria-hidden="true"></i>
+              Delete
+            </button>
           </div>
         }
       </div>

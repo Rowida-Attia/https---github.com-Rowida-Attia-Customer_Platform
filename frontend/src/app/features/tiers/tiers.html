@@ -1,10 +1,21 @@
 <div class="page">
   <div class="page-header">
-    <h1>Tier Configuration</h1>
+    <div>
+      <h1>Tier Configuration</h1>
+      <p class="page-subtitle">Configure the tier thresholds and review the final classifications.</p>
+    </div>
   </div>
 
-  <div class="card">
-    <h2 class="section-title">Edit Tier Configuration</h2>
+  <div class="card config-card">
+    <div class="config-card__header">
+      <span class="config-card__icon"><i class="pi pi-sliders-h" aria-hidden="true"></i></span>
+      <div>
+        <h2>Edit Tier Configuration</h2>
+        <p class="config-card__subtitle">
+          Set the minimum points required for each tier. Points are used to determine the final classification.
+        </p>
+      </div>
+    </div>
 
     @if (errorMessage()) {
       <p class="error-text">{{ errorMessage() }}</p>
@@ -14,24 +25,40 @@
       <p class="empty-state">Loading tier configuration…</p>
     } @else {
       <form [formGroup]="form" (ngSubmit)="submit()">
-        <p class="hint">A customer qualifies for a tier once their points reach its threshold.</p>
-
         <div class="form-row">
           <div class="form-field">
-            <label for="tier1Min">Tier 1 ≥</label>
+            <label for="tier1Min">
+              Tier 1 ≥ (Points)
+              <i
+                class="pi pi-info-circle"
+                title="A business entity qualifies for Tier 1 once its points reach this value."
+                aria-hidden="true"
+              ></i>
+            </label>
             <input id="tier1Min" type="number" min="1" max="100" formControlName="tier1Min" />
           </div>
 
           <div class="form-field">
-            <label for="tier2Min">Tier 2 ≥</label>
+            <label for="tier2Min">
+              Tier 2 ≥ (Points)
+              <i
+                class="pi pi-info-circle"
+                title="A business entity qualifies for Tier 2 once its points reach this value."
+                aria-hidden="true"
+              ></i>
+            </label>
             <input id="tier2Min" type="number" min="0" max="99" formControlName="tier2Min" />
           </div>
         </div>
 
-        <p class="hint">Anything below the Tier 2 threshold is classified as Tier 3.</p>
+        <div class="info-banner">
+          <span class="info-banner__icon"><i class="pi pi-info-circle" aria-hidden="true"></i></span>
+          <span>Any entity below Tier 2 threshold will be classified as Tier 3.</span>
+        </div>
 
         <div class="actions-row">
           <button type="submit" class="btn" [disabled]="saving()">
+            <i class="pi pi-save" aria-hidden="true"></i>
             {{ saving() ? 'Saving…' : 'Save Changes' }}
           </button>
         </div>

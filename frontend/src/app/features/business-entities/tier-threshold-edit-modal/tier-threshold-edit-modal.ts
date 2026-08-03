@@ -30,6 +30,15 @@ export class TierThresholdEditModal implements OnInit {
     tier2Min: [50, [Validators.required, Validators.min(0), Validators.max(99)]],
   });
 
+  /** Live preview values for the "Final Classifications" card, reflecting unsaved form edits. */
+  get tier1MinScore(): number {
+    return this.form.get('tier1Min')?.value ?? 75;
+  }
+
+  get tier2MinScore(): number {
+    return this.form.get('tier2Min')?.value ?? 50;
+  }
+
   ngOnInit(): void {
     this.tiersService.list().subscribe({
       next: (tiers) => {

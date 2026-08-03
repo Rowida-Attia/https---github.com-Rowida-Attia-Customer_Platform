@@ -1,39 +1,66 @@
 <div class="modal-backdrop" (click)="close()">
   <div class="modal-card" (click)="$event.stopPropagation()">
-    <div class="modal-header">
-      <h3>Edit Tier Configuration</h3>
+    <div class="modal-close-row">
       <button type="button" class="btn-link" (click)="close()" aria-label="Close">✕</button>
     </div>
 
-    @if (errorMessage()) {
-      <p class="error-text">{{ errorMessage() }}</p>
-    }
+    <div class="card">
+      <h2 class="section-title">Edit Tier Configuration</h2>
 
-    @if (loading()) {
-      <p class="empty-state">Loading tier configuration…</p>
-    } @else {
-      <form [formGroup]="form" (ngSubmit)="submit()">
-        <p class="hint">A customer qualifies for a tier once their points reach its threshold.</p>
+      @if (errorMessage()) {
+        <p class="error-text">{{ errorMessage() }}</p>
+      }
 
-        <div class="form-field">
-          <label for="tier1Min">Tier 1 ≥</label>
-          <input id="tier1Min" type="number" min="1" max="100" formControlName="tier1Min" />
+      @if (loading()) {
+        <p class="empty-state">Loading tier configuration…</p>
+      } @else {
+        <form [formGroup]="form" (ngSubmit)="submit()">
+          <p class="hint">A customer qualifies for a tier once their points reach its threshold.</p>
+
+          <div class="form-row">
+            <div class="form-field">
+              <label for="tier1Min">Tier 1 ≥</label>
+              <input id="tier1Min" type="number" min="1" max="100" formControlName="tier1Min" />
+            </div>
+
+            <div class="form-field">
+              <label for="tier2Min">Tier 2 ≥</label>
+              <input id="tier2Min" type="number" min="0" max="99" formControlName="tier2Min" />
+            </div>
+          </div>
+
+          <p class="hint">Anything below the Tier 2 threshold is classified as Tier 3.</p>
+
+          <div class="actions-row">
+            <button type="submit" class="btn" [disabled]="saving()">
+              {{ saving() ? 'Saving…' : 'Save Changes' }}
+            </button>
+            <button type="button" class="btn btn-secondary" (click)="close()">Cancel</button>
+          </div>
+        </form>
+      }
+    </div>
+
+    @if (!loading()) {
+      <div class="card classification-legend">
+        <div class="legend-header">
+          <h3>Final Classifications</h3>
         </div>
-
-        <div class="form-field">
-          <label for="tier2Min">Tier 2 ≥</label>
-          <input id="tier2Min" type="number" min="0" max="99" formControlName="tier2Min" />
-        </div>
-
-        <p class="hint">Anything below the Tier 2 threshold is classified as Tier 3.</p>
-
-        <div class="actions-row">
-          <button type="submit" class="btn" [disabled]="saving()">
-            {{ saving() ? 'Saving…' : 'Save Changes' }}
-          </button>
-          <button type="button" class="btn btn-secondary" (click)="close()">Cancel</button>
-        </div>
-      </form>
+        <ul class="legend-list">
+          <li class="legend-row">
+            <span class="legend-text">Tier 1 — {{ tier1MinScore }}–100 — Strategic Partner, direct contact from the CEO</span>
+            <span class="badge-pill badge-pill--tier-1">Tier 1 ①</span>
+          </li>
+          <li class="legend-row">
+            <span class="legend-text">Tier 2 — {{ tier2MinScore }}–{{ tier1MinScore - 1 }} — Advanced Partner</span>
+            <span class="badge-pill badge-pill--tier-2">Tier 2 ②</span>
+          </li>
+          <li class="legend-row">
+            <span class="legend-text">Tier 3 — Below {{ tier2MinScore }} — Emerging Partner</span>
+            <span class="badge-pill badge-pill--tier-3">Tier 3 ③</span>
+          </li>
+        </ul>
+      </div>
     }
   </div>
 </div>

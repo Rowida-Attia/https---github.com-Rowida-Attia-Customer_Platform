@@ -1,8 +1,16 @@
 <div class="modal-backdrop" (click)="close()">
   <div class="modal-card" (click)="$event.stopPropagation()">
     <div class="modal-header">
-      <h3>Add Business Entities</h3>
-      <button type="button" class="btn-link" (click)="close()" aria-label="Close">✕</button>
+      <div class="modal-header__title">
+        <span class="modal-icon"><i class="pi pi-briefcase" aria-hidden="true"></i></span>
+        <div>
+          <h3>Add Business Entities</h3>
+          <p class="modal-subtitle">Create a new business entity and set its performance details.</p>
+        </div>
+      </div>
+      <button type="button" class="btn-close" (click)="close()" aria-label="Close">
+        <i class="pi pi-times" aria-hidden="true"></i>
+      </button>
     </div>
 
     @if (errorMessage()) {
@@ -10,10 +18,10 @@
     }
 
     <form [formGroup]="form" (ngSubmit)="save()">
-      <h4>Basic Information</h4>
+      <h4><i class="pi pi-id-card" aria-hidden="true"></i> Basic Information</h4>
       <div class="form-row">
         <div class="form-field">
-          <label for="create-name">Name</label>
+          <label for="create-name">Name <span class="required">*</span></label>
           <input id="create-name" type="text" formControlName="name" placeholder="Business entity name" />
         </div>
         <div class="form-field">
@@ -23,7 +31,7 @@
       </div>
       <div class="form-row">
         <div class="form-field">
-          <label for="create-type">Business Partner Type</label>
+          <label for="create-type">Business Partner Type <span class="required">*</span></label>
           <select id="create-type" formControlName="type">
             @for (t of types; track t) {
               <option [value]="t">{{ t }}</option>
@@ -36,7 +44,7 @@
         </div>
       </div>
 
-      <h4>Business Entities Information</h4>
+      <h4><i class="pi pi-chart-line" aria-hidden="true"></i> Business Entities Information</h4>
       <div class="form-row">
         <div class="form-field">
           <label for="create-totalRevenue">Total Revenue</label>
@@ -77,17 +85,22 @@
           <input id="create-points" type="number" formControlName="points" placeholder="0" />
         </div>
       </div>
-      <div class="form-row">
-        <div class="form-field">
-          <label>Classification</label>
-          <input type="text" [value]="classificationPreview()" disabled />
-          <p class="hint">Automatically calculated from Points: Tier 1 (75–100), Tier 2 (50–74), Tier 3 (below 50).</p>
+
+      <div class="classification-preview">
+        <div class="classification-preview__label">
+          <i class="pi pi-sparkles" aria-hidden="true"></i>
+          <span>Classification</span>
         </div>
+        <span class="badge" [class]="classificationBadgeClass()">{{ classificationPreview() }}</span>
+        <p class="hint">Automatically calculated from Points: Tier 1 (75–100), Tier 2 (50–74), Tier 3 (below 50).</p>
       </div>
 
       <div class="actions-row">
-        <button type="submit" class="btn" [disabled]="saving()">{{ saving() ? 'Creating…' : 'Create Business Entities' }}</button>
         <button type="button" class="btn btn-secondary" (click)="close()">Cancel</button>
+        <button type="submit" class="btn" [disabled]="saving()">
+          <i class="pi pi-plus" aria-hidden="true"></i>
+          {{ saving() ? 'Creating…' : 'Create Business Entities' }}
+        </button>
       </div>
     </form>
   </div>

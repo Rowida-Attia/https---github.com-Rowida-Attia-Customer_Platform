@@ -3,11 +3,10 @@ import { RouterLink } from '@angular/router';
 import { DashboardService } from '../../core/services/dashboard.service';
 import { DashboardSummary } from '../../core/models/dashboard.model';
 import { AuthService } from '../../core/services/auth.service';
-import { ClassificationLegend } from '../business-entities/classification-legend/classification-legend';
 
 @Component({
   selector: 'app-dashboard',
-  imports: [RouterLink, ClassificationLegend],
+  imports: [RouterLink],
   templateUrl: './dashboard.html',
   styleUrl: './dashboard.scss',
 })

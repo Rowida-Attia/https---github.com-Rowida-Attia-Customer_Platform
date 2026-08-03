@@ -1,4 +1,4 @@
-import { Component, EventEmitter, OnInit, Output, inject, signal } from '@angular/core';
+import { Component, EventEmitter, OnInit, Output, computed, inject, signal } from '@angular/core';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { forkJoin } from 'rxjs';
 import { GroupsService } from '../../../core/services/groups.service';
@@ -6,7 +6,27 @@ import { UsersService } from '../../../core/services/users.service';
 import { BusinessEntitiesService } from '../../../core/services/business-entities.service';
 import { Group } from '../../../core/models/group.model';
 import { User } from '../../../core/models/user.model';
-import { BusinessEntity } from '../../../core/models/business-entity.model';
+import { BusinessEntity, BusinessEntityType } from '../../../core/models/business-entity.model';
+
+interface AvatarStyle {
+  bg: string;
+  color: string;
+}
+
+/** Decorative avatar colors cycled per member, purely for visual variety. */
+const MEMBER_AVATAR_COLORS: AvatarStyle[] = [
+  { bg: '#dbeafe', color: '#1d4ed8' },
+  { bg: '#fce7f3', color: '#be185d' },
+  { bg: '#ede9fe', color: '#6d28d9' },
+  { bg: '#fef3c7', color: '#b45309' },
+  { bg: '#d1fae5', color: '#047857' },
+];
+
+const ENTITY_TYPE_STYLE: Record<BusinessEntityType, AvatarStyle> = {
+  CLIENT: { bg: '#dbeafe', color: '#1d4ed8' },
+  PARTNER: { bg: '#ede9fe', color: '#6d28d9' },
+  END_USER: { bg: '#d1fae5', color: '#047857' },
+};
 
 @Component({
   selector: 'app-group-create-modal',
@@ -32,9 +52,27 @@ export class GroupCreateModal implements OnInit {
   readonly selectedMemberIds = signal<Set<string>>(new Set());
   readonly selectedEntityIds = signal<Set<string>>(new Set());
 
+  readonly memberSearch = signal('');
+  readonly entitySearch = signal('');
+
   readonly form = this.fb.group({
     name: ['', [Validators.required]],
     description: [''],
+  });
+
+  readonly selectedMemberCount = computed(() => this.selectedMemberIds().size);
+  readonly selectedEntityCount = computed(() => this.selectedEntityIds().size);
+
+  readonly filteredUsers = computed(() => {
+    const term = this.memberSearch().trim().toLowerCase();
+    if (!term) return this.users();
+    return this.users().filter((u) => `${u.name} ${u.email}`.toLowerCase().includes(term));
+  });
+
+  readonly filteredEntities = computed(() => {
+    const term = this.entitySearch().trim().toLowerCase();
+    if (!term) return this.entities();
+    return this.entities().filter((e) => e.name.toLowerCase().includes(term));
   });
 
   ngOnInit(): void {
@@ -49,6 +87,14 @@ export class GroupCreateModal implements OnInit {
         this.loadingOptions.set(false);
       },
     });
+  }
+
+  setMemberSearch(value: string): void {
+    this.memberSearch.set(value);
+  }
+
+  setEntitySearch(value: string): void {
+    this.entitySearch.set(value);
   }
 
   toggleMember(userId: string): void {
@@ -69,6 +115,33 @@ export class GroupCreateModal implements OnInit {
 
   isEntityChecked(entityId: string): boolean {
     return this.selectedEntityIds().has(entityId);
+  }
+
+  getInitials(name: string): string {
+    const parts = name.trim().split(/\s+/).filter(Boolean);
+    if (parts.length === 0) return '?';
+    if (parts.length === 1) return parts[0][0].toUpperCase();
+    return (parts[0][0] + parts[1][0]).toUpperCase();
+  }
+
+  memberAvatar(user: User): AvatarStyle {
+    return MEMBER_AVATAR_COLORS[this.hashCode(user.id) % MEMBER_AVATAR_COLORS.length];
+  }
+
+  entityAvatar(entity: BusinessEntity): AvatarStyle {
+    return ENTITY_TYPE_STYLE[entity.type] ?? { bg: '#e5e7eb', color: '#374151' };
+  }
+
+  formatType(type: string): string {
+    return type.replace(/_/g, ' ');
+  }
+
+  private hashCode(value: string): number {
+    let hash = 0;
+    for (let i = 0; i < value.length; i++) {
+      hash = (hash * 31 + value.charCodeAt(i)) | 0;
+    }
+    return Math.abs(hash);
   }
 
   save(): void {

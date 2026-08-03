@@ -1,5 +1,5 @@
 import { Component, OnInit, computed, inject, signal } from '@angular/core';
-import { DatePipe, NgTemplateOutlet } from '@angular/common';
+import { DatePipe } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { forkJoin } from 'rxjs';
 import { BusinessEntitiesService } from '../../../core/services/business-entities.service';
@@ -27,9 +27,43 @@ const TYPE_LABELS: Record<BusinessEntityType, string> = {
   END_USER: 'End User',
 };
 
+interface EntityRowStyle {
+  bg: string;
+  color: string;
+  icon: string;
+}
+
+/** Decorative avatar look per business entity type, for visual scannability in the list. */
+const TYPE_ROW_STYLES: Record<BusinessEntityType, EntityRowStyle> = {
+  PARTNER: { bg: '#e0e7ff', color: '#4338ca', icon: 'pi-briefcase' },
+  CLIENT: { bg: '#d1fae5', color: '#047857', icon: 'pi-building' },
+  END_USER: { bg: '#fef3c7', color: '#b45309', icon: 'pi-user' },
+};
+
+type SortDirection = 'asc' | 'desc';
+
 interface FieldHistoryGroup {
   field: HistoryFieldKey;
   entries: FieldHistoryEntry[];
+}
+
+const HISTORY_FIELD_LABELS: Record<HistoryFieldKey, string> = {
+  name: 'Name',
+  totalRevenue: 'Total Revenue',
+  successfulOpportunityRate: 'Successful Opportunity Rate',
+  partnershipDurationMonths: 'Partnership Duration',
+  strategicAlignment: 'Strategic Alignment',
+  customerBudgetSize: 'Customer Budget Size',
+  points: 'Points',
+  classification: 'Classification',
+};
+
+/** One labelled row of the view popup summary grid. */
+interface ViewSummaryItem {
+  label: string;
+  value: string;
+  icon: string;
+  tone: 'indigo' | 'green' | 'blue' | 'amber' | 'purple' | 'teal';
 }
 
 interface TierSummaryCard {
@@ -49,7 +83,6 @@ type TypeFilter = BusinessEntityType | 'ALL';
   selector: 'app-business-entity-list',
   imports: [
     DatePipe,
-    NgTemplateOutlet,
     FormsModule,
     BusinessEntityEditModal,
     BusinessEntityCreateModal,
@@ -77,6 +110,12 @@ export class BusinessEntityList implements OnInit {
   readonly typeFilter = signal<TypeFilter>('ALL');
   readonly classificationFilter = signal<ClassificationFilter>('ALL');
   readonly groupFilter = signal<string>('ALL');
+  readonly filtersOpen = signal(false);
+  readonly sortDirection = signal<SortDirection>('asc');
+
+  readonly pageSize = signal(10);
+  readonly currentPage = signal(1);
+  readonly pageSizeOptions = [10, 25, 50];
 
   readonly hasActiveFilters = computed(
     () =>
@@ -92,7 +131,7 @@ export class BusinessEntityList implements OnInit {
     const classification = this.classificationFilter();
     const groupId = this.groupFilter();
 
-    return this.entities().filter((entity) => {
+    const result = this.entities().filter((entity) => {
       if (type !== 'ALL' && entity.type !== type) return false;
       if (classification !== 'ALL' && entity.classification !== classification) return false;
       if (groupId !== 'ALL' && !entity.groups.some((g) => g.id === groupId)) return false;
@@ -105,6 +144,29 @@ export class BusinessEntityList implements OnInit {
       }
       return true;
     });
+
+    const dir = this.sortDirection() === 'asc' ? 1 : -1;
+    return [...result].sort((a, b) => dir * a.name.localeCompare(b.name));
+  });
+
+  readonly totalPages = computed(() => Math.max(1, Math.ceil(this.filteredEntities().length / this.pageSize())));
+
+  readonly pageNumbers = computed(() => Array.from({ length: this.totalPages() }, (_, i) => i + 1));
+
+  readonly pagedEntities = computed(() => {
+    const page = Math.min(this.currentPage(), this.totalPages());
+    const start = (page - 1) * this.pageSize();
+    return this.filteredEntities().slice(start, start + this.pageSize());
+  });
+
+  readonly rangeStart = computed(() => {
+    if (this.filteredEntities().length === 0) return 0;
+    return (Math.min(this.currentPage(), this.totalPages()) - 1) * this.pageSize() + 1;
+  });
+
+  readonly rangeEnd = computed(() => {
+    const start = this.rangeStart();
+    return start === 0 ? 0 : start + this.pagedEntities().length - 1;
   });
 
   readonly averagePoints = computed(() => {
@@ -206,9 +268,45 @@ export class BusinessEntityList implements OnInit {
     return groups;
   }
 
-  /** Update history for a single field, shown directly beneath that field's current value in the view popup. */
-  historyFor(field: HistoryFieldKey): FieldHistoryEntry[] {
-    return this.viewModalHistory().find((g) => g.field === field)?.entries ?? [];
+  readonly viewSummary = computed<ViewSummaryItem[]>(() => {
+    const entity = this.viewModal();
+    if (!entity) return [];
+    return [
+      { label: 'Email', value: entity.email || '—', icon: 'pi-envelope', tone: 'indigo' },
+      { label: 'Phone Number', value: entity.phone || '—', icon: 'pi-phone', tone: 'indigo' },
+      { label: 'Total Revenue', value: this.formatNumber(entity.totalRevenue), icon: 'pi-dollar', tone: 'green' },
+      {
+        label: 'Successful Opportunity Rate',
+        value: this.formatNumber(entity.successfulOpportunityRate),
+        icon: 'pi-chart-line',
+        tone: 'blue',
+      },
+      {
+        label: 'Partnership Duration',
+        value: this.formatNumber(entity.partnershipDurationMonths),
+        icon: 'pi-calendar',
+        tone: 'purple',
+      },
+      {
+        label: 'Strategic Alignment',
+        value: this.formatNumber(entity.strategicAlignment),
+        icon: 'pi-compass',
+        tone: 'teal',
+      },
+      {
+        label: 'Customer Budget Size',
+        value: this.formatNumber(entity.customerBudgetSize),
+        icon: 'pi-wallet',
+        tone: 'amber',
+      },
+      { label: 'Points', value: this.formatNumber(entity.points), icon: 'pi-star', tone: 'amber' },
+      { label: 'Classification', value: entity.classification || '—', icon: 'pi-tag', tone: 'indigo' },
+      { label: 'Groups', value: this.groupNames(entity) || '—', icon: 'pi-users', tone: 'teal' },
+    ];
+  });
+
+  historyLabel(field: HistoryFieldKey): string {
+    return HISTORY_FIELD_LABELS[field] ?? field;
   }
 
   setViewMode(mode: EntityViewMode): void {
@@ -217,18 +315,22 @@ export class BusinessEntityList implements OnInit {
 
   setSearchTerm(value: string): void {
     this.searchTerm.set(value);
+    this.currentPage.set(1);
   }
 
   setTypeFilter(value: TypeFilter): void {
     this.typeFilter.set(value);
+    this.currentPage.set(1);
   }
 
   setClassificationFilter(value: ClassificationFilter): void {
     this.classificationFilter.set(value);
+    this.currentPage.set(1);
   }
 
   setGroupFilter(value: string): void {
     this.groupFilter.set(value);
+    this.currentPage.set(1);
   }
 
   clearFilters(): void {
@@ -236,6 +338,36 @@ export class BusinessEntityList implements OnInit {
     this.typeFilter.set('ALL');
     this.classificationFilter.set('ALL');
     this.groupFilter.set('ALL');
+    this.currentPage.set(1);
+  }
+
+  toggleFilters(): void {
+    this.filtersOpen.set(!this.filtersOpen());
+  }
+
+  toggleSort(): void {
+    this.sortDirection.set(this.sortDirection() === 'asc' ? 'desc' : 'asc');
+  }
+
+  setPageSize(value: number): void {
+    this.pageSize.set(Number(value));
+    this.currentPage.set(1);
+  }
+
+  goToPage(page: number): void {
+    this.currentPage.set(Math.min(Math.max(1, page), this.totalPages()));
+  }
+
+  prevPage(): void {
+    this.goToPage(this.currentPage() - 1);
+  }
+
+  nextPage(): void {
+    this.goToPage(this.currentPage() + 1);
+  }
+
+  rowStyle(entity: BusinessEntity): EntityRowStyle {
+    return TYPE_ROW_STYLES[entity.type] ?? TYPE_ROW_STYLES.END_USER;
   }
 
   typeLabel(type: BusinessEntityType): string {

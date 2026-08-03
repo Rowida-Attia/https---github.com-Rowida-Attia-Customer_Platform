@@ -5,7 +5,7 @@ import { forkJoin } from 'rxjs';
 import { CommunicationsService } from '../../core/services/communications.service';
 import { UsersService } from '../../core/services/users.service';
 import { AuthService } from '../../core/services/auth.service';
-import { Communication, CommunicationStatus } from '../../core/models/communication.model';
+import { Communication, CommunicationStatus, CommunicationType } from '../../core/models/communication.model';
 import { User } from '../../core/models/user.model';
 import { CommunicationCreateModal } from './communication-create-modal/communication-create-modal';
 
@@ -17,6 +17,26 @@ interface CalendarDay {
 }
 
 const WEEKDAY_LABELS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
+
+interface AvatarStyle {
+  bg: string;
+  color: string;
+}
+
+/** Decorative avatar colors cycled per member, purely for visual variety. */
+const MEMBER_AVATAR_COLORS: AvatarStyle[] = [
+  { bg: '#dbeafe', color: '#1d4ed8' },
+  { bg: '#fce7f3', color: '#be185d' },
+  { bg: '#ede9fe', color: '#6d28d9' },
+  { bg: '#fef3c7', color: '#b45309' },
+  { bg: '#d1fae5', color: '#047857' },
+];
+
+const TYPE_ICON: Record<CommunicationType, string> = {
+  MEETING: 'pi-users',
+  CALL: 'pi-phone',
+  MESSAGE: 'pi-comment',
+};
 
 function dateKey(date: Date): string {
   return `${date.getFullYear()}-${date.getMonth()}-${date.getDate()}`;
@@ -169,6 +189,29 @@ export class Communications implements OnInit {
   onUpdated(): void {
     this.editingCommunication.set(null);
     this.refresh();
+  }
+
+  typeIcon(type: CommunicationType): string {
+    return TYPE_ICON[type] ?? 'pi-calendar';
+  }
+
+  getInitials(name: string): string {
+    const parts = name.trim().split(/\s+/).filter(Boolean);
+    if (parts.length === 0) return '?';
+    if (parts.length === 1) return parts[0][0].toUpperCase();
+    return (parts[0][0] + parts[1][0]).toUpperCase();
+  }
+
+  memberAvatar(userId: string): AvatarStyle {
+    return MEMBER_AVATAR_COLORS[this.hashCode(userId) % MEMBER_AVATAR_COLORS.length];
+  }
+
+  private hashCode(value: string): number {
+    let hash = 0;
+    for (let i = 0; i < value.length; i++) {
+      hash = (hash * 31 + value.charCodeAt(i)) | 0;
+    }
+    return Math.abs(hash);
   }
 
   canUpdateStatus(communication: Communication): boolean {

@@ -1,8 +1,18 @@
 <div class="modal-backdrop" (click)="close()">
   <div class="modal-card" (click)="$event.stopPropagation()">
     <div class="modal-header">
-      <h3>{{ editing ? 'Edit Communication' : 'Schedule Meeting or Call' }}</h3>
-      <button type="button" class="btn-link" (click)="close()" aria-label="Close">✕</button>
+      <div class="modal-header__title">
+        <span class="modal-icon"><i class="pi pi-calendar-plus" aria-hidden="true"></i></span>
+        <div>
+          <h3>{{ editing ? 'Edit Communication' : 'Schedule Meeting or Call' }}</h3>
+          <p class="modal-subtitle">
+            {{ editing ? 'Update the details of this communication.' : 'Plan a new communication and invite members.' }}
+          </p>
+        </div>
+      </div>
+      <button type="button" class="btn-close" (click)="close()" aria-label="Close">
+        <i class="pi pi-times" aria-hidden="true"></i>
+      </button>
     </div>
 
     @if (errorMessage()) {
@@ -10,73 +20,118 @@
     }
 
     <form [formGroup]="form" (ngSubmit)="save()">
-      <div class="form-row">
-        <div class="form-field">
-          <label for="type">Type</label>
-          <select id="type" formControlName="type">
-            @for (t of types; track t) {
-              <option [value]="t">{{ t }}</option>
-            }
-          </select>
-        </div>
-        <div class="form-field">
-          <label for="scheduledDate">Scheduled Date</label>
-          <input id="scheduledDate" type="date" formControlName="scheduledDate" />
-        </div>
-        <div class="form-field">
-          <label for="scheduledTime">Scheduled Time</label>
-          <input id="scheduledTime" type="time" formControlName="scheduledTime" />
-        </div>
-      </div>
-      <div class="form-row">
-        <div class="form-field">
-          <label for="organization">Organization</label>
-          <input id="organization" type="text" formControlName="organization" placeholder="Organization" />
-        </div>
-        <div class="form-field">
-          <label for="contactPerson">Contact Person</label>
-          <input id="contactPerson" type="text" formControlName="contactPerson" placeholder="Contact person" />
-        </div>
-        <div class="form-field">
-          <label for="position">Position</label>
-          <input id="position" type="text" formControlName="position" placeholder="Position" />
-        </div>
-      </div>
-      <div class="form-field">
-        <label for="notes">Notes</label>
-        <input id="notes" type="text" formControlName="notes" placeholder="Optional notes" />
-      </div>
+      <section class="form-section">
+        <h4 class="form-section__title"><i class="pi pi-clock" aria-hidden="true"></i> Schedule</h4>
 
-      <div class="form-field">
-        <label for="member">Member</label>
-        <div class="member-add-row">
-          <select id="member" name="member" [(ngModel)]="selectedUserId" [ngModelOptions]="{ standalone: true }">
-            <option value="" disabled>Select a member</option>
-            @for (user of availableUsers; track user.id) {
-              <option [value]="user.id">{{ user.name }} ({{ user.role }})</option>
+        <div class="form-field">
+          <label>Type <span class="required">*</span></label>
+          <div class="type-options" role="radiogroup" aria-label="Communication type">
+            @for (t of types; track t) {
+              <button
+                type="button"
+                class="type-option"
+                [class.type-option--active]="form.controls.type.value === t"
+                role="radio"
+                [attr.aria-checked]="form.controls.type.value === t"
+                (click)="setType(t)"
+              >
+                <i [class]="'pi ' + typeIcon(t)" aria-hidden="true"></i>
+                <span>{{ formatType(t) }}</span>
+              </button>
             }
-          </select>
+          </div>
+        </div>
+
+        <div class="form-row">
+          <div class="form-field">
+            <label for="scheduledDate">Scheduled Date <span class="required">*</span></label>
+            <div class="input-icon">
+              <i class="pi pi-calendar" aria-hidden="true"></i>
+              <input id="scheduledDate" type="date" formControlName="scheduledDate" />
+            </div>
+          </div>
+          <div class="form-field">
+            <label for="scheduledTime">Scheduled Time <span class="required">*</span></label>
+            <div class="input-icon">
+              <i class="pi pi-clock" aria-hidden="true"></i>
+              <input id="scheduledTime" type="time" formControlName="scheduledTime" />
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section class="form-section">
+        <h4 class="form-section__title"><i class="pi pi-id-card" aria-hidden="true"></i> Contact Details</h4>
+
+        <div class="form-row">
+          <div class="form-field">
+            <label for="organization">Organization</label>
+            <input id="organization" type="text" formControlName="organization" placeholder="Organization" />
+          </div>
+          <div class="form-field">
+            <label for="contactPerson">Contact Person</label>
+            <input id="contactPerson" type="text" formControlName="contactPerson" placeholder="Contact person" />
+          </div>
+          <div class="form-field">
+            <label for="position">Position</label>
+            <input id="position" type="text" formControlName="position" placeholder="Position" />
+          </div>
+        </div>
+
+        <div class="form-field">
+          <label for="notes">Notes</label>
+          <textarea id="notes" rows="3" formControlName="notes" placeholder="Optional notes"></textarea>
+        </div>
+      </section>
+
+      <section class="form-section">
+        <div class="form-section__header">
+          <h4 class="form-section__title"><i class="pi pi-users" aria-hidden="true"></i> Members <span class="required">*</span></h4>
+          <span class="picker__count">{{ selectedMembers.length }} selected</span>
+        </div>
+
+        <div class="member-add-row">
+          <div class="input-icon">
+            <i class="pi pi-user-plus" aria-hidden="true"></i>
+            <select id="member" name="member" [(ngModel)]="selectedUserId" [ngModelOptions]="{ standalone: true }">
+              <option value="" disabled>Select a member</option>
+              @for (user of availableUsers; track user.id) {
+                <option [value]="user.id">{{ user.name }} ({{ user.role }})</option>
+              }
+            </select>
+          </div>
           <button type="button" class="btn btn-secondary" (click)="addParticipant()" [disabled]="!selectedUserId">
+            <i class="pi pi-plus" aria-hidden="true"></i>
             Add
           </button>
         </div>
+
         @if (selectedMembers.length > 0) {
           <div class="participant-picker">
             @for (user of selectedMembers; track user.id) {
               <span class="participant-chip">
-                {{ user.name }} ({{ user.role }})
-                <button type="button" class="chip-remove" (click)="removeParticipant(user.id)" aria-label="Remove member">✕</button>
+                <span class="avatar" [style.background]="memberAvatar(user).bg" [style.color]="memberAvatar(user).color">
+                  {{ getInitials(user.name) }}
+                </span>
+                <span class="participant-chip__name">{{ user.name }}</span>
+                <span class="badge">{{ user.role }}</span>
+                <button type="button" class="chip-remove" (click)="removeParticipant(user.id)" [attr.aria-label]="'Remove ' + user.name">
+                  <i class="pi pi-times" aria-hidden="true"></i>
+                </button>
               </span>
             }
           </div>
+        } @else {
+          <p class="member-hint">No members added yet. Select a member and click Add.</p>
         }
-      </div>
+      </section>
 
       <div class="actions-row">
+        <button type="button" class="btn btn-secondary" (click)="close()">Cancel</button>
         <button type="submit" class="btn" [disabled]="saving()">
+          <i class="pi pi-check" aria-hidden="true"></i>
           {{ saving() ? (editing ? 'Saving…' : 'Scheduling…') : editing ? 'Save Changes' : 'Schedule' }}
         </button>
-        <button type="button" class="btn btn-secondary" (click)="close()">Cancel</button>
       </div>
     </form>
   </div>

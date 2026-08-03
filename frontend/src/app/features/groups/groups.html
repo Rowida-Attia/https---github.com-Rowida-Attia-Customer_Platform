@@ -1,9 +1,15 @@
 <div class="page">
   <div class="page-header">
-    <h1>Business Entity Groups</h1>
+    <div>
+      <h1>Business Entity Groups</h1>
+      <p class="page-subtitle">Manage and organize business entity groups</p>
+    </div>
     @if (auth.isAdmin()) {
       <div class="header-actions">
-        <button type="button" class="btn" (click)="openCreate()">+ Create Group</button>
+        <button type="button" class="btn" (click)="openCreate()">
+          <i class="pi pi-plus" aria-hidden="true"></i>
+          Create Group
+        </button>
       </div>
     }
   </div>
@@ -12,58 +18,172 @@
     <p class="error-text">{{ errorMessage() }}</p>
   }
 
-  <div class="card">
-    <h2>Groups</h2>
+  <div class="card groups-card">
+    <div class="groups-card__header">
+      <div class="groups-card__title">
+        <span class="groups-card__icon"><i class="pi pi-users" aria-hidden="true"></i></span>
+        <h2>Groups</h2>
+      </div>
+      <div class="groups-card__tools">
+        <div class="search-field">
+          <i class="pi pi-search" aria-hidden="true"></i>
+          <input
+            type="text"
+            placeholder="Search groups…"
+            [ngModel]="searchTerm()"
+            (ngModelChange)="setSearchTerm($event)"
+            aria-label="Search groups"
+          />
+        </div>
+        <button type="button" class="btn-filter">
+          <i class="pi pi-filter" aria-hidden="true"></i>
+          Filter
+          <i class="pi pi-chevron-down" aria-hidden="true"></i>
+        </button>
+      </div>
+    </div>
+
     @if (loading()) {
       <p class="empty-state">Loading groups…</p>
-    } @else if (visibleGroups().length === 0) {
+    } @else if (filteredGroups().length === 0) {
       <p class="empty-state">
-        {{ auth.isAdmin() ? 'No groups yet. Create one above.' : "You aren't assigned to any group yet." }}
+        {{
+          auth.isAdmin()
+            ? searchTerm()
+              ? 'No groups match your search.'
+              : 'No groups yet. Create one above.'
+            : "You aren't assigned to any group yet."
+        }}
       </p>
     } @else {
-      <table>
-        <thead>
-          <tr>
-            <th>Name</th>
-            <th>Description</th>
-            <th>Members</th>
-            <th>Business Entities</th>
-            @if (auth.isAdmin()) {
-              <th></th>
-            }
-          </tr>
-        </thead>
-        <tbody>
-          @for (group of visibleGroups(); track group.id) {
+      <div class="table-scroll">
+        <table>
+          <thead>
             <tr>
-              <td>{{ group.name }}</td>
-              <td>{{ group.description || '—' }}</td>
-              <td>
-                <span class="cell-value">{{ group.members.length }}</span>
-                @if (group.members.length > 0) {
-                  <button type="button" class="list-toggle" (click)="showMembers(group)" aria-label="View members">▾</button>
-                }
-              </td>
-              <td>
-                <span class="cell-value">{{ group.businessEntities.length }}</span>
-                @if (group.businessEntities.length > 0) {
-                  <button type="button" class="list-toggle" (click)="showBusinessEntities(group)" aria-label="View business entities">▾</button>
-                }
-              </td>
+              <th>
+                <button type="button" class="sort-btn" (click)="toggleSort()">
+                  Name
+                  <i
+                    class="pi"
+                    [class.pi-sort-amount-up]="sortDirection() === 'asc'"
+                    [class.pi-sort-amount-down]="sortDirection() === 'desc'"
+                    aria-hidden="true"
+                  ></i>
+                </button>
+              </th>
+              <th>Description</th>
+              <th>Members</th>
+              <th>Business Entities</th>
               @if (auth.isAdmin()) {
-                <td class="actions">
-                  <button type="button" class="btn-icon" (click)="openEdit(group)" aria-label="Edit" title="Edit">
-                    <i class="pi pi-pencil" aria-hidden="true"></i>
-                  </button>
-                  <button type="button" class="btn-icon btn-icon--danger" (click)="deleteGroup(group)" aria-label="Delete" title="Delete">
-                    <i class="pi pi-trash" aria-hidden="true"></i>
-                  </button>
-                </td>
+                <th>Actions</th>
               }
             </tr>
+          </thead>
+          <tbody>
+            @for (group of pagedGroups(); track group.id) {
+              <tr>
+                <td>
+                  <div class="group-name">
+                    <span
+                      class="group-avatar"
+                      [style.background]="rowStyle(group).bg"
+                      [style.color]="rowStyle(group).color"
+                    >
+                      <i class="pi {{ rowStyle(group).icon }}" aria-hidden="true"></i>
+                    </span>
+                    <span class="group-name__text">{{ group.name }}</span>
+                  </div>
+                </td>
+                <td>{{ group.description || '—' }}</td>
+                <td>
+                  <button
+                    type="button"
+                    class="count-pill"
+                    [class.count-pill--clickable]="group.members.length > 0"
+                    [disabled]="group.members.length === 0"
+                    (click)="showMembers(group)"
+                    aria-label="View members"
+                  >
+                    <i class="pi pi-users" aria-hidden="true"></i>
+                    {{ group.members.length }}
+                  </button>
+                </td>
+                <td>
+                  <button
+                    type="button"
+                    class="count-pill"
+                    [class.count-pill--clickable]="group.businessEntities.length > 0"
+                    [disabled]="group.businessEntities.length === 0"
+                    (click)="showBusinessEntities(group)"
+                    aria-label="View business entities"
+                  >
+                    <i class="pi pi-building" aria-hidden="true"></i>
+                    {{ group.businessEntities.length }}
+                  </button>
+                </td>
+                @if (auth.isAdmin()) {
+                  <td class="actions">
+                    <div class="actions-inner">
+                      <button type="button" class="btn-circle btn-circle--edit" (click)="openEdit(group)" aria-label="Edit" title="Edit">
+                        <i class="pi pi-pencil" aria-hidden="true"></i>
+                      </button>
+                      <button type="button" class="btn-circle btn-circle--danger" (click)="deleteGroup(group)" aria-label="Delete" title="Delete">
+                        <i class="pi pi-trash" aria-hidden="true"></i>
+                      </button>
+                    </div>
+                  </td>
+                }
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+
+      <div class="table-footer">
+        <p class="table-footer__summary">
+          Showing {{ rangeStart() }} to {{ rangeEnd() }} of {{ filteredGroups().length }} groups
+        </p>
+        <div class="pagination">
+          <button
+            type="button"
+            class="pagination__btn"
+            (click)="prevPage()"
+            [disabled]="currentPage() === 1"
+            aria-label="Previous page"
+          >
+            <i class="pi pi-chevron-left" aria-hidden="true"></i>
+          </button>
+          @for (page of pageNumbers(); track page) {
+            <button
+              type="button"
+              class="pagination__btn"
+              [class.active]="page === currentPage()"
+              (click)="goToPage(page)"
+            >
+              {{ page }}
+            </button>
           }
-        </tbody>
-      </table>
+          <button
+            type="button"
+            class="pagination__btn"
+            (click)="nextPage()"
+            [disabled]="currentPage() === totalPages()"
+            aria-label="Next page"
+          >
+            <i class="pi pi-chevron-right" aria-hidden="true"></i>
+          </button>
+        </div>
+        <select
+          class="page-size-select"
+          [ngModel]="pageSize()"
+          (ngModelChange)="setPageSize($event)"
+          aria-label="Groups per page"
+        >
+          @for (size of pageSizeOptions; track size) {
+            <option [ngValue]="size">{{ size }} / page</option>
+          }
+        </select>
+      </div>
     }
   </div>
 </div>
@@ -78,24 +198,35 @@
 
 @if (listModal(); as modal) {
   <div class="modal-backdrop" (click)="closeListModal()">
-    <div class="modal-card" (click)="$event.stopPropagation()">
-      <div class="modal-header">
-        <h3>{{ modal.title }}</h3>
-        <button type="button" class="btn-link" (click)="closeListModal()" aria-label="Close">✕</button>
+    <div class="modal-card list-modal" (click)="$event.stopPropagation()">
+      <div class="list-modal__header">
+        <span class="list-modal__icon"><i class="pi {{ modal.icon }}" aria-hidden="true"></i></span>
+        <div class="list-modal__heading">
+          <h3>{{ modal.title }}</h3>
+          <p class="list-modal__subtitle">{{ modal.subtitle }}</p>
+        </div>
+        <button type="button" class="list-modal__close" (click)="closeListModal()" aria-label="Close">
+          <i class="pi pi-times" aria-hidden="true"></i>
+        </button>
       </div>
 
       @if (modal.items.length === 0) {
         <p class="empty-state">Nothing to show.</p>
       } @else {
-        <ul class="modal-list">
+        <ul class="list-modal__list">
           @for (item of modal.items; track item.label) {
-            <li>
-              <span>{{ item.label }}</span>
-              <span class="badge">{{ item.badge }}</span>
+            <li class="list-modal__row">
+              <span class="list-modal__avatar"><i class="pi {{ modal.itemIcon }}" aria-hidden="true"></i></span>
+              <span class="list-modal__label">{{ item.label }}</span>
+              <span class="list-modal__badge list-modal__badge--{{ item.tone }}">{{ item.badge }}</span>
             </li>
           }
         </ul>
       }
+
+      <div class="list-modal__footer">
+        <button type="button" class="btn btn-secondary" (click)="closeListModal()">Close</button>
+      </div>
     </div>
   </div>
 }

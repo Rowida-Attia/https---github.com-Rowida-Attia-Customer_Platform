@@ -1,8 +1,16 @@
 <div class="modal-backdrop" (click)="close()">
   <div class="modal-card" (click)="$event.stopPropagation()">
     <div class="modal-header">
-      <h3>Create Group</h3>
-      <button type="button" class="btn-link" (click)="close()" aria-label="Close">✕</button>
+      <div class="modal-header__title">
+        <span class="modal-icon"><i class="pi pi-users" aria-hidden="true"></i></span>
+        <div>
+          <h3>Create Group</h3>
+          <p class="modal-subtitle">Add a new group and assign members and business entities.</p>
+        </div>
+      </div>
+      <button type="button" class="btn-close" (click)="close()" aria-label="Close">
+        <i class="pi pi-times" aria-hidden="true"></i>
+      </button>
     </div>
 
     @if (errorMessage()) {
@@ -12,8 +20,11 @@
     <form [formGroup]="form" (ngSubmit)="save()">
       <div class="form-row">
         <div class="form-field">
-          <label for="create-group-name">Name</label>
-          <input id="create-group-name" type="text" formControlName="name" placeholder="e.g. Non Gov Customers" />
+          <label for="create-group-name">Group Name <span class="required">*</span></label>
+          <div class="input-icon">
+            <i class="pi pi-user" aria-hidden="true"></i>
+            <input id="create-group-name" type="text" formControlName="name" placeholder="e.g. Non Gov Customers" />
+          </div>
         </div>
         <div class="form-field">
           <label for="create-group-description">Description</label>
@@ -26,16 +37,36 @@
       } @else {
         <div class="picker-row">
           <div class="picker">
-            <label class="picker-label">Members</label>
-            @if (users().length === 0) {
-              <p class="empty-state">No members available.</p>
+            <div class="picker__header">
+              <div class="picker__title">
+                <i class="pi pi-users" aria-hidden="true"></i>
+                <span>Members</span>
+                <span class="picker__count">{{ selectedMemberCount() }} selected</span>
+              </div>
+              <div class="picker-search">
+                <i class="pi pi-search" aria-hidden="true"></i>
+                <input
+                  type="text"
+                  placeholder="Search members…"
+                  [value]="memberSearch()"
+                  (input)="setMemberSearch($any($event.target).value)"
+                  aria-label="Search members"
+                />
+              </div>
+            </div>
+
+            @if (filteredUsers().length === 0) {
+              <p class="empty-state">No members found.</p>
             } @else {
               <ul class="picker-list">
-                @for (user of users(); track user.id) {
+                @for (user of filteredUsers(); track user.id) {
                   <li>
                     <label>
                       <input type="checkbox" [checked]="isMemberChecked(user.id)" (change)="toggleMember(user.id)" />
-                      <span>{{ user.name }}</span>
+                      <span class="avatar" [style.background]="memberAvatar(user).bg" [style.color]="memberAvatar(user).color">
+                        {{ getInitials(user.name) }}
+                      </span>
+                      <span class="picker-list__name">{{ user.name }}</span>
                       <span class="badge">{{ user.role }}</span>
                     </label>
                   </li>
@@ -45,17 +76,37 @@
           </div>
 
           <div class="picker">
-            <label class="picker-label">Business Entities</label>
-            @if (entities().length === 0) {
-              <p class="empty-state">No business entities available.</p>
+            <div class="picker__header">
+              <div class="picker__title">
+                <i class="pi pi-building" aria-hidden="true"></i>
+                <span>Business Entities</span>
+                <span class="picker__count">{{ selectedEntityCount() }} selected</span>
+              </div>
+              <div class="picker-search">
+                <i class="pi pi-search" aria-hidden="true"></i>
+                <input
+                  type="text"
+                  placeholder="Search entities…"
+                  [value]="entitySearch()"
+                  (input)="setEntitySearch($any($event.target).value)"
+                  aria-label="Search business entities"
+                />
+              </div>
+            </div>
+
+            @if (filteredEntities().length === 0) {
+              <p class="empty-state">No business entities found.</p>
             } @else {
               <ul class="picker-list">
-                @for (entity of entities(); track entity.id) {
+                @for (entity of filteredEntities(); track entity.id) {
                   <li>
                     <label>
                       <input type="checkbox" [checked]="isEntityChecked(entity.id)" (change)="toggleEntity(entity.id)" />
-                      <span>{{ entity.name }}</span>
-                      <span class="badge">{{ entity.type }}</span>
+                      <span class="avatar avatar--square" [style.background]="entityAvatar(entity).bg" [style.color]="entityAvatar(entity).color">
+                        <i class="pi pi-building" aria-hidden="true"></i>
+                      </span>
+                      <span class="picker-list__name">{{ entity.name }}</span>
+                      <span class="badge">{{ formatType(entity.type) }}</span>
                     </label>
                   </li>
                 }
@@ -63,11 +114,19 @@
             }
           </div>
         </div>
+
+        <div class="info-banner">
+          <i class="pi pi-info-circle" aria-hidden="true"></i>
+          <span>You can select multiple members and business entities.</span>
+        </div>
       }
 
       <div class="actions-row">
-        <button type="submit" class="btn" [disabled]="saving()">{{ saving() ? 'Creating…' : 'Create Group' }}</button>
         <button type="button" class="btn btn-secondary" (click)="close()">Cancel</button>
+        <button type="submit" class="btn" [disabled]="saving()">
+          <i class="pi pi-users" aria-hidden="true"></i>
+          {{ saving() ? 'Creating…' : 'Create Group' }}
+        </button>
       </div>
     </form>
   </div>

@@ -25,7 +25,7 @@
   align-items: flex-start;
   justify-content: space-between;
   gap: 1rem;
-  margin-bottom: 1rem;
+  margin-bottom: 1.25rem;
 
   h3 {
     margin: 0;
@@ -33,9 +33,64 @@
   }
 }
 
+.modal-header__title {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.75rem;
+}
+
+.modal-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 2.4rem;
+  height: 2.4rem;
+  flex-shrink: 0;
+  border-radius: calc(var(--radius) - 2px);
+  background: #e0e7ff;
+  color: var(--color-primary);
+  font-size: 1.1rem;
+}
+
+.modal-subtitle {
+  margin: 0.15rem 0 0 0;
+  color: var(--color-text-muted);
+  font-size: 0.85rem;
+}
+
+.btn-close {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 1.8rem;
+  height: 1.8rem;
+  background: none;
+  border: none;
+  color: var(--color-primary);
+  font-size: 0.9rem;
+  border-radius: 4px;
+  flex-shrink: 0;
+
+  &:hover {
+    background: var(--color-bg);
+  }
+}
+
+.required {
+  color: var(--color-danger);
+}
+
 h4 {
+  display: flex;
+  align-items: center;
+  gap: 0.45rem;
   font-size: 0.95rem;
-  margin: 0 0 0.75rem 0;
+  margin: 0 0 0.85rem 0;
+
+  i {
+    color: var(--color-primary);
+    font-size: 0.85rem;
+  }
 
   &:not(:first-child) {
     margin-top: 1.25rem;
@@ -44,16 +99,54 @@ h4 {
   }
 }
 
-.actions-row {
+.classification-preview {
   display: flex;
-  gap: 0.75rem;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.6rem;
   margin-top: 0.5rem;
+  padding: 0.85rem 1rem;
+  background: var(--color-bg);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius);
+
+  &__label {
+    display: flex;
+    align-items: center;
+    gap: 0.4rem;
+    font-size: 0.9rem;
+    font-weight: 600;
+    color: var(--color-text);
+
+    i {
+      color: var(--color-primary);
+      font-size: 0.85rem;
+    }
+  }
+
+  .hint {
+    flex-basis: 100%;
+    margin: 0.15rem 0 0 0;
+  }
 }
 
 .hint {
   color: var(--color-text-muted);
   font-size: 0.8rem;
   margin: 0.3rem 0 0 0;
+}
+
+.actions-row {
+  display: flex;
+  justify-content: flex-end;
+  gap: 0.75rem;
+  margin-top: 1.25rem;
+
+  .btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4rem;
+  }
 }
 
 input:disabled {
