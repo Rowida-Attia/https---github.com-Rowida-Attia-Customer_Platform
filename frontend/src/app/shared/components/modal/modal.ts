@@ -1,14 +1,17 @@
 import { CdkTrapFocus } from '@angular/cdk/a11y';
 import {
+  AfterViewInit,
   Component,
   ContentChild,
   DOCUMENT,
   Directive,
+  ElementRef,
   EventEmitter,
   Input,
   OnDestroy,
   OnInit,
   Output,
+  ViewChild,
   inject,
 } from '@angular/core';
 
@@ -29,7 +32,7 @@ let nextTitleId = 0;
   templateUrl: './modal.html',
   styleUrl: './modal.scss',
 })
-export class Modal implements OnInit, OnDestroy {
+export class Modal implements OnInit, AfterViewInit, OnDestroy {
   @Input({ required: true }) title!: string;
   @Input() subtitle: string | null = null;
   /** PrimeIcons class for the header ornament, e.g. `pi-users`. Omit for none. */
@@ -39,6 +42,7 @@ export class Modal implements OnInit, OnDestroy {
   @Output() closed = new EventEmitter<void>();
 
   @ContentChild(ModalFooter) protected footerAction?: ModalFooter;
+  @ViewChild('modalBody') private modalBody?: ElementRef<HTMLElement>;
 
   protected readonly titleId = `modal-title-${nextTitleId++}`;
 
@@ -48,6 +52,16 @@ export class Modal implements OnInit, OnDestroy {
   ngOnInit(): void {
     this.previousOverflow = this.document.body.style.overflow;
     this.document.body.style.overflow = 'hidden';
+  }
+
+  ngAfterViewInit(): void {
+    // Left alone, the trap captures the close button because it comes first in the
+    // DOM. Marking the first field redirects it there, which is the useful landing
+    // spot on a form; read-only overlays have no field and keep the default.
+    const field = this.modalBody?.nativeElement.querySelector<HTMLElement>(
+      'input:not([type="hidden"]):not([disabled]), select:not([disabled]), textarea:not([disabled])',
+    );
+    field?.setAttribute('cdkFocusInitial', '');
   }
 
   ngOnDestroy(): void {
