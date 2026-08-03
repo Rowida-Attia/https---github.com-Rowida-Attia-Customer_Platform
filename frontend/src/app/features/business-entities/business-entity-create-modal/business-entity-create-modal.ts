@@ -3,10 +3,11 @@ import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { BusinessEntitiesService } from '../../../core/services/business-entities.service';
 import { BusinessEntity, BusinessEntityType, calculateClassification } from '../../../core/models/business-entity.model';
+import { Modal, ModalFooter } from '../../../shared/components/modal/modal';
 
 @Component({
   selector: 'app-business-entity-create-modal',
-  imports: [ReactiveFormsModule],
+  imports: [ReactiveFormsModule, Modal, ModalFooter],
   templateUrl: './business-entity-create-modal.html',
   styleUrl: './business-entity-create-modal.scss',
 })
