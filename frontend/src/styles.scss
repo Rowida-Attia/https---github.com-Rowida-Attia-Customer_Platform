@@ -168,6 +168,12 @@ td {
   border-bottom: 1px solid var(--color-border);
 }
 
+td {
+  // Metric columns are compared down the column, so digits need equal advance
+  // width or the numbers read ragged.
+  font-variant-numeric: tabular-nums;
+}
+
 th {
   color: var(--color-text-muted);
   font-weight: 600;
