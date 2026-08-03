@@ -1,0 +1,41 @@
+<div class="modal-backdrop" (click)="close()" (keydown.escape)="onEscape($event)">
+  <div
+    class="modal-card"
+    [class.modal-card--sm]="size === 'sm'"
+    [class.modal-card--md]="size === 'md'"
+    [class.modal-card--lg]="size === 'lg'"
+    role="dialog"
+    aria-modal="true"
+    [attr.aria-labelledby]="titleId"
+    cdkTrapFocus
+    [cdkTrapFocusAutoCapture]="true"
+    (click)="$event.stopPropagation()"
+  >
+    <header class="modal-header">
+      <div class="modal-header__title">
+        @if (icon) {
+          <span class="modal-icon"><i class="pi {{ icon }}" aria-hidden="true"></i></span>
+        }
+        <div>
+          <h3 [id]="titleId">{{ title }}</h3>
+          @if (subtitle) {
+            <p class="modal-subtitle">{{ subtitle }}</p>
+          }
+        </div>
+      </div>
+      <button type="button" class="btn-close" (click)="close()" aria-label="Close">
+        <i class="pi pi-times" aria-hidden="true"></i>
+      </button>
+    </header>
+
+    <div class="modal-body">
+      <ng-content></ng-content>
+    </div>
+
+    @if (footerAction) {
+      <footer class="modal-footer">
+        <ng-content select="[modalFooter]"></ng-content>
+      </footer>
+    }
+  </div>
+</div>
