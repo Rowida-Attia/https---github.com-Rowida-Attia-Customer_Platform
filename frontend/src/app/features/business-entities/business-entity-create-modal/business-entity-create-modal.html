@@ -14,10 +14,18 @@
       <div class="form-field">
         <label for="create-name">Name <span class="required">*</span></label>
         <input id="create-name" type="text" formControlName="name" placeholder="Business entity name" />
+        @if (form.controls.name.touched && form.controls.name.invalid) {
+          <p class="field-error">Name is required.</p>
+        }
       </div>
       <div class="form-field">
-        <label for="create-email">Email</label>
+        <label for="create-email">Email <span class="required">*</span></label>
         <input id="create-email" type="email" formControlName="email" placeholder="Email address" />
+        @if (form.controls.email.touched && form.controls.email.invalid) {
+          <p class="field-error">
+            {{ form.controls.email.hasError('required') ? 'Email is required.' : 'Enter a valid email address.' }}
+          </p>
+        }
       </div>
     </div>
     <div class="form-row">
@@ -28,10 +36,16 @@
             <option [value]="t">{{ typeLabel(t) }}</option>
           }
         </select>
+        @if (form.controls.type.touched && form.controls.type.invalid) {
+          <p class="field-error">Business partner type is required.</p>
+        }
       </div>
       <div class="form-field">
-        <label for="create-phone">Phone Number</label>
+        <label for="create-phone">Phone Number <span class="required">*</span></label>
         <input id="create-phone" type="text" formControlName="phone" placeholder="Phone number" />
+        @if (form.controls.phone.touched && form.controls.phone.invalid) {
+          <p class="field-error">Phone number is required.</p>
+        }
       </div>
     </div>
 

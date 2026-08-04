@@ -17,26 +17,40 @@
       <h2>Basic Information</h2>
       <div class="form-row">
         <div class="form-field">
-          <label for="name">Name</label>
+          <label for="name">Name <span class="required">*</span></label>
           <input id="name" type="text" formControlName="name" placeholder="Business entity name" />
+          @if (form.controls.name.touched && form.controls.name.invalid) {
+            <p class="field-error">Name is required.</p>
+          }
         </div>
         <div class="form-field">
-          <label for="email">Email</label>
+          <label for="email">Email <span class="required">*</span></label>
           <input id="email" type="email" formControlName="email" placeholder="Email address" />
+          @if (form.controls.email.touched && form.controls.email.invalid) {
+            <p class="field-error">
+              {{ form.controls.email.hasError('required') ? 'Email is required.' : 'Enter a valid email address.' }}
+            </p>
+          }
         </div>
       </div>
       <div class="form-row">
         <div class="form-field">
-          <label for="type">Business Partner Type</label>
+          <label for="type">Business Partner Type <span class="required">*</span></label>
           <select id="type" formControlName="type">
             @for (t of types; track t) {
               <option [value]="t">{{ t }}</option>
             }
           </select>
+          @if (form.controls.type.touched && form.controls.type.invalid) {
+            <p class="field-error">Business partner type is required.</p>
+          }
         </div>
         <div class="form-field">
-          <label for="phone">Phone Number</label>
+          <label for="phone">Phone Number <span class="required">*</span></label>
           <input id="phone" type="text" formControlName="phone" placeholder="Phone number" />
+          @if (form.controls.phone.touched && form.controls.phone.invalid) {
+            <p class="field-error">Phone number is required.</p>
+          }
         </div>
       </div>
 

@@ -25,9 +25,9 @@ export class BusinessEntityCreateModal {
 
   readonly form = this.fb.group({
     name: ['', [Validators.required]],
-    email: [''],
+    email: ['', [Validators.required, Validators.email]],
     type: ['CLIENT' as BusinessEntityType, [Validators.required]],
-    phone: [''],
+    phone: ['', [Validators.required]],
     totalRevenue: [null as number | null],
     successfulOpportunityRate: [null as number | null],
     partnershipDurationMonths: [null as number | null],
@@ -62,6 +62,7 @@ export class BusinessEntityCreateModal {
   save(): void {
     if (this.form.invalid) {
       this.form.markAllAsTouched();
+      this.errorMessage.set('Please complete the required fields before creating the business entity.');
       return;
     }
     this.errorMessage.set(null);
