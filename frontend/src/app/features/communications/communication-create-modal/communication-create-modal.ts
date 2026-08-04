@@ -1,10 +1,10 @@
 import { Component, EventEmitter, Input, OnInit, Output, inject, signal } from '@angular/core';
 import { FormBuilder, FormsModule, ReactiveFormsModule, Validators } from '@angular/forms';
 import { CommunicationsService } from '../../../core/services/communications.service';
-import { Communication, CommunicationType } from '../../../core/models/communication.model';
+import { Communication, CommunicationType, MeetingMode } from '../../../core/models/communication.model';
 import { BusinessEntity, BusinessEntityAttendee, BusinessEntityType } from '../../../core/models/business-entity.model';
 import { Group } from '../../../core/models/group.model';
-import { User } from '../../../core/models/user.model';
+import { Role, User } from '../../../core/models/user.model';
 import { Modal, ModalFooter } from '../../../shared/components/modal/modal';
 
 function toDateInputValue(date: Date): string {
@@ -32,6 +32,13 @@ interface ContactDetails {
   contactPhone: string;
 }
 
+const EMPTY_CONTACT_DETAILS: ContactDetails = {
+  contactPerson: '',
+  position: '',
+  contactEmail: '',
+  contactPhone: '',
+};
+
 /** Decorative avatar colors cycled per member, purely for visual variety. */
 const MEMBER_AVATAR_COLORS: AvatarStyle[] = [
   { bg: '#dbeafe', color: '#1d4ed8' },
@@ -45,6 +52,16 @@ const TYPE_ICON: Record<CommunicationType, string> = {
   MEETING: 'pi-users',
   CALL: 'pi-phone',
   MESSAGE: 'pi-comment',
+};
+
+const MEETING_MODE_ICON: Record<MeetingMode, string> = {
+  ONLINE: 'pi-video',
+  OFFLINE: 'pi-map-marker',
+};
+
+const MEETING_MODE_LABEL: Record<MeetingMode, string> = {
+  ONLINE: 'Online',
+  OFFLINE: 'Offline',
 };
 
 /** Position marking the entity contact we deal with, matched case-insensitively. */
@@ -78,29 +95,25 @@ export class CommunicationCreateModal implements OnInit {
   readonly saving = signal(false);
   readonly errorMessage = signal<string | null>(null);
   readonly types: CommunicationType[] = ['MEETING', 'CALL', 'MESSAGE'];
+  readonly meetingModes: MeetingMode[] = ['ONLINE', 'OFFLINE'];
   readonly entityTypes: BusinessEntityType[] = ['PARTNER', 'CLIENT', 'END_USER'];
 
   selectedUserId = '';
   selectedAttendeeId = '';
   entitySearch = '';
   entityTypeFilter: BusinessEntityType | '' = '';
-  selectedContactId = '';
 
-  /** What we last auto-filled into the contact fields, so manual edits are never overwritten or wiped. */
-  private autoFilledContact: ContactDetails | null = null;
-
-  /** The attendee mirrored from the Contact Details pick, so it can be swapped when that pick changes. */
-  private contactAttendeeId: string | null = null;
+  /** Taken from the entity's business partner and saved with the communication, without being shown in the form. */
+  private contactDetails: ContactDetails = EMPTY_CONTACT_DETAILS;
 
   readonly form = this.fb.group({
     type: ['MEETING' as CommunicationType, [Validators.required]],
+    meetingMode: this.fb.control<MeetingMode | null>(null),
+    meetingLink: [''],
+    location: [''],
     businessEntityId: ['', [Validators.required]],
     scheduledDate: ['', [Validators.required]],
     scheduledTime: ['', [Validators.required]],
-    contactPerson: [''],
-    position: [''],
-    contactEmail: [''],
-    contactPhone: [''],
     participantIds: this.fb.control<string[]>([], [Validators.required]),
     entityAttendeeIds: this.fb.control<string[]>([]),
   });
@@ -110,29 +123,26 @@ export class CommunicationCreateModal implements OnInit {
       const scheduledAt = new Date(this.editing.scheduledAt);
       this.form.setValue({
         type: this.editing.type,
+        meetingMode: this.editing.meetingMode ?? null,
+        meetingLink: this.editing.meetingLink ?? '',
+        location: this.editing.location ?? '',
         businessEntityId: this.editing.businessEntity?.id ?? this.editing.businessEntityId ?? '',
         scheduledDate: toDateInputValue(scheduledAt),
         scheduledTime: toTimeInputValue(scheduledAt),
-        contactPerson: this.editing.contactPerson ?? '',
-        position: this.editing.position ?? '',
-        contactEmail: this.editing.contactEmail ?? '',
-        contactPhone: this.editing.contactPhone ?? '',
         participantIds: this.editing.participants.map((p) => p.id),
         entityAttendeeIds: (this.editing.entityAttendees ?? []).map((a) => a.id),
       });
-      // Treat the saved contact as auto-filled so picking another entity refreshes it.
-      this.autoFilledContact = {
+      // Keep the contact this was saved with unless the entity is changed.
+      this.contactDetails = {
         contactPerson: this.editing.contactPerson ?? '',
         position: this.editing.position ?? '',
         contactEmail: this.editing.contactEmail ?? '',
         contactPhone: this.editing.contactPhone ?? '',
       };
-      this.selectedContactId =
-        this.entityContacts.find((c) => c.name === this.editing?.contactPerson)?.id ?? '';
-      this.contactAttendeeId = this.selectedContactId || null;
     } else if (this.defaultDate) {
       this.form.controls.scheduledDate.setValue(this.defaultDate);
     }
+    this.syncMeetingValidators();
   }
 
   // --- Business entity selection -------------------------------------------
@@ -163,26 +173,27 @@ export class CommunicationCreateModal implements OnInit {
     this.form.controls.businessEntityId.setValue(entity.id);
     this.entitySearch = '';
     const contact = this.defaultContactFor(entity);
-    this.selectedContactId = contact?.id ?? '';
-    this.applyContactDetails(this.contactDetailsFor(entity, contact));
-    // Only the contact we are meeting joins by default; anyone else is added deliberately.
-    this.contactAttendeeId = contact?.id ?? null;
-    this.form.controls.entityAttendeeIds.setValue(contact ? [contact.id] : []);
+    this.contactDetails = this.contactDetailsFor(entity, contact);
+    // Everyone saved on the entity joins by default; unwanted attendees are removed deliberately.
+    this.form.controls.entityAttendeeIds.setValue((entity.attendees ?? []).map((a) => a.id));
     this.selectedAttendeeId = '';
+    // Our side is whoever owns this entity's groups, so they all join by default too.
+    this.form.controls.participantIds.setValue(this.entityGroupUsers.map((u) => u.id));
+    this.selectedUserId = '';
   }
 
   clearEntity(): void {
     this.form.controls.businessEntityId.setValue('');
-    this.selectedContactId = '';
-    this.applyContactDetails({ contactPerson: '', position: '', contactEmail: '', contactPhone: '' });
-    this.contactAttendeeId = null;
+    this.contactDetails = EMPTY_CONTACT_DETAILS;
     this.form.controls.entityAttendeeIds.setValue([]);
     this.selectedAttendeeId = '';
+    this.form.controls.participantIds.setValue([]);
+    this.selectedUserId = '';
   }
 
-  // --- Contact details ------------------------------------------------------
+  // --- Entity contacts ------------------------------------------------------
 
-  /** Contacts saved on the selected entity, offered as ready-made "who we are meeting" options. */
+  /** Contacts saved on the selected entity, offered as ready-made attendees. */
   get entityContacts(): BusinessEntityAttendee[] {
     return this.selectedEntity?.attendees ?? [];
   }
@@ -191,7 +202,7 @@ export class CommunicationCreateModal implements OnInit {
     return contact.position ? `${contact.name} — ${contact.position}` : contact.name;
   }
 
-  isBusinessPartnerContact(contact: BusinessEntityAttendee): boolean {
+  private isBusinessPartnerContact(contact: BusinessEntityAttendee): boolean {
     return (contact.position ?? '').trim().toLowerCase() === BUSINESS_PARTNER_POSITION;
   }
 
@@ -199,14 +210,6 @@ export class CommunicationCreateModal implements OnInit {
   private defaultContactFor(entity: BusinessEntity): BusinessEntityAttendee | null {
     const contacts = entity.attendees ?? [];
     return contacts.find((c) => this.isBusinessPartnerContact(c)) ?? contacts[0] ?? null;
-  }
-
-  onContactChange(): void {
-    const entity = this.selectedEntity;
-    if (!entity) return;
-    const contact = this.entityContacts.find((c) => c.id === this.selectedContactId) ?? null;
-    this.applyContactDetails(this.contactDetailsFor(entity, contact));
-    this.syncContactAttendee(contact);
   }
 
   /** Contact's own details, falling back to the entity's shared email/phone when the contact has none. */
@@ -217,28 +220,6 @@ export class CommunicationCreateModal implements OnInit {
       contactEmail: contact?.email ?? entity.email ?? '',
       contactPhone: contact?.phone ?? entity.phone ?? '',
     };
-  }
-
-  /** Writes the auto-filled values, leaving any field the user typed in themselves untouched. */
-  private applyContactDetails(details: ContactDetails): void {
-    const controls = this.form.controls;
-    const current: ContactDetails = {
-      contactPerson: controls.contactPerson.value ?? '',
-      position: controls.position.value ?? '',
-      contactEmail: controls.contactEmail.value ?? '',
-      contactPhone: controls.contactPhone.value ?? '',
-    };
-    const previous = this.autoFilledContact;
-    const filled: ContactDetails = { ...current };
-
-    for (const key of Object.keys(details) as (keyof ContactDetails)[]) {
-      const isManual = current[key] !== '' && current[key] !== (previous?.[key] ?? '');
-      if (isManual) continue;
-      controls[key].setValue(details[key]);
-      filled[key] = details[key];
-    }
-
-    this.autoFilledContact = filled;
   }
 
   // --- Business entity attendees --------------------------------------------
@@ -253,14 +234,6 @@ export class CommunicationCreateModal implements OnInit {
 
   get availableEntityAttendees(): BusinessEntityAttendee[] {
     return this.entityContacts.filter((a) => !this.selectedEntityAttendeeIds.includes(a.id));
-  }
-
-  /** Follows the Contact Details pick, replacing the previous contact but keeping deliberate additions. */
-  private syncContactAttendee(contact: BusinessEntityAttendee | null): void {
-    const ids = this.selectedEntityAttendeeIds.filter((id) => id !== this.contactAttendeeId);
-    this.contactAttendeeId = contact?.id ?? null;
-    if (contact && !ids.includes(contact.id)) ids.push(contact.id);
-    this.form.controls.entityAttendeeIds.setValue(ids);
   }
 
   addEntityAttendee(): void {
@@ -289,12 +262,98 @@ export class CommunicationCreateModal implements OnInit {
     return this.users.filter((u) => this.selectedIds.includes(u.id));
   }
 
+  /** elm members who own the selected entity through its groups, resolved against our user list for roles. */
+  get entityGroupUsers(): User[] {
+    const entity = this.selectedEntity;
+    if (!entity) return [];
+    const entityGroupIds = new Set(entity.groups.map((g) => g.id));
+    const memberIds = new Set(
+      this.groups.filter((g) => entityGroupIds.has(g.id)).flatMap((g) => g.members.map((m) => m.id))
+    );
+    return this.users.filter((u) => memberIds.has(u.id));
+  }
+
+  /** Names of the groups the members come from, used to label them in the dropdown. */
+  get entityGroupNames(): string {
+    return (this.selectedEntity?.groups ?? []).map((g) => g.name).join(', ');
+  }
+
+  /** Once the entity's groups name our side, the dropdown offers only them instead of the whole company. */
+  get availableGroupUsers(): User[] {
+    const groupIds = new Set(this.entityGroupUsers.map((u) => u.id));
+    return this.availableUsers.filter((u) => groupIds.has(u.id));
+  }
+
+  get memberPlaceholder(): string {
+    if (this.entityGroupUsers.length > 0 && this.availableGroupUsers.length === 0) {
+      return `Everyone in ${this.entityGroupNames} is already added`;
+    }
+    return 'Select a member';
+  }
+
+  /** Every group an elm member belongs to, not just the selected entity's, so their reach is visible. */
+  groupNamesFor(userId: string): string[] {
+    return this.groups.filter((g) => g.members.some((m) => m.id === userId)).map((g) => g.name);
+  }
+
+  roleLabel(role: Role): string {
+    return role === 'ADMIN' ? 'elm admin' : 'elm member';
+  }
+
   setType(type: CommunicationType): void {
     this.form.controls.type.setValue(type);
+    if (type !== 'MEETING') {
+      // Calls and messages have nowhere to happen, so drop anything a meeting left behind.
+      this.form.controls.meetingMode.setValue(null);
+      this.form.controls.meetingLink.setValue('');
+      this.form.controls.location.setValue('');
+    }
+    this.syncMeetingValidators();
   }
 
   typeIcon(type: CommunicationType): string {
     return TYPE_ICON[type] ?? 'pi-calendar';
+  }
+
+  // --- Meeting mode ---------------------------------------------------------
+
+  get isMeeting(): boolean {
+    return this.form.controls.type.value === 'MEETING';
+  }
+
+  get meetingMode(): MeetingMode | null {
+    return this.form.controls.meetingMode.value;
+  }
+
+  setMeetingMode(mode: MeetingMode): void {
+    this.form.controls.meetingMode.setValue(mode);
+    // Only the field matching the mode is kept, so switching modes clears the other.
+    if (mode === 'ONLINE') {
+      this.form.controls.location.setValue('');
+    } else {
+      this.form.controls.meetingLink.setValue('');
+    }
+    this.syncMeetingValidators();
+  }
+
+  meetingModeIcon(mode: MeetingMode): string {
+    return MEETING_MODE_ICON[mode];
+  }
+
+  meetingModeLabel(mode: MeetingMode): string {
+    return MEETING_MODE_LABEL[mode];
+  }
+
+  /** A meeting needs a mode, and each mode needs its own detail — nothing else is required. */
+  private syncMeetingValidators(): void {
+    const { meetingMode, meetingLink, location } = this.form.controls;
+    const isMeeting = this.isMeeting;
+    meetingMode.setValidators(isMeeting ? [Validators.required] : []);
+    meetingLink.setValidators(isMeeting && meetingMode.value === 'ONLINE' ? [Validators.required] : []);
+    location.setValidators(isMeeting && meetingMode.value === 'OFFLINE' ? [Validators.required] : []);
+    meetingMode.updateValueAndValidity({ emitEvent: false });
+    meetingLink.updateValueAndValidity({ emitEvent: false });
+    location.updateValueAndValidity({ emitEvent: false });
   }
 
   formatType(type: string): string {
@@ -338,21 +397,17 @@ export class CommunicationCreateModal implements OnInit {
     }
     this.errorMessage.set(null);
     this.saving.set(true);
-    const {
-      type,
-      businessEntityId,
-      scheduledDate,
-      scheduledTime,
-      contactPerson,
-      position,
-      contactEmail,
-      contactPhone,
-      participantIds,
-    } = this.form.getRawValue();
+    const { type, meetingMode, meetingLink, location, businessEntityId, scheduledDate, scheduledTime, participantIds } =
+      this.form.getRawValue();
+    const { contactPerson, position, contactEmail, contactPhone } = this.contactDetails;
+    const isMeeting = type === 'MEETING';
     const payload = {
       type: type!,
       businessEntityId: businessEntityId!,
       scheduledAt: new Date(`${scheduledDate}T${scheduledTime}`).toISOString(),
+      meetingMode: isMeeting ? meetingMode : null,
+      meetingLink: isMeeting && meetingMode === 'ONLINE' ? meetingLink!.trim() : null,
+      location: isMeeting && meetingMode === 'OFFLINE' ? location!.trim() : null,
       // Snapshot of the entity name and type so past communications keep their labels if the entity changes.
       organization: this.selectedEntity?.name ?? null,
       businessPartnerType: this.selectedEntity?.type ?? null,

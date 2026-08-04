@@ -2,7 +2,7 @@ import { Injectable } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
 import { Observable } from 'rxjs';
 import { environment } from '../../../environments/environment';
-import { Communication, CommunicationStatus, CommunicationType } from '../models/communication.model';
+import { Communication, CommunicationStatus, CommunicationType, MeetingMode } from '../models/communication.model';
 import { BusinessEntityType } from '../models/business-entity.model';
 
 export interface CommunicationPayload {
@@ -16,6 +16,9 @@ export interface CommunicationPayload {
   contactEmail?: string | null;
   contactPhone?: string | null;
   businessPartnerType?: BusinessEntityType | null;
+  meetingMode?: MeetingMode | null;
+  meetingLink?: string | null;
+  location?: string | null;
   participantIds: string[];
   entityAttendeeIds?: string[];
 }

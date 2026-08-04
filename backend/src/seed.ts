@@ -411,6 +411,10 @@ async function main() {
     position: string;
     notes: string;
     participantIds: string[];
+    // Meetings only: online ones carry a link, offline ones a location.
+    meetingMode?: "ONLINE" | "OFFLINE";
+    meetingLink?: string;
+    location?: string;
   }[] = [
     {
       id: "seed-communication-1",
@@ -420,6 +424,8 @@ async function main() {
       organization: "Sample Client Co.",
       contactPerson: "Huda Al-Amri",
       position: "Operations Director",
+      meetingMode: "ONLINE",
+      meetingLink: "https://teams.microsoft.com/l/meetup-join/sample-client-kickoff",
       notes: "Kickoff meeting with Sample Client Co.",
       participantIds: [omar.id, basem.id],
     },
@@ -453,6 +459,8 @@ async function main() {
       organization: "Blue Horizon Partners",
       contactPerson: "Faris Al-Otaibi",
       position: "Partnership Manager",
+      meetingMode: "OFFLINE",
+      location: "elm HQ, Riyadh — Meeting Room 3",
       notes: "Contract renewal negotiation.",
       participantIds: [admin.id, khalid.id],
     },
@@ -486,6 +494,8 @@ async function main() {
       organization: "Silverline Consulting",
       contactPerson: "Aisha Al-Qahtani",
       position: "Engagement Director",
+      meetingMode: "ONLINE",
+      meetingLink: "https://meet.google.com/silverline-renewal",
       notes: "Renewal discussion postponed by client.",
       participantIds: [yousef.id],
     },
@@ -497,6 +507,8 @@ async function main() {
       organization: "Crescent Manufacturing",
       contactPerson: "Talal Al-Ghamdi",
       position: "Plant Manager",
+      meetingMode: "OFFLINE",
+      location: "Crescent Manufacturing plant, Dammam",
       notes: "Onboarding session for the new production line.",
       participantIds: [omar.id, reem.id, tariq.id],
     },

@@ -42,6 +42,13 @@ enum CommunicationStatus {
   CANCELLED
 }
 
+// Where a meeting happens. Only meetings are online/offline — calls and messages
+// carry neither a link nor a location.
+enum MeetingMode {
+  ONLINE
+  OFFLINE
+}
+
 model User {
   id           String   @id @default(uuid())
   email        String   @unique
@@ -148,6 +155,12 @@ model Communication {
   businessPartnerType String?
   createdAt           DateTime            @default(now())
   updatedAt           DateTime            @updatedAt
+
+  // Set for meetings only. Exactly one of meetingLink/location is filled,
+  // whichever the mode calls for, so a mode switch leaves nothing stale behind.
+  meetingMode MeetingMode?
+  meetingLink String?
+  location    String?
 
   // The customer/partner this communication is with. Contact fields above are
   // snapshots taken at scheduling time, so they survive later entity edits.

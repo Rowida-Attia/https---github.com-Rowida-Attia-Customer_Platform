@@ -35,6 +35,64 @@
         </div>
       </div>
 
+      @if (isMeeting) {
+        <div class="form-field">
+          <label>Meeting Format <span class="required">*</span></label>
+          <div class="type-options" role="radiogroup" aria-label="Meeting format">
+            @for (mode of meetingModes; track mode) {
+              <button
+                type="button"
+                class="type-option"
+                [class.type-option--active]="meetingMode === mode"
+                role="radio"
+                [attr.aria-checked]="meetingMode === mode"
+                (click)="setMeetingMode(mode)"
+              >
+                <i [class]="'pi ' + meetingModeIcon(mode)" aria-hidden="true"></i>
+                <span>{{ meetingModeLabel(mode) }}</span>
+              </button>
+            }
+          </div>
+          @if (form.controls.meetingMode.touched && form.controls.meetingMode.invalid) {
+            <p class="field-error field-error--tight">Choose whether this meeting is online or offline.</p>
+          }
+        </div>
+
+        @if (meetingMode === 'ONLINE') {
+          <div class="form-field">
+            <label for="meetingLink">Meeting Link <span class="required">*</span></label>
+            <div class="input-icon">
+              <i class="pi pi-video" aria-hidden="true"></i>
+              <input
+                id="meetingLink"
+                type="url"
+                formControlName="meetingLink"
+                placeholder="https://teams.microsoft.com/l/meetup-join/…"
+              />
+            </div>
+            @if (form.controls.meetingLink.touched && form.controls.meetingLink.invalid) {
+              <p class="field-error field-error--tight">Add the link attendees will join from.</p>
+            }
+          </div>
+        } @else if (meetingMode === 'OFFLINE') {
+          <div class="form-field">
+            <label for="location">Location <span class="required">*</span></label>
+            <div class="input-icon">
+              <i class="pi pi-map-marker" aria-hidden="true"></i>
+              <input
+                id="location"
+                type="text"
+                formControlName="location"
+                placeholder="Building, floor and room — e.g. elm HQ, Riyadh — Meeting Room 3"
+              />
+            </div>
+            @if (form.controls.location.touched && form.controls.location.invalid) {
+              <p class="field-error field-error--tight">Add where attendees should go.</p>
+            }
+          </div>
+        }
+      }
+
       <div class="form-row">
         <div class="form-field">
           <label for="scheduledDate">Scheduled Date <span class="required">*</span></label>
@@ -49,59 +107,6 @@
             <i class="pi pi-clock" aria-hidden="true"></i>
             <input id="scheduledTime" type="time" formControlName="scheduledTime" />
           </div>
-        </div>
-      </div>
-    </section>
-
-    <section class="form-section">
-      <h4 class="form-section__title"><i class="pi pi-id-card" aria-hidden="true"></i> Contact Details</h4>
-
-      @if (selectedEntity; as entity) {
-        @if (entityContacts.length > 0) {
-          <div class="form-field contact-picker">
-            <label for="entityContact">Contact at {{ entity.name }}</label>
-            <div class="input-icon">
-              <i class="pi pi-user" aria-hidden="true"></i>
-              <select
-                id="entityContact"
-                name="entityContact"
-                [(ngModel)]="selectedContactId"
-                [ngModelOptions]="{ standalone: true }"
-                (ngModelChange)="onContactChange()"
-              >
-                <option value="">Enter manually</option>
-                @for (contact of entityContacts; track contact.id) {
-                  <option [value]="contact.id">{{ contactLabel(contact) }}</option>
-                }
-              </select>
-            </div>
-            <p class="member-hint member-hint--tight">
-              Filled with this entity's business partner. Pick another contact to fill their details instead.
-            </p>
-          </div>
-        } @else {
-          <p class="member-hint member-hint--top">
-            {{ entity.name }} has no saved contacts yet — add them on the entity to fill this in automatically.
-          </p>
-        }
-      }
-
-      <div class="form-row form-row--pairs">
-        <div class="form-field">
-          <label for="contactPerson">Contact Person</label>
-          <input id="contactPerson" type="text" formControlName="contactPerson" placeholder="Who we are meeting" />
-        </div>
-        <div class="form-field">
-          <label for="position">Position</label>
-          <input id="position" type="text" formControlName="position" placeholder="Position" />
-        </div>
-        <div class="form-field">
-          <label for="contactEmail">Email</label>
-          <input id="contactEmail" type="email" formControlName="contactEmail" placeholder="Email address" />
-        </div>
-        <div class="form-field">
-          <label for="contactPhone">Phone Number</label>
-          <input id="contactPhone" type="tel" formControlName="contactPhone" placeholder="Phone number" />
         </div>
       </div>
     </section>
@@ -211,7 +216,7 @@
       @if (selectedEntity; as entity) {
         @if (entityContacts.length > 0) {
           <p class="member-hint member-hint--top">
-            The contact from Contact Details joins by default. Add anyone else from {{ entity.name }} who should join.
+            Everyone from {{ entity.name }} joins by default. Remove anyone who should not attend.
           </p>
 
           <div class="member-add-row">
@@ -241,9 +246,9 @@
           </div>
 
           @if (selectedEntityAttendees.length > 0) {
-            <div class="participant-picker">
+            <div class="attendee-cards">
               @for (attendee of selectedEntityAttendees; track attendee.id) {
-                <span class="participant-chip participant-chip--entity">
+                <div class="attendee-card attendee-card--entity">
                   <span
                     class="avatar"
                     [style.background]="avatarFor(attendee.id).bg"
@@ -251,10 +256,25 @@
                   >
                     {{ getInitials(attendee.name) }}
                   </span>
-                  <span class="participant-chip__name">{{ attendee.name }}</span>
-                  @if (attendee.position) {
-                    <span class="badge badge--entity">{{ attendee.position }}</span>
-                  }
+                  <div class="attendee-card__body">
+                    <div class="attendee-card__head">
+                      <span class="attendee-card__name">{{ attendee.name }}</span>
+                      @if (attendee.position) {
+                        <span class="badge badge--entity">{{ attendee.position }}</span>
+                      }
+                    </div>
+                    <div class="attendee-card__meta">
+                      @if (attendee.email) {
+                        <span class="entity-meta"><i class="pi pi-envelope" aria-hidden="true"></i>{{ attendee.email }}</span>
+                      }
+                      @if (attendee.phone) {
+                        <span class="entity-meta"><i class="pi pi-phone" aria-hidden="true"></i>{{ attendee.phone }}</span>
+                      }
+                      @if (!attendee.email && !attendee.phone) {
+                        <span class="entity-meta">No email or phone saved</span>
+                      }
+                    </div>
+                  </div>
                   <button
                     type="button"
                     class="chip-remove"
@@ -263,7 +283,7 @@
                   >
                     <i class="pi pi-times" aria-hidden="true"></i>
                   </button>
-                </span>
+                </div>
               }
             </div>
           } @else {
@@ -286,44 +306,69 @@
         <h4 class="form-section__title">
           <i class="pi pi-users" aria-hidden="true"></i> elm Attendees <span class="required">*</span>
         </h4>
-        <span class="picker__count">{{ selectedMembers.length }} selected</span>
+        @if (entityGroupUsers.length > 0 || selectedMembers.length > 0) {
+          <span class="picker__count">{{ selectedMembers.length }} selected</span>
+        }
       </div>
-      <p class="member-hint member-hint--top">
-        Add everyone from our side who should join.
-      </p>
+      @if (entityGroupUsers.length > 0) {
+        <p class="member-hint member-hint--top">
+          Everyone in {{ entityGroupNames }} joins by default. Remove anyone who should not attend.
+        </p>
 
-      <div class="member-add-row">
-        <div class="input-icon">
-          <i class="pi pi-user-plus" aria-hidden="true"></i>
-          <select id="member" name="member" [(ngModel)]="selectedUserId" [ngModelOptions]="{ standalone: true }">
-            <option value="" disabled>Select a member</option>
-            @for (user of availableUsers; track user.id) {
-              <option [value]="user.id">{{ user.name }} ({{ user.role }})</option>
-            }
-          </select>
+        <div class="member-add-row">
+          <div class="input-icon">
+            <i class="pi pi-user-plus" aria-hidden="true"></i>
+            <select id="member" name="member" [(ngModel)]="selectedUserId" [ngModelOptions]="{ standalone: true }">
+              <option value="" disabled>{{ memberPlaceholder }}</option>
+              <optgroup [label]="entityGroupNames">
+                @for (user of availableGroupUsers; track user.id) {
+                  <option [value]="user.id">{{ user.name }} ({{ roleLabel(user.role) }})</option>
+                }
+              </optgroup>
+            </select>
+          </div>
+          <button type="button" class="btn btn-secondary" (click)="addParticipant()" [disabled]="!selectedUserId">
+            <i class="pi pi-plus" aria-hidden="true"></i>
+            Add
+          </button>
         </div>
-        <button type="button" class="btn btn-secondary" (click)="addParticipant()" [disabled]="!selectedUserId">
-          <i class="pi pi-plus" aria-hidden="true"></i>
-          Add
-        </button>
-      </div>
+      } @else if (selectedEntity; as entity) {
+        <p class="member-hint member-hint--top">
+          No elm members are linked to {{ entity.name }} yet — add them to its group to invite them here.
+        </p>
+      } @else {
+        <p class="member-hint member-hint--top">
+          Select a business entity first to see who joins from our side.
+        </p>
+      }
 
       @if (selectedMembers.length > 0) {
-        <div class="participant-picker">
+        <div class="attendee-cards">
           @for (user of selectedMembers; track user.id) {
-            <span class="participant-chip">
+            <div class="attendee-card">
               <span class="avatar" [style.background]="avatarFor(user.id).bg" [style.color]="avatarFor(user.id).color">
                 {{ getInitials(user.name) }}
               </span>
-              <span class="participant-chip__name">{{ user.name }}</span>
-              <span class="badge">{{ user.role }}</span>
+              <div class="attendee-card__body">
+                <div class="attendee-card__head">
+                  <span class="attendee-card__name">{{ user.name }}</span>
+                  <span class="badge">{{ roleLabel(user.role) }}</span>
+                </div>
+                <div class="attendee-card__meta">
+                  @for (group of groupNamesFor(user.id); track group) {
+                    <span class="entity-meta"><i class="pi pi-sitemap" aria-hidden="true"></i>{{ group }}</span>
+                  } @empty {
+                    <span class="entity-meta">No group assigned</span>
+                  }
+                </div>
+              </div>
               <button type="button" class="chip-remove" (click)="removeParticipant(user.id)" [attr.aria-label]="'Remove ' + user.name">
                 <i class="pi pi-times" aria-hidden="true"></i>
               </button>
-            </span>
+            </div>
           }
         </div>
-      } @else {
+      } @else if (entityGroupUsers.length > 0) {
         <p class="member-hint">No attendees added yet. Select a member and click Add.</p>
       }
     </section>

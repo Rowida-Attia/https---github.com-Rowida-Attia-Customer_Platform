@@ -126,6 +126,12 @@
           <i class="pi pi-clock" aria-hidden="true"></i>
           {{ c.scheduledAt | date: 'shortTime' }}
         </span>
+        @if (c.meetingMode; as mode) {
+          <span class="meta-chip">
+            <i [class]="'pi ' + meetingModeIcon(mode)" aria-hidden="true"></i>
+            {{ meetingModeLabel(mode) }}
+          </span>
+        }
         @if (c.businessPartnerType || c.businessEntity?.type; as partnerType) {
           <span class="meta-chip">
             <i class="pi pi-building" aria-hidden="true"></i>
@@ -145,6 +151,27 @@
           </span>
         }
       </div>
+
+      @if (c.meetingLink) {
+        <div class="detail-field">
+          <label>
+            <i class="pi pi-video" aria-hidden="true"></i>
+            Meeting Link
+          </label>
+          <a class="detail-link" [href]="c.meetingLink" target="_blank" rel="noopener noreferrer">
+            <span class="detail-link__url">{{ c.meetingLink }}</span>
+            <i class="pi pi-external-link" aria-hidden="true"></i>
+          </a>
+        </div>
+      } @else if (c.location) {
+        <div class="detail-field">
+          <label>
+            <i class="pi pi-map-marker" aria-hidden="true"></i>
+            Location
+          </label>
+          <p class="detail-value">{{ c.location }}</p>
+        </div>
+      }
 
       @if (c.notes) {
         <div class="detail-notes">

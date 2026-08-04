@@ -254,6 +254,38 @@
   font-size: var(--text-sm);
 }
 
+.detail-value {
+  margin: 0;
+  color: var(--color-text);
+  font-size: var(--text-sm);
+  line-height: 1.45;
+}
+
+.detail-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  max-width: 100%;
+  color: var(--color-primary);
+  font-size: var(--text-sm);
+  text-decoration: none;
+
+  &:hover .detail-link__url {
+    text-decoration: underline;
+  }
+
+  i {
+    flex-shrink: 0;
+    font-size: var(--text-xs);
+  }
+}
+
+/** Links are long enough to need breaking rather than overflowing the modal. */
+.detail-link__url {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
 .participant-picker {
   display: flex;
   flex-wrap: wrap;

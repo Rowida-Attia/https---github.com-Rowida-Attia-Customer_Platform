@@ -36,29 +36,6 @@
   margin-bottom: 0.75rem;
 }
 
-.contact-picker {
-  margin-bottom: 0.75rem;
-
-  select {
-    padding: 0.5rem 0.65rem 0.5rem 2.1rem;
-    border: 1px solid var(--color-border);
-    border-radius: var(--radius);
-    font-size: var(--text-base);
-    font-family: inherit;
-    background: var(--color-surface);
-
-    &:focus {
-      outline: 2px solid var(--color-primary);
-      outline-offset: 1px;
-    }
-  }
-}
-
-/** Keeps the contact fields on a stable 2-column grid instead of stretching the last row. */
-.form-row--pairs .form-field {
-  flex: 0 1 calc((100% - 1rem) / 2);
-}
-
 .btn-link {
   display: inline-flex;
   align-items: center;
@@ -210,6 +187,11 @@
   margin: 0 0 0.65rem;
   color: var(--color-danger);
   font-size: var(--text-xs);
+
+  /** Inside a .form-field the surrounding gap already spaces it out. */
+  &--tight {
+    margin: 0;
+  }
 }
 
 .type-options {
@@ -309,10 +291,6 @@
     margin-top: 0;
     margin-bottom: 0.65rem;
   }
-
-  &--tight {
-    margin: 0.3rem 0 0;
-  }
 }
 
 .picker__count {
@@ -324,32 +302,62 @@
   border-radius: 999px;
 }
 
-.participant-picker {
+/** Attendees get a card rather than a pill so their details fit under the name. */
+.attendee-cards {
   display: flex;
   flex-wrap: wrap;
   gap: 0.5rem;
   padding: 0.75rem 0 0.4rem;
 }
 
-.participant-chip {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.45rem;
-  font-size: var(--text-sm);
+.attendee-card {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.5rem;
+  flex: 1 1 15rem;
+  min-width: 0;
+  padding: 0.5rem 0.6rem;
   background: var(--color-bg);
   border: 1px solid var(--color-border);
-  border-radius: 999px;
-  padding: 0.25rem 0.5rem 0.25rem 0.3rem;
+  border-radius: var(--radius);
+
+  /** The entity's own people are tinted apart from our side's attendees. */
+  &--entity {
+    background: #fff7ed;
+    border-color: #fed7aa;
+  }
 }
 
-.participant-chip__name {
+.attendee-card__body {
+  display: flex;
+  flex: 1;
+  min-width: 0;
+  flex-direction: column;
+  gap: 0.25rem;
+}
+
+.attendee-card__head {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  flex-wrap: wrap;
+}
+
+.attendee-card__name {
+  font-size: var(--text-sm);
+  font-weight: 600;
   color: var(--color-text);
 }
 
-/** The entity's own people are tinted apart from our side's attendees. */
-.participant-chip--entity {
-  background: #fff7ed;
-  border-color: #fed7aa;
+.attendee-card__meta {
+  display: flex;
+  flex-direction: column;
+  gap: 0.15rem;
+
+  .entity-meta {
+    min-width: 0;
+    overflow-wrap: anywhere;
+  }
 }
 
 .badge--entity {

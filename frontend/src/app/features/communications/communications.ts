@@ -7,7 +7,12 @@ import { UsersService } from '../../core/services/users.service';
 import { BusinessEntitiesService } from '../../core/services/business-entities.service';
 import { GroupsService } from '../../core/services/groups.service';
 import { AuthService } from '../../core/services/auth.service';
-import { Communication, CommunicationStatus, CommunicationType } from '../../core/models/communication.model';
+import {
+  Communication,
+  CommunicationStatus,
+  CommunicationType,
+  MeetingMode,
+} from '../../core/models/communication.model';
 import { BusinessEntity, BusinessEntityType } from '../../core/models/business-entity.model';
 import { Group } from '../../core/models/group.model';
 import { User } from '../../core/models/user.model';
@@ -42,6 +47,16 @@ const TYPE_ICON: Record<CommunicationType, string> = {
   MEETING: 'pi-users',
   CALL: 'pi-phone',
   MESSAGE: 'pi-comment',
+};
+
+const MEETING_MODE_ICON: Record<MeetingMode, string> = {
+  ONLINE: 'pi-video',
+  OFFLINE: 'pi-map-marker',
+};
+
+const MEETING_MODE_LABEL: Record<MeetingMode, string> = {
+  ONLINE: 'Online',
+  OFFLINE: 'Offline',
 };
 
 const ENTITY_TYPE_LABEL: Record<BusinessEntityType, string> = {
@@ -227,6 +242,14 @@ export class Communications implements OnInit {
 
   entityTypeLabel(type: BusinessEntityType): string {
     return ENTITY_TYPE_LABEL[type] ?? type;
+  }
+
+  meetingModeIcon(mode: MeetingMode): string {
+    return MEETING_MODE_ICON[mode] ?? 'pi-map-marker';
+  }
+
+  meetingModeLabel(mode: MeetingMode): string {
+    return MEETING_MODE_LABEL[mode] ?? mode;
   }
 
   getInitials(name: string): string {

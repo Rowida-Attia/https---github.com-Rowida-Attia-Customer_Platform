@@ -1,6 +1,6 @@
 import { Router } from "express";
 import { z } from "zod";
-import { BusinessEntityType, CommunicationStatus, CommunicationType, Role } from "@prisma/client";
+import { BusinessEntityType, CommunicationStatus, CommunicationType, MeetingMode, Role } from "@prisma/client";
 import { prisma } from "../../lib/prisma";
 import { asyncHandler } from "../../middleware/asyncHandler";
 import { authenticate, requireRole } from "../../middleware/auth";
@@ -53,9 +53,46 @@ const createSchema = z.object({
   contactEmail: z.string().optional().nullable(),
   contactPhone: z.string().optional().nullable(),
   businessPartnerType: z.nativeEnum(BusinessEntityType).optional().nullable(),
+  meetingMode: z.nativeEnum(MeetingMode).optional().nullable(),
+  meetingLink: z.string().optional().nullable(),
+  location: z.string().optional().nullable(),
   participantIds: z.array(z.string().min(1)).min(1),
   entityAttendeeIds: z.array(z.string().min(1)).optional(),
 });
+
+interface MeetingFields {
+  meetingMode: MeetingMode | null;
+  meetingLink: string | null;
+  location: string | null;
+}
+
+const NO_MEETING_FIELDS: MeetingFields = { meetingMode: null, meetingLink: null, location: null };
+
+/**
+ * Resolves where a communication takes place. Only meetings have a mode, and each
+ * mode keeps just its own detail field so switching modes leaves no stale value.
+ * Absent fields fall back to `current`, which keeps partial updates partial.
+ */
+function resolveMeetingFields(
+  type: CommunicationType,
+  input: Partial<MeetingFields>,
+  current: MeetingFields = NO_MEETING_FIELDS
+): MeetingFields {
+  if (type !== CommunicationType.MEETING) return NO_MEETING_FIELDS;
+
+  const mode = input.meetingMode ?? current.meetingMode;
+  if (!mode) throw new HttpError(400, "Meetings must be marked as online or offline");
+
+  if (mode === MeetingMode.ONLINE) {
+    const meetingLink = (input.meetingLink ?? current.meetingLink)?.trim() || null;
+    if (!meetingLink) throw new HttpError(400, "Online meetings need a meeting link");
+    return { meetingMode: mode, meetingLink, location: null };
+  }
+
+  const location = (input.location ?? current.location)?.trim() || null;
+  if (!location) throw new HttpError(400, "Offline meetings need a location");
+  return { meetingMode: mode, meetingLink: null, location };
+}
 
 async function assertBusinessEntityExists(businessEntityId: string): Promise<void> {
   const entity = await prisma.businessEntity.findUnique({ where: { id: businessEntityId } });
@@ -88,6 +125,7 @@ router.post(
     const communication = await prisma.communication.create({
       data: {
         ...rest,
+        ...resolveMeetingFields(rest.type, rest),
         participants: { connect: participantIds.map((id) => ({ id })) },
         entityAttendees: { connect: attendeeIds.map((id) => ({ id })) },
       },
@@ -108,6 +146,9 @@ const updateSchema = z.object({
   contactEmail: z.string().optional().nullable(),
   contactPhone: z.string().optional().nullable(),
   businessPartnerType: z.nativeEnum(BusinessEntityType).optional().nullable(),
+  meetingMode: z.nativeEnum(MeetingMode).optional().nullable(),
+  meetingLink: z.string().optional().nullable(),
+  location: z.string().optional().nullable(),
   participantIds: z.array(z.string().min(1)).optional(),
   entityAttendeeIds: z.array(z.string().min(1)).optional(),
 });
@@ -120,12 +161,13 @@ router.put(
     const { participantIds, entityAttendeeIds, ...rest } = updateSchema.parse(req.body);
     if (rest.businessEntityId) await assertBusinessEntityExists(rest.businessEntityId);
 
+    const existing = await prisma.communication.findUnique({
+      where: { id: communicationId },
+      select: { type: true, businessEntityId: true, meetingMode: true, meetingLink: true, location: true },
+    });
+    if (!existing) throw new HttpError(404, "Communication not found");
+
     if (entityAttendeeIds) {
-      const existing = await prisma.communication.findUnique({
-        where: { id: communicationId },
-        select: { businessEntityId: true },
-      });
-      if (!existing) throw new HttpError(404, "Communication not found");
       const entityId = rest.businessEntityId ?? existing.businessEntityId;
       if (!entityId && entityAttendeeIds.length > 0) {
         throw new HttpError(400, "Attendees must belong to the selected business entity");
@@ -138,6 +180,7 @@ router.put(
         where: { id: communicationId },
         data: {
           ...rest,
+          ...resolveMeetingFields(rest.type ?? existing.type, rest, existing),
           ...(participantIds ? { participants: { set: participantIds.map((id) => ({ id })) } } : {}),
           ...(entityAttendeeIds
             ? { entityAttendees: { set: unique(entityAttendeeIds).map((id) => ({ id })) } }
