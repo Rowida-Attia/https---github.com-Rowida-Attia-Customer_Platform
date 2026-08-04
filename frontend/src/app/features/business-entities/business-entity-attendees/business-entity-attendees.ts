@@ -2,6 +2,7 @@ import { Component, Input, OnInit, inject, signal } from '@angular/core';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { BusinessEntitiesService } from '../../../core/services/business-entities.service';
 import { BusinessEntityAttendee } from '../../../core/models/business-entity.model';
+import { ATTENDEE_EMAIL_VALIDATORS, toAttendeePayload } from '../../../core/utils/attendee-form.util';
 import { ConfirmDialog } from '../../../shared/components/confirm-dialog/confirm-dialog';
 
 @Component({
@@ -30,7 +31,7 @@ export class BusinessEntityAttendees implements OnInit {
   readonly form = this.fb.group({
     name: ['', [Validators.required]],
     position: [''],
-    email: [''],
+    email: ['', ATTENDEE_EMAIL_VALIDATORS],
     phone: [''],
   });
 
@@ -84,13 +85,7 @@ export class BusinessEntityAttendees implements OnInit {
     this.errorMessage.set(null);
     this.saving.set(true);
 
-    const raw = this.form.getRawValue();
-    const payload = {
-      name: raw.name!,
-      position: raw.position || null,
-      email: raw.email || null,
-      phone: raw.phone || null,
-    };
+    const payload = toAttendeePayload(this.form.getRawValue());
     const editingId = this.editingId();
     const request = editingId
       ? this.entitiesService.updateAttendee(this.entityId, editingId, payload)

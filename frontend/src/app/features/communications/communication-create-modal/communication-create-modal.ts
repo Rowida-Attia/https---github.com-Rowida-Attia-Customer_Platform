@@ -1,10 +1,12 @@
 import { Component, EventEmitter, Input, OnInit, Output, inject, signal } from '@angular/core';
 import { FormBuilder, FormsModule, ReactiveFormsModule, Validators } from '@angular/forms';
 import { CommunicationsService } from '../../../core/services/communications.service';
+import { BusinessEntitiesService } from '../../../core/services/business-entities.service';
 import { Communication, CommunicationType, MeetingMode } from '../../../core/models/communication.model';
 import { BusinessEntity, BusinessEntityAttendee, BusinessEntityType } from '../../../core/models/business-entity.model';
 import { Group } from '../../../core/models/group.model';
 import { Role, User } from '../../../core/models/user.model';
+import { ATTENDEE_EMAIL_VALIDATORS, toAttendeePayload } from '../../../core/utils/attendee-form.util';
 import { Modal, ModalFooter } from '../../../shared/components/modal/modal';
 
 function toDateInputValue(date: Date): string {
@@ -88,9 +90,12 @@ export class CommunicationCreateModal implements OnInit {
   @Output() closed = new EventEmitter<void>();
   @Output() created = new EventEmitter<Communication>();
   @Output() updated = new EventEmitter<Communication>();
+  /** Lets the page holding the entity list show the new attendee without reloading. */
+  @Output() entityAttendeeCreated = new EventEmitter<BusinessEntityAttendee>();
 
   private readonly fb = inject(FormBuilder);
   private readonly communicationsService = inject(CommunicationsService);
+  private readonly entitiesService = inject(BusinessEntitiesService);
 
   readonly saving = signal(false);
   readonly errorMessage = signal<string | null>(null);
@@ -103,8 +108,23 @@ export class CommunicationCreateModal implements OnInit {
   entitySearch = '';
   entityTypeFilter: BusinessEntityType | '' = '';
 
+  readonly newAttendeeOpen = signal(false);
+  readonly savingAttendee = signal(false);
+  readonly attendeeError = signal<string | null>(null);
+  /** Attendees created from this modal, kept so they show before the entity list reloads. */
+  private readonly createdAttendees = signal<BusinessEntityAttendee[]>([]);
+  /** True once the entity was picked here, which is what licenses rewriting the contact. */
+  private entityRepicked = false;
+
   /** Taken from the entity's business partner and saved with the communication, without being shown in the form. */
   private contactDetails: ContactDetails = EMPTY_CONTACT_DETAILS;
+
+  readonly newAttendeeForm = this.fb.group({
+    name: ['', [Validators.required]],
+    position: [''],
+    email: ['', ATTENDEE_EMAIL_VALIDATORS],
+    phone: [''],
+  });
 
   readonly form = this.fb.group({
     type: ['MEETING' as CommunicationType, [Validators.required]],
@@ -172,10 +192,12 @@ export class CommunicationCreateModal implements OnInit {
   selectEntity(entity: BusinessEntity): void {
     this.form.controls.businessEntityId.setValue(entity.id);
     this.entitySearch = '';
+    this.entityRepicked = true;
+    this.cancelNewAttendee();
     const contact = this.defaultContactFor(entity);
     this.contactDetails = this.contactDetailsFor(entity, contact);
     // Everyone saved on the entity joins by default; unwanted attendees are removed deliberately.
-    this.form.controls.entityAttendeeIds.setValue((entity.attendees ?? []).map((a) => a.id));
+    this.form.controls.entityAttendeeIds.setValue(this.entityContacts.map((a) => a.id));
     this.selectedAttendeeId = '';
     // Our side is whoever owns this entity's groups, so they all join by default too.
     this.form.controls.participantIds.setValue(this.entityGroupUsers.map((u) => u.id));
@@ -184,6 +206,8 @@ export class CommunicationCreateModal implements OnInit {
 
   clearEntity(): void {
     this.form.controls.businessEntityId.setValue('');
+    this.entityRepicked = true;
+    this.cancelNewAttendee();
     this.contactDetails = EMPTY_CONTACT_DETAILS;
     this.form.controls.entityAttendeeIds.setValue([]);
     this.selectedAttendeeId = '';
@@ -193,9 +217,20 @@ export class CommunicationCreateModal implements OnInit {
 
   // --- Entity contacts ------------------------------------------------------
 
-  /** Contacts saved on the selected entity, offered as ready-made attendees. */
+  /**
+   * Contacts saved on the selected entity, offered as ready-made attendees.
+   * Anyone created here is merged in by id: the page that owns the entity list
+   * also adds them, and a person listed twice would break the `track` keys.
+   */
   get entityContacts(): BusinessEntityAttendee[] {
-    return this.selectedEntity?.attendees ?? [];
+    const entity = this.selectedEntity;
+    if (!entity) return [];
+    const saved = entity.attendees ?? [];
+    const created = this.createdAttendees().filter((a) => a.businessEntityId === entity.id);
+    if (created.length === 0) return saved;
+    const byId = new Map(saved.map((a) => [a.id, a]));
+    for (const attendee of created) byId.set(attendee.id, attendee);
+    return [...byId.values()];
   }
 
   contactLabel(contact: BusinessEntityAttendee): string {
@@ -208,7 +243,7 @@ export class CommunicationCreateModal implements OnInit {
 
   /** The entity's business partner is who we deal with by default; anyone else is a deliberate pick. */
   private defaultContactFor(entity: BusinessEntity): BusinessEntityAttendee | null {
-    const contacts = entity.attendees ?? [];
+    const contacts = entity.id === this.selectedEntity?.id ? this.entityContacts : (entity.attendees ?? []);
     return contacts.find((c) => this.isBusinessPartnerContact(c)) ?? contacts[0] ?? null;
   }
 
@@ -246,6 +281,91 @@ export class CommunicationCreateModal implements OnInit {
     this.form.controls.entityAttendeeIds.setValue(
       this.selectedEntityAttendeeIds.filter((id) => id !== attendeeId)
     );
+  }
+
+  // --- Creating a new entity attendee ---------------------------------------
+
+  openNewAttendee(): void {
+    this.attendeeError.set(null);
+    this.errorMessage.set(null);
+    this.newAttendeeForm.reset({ name: '', position: '', email: '', phone: '' });
+    this.newAttendeeOpen.set(true);
+  }
+
+  cancelNewAttendee(): void {
+    this.newAttendeeOpen.set(false);
+    this.attendeeError.set(null);
+    this.errorMessage.set(null);
+  }
+
+  /**
+   * Enter in a field saves the attendee, since letting it through would submit
+   * the schedule form instead. Buttons keep their own behaviour.
+   */
+  onNewAttendeeEnter(event: Event): void {
+    if ((event.target as HTMLElement | null)?.tagName === 'BUTTON') return;
+    event.preventDefault();
+    this.saveNewAttendee();
+  }
+
+  /**
+   * Nothing stops the same person being saved twice, and an entity carries
+   * enough contacts that a duplicate would go unnoticed, so check before asking.
+   */
+  private duplicateOf(name: string, email: string | null): BusinessEntityAttendee | null {
+    const wantedName = name.toLowerCase();
+    const wantedEmail = email?.toLowerCase() ?? null;
+    return (
+      this.entityContacts.find((contact) => {
+        if (contact.name.trim().toLowerCase() === wantedName) return true;
+        const contactEmail = contact.email?.trim().toLowerCase();
+        return !!wantedEmail && !!contactEmail && contactEmail === wantedEmail;
+      }) ?? null
+    );
+  }
+
+  saveNewAttendee(): void {
+    const entity = this.selectedEntity;
+    if (!entity || this.savingAttendee()) return;
+    // Cleared up front so a message from the previous attempt cannot linger
+    // next to whatever went wrong this time.
+    this.attendeeError.set(null);
+    if (this.newAttendeeForm.invalid) {
+      this.newAttendeeForm.markAllAsTouched();
+      return;
+    }
+
+    const payload = toAttendeePayload(this.newAttendeeForm.getRawValue());
+    if (this.duplicateOf(payload.name, payload.email ?? null)) {
+      this.attendeeError.set(`${payload.name} is already an attendee of ${entity.name}.`);
+      return;
+    }
+
+    this.savingAttendee.set(true);
+    this.entitiesService.createAttendee(entity.id, payload).subscribe({
+      next: (attendee) => {
+        this.savingAttendee.set(false);
+        this.createdAttendees.update((list) => [...list, attendee]);
+        this.form.controls.entityAttendeeIds.setValue([...this.selectedEntityAttendeeIds, attendee.id]);
+        // A new business partner becomes who we deal with, but an existing
+        // communication keeps the contact it was saved with.
+        if (!this.editing || this.entityRepicked) {
+          this.contactDetails = this.contactDetailsFor(entity, this.defaultContactFor(entity));
+        }
+        this.cancelNewAttendee();
+        this.entityAttendeeCreated.emit(attendee);
+      },
+      error: (err: { status?: number }) => {
+        this.savingAttendee.set(false);
+        this.attendeeError.set(this.attendeeMessageFor(err));
+      },
+    });
+  }
+
+  private attendeeMessageFor(err: { status?: number }): string {
+    if (err.status === 403) return 'You are not allowed to add attendees to this business entity.';
+    if (err.status === 400) return 'Check the details — the email address was rejected.';
+    return 'Failed to add attendee.';
   }
 
   // --- Participants ---------------------------------------------------------
@@ -391,6 +511,11 @@ export class CommunicationCreateModal implements OnInit {
   }
 
   save(): void {
+    // An attendee still being typed would be thrown away silently otherwise.
+    if (this.newAttendeeOpen()) {
+      this.errorMessage.set('Save or cancel the new attendee first.');
+      return;
+    }
     if (this.form.invalid) {
       this.form.markAllAsTouched();
       return;

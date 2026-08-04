@@ -82,6 +82,9 @@
         <div class="form-field">
           <label for="attendee-email">Email</label>
           <input id="attendee-email" type="email" formControlName="email" placeholder="Email address" />
+          @if (form.controls.email.touched && form.controls.email.invalid) {
+            <p class="error-text">Enter a valid email address.</p>
+          }
         </div>
         <div class="form-field">
           <label for="attendee-phone">Phone Number</label>

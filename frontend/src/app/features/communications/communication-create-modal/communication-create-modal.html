@@ -218,7 +218,14 @@
           <p class="member-hint member-hint--top">
             Everyone from {{ entity.name }} joins by default. Remove anyone who should not attend.
           </p>
+        } @else {
+          <p class="member-hint member-hint--top">
+            {{ entity.name }} has no saved attendees yet. Add the first one below.
+          </p>
+        }
 
+        <!-- Nothing left to pick means the picker has no purpose, so it goes away. -->
+        @if (availableEntityAttendees.length > 0) {
           <div class="member-add-row">
             <div class="input-icon">
               <i class="pi pi-user-plus" aria-hidden="true"></i>
@@ -244,7 +251,106 @@
               Add
             </button>
           </div>
+        }
 
+        @if (!newAttendeeOpen()) {
+          <button type="button" class="entity-card entity-card--option attendee-add-trigger" (click)="openNewAttendee()">
+            <span
+              class="avatar"
+              [style.background]="avatarFor('new-attendee').bg"
+              [style.color]="avatarFor('new-attendee').color"
+              aria-hidden="true"
+            >
+              <i class="pi pi-user-plus"></i>
+            </span>
+            <span class="attendee-card__body">
+              <span class="attendee-card__name">Add new attendee</span>
+              <span class="member-hint">For someone not saved on {{ entity.name }} yet</span>
+            </span>
+            <i class="pi pi-plus" aria-hidden="true"></i>
+          </button>
+        } @else {
+          <!--
+            A div, not a form: this sits inside the schedule form, and a nested
+            form would be dropped by the browser. Enter is handled here for the
+            same reason — it would otherwise submit the schedule form.
+          -->
+          <div
+            class="form-section attendee-new"
+            [formGroup]="newAttendeeForm"
+            (keydown.enter)="onNewAttendeeEnter($event)"
+          >
+            <h5 class="form-section__title">
+              <i class="pi pi-user-plus" aria-hidden="true"></i>
+              New attendee
+            </h5>
+
+            <div class="form-row">
+              <div class="form-field">
+                <label for="newAttendeeName">Name <span class="required">*</span></label>
+                <input id="newAttendeeName" type="text" formControlName="name" placeholder="Full name" />
+                @if (newAttendeeForm.controls.name.touched && newAttendeeForm.controls.name.invalid) {
+                  <p class="field-error field-error--tight">Add the attendee's name.</p>
+                }
+              </div>
+              <div class="form-field">
+                <label for="newAttendeePosition">Position</label>
+                <input
+                  id="newAttendeePosition"
+                  type="text"
+                  formControlName="position"
+                  placeholder="e.g. Procurement Manager"
+                />
+              </div>
+            </div>
+
+            <div class="form-row">
+              <div class="form-field">
+                <label for="newAttendeeEmail">Email</label>
+                <input id="newAttendeeEmail" type="email" formControlName="email" placeholder="Email address" />
+                @if (newAttendeeForm.controls.email.touched && newAttendeeForm.controls.email.invalid) {
+                  <p class="field-error field-error--tight">Enter a valid email address.</p>
+                }
+              </div>
+              <div class="form-field">
+                <label for="newAttendeePhone">Phone Number</label>
+                <input id="newAttendeePhone" type="text" formControlName="phone" placeholder="+966 55 000 0000" />
+              </div>
+            </div>
+
+            <div class="form-field">
+              <label for="newAttendeeEntity">Business Entity</label>
+              <input
+                id="newAttendeeEntity"
+                type="text"
+                [value]="entity.name + ' — ' + entityTypeLabel(entity.type)"
+                disabled
+              />
+              <p class="member-hint">Saved to this business entity, so you can invite them again later.</p>
+            </div>
+
+            @if (attendeeError(); as message) {
+              <p class="field-error" role="alert">{{ message }}</p>
+            }
+
+            <div class="member-add-row">
+              <button type="button" class="btn" (click)="saveNewAttendee()" [disabled]="savingAttendee()">
+                <i class="pi pi-check" aria-hidden="true"></i>
+                {{ savingAttendee() ? 'Saving…' : 'Save attendee' }}
+              </button>
+              <button
+                type="button"
+                class="btn btn-secondary"
+                (click)="cancelNewAttendee()"
+                [disabled]="savingAttendee()"
+              >
+                Cancel
+              </button>
+            </div>
+          </div>
+        }
+
+        @if (entityContacts.length > 0) {
           @if (selectedEntityAttendees.length > 0) {
             <div class="attendee-cards">
               @for (attendee of selectedEntityAttendees; track attendee.id) {
@@ -289,10 +395,6 @@
           } @else {
             <p class="member-hint">No attendees from {{ entity.name }} yet. Select an attendee and click Add.</p>
           }
-        } @else {
-          <p class="member-hint member-hint--top">
-            {{ entity.name }} has no saved attendees yet — add them on the entity to invite them here.
-          </p>
         }
       } @else {
         <p class="member-hint member-hint--top">

@@ -19,6 +19,7 @@
       [defaultDate]="createDefaultDate()"
       (closed)="closeCreate()"
       (created)="onCreated()"
+      (entityAttendeeCreated)="onEntityAttendeeCreated($event)"
     />
   }
 
@@ -30,6 +31,7 @@
       [editing]="editing"
       (closed)="closeEdit()"
       (updated)="onUpdated()"
+      (entityAttendeeCreated)="onEntityAttendeeCreated($event)"
     />
   }
 

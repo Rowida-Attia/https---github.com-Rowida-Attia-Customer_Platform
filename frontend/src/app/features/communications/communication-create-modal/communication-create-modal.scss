@@ -293,6 +293,36 @@
   }
 }
 
+.member-add-row + .attendee-add-trigger {
+  margin-top: 0.75rem;
+}
+
+.attendee-add-trigger {
+  flex-direction: row;
+  border-style: dashed;
+
+  .member-hint { margin: 0; }
+
+  > .pi-plus {
+    margin-left: auto;
+    color: var(--color-primary);
+  }
+}
+
+.attendee-new {
+  margin-top: 0.75rem;
+  border-style: dashed;
+  background: var(--color-bg);
+
+  .member-hint {
+    margin: 0;
+  }
+
+  .member-add-row {
+    padding-bottom: 0.6rem;
+  }
+}
+
 .picker__count {
   font-weight: 500;
   font-size: var(--text-xs);

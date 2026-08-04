@@ -203,7 +203,8 @@ router.get(
 const attendeeCreateSchema = z.object({
   name: z.string().min(1),
   position: z.string().optional().nullable(),
-  email: z.string().optional().nullable(),
+  // Invitations go to this address, so a malformed one is worse than none.
+  email: z.string().email().optional().nullable(),
   phone: z.string().optional().nullable(),
 });
 

@@ -13,7 +13,7 @@ import {
   CommunicationType,
   MeetingMode,
 } from '../../core/models/communication.model';
-import { BusinessEntity, BusinessEntityType } from '../../core/models/business-entity.model';
+import { BusinessEntity, BusinessEntityAttendee, BusinessEntityType } from '../../core/models/business-entity.model';
 import { Group } from '../../core/models/group.model';
 import { User } from '../../core/models/user.model';
 import { CommunicationCreateModal } from './communication-create-modal/communication-create-modal';
@@ -220,6 +220,20 @@ export class Communications implements OnInit {
   onCreated(): void {
     this.showCreateModal.set(false);
     this.refresh();
+  }
+
+  /**
+   * An attendee added from the schedule modal is already saved, so fold them
+   * into the entity list to keep them visible if the modal is reopened.
+   */
+  onEntityAttendeeCreated(attendee: BusinessEntityAttendee): void {
+    this.businessEntities.update((entities) =>
+      entities.map((entity) =>
+        entity.id === attendee.businessEntityId
+          ? { ...entity, attendees: [...(entity.attendees ?? []), attendee] }
+          : entity
+      )
+    );
   }
 
   openEdit(communication: Communication): void {
