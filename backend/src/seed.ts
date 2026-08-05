@@ -572,6 +572,139 @@ async function main() {
     });
   }
 
+  // Pre-existing mock communications above only set the free-text `organization`
+  // snapshot, not the `businessEntityId` foreign key — link the Atlas one so
+  // "next touchpoint" on the briefing has something real to show.
+  await prisma.communication.update({
+    where: { id: "seed-communication-3" },
+    data: { businessEntityId: "seed-business-entity-4" },
+  });
+
+  // --- Executive Briefing seed data -----------------------------------------
+  // Product catalog: real Saudi digital-government/identity services, so the
+  // "product basket" on the profile reads as authentic rather than placeholder.
+  const productDefs = [
+    { code: "nazeer", nameEn: "Nazeer", nameAr: "نظير" },
+    { code: "nafath", nameEn: "Nafath", nameAr: "نفاذ" },
+    { code: "yaqeen", nameEn: "Yaqeen", nameAr: "يقين" },
+    { code: "muqeem", nameEn: "Muqeem", nameAr: "مقيم" },
+    { code: "national-address", nameEn: "National Address", nameAr: "العنوان الوطني" },
+    { code: "e-auth", nameEn: "E-Auth", nameAr: "التوثيق الإلكتروني" },
+    { code: "digital-identity", nameEn: "Digital Identity", nameAr: "الهوية الرقمية" },
+    { code: "digital-document", nameEn: "Digital Document", nameAr: "الوثيقة الرقمية" },
+    { code: "absher-business", nameEn: "Absher Business", nameAr: "أبشر أعمال" },
+    { code: "qiwa", nameEn: "Qiwa", nameAr: "قوى" },
+  ];
+  const products = await Promise.all(
+    productDefs.map((p) =>
+      prisma.product.upsert({ where: { code: p.code }, update: {}, create: p }),
+    ),
+  );
+  const productByCode = new Map(products.map((p) => [p.code, p]));
+
+  // Atlas Retail Group is the reference entity for the briefing mockup:
+  // 7 active + 2 blocked + 1 planned = the "product basket" signal on screen.
+  const atlas = await prisma.businessEntity.findUnique({ where: { id: "seed-business-entity-4" } });
+  if (atlas) {
+    const basket: { code: string; status: "ACTIVE" | "BLOCKED" | "PLANNED" }[] = [
+      { code: "nazeer", status: "ACTIVE" },
+      { code: "nafath", status: "ACTIVE" },
+      { code: "yaqeen", status: "ACTIVE" },
+      { code: "muqeem", status: "ACTIVE" },
+      { code: "national-address", status: "ACTIVE" },
+      { code: "e-auth", status: "ACTIVE" },
+      { code: "digital-identity", status: "ACTIVE" },
+      { code: "digital-document", status: "BLOCKED" },
+      { code: "absher-business", status: "BLOCKED" },
+      { code: "qiwa", status: "PLANNED" },
+    ];
+    for (const item of basket) {
+      const product = productByCode.get(item.code)!;
+      await prisma.entityProduct.upsert({
+        where: { businessEntityId_productId: { businessEntityId: atlas.id, productId: product.id } },
+        update: {},
+        create: { businessEntityId: atlas.id, productId: product.id, status: item.status },
+      });
+    }
+
+    // Prior full year total + current-year YTD, matching the mockup's
+    // "21.4M SAR (2025)" and "12.2M SAR YTD, 57% of 2025" figures.
+    await prisma.revenuePeriod.upsert({
+      where: { businessEntityId_year_isYtd: { businessEntityId: atlas.id, year: 2025, isYtd: false } },
+      update: {},
+      create: { businessEntityId: atlas.id, year: 2025, amountSar: 21_400_000, isYtd: false },
+    });
+    await prisma.revenuePeriod.upsert({
+      where: { businessEntityId_year_isYtd: { businessEntityId: atlas.id, year: 2026, isYtd: true } },
+      update: {},
+      create: {
+        businessEntityId: atlas.id,
+        year: 2026,
+        amountSar: 12_200_000,
+        isYtd: true,
+        asOf: atHour(0, 0, 0),
+      },
+    });
+
+    await prisma.entityBrief.upsert({
+      where: { businessEntityId: atlas.id },
+      update: {},
+      create: {
+        businessEntityId: atlas.id,
+        verdictEn:
+          "Growing — revenue is at 57% of 2025 by mid-year, but two service activations (Digital Document, Absher Business) are blocked and need executive cover.",
+        achievementsEn:
+          "Closed 21.4M SAR in 2025 and kept the 2026 run-rate ahead of plan. Expanded from 4 to 7 active services without a relationship reset.",
+        challengesEn:
+          "Digital Document and Absher Business activations are stuck in compliance review. Needs an executive escalation to unblock before Q3.",
+        growthEn:
+          "Qiwa onboarding planned for Q3.\nExpansion conversation for two additional branches once Digital Document unblocks.",
+        cadenceEn: "Monthly business review, quarterly executive touchpoint.",
+        nextStepEn: "Unblock Digital Document + Absher Business activation; confirm Q3 expansion review date.",
+        updatedById: admin.id,
+        reviewedAt: atHour(-3, 9, 0),
+      },
+    });
+
+    await prisma.businessEntity.update({
+      where: { id: atlas.id },
+      data: { accountOwnerId: omar.id },
+    });
+
+    // A recently COMPLETED meeting so "last contact" reads as real recency
+    // rather than an empty state.
+    await prisma.communication.upsert({
+      where: { id: "seed-communication-atlas-review" },
+      update: {},
+      create: {
+        id: "seed-communication-atlas-review",
+        type: "MEETING",
+        status: "COMPLETED",
+        scheduledAt: atHour(-12, 10, 0),
+        businessEntityId: atlas.id,
+        organization: "Atlas Retail Group",
+        contactPerson: "Faris Al-Otaibi",
+        position: "Chief Executive Officer",
+        meetingMode: "OFFLINE",
+        location: "Atlas Retail HQ, Riyadh",
+        notes: "Mid-year business review — revenue tracking ahead of plan; flagged blocked activations.",
+        participants: { connect: [{ id: omar.id }] },
+      },
+    });
+  }
+
+  // Sample Client Co. gets a lighter touch: partial brief, no revenue/products yet,
+  // so the profile demonstrates real empty states (not just the fully-populated case).
+  await prisma.entityBrief.upsert({
+    where: { businessEntityId: entity.id },
+    update: {},
+    create: {
+      businessEntityId: entity.id,
+      nextStepEn: "Schedule the Q3 renewal conversation.",
+      updatedById: admin.id,
+    },
+  });
+
   console.log("Seed complete.");
   console.log(`Attendees: ${ATTENDEES_PER_ENTITY} per business entity across ${allEntities.length} entities.`);
   console.log("Admin login: admin@elm.sa / Admin@123");

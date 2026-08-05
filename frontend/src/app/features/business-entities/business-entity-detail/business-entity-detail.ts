@@ -9,13 +9,20 @@ import { AuthService } from '../../../core/services/auth.service';
 import {
   BusinessEntity,
   BusinessEntityAudit,
+  BusinessEntityBriefing,
   BusinessEntityType,
+  EntityProductStatus,
+  Product,
+  RelationshipHealth,
 } from '../../../core/models/business-entity.model';
 import { Group } from '../../../core/models/group.model';
 import { canEditEntity, myGroupIds } from '../../../core/utils/group-access.util';
 import { BusinessEntityEditModal } from '../business-entity-edit-modal/business-entity-edit-modal';
+import { BusinessEntityAssignGroupModal } from '../business-entity-assign-group-modal/business-entity-assign-group-modal';
 import { Modal, ModalFooter } from '../../../shared/components/modal/modal';
 import { BusinessEntityAttendees } from '../business-entity-attendees/business-entity-attendees';
+import { EntitySummaryPanel } from '../entity-summary-panel/entity-summary-panel';
+import { EntityTasksPanel } from '../entity-tasks-panel/entity-tasks-panel';
 import {
   FieldHistoryEntry,
   HistoryFieldKey,
@@ -24,11 +31,26 @@ import {
 } from '../field-history.util';
 import { EntityRowStyle, rowStyleFor, typeLabel } from '../entity-presentation.util';
 import { previousSnapshot, summarizeAudit } from '../../../core/utils/audit-summary.util';
+import {
+  formatDeltaDays,
+  formatSar,
+  healthCopy,
+  initialsFor,
+  tierPresentationFor,
+} from '../profile-briefing.util';
 
 interface FieldHistoryModalState {
   fieldLabel: string;
   entries: FieldHistoryEntry[];
 }
+
+type NarrativeKey =
+  | 'achievementsEn'
+  | 'challengesEn'
+  | 'growthEn'
+  | 'experienceEn'
+  | 'cadenceEn'
+  | 'nextStepEn';
 
 @Component({
   selector: 'app-business-entity-detail',
@@ -38,25 +60,50 @@ interface FieldHistoryModalState {
     DatePipe,
     BusinessEntityEditModal,
     BusinessEntityAttendees,
+    EntitySummaryPanel,
+    EntityTasksPanel,
     Modal,
     ModalFooter,
+    BusinessEntityAssignGroupModal,
   ],
   templateUrl: './business-entity-detail.html',
   styleUrl: './business-entity-detail.scss',
 })
 export class BusinessEntityDetail implements OnInit {
   readonly entity = signal<BusinessEntity | null>(null);
+  readonly briefing = signal<BusinessEntityBriefing | null>(null);
   readonly audits = signal<BusinessEntityAudit[]>([]);
   readonly allGroups = signal<Group[]>([]);
+  readonly catalog = signal<Product[]>([]);
   readonly loading = signal(true);
   readonly errorMessage = signal<string | null>(null);
   readonly successMessage = signal<string | null>(null);
-  readonly dataDraft = signal('');
-  readonly selectedGroupId = signal('');
   readonly editModalOpen = signal(false);
+  readonly assignGroupModalOpen = signal(false);
   readonly entityId: string;
 
   readonly historyModal = signal<FieldHistoryModalState | null>(null);
+
+  // --- Verdict editing ---
+  readonly verdictEditing = signal(false);
+  readonly verdictDraft = signal('');
+
+  // --- Narrative section editing ---
+  readonly narrativeEditing = signal<NarrativeKey | null>(null);
+  readonly narrativeDraft = signal('');
+
+  // --- Revenue editing ---
+  readonly revenueEditing = signal(false);
+  readonly revenueDraft = signal({ ytdYear: 0, ytdAmount: 0, priorYear: 0, priorYearAmount: 0 });
+
+  // --- Product basket editing ---
+  readonly addProductOpen = signal(false);
+  readonly addProductForm = signal<{ productId: string; status: EntityProductStatus }>({
+    productId: '',
+    status: 'ACTIVE',
+  });
+
+  readonly saving = signal(false);
 
   constructor(
     route: ActivatedRoute,
@@ -78,12 +125,15 @@ export class BusinessEntityDetail implements OnInit {
       entity: this.entitiesService.get(this.entityId),
       audits: this.entitiesService.getAudit(this.entityId),
       groups: this.groupsService.list(),
+      briefing: this.entitiesService.getBriefing(this.entityId),
+      catalog: this.entitiesService.listProductCatalog(),
     }).subscribe({
-      next: ({ entity, audits, groups }) => {
+      next: ({ entity, audits, groups, briefing, catalog }) => {
         this.entity.set(entity);
         this.audits.set(audits);
         this.allGroups.set(groups);
-        this.dataDraft.set(entity.data || '');
+        this.briefing.set(briefing);
+        this.catalog.set(catalog);
         this.loading.set(false);
       },
       error: () => {
@@ -96,12 +146,48 @@ export class BusinessEntityDetail implements OnInit {
     });
   }
 
+  // --- Presentation helpers ---
+
   rowStyle(entity: BusinessEntity): EntityRowStyle {
     return rowStyleFor(entity.type);
   }
 
   typeLabel(type: BusinessEntityType): string {
     return typeLabel(type);
+  }
+
+  tierPresentation() {
+    return tierPresentationFor(this.entity()?.classification ?? null);
+  }
+
+  healthCopy(health: RelationshipHealth) {
+    return healthCopy(health);
+  }
+
+  formatSar(amount: number | null | undefined): string {
+    return formatSar(amount);
+  }
+
+  initials(name: string | null | undefined): string {
+    return initialsFor(name);
+  }
+
+  /** First attendee stands in as the "primary contact" shown on the identity rail. */
+  primaryContact() {
+    return this.entity()?.attendees?.[0] ?? null;
+  }
+
+  formatDeltaDays(days: number | null): string {
+    return formatDeltaDays(days);
+  }
+
+  isStale(days: number | null, thresholdDays: number): boolean {
+    return days !== null && days > thresholdDays;
+  }
+
+  daysSince(iso: string | null | undefined): number | null {
+    if (!iso) return null;
+    return Math.floor((Date.now() - new Date(iso).getTime()) / (24 * 60 * 60 * 1000));
   }
 
   canEdit(): boolean {
@@ -112,45 +198,22 @@ export class BusinessEntityDetail implements OnInit {
     return canEditEntity(entity, this.auth.isAdmin(), memberGroupIds);
   }
 
-  availableGroups(): Group[] {
-    const assignedIds = new Set(this.entity()?.groups.map((g) => g.id) ?? []);
-    return this.allGroups().filter((g) => !assignedIds.has(g.id));
+  availableCatalogProducts(): Product[] {
+    const usedIds = new Set(this.briefing()?.basket.products.map((p) => p.productId) ?? []);
+    return this.catalog().filter((p) => !usedIds.has(p.id));
   }
 
-  assignGroup(): void {
-    if (!this.selectedGroupId()) return;
-    this.entitiesService.assignToGroup(this.entityId, this.selectedGroupId()).subscribe({
-      next: () => {
-        this.selectedGroupId.set('');
-        this.refresh();
-      },
-      error: () => this.errorMessage.set('Failed to assign group.'),
-    });
+  openAssignGroupModal(): void {
+    this.assignGroupModalOpen.set(true);
   }
 
-  unassignGroup(groupId: string): void {
-    this.entitiesService.unassignFromGroup(this.entityId, groupId).subscribe({
-      next: () => this.refresh(),
-      error: () => this.errorMessage.set('Failed to unassign group.'),
-    });
+  closeAssignGroupModal(): void {
+    this.assignGroupModalOpen.set(false);
   }
 
-  saveData(): void {
-    this.errorMessage.set(null);
-    this.successMessage.set(null);
-    this.entitiesService.maintainData(this.entityId, this.dataDraft()).subscribe({
-      next: () => {
-        this.successMessage.set('Data saved and recorded in history.');
-        this.refresh();
-      },
-      error: (err) => {
-        this.errorMessage.set(
-          err.status === 403
-            ? 'You are not a member of a group assigned to this business entity.'
-            : 'Failed to save data.',
-        );
-      },
-    });
+  onGroupAssigned(): void {
+    this.assignGroupModalOpen.set(false);
+    this.refresh();
   }
 
   describeChange(audit: BusinessEntityAudit): string {
@@ -190,5 +253,143 @@ export class BusinessEntityDetail implements OnInit {
   onEditSaved(): void {
     this.editModalOpen.set(false);
     this.refresh();
+  }
+
+  // --- Verdict ---
+
+  startVerdictEdit(): void {
+    this.verdictDraft.set(this.briefing()?.brief?.verdictEn ?? '');
+    this.verdictEditing.set(true);
+  }
+
+  cancelVerdictEdit(): void {
+    this.verdictEditing.set(false);
+  }
+
+  saveVerdict(): void {
+    this.saving.set(true);
+    this.entitiesService.saveBrief(this.entityId, { verdictEn: this.verdictDraft().trim() || null }).subscribe({
+      next: () => {
+        this.saving.set(false);
+        this.verdictEditing.set(false);
+        this.refreshBriefingOnly();
+      },
+      error: () => {
+        this.saving.set(false);
+        this.errorMessage.set('Failed to save the verdict. Your text is still in the box.');
+      },
+    });
+  }
+
+  // --- Narrative sections ---
+
+  narrativeValue(key: NarrativeKey): string {
+    return (this.briefing()?.brief?.[key] as string | null | undefined) ?? '';
+  }
+
+  startNarrativeEdit(key: NarrativeKey): void {
+    this.narrativeDraft.set(this.narrativeValue(key));
+    this.narrativeEditing.set(key);
+  }
+
+  cancelNarrativeEdit(): void {
+    this.narrativeEditing.set(null);
+  }
+
+  saveNarrative(key: NarrativeKey): void {
+    this.saving.set(true);
+    this.entitiesService.saveBrief(this.entityId, { [key]: this.narrativeDraft().trim() || null }).subscribe({
+      next: () => {
+        this.saving.set(false);
+        this.narrativeEditing.set(null);
+        this.refreshBriefingOnly();
+      },
+      error: () => {
+        this.saving.set(false);
+        this.errorMessage.set('Failed to save this section. Your text is still in the box.');
+      },
+    });
+  }
+
+  // --- Revenue ---
+
+  startRevenueEdit(): void {
+    const revenue = this.briefing()?.revenue;
+    const currentYear = new Date().getFullYear();
+    this.revenueDraft.set({
+      ytdYear: revenue?.ytdYear ?? currentYear,
+      ytdAmount: revenue?.ytdAmount ?? 0,
+      priorYear: revenue?.priorYear ?? currentYear - 1,
+      priorYearAmount: revenue?.priorYearAmount ?? 0,
+    });
+    this.revenueEditing.set(true);
+  }
+
+  cancelRevenueEdit(): void {
+    this.revenueEditing.set(false);
+  }
+
+  saveRevenue(): void {
+    this.saving.set(true);
+    this.entitiesService.saveRevenue(this.entityId, this.revenueDraft()).subscribe({
+      next: () => {
+        this.saving.set(false);
+        this.revenueEditing.set(false);
+        this.refreshBriefingOnly();
+      },
+      error: () => {
+        this.saving.set(false);
+        this.errorMessage.set('Failed to save revenue figures.');
+      },
+    });
+  }
+
+  // --- Product basket ---
+
+  startAddProduct(): void {
+    const firstAvailable = this.availableCatalogProducts()[0];
+    this.addProductForm.set({ productId: firstAvailable?.id ?? '', status: 'ACTIVE' });
+    this.addProductOpen.set(true);
+  }
+
+  cancelAddProduct(): void {
+    this.addProductOpen.set(false);
+  }
+
+  submitAddProduct(): void {
+    const form = this.addProductForm();
+    if (!form.productId) return;
+    this.saving.set(true);
+    this.entitiesService.upsertEntityProduct(this.entityId, form).subscribe({
+      next: () => {
+        this.saving.set(false);
+        this.addProductOpen.set(false);
+        this.refreshBriefingOnly();
+      },
+      error: () => {
+        this.saving.set(false);
+        this.errorMessage.set('Failed to add this product to the basket.');
+      },
+    });
+  }
+
+  setProductStatus(productId: string, status: EntityProductStatus): void {
+    this.entitiesService.upsertEntityProduct(this.entityId, { productId, status }).subscribe({
+      next: () => this.refreshBriefingOnly(),
+      error: () => this.errorMessage.set('Failed to update product status.'),
+    });
+  }
+
+  removeProduct(productId: string): void {
+    this.entitiesService.removeEntityProduct(this.entityId, productId).subscribe({
+      next: () => this.refreshBriefingOnly(),
+      error: () => this.errorMessage.set('Failed to remove this product.'),
+    });
+  }
+
+  private refreshBriefingOnly(): void {
+    this.entitiesService.getBriefing(this.entityId).subscribe({
+      next: (briefing) => this.briefing.set(briefing),
+    });
   }
 }

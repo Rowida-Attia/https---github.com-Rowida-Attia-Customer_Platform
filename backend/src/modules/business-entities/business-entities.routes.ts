@@ -17,6 +17,90 @@ const entityInclude = {
   attendees: { orderBy: { createdAt: "asc" } },
 } as const;
 
+const WEIGHT_TOTAL_EPSILON = 0.001;
+const WEIGHTABLE_METRIC_KEYS = [
+  "totalRevenue",
+  "successfulOpportunityRate",
+  "partnershipDurationMonths",
+  "strategicAlignment",
+  "customerBudgetSize",
+] as const;
+type WeightableMetricKey = (typeof WEIGHTABLE_METRIC_KEYS)[number];
+
+function isWeightableMetricKey(key: string): key is WeightableMetricKey {
+  return (WEIGHTABLE_METRIC_KEYS as readonly string[]).includes(key);
+}
+
+/**
+ * Auto-scoring only kicks in once active ScoringCriterion weights sum to exactly
+ * 100 — otherwise `points` stays whatever was manually entered (today's
+ * behavior), so a partially configured scoring setup never overrides anything.
+ * Returns null when weighted mode isn't fully configured.
+ */
+export async function computeWeightedPoints(
+  entity: Partial<Record<WeightableMetricKey, number | null | undefined>>
+): Promise<number | null> {
+  const criteria = await prisma.scoringCriterion.findMany({ where: { isActive: true } });
+  if (criteria.length === 0) return null;
+
+  const weightTotal = criteria.reduce((sum, c) => sum + c.weight, 0);
+  if (Math.abs(weightTotal - 100) > WEIGHT_TOTAL_EPSILON) return null;
+
+  let score = 0;
+  for (const criterion of criteria) {
+    if (!isWeightableMetricKey(criterion.key)) continue;
+    const raw = entity[criterion.key];
+    if (raw === null || raw === undefined || criterion.maxValue <= 0) continue;
+    const normalized = Math.max(0, Math.min(1, raw / criterion.maxValue));
+    score += normalized * 100 * (criterion.weight / 100);
+  }
+  return Math.round(score);
+}
+
+/** Recomputes weighted `points` for every entity once active criteria weights sum to 100. No-op otherwise. */
+export async function recalculateAllWeightedScores(changedById?: string): Promise<number> {
+  const criteria = await prisma.scoringCriterion.findMany({ where: { isActive: true } });
+  const weightTotal = criteria.reduce((sum, c) => sum + c.weight, 0);
+  if (criteria.length === 0 || Math.abs(weightTotal - 100) > WEIGHT_TOTAL_EPSILON) return 0;
+
+  const entities = await prisma.businessEntity.findMany({
+    select: {
+      id: true,
+      points: true,
+      classification: true,
+      totalRevenue: true,
+      successfulOpportunityRate: true,
+      partnershipDurationMonths: true,
+      strategicAlignment: true,
+      customerBudgetSize: true,
+    },
+  });
+
+  let updated = 0;
+  for (const entity of entities) {
+    const points = await computeWeightedPoints(entity);
+    if (points === null || points === entity.points) continue;
+    const classification = await calculateClassification(points);
+    await prisma.businessEntity.update({ where: { id: entity.id }, data: { points, classification } });
+    if (changedById) {
+      await prisma.businessEntityAudit.create({
+        data: {
+          businessEntityId: entity.id,
+          action: AuditAction.UPDATE,
+          changesJson: JSON.stringify({
+            points: { from: entity.points, to: points },
+            classification: { from: entity.classification, to: classification },
+            reason: "weighted scoring criteria updated",
+          }),
+          changedById,
+        },
+      });
+    }
+    updated += 1;
+  }
+  return updated;
+}
+
 // Classification is derived from Points, based on the configurable tier thresholds
 // (Tier.minScore). Any points below every configured threshold fall back to "Tier 3".
 export async function calculateClassification(points: number | null | undefined): Promise<string | null> {
@@ -101,6 +185,7 @@ const createSchema = z.object({
   strategicAlignment: z.coerce.number().min(0).max(100).optional().nullable(),
   customerBudgetSize: z.coerce.number().min(0).optional().nullable(),
   points: z.coerce.number().int().min(0).max(100).optional().nullable(),
+  satisfactionScore: z.coerce.number().min(0).max(100).optional().nullable(),
 });
 
 router.post(
@@ -108,16 +193,18 @@ router.post(
   requireRole(Role.ADMIN),
   asyncHandler(async (req, res) => {
     const parsed = createSchema.parse(req.body);
-    const classification = await calculateClassification(parsed.points);
+    const weightedPoints = await computeWeightedPoints(parsed);
+    const points = weightedPoints ?? parsed.points;
+    const classification = await calculateClassification(points);
     const entity = await prisma.businessEntity.create({
-      data: { ...parsed, classification },
+      data: { ...parsed, points, classification },
       include: entityInclude,
     });
     await prisma.businessEntityAudit.create({
       data: {
         businessEntityId: entity.id,
         action: AuditAction.CREATE,
-        changesJson: JSON.stringify({ ...parsed, classification }),
+        changesJson: JSON.stringify({ ...parsed, points, classification }),
         changedById: req.user!.id,
       },
     });
@@ -136,12 +223,16 @@ router.put(
 
     await assertCanEditBusinessEntity(req.user!.id, req.user!.role === Role.ADMIN, param(req, "id"));
 
-    const nextPoints = "points" in parsed ? parsed.points : existing.points;
+    // Merge onto the existing row so weighted scoring sees every metric, not
+    // just the ones included in this particular (possibly partial) update.
+    const merged = { ...existing, ...parsed };
+    const weightedPoints = await computeWeightedPoints(merged);
+    const nextPoints = weightedPoints ?? ("points" in parsed ? parsed.points : existing.points);
     const classification = await calculateClassification(nextPoints);
     const entity = await prisma.businessEntity
       .update({
         where: { id: param(req, "id") },
-        data: { ...parsed, classification },
+        data: { ...parsed, points: nextPoints, classification },
         include: entityInclude,
       })
       .catch(() => null);
@@ -151,7 +242,7 @@ router.put(
       data: {
         businessEntityId: entity.id,
         action: AuditAction.UPDATE,
-        changesJson: JSON.stringify({ ...parsed, classification }),
+        changesJson: JSON.stringify({ ...parsed, points: nextPoints, classification }),
         changedById: req.user!.id,
       },
     });
@@ -267,6 +358,37 @@ async function findAttendeeOrThrow(businessEntityId: string, attendeeId: string)
   return attendee;
 }
 
+/**
+ * Mirrors the frontend's client-side check (attendee-form.util.ts) so the API
+ * doesn't rely on the browser to be the only thing standing between a user and
+ * a duplicate contact. SQLite has no case-insensitive `mode: "insensitive"`
+ * filter in Prisma, so the comparison happens in JS instead of in the query.
+ * `excludeId` skips the attendee being edited, so renaming someone to their
+ * current name/email isn't flagged as a clash with themselves.
+ */
+async function assertNoDuplicateAttendee(
+  businessEntityId: string,
+  name: string,
+  email: string | null | undefined,
+  excludeId?: string
+): Promise<void> {
+  const existing = await prisma.businessEntityAttendee.findMany({
+    where: { businessEntityId },
+    select: { id: true, name: true, email: true },
+  });
+  const wantedName = name.trim().toLowerCase();
+  const wantedEmail = email?.trim().toLowerCase() || null;
+  const duplicate = existing.find((attendee) => {
+    if (excludeId && attendee.id === excludeId) return false;
+    if (attendee.name.trim().toLowerCase() === wantedName) return true;
+    const existingEmail = attendee.email?.trim().toLowerCase();
+    return !!wantedEmail && !!existingEmail && existingEmail === wantedEmail;
+  });
+  if (duplicate) {
+    throw new HttpError(409, `${name} is already an attendee of this business entity.`);
+  }
+}
+
 router.get(
   "/:id/attendees",
   asyncHandler(async (req, res) => {
@@ -291,6 +413,7 @@ router.post(
     if (!entity) throw new HttpError(404, "Business entity not found");
 
     await assertCanEditBusinessEntity(req.user!.id, req.user!.role === Role.ADMIN, entityId);
+    await assertNoDuplicateAttendee(entityId, parsed.name, parsed.email);
 
     const attendee = await prisma.businessEntityAttendee.create({
       data: { ...parsed, businessEntityId: entityId },
@@ -315,8 +438,14 @@ router.put(
     const parsed = attendeeUpdateSchema.parse(req.body);
     const entityId = param(req, "id");
 
-    await findAttendeeOrThrow(entityId, param(req, "attendeeId"));
+    const existing = await findAttendeeOrThrow(entityId, param(req, "attendeeId"));
     await assertCanEditBusinessEntity(req.user!.id, req.user!.role === Role.ADMIN, entityId);
+    await assertNoDuplicateAttendee(
+      entityId,
+      parsed.name ?? existing.name,
+      parsed.email !== undefined ? parsed.email : existing.email,
+      existing.id
+    );
 
     const attendee = await prisma.businessEntityAttendee.update({
       where: { id: param(req, "attendeeId") },
@@ -355,6 +484,47 @@ router.delete(
     });
 
     res.status(204).send();
+  })
+);
+
+// --- Summary card ------------------------------------------------------------
+// Single data source reused by both the on-screen customer card and the
+// printable snapshot report. Read access matches the rest of this module's
+// GET routes (open to any authenticated user, no group scoping).
+
+router.get(
+  "/:id/summary-card",
+  asyncHandler(async (req, res) => {
+    const entityId = param(req, "id");
+    const entity = await prisma.businessEntity.findUnique({ where: { id: entityId }, include: entityInclude });
+    if (!entity) throw new HttpError(404, "Business entity not found");
+
+    const now = new Date();
+    const [upcomingMeeting, recentCommunications, openTasks, recentAudits] = await Promise.all([
+      prisma.communication.findFirst({
+        where: { businessEntityId: entityId, status: "SCHEDULED", scheduledAt: { gte: now } },
+        orderBy: { scheduledAt: "asc" },
+      }),
+      prisma.communication.findMany({
+        where: { businessEntityId: entityId },
+        include: { minute: true },
+        orderBy: { scheduledAt: "desc" },
+        take: 5,
+      }),
+      prisma.task.findMany({
+        where: { businessEntityId: entityId, status: { in: ["OPEN", "IN_PROGRESS"] } },
+        include: { assignee: { select: { id: true, name: true } } },
+        orderBy: { dueDate: "asc" },
+      }),
+      prisma.businessEntityAudit.findMany({
+        where: { businessEntityId: entityId },
+        include: { changedBy: { select: { id: true, name: true } } },
+        orderBy: { timestamp: "desc" },
+        take: 10,
+      }),
+    ]);
+
+    res.json({ entity, upcomingMeeting, recentCommunications, openTasks, recentAudits });
   })
 );
 

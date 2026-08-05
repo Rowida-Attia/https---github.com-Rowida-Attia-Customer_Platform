@@ -1,12 +1,26 @@
-h1 {
-  margin: 0 0 0.35rem 0;
+// "Briefing Desk" visual system for the executive profile redesign
+// (docs/design/customer-profile-executive-briefing.md §3). Tokens are scoped
+// to `.bd` rather than added to the global stylesheet, so the rest of the app
+// keeps its current look until/unless this direction is adopted elsewhere.
+.bd {
+  --bd-ink: #0b1f33;
+  --bd-ink-soft: #243b53;
+  --bd-surface: #ffffff;
+  --bd-line: #d9e2ec;
+  --bd-accent: #0f6e6a;
+  --bd-pos: #1b7a4e;
+  --bd-neg: #b42318;
+  --bd-risk: #b54708;
+  --bd-neutral: #627d98;
+  --bd-r-sm: 2px;
+  --bd-r-md: 4px;
 }
 
 .breadcrumb {
   display: flex;
   align-items: center;
   gap: 0.4rem;
-  margin-bottom: 0.6rem;
+  margin-bottom: 0.25rem;
   font-size: var(--text-sm);
   color: var(--color-text-muted);
 
@@ -18,46 +32,6 @@ h1 {
       text-decoration: underline;
     }
   }
-}
-
-.identity {
-  display: flex;
-  align-items: center;
-  gap: 0.85rem;
-}
-
-.identity__avatar {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: 3rem;
-  height: 3rem;
-  flex-shrink: 0;
-  border-radius: var(--radius);
-  font-size: var(--text-lg);
-}
-
-.identity__badges {
-  display: flex;
-  align-items: center;
-  gap: 0.4rem;
-  flex-wrap: wrap;
-}
-
-.header-actions {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.5rem;
-  align-items: center;
-
-  a.btn {
-    text-decoration: none;
-  }
-}
-
-h2 {
-  font-size: var(--text-base);
-  margin-bottom: 0.5rem;
 }
 
 .hint {
@@ -78,6 +52,540 @@ h2 {
 .success-text {
   color: var(--color-success);
   font-size: var(--text-sm);
+}
+
+// --- Zone 0: Identity & status header --------------------------------------
+
+.bd-topbar {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  flex-wrap: wrap;
+  gap: 1rem;
+
+  h1 {
+    margin: 0;
+    font-size: 2rem;
+    line-height: 1.15;
+    color: var(--bd-ink);
+    font-weight: 600;
+  }
+}
+
+.bd-chips {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  flex-wrap: wrap;
+  margin-top: 0.5rem;
+}
+
+.bd-chip {
+  display: inline-flex;
+  align-items: center;
+  padding: 0.25rem 0.65rem;
+  border-radius: var(--bd-r-sm);
+  font-size: 0.8125rem;
+  font-weight: 600;
+  border: 1px solid var(--bd-line);
+  background: var(--bd-surface);
+  color: var(--bd-ink-soft);
+}
+
+.bd-tier {
+  &--tier-1 {
+    background: var(--bd-ink);
+    color: #fff;
+    border-color: var(--bd-ink);
+  }
+  &--tier-2 {
+    background: var(--bd-accent);
+    color: #fff;
+    border-color: var(--bd-accent);
+  }
+  &--tier-3 {
+    background: transparent;
+    color: var(--bd-neutral);
+    border-color: var(--bd-neutral);
+  }
+  &--tier-none {
+    background: transparent;
+    color: var(--bd-neutral);
+    border-style: dashed;
+  }
+}
+
+.bd-health {
+  &--health-growing {
+    background: rgba(27, 122, 78, 0.1);
+    color: var(--bd-pos);
+    border-color: var(--bd-pos);
+  }
+  &--health-stable {
+    background: rgba(98, 125, 152, 0.1);
+    color: var(--bd-neutral);
+    border-color: var(--bd-neutral);
+  }
+  &--health-at-risk {
+    background: rgba(180, 35, 24, 0.1);
+    color: var(--bd-neg);
+    border-color: var(--bd-neg);
+  }
+}
+
+.bd-topbar__actions {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  flex-wrap: wrap;
+
+  a.btn {
+    text-decoration: none;
+  }
+}
+
+.bd-mode-toggle {
+  display: inline-flex;
+  border: 1px solid var(--bd-line);
+  border-radius: var(--bd-r-md);
+  overflow: hidden;
+
+  button {
+    padding: 0.45rem 0.9rem;
+    background: var(--bd-surface);
+    border: none;
+    font-size: 0.8125rem;
+    font-weight: 500;
+    color: var(--bd-ink-soft);
+    cursor: pointer;
+
+    &.is-active {
+      background: var(--bd-ink);
+      color: #fff;
+    }
+  }
+}
+
+// --- Layout ------------------------------------------------------------------
+
+.bd-layout {
+  display: flex;
+  gap: 1.5rem;
+  align-items: flex-start;
+
+  @media (max-width: 900px) {
+    flex-direction: column;
+  }
+}
+
+.bd-rail {
+  flex: 0 0 260px;
+  background: var(--bd-surface);
+  border: 1px solid var(--bd-line);
+  border-radius: var(--bd-r-md);
+  padding: 1.25rem;
+  display: flex;
+  flex-direction: column;
+  gap: 1.25rem;
+
+  @media (max-width: 900px) {
+    flex-basis: auto;
+    width: 100%;
+  }
+}
+
+.bd-rail__contact {
+  display: flex;
+  gap: 0.75rem;
+  align-items: center;
+}
+
+.bd-avatar {
+  width: 2.75rem;
+  height: 2.75rem;
+  border-radius: 50%;
+  background: var(--bd-ink);
+  color: #fff;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-weight: 600;
+  flex-shrink: 0;
+
+  &--empty {
+    background: var(--bd-neutral);
+  }
+}
+
+.bd-rail__name {
+  margin: 0;
+  font-weight: 600;
+  color: var(--bd-ink);
+}
+
+.bd-rail__meta {
+  margin: 0;
+  font-size: 0.8125rem;
+  color: var(--bd-ink-soft);
+}
+
+.bd-rail__facts {
+  display: grid;
+  gap: 0.85rem;
+  margin: 0;
+
+  dt {
+    font-size: 0.75rem;
+    text-transform: uppercase;
+    letter-spacing: 0.03em;
+    color: var(--bd-neutral);
+    margin-bottom: 0.15rem;
+  }
+
+  dd {
+    margin: 0;
+    font-size: 0.9375rem;
+    font-weight: 600;
+    color: var(--bd-ink);
+    font-variant-numeric: tabular-nums;
+  }
+}
+
+.bd-stale {
+  color: var(--bd-risk) !important;
+}
+
+.bd-next-step {
+  border-top: 1px solid var(--bd-line);
+  padding-top: 1rem;
+
+  &__label {
+    margin: 0 0 0.35rem;
+    font-size: 0.75rem;
+    text-transform: uppercase;
+    letter-spacing: 0.03em;
+    color: var(--bd-pos);
+    font-weight: 700;
+  }
+
+  &__text {
+    margin: 0 0 0.5rem;
+    font-size: 0.875rem;
+    color: var(--bd-ink);
+  }
+
+  &__text--empty {
+    color: var(--bd-neutral);
+    font-style: italic;
+  }
+
+  textarea {
+    width: 100%;
+    font-family: inherit;
+    padding: 0.5rem;
+    border: 1px solid var(--bd-line);
+    border-radius: var(--bd-r-md);
+    margin-bottom: 0.4rem;
+  }
+}
+
+.bd-main {
+  flex: 1 1 auto;
+  display: flex;
+  flex-direction: column;
+  gap: 1.25rem;
+  min-width: 0;
+}
+
+// --- Zone 1: Verdict ---------------------------------------------------------
+
+.bd-verdict {
+  background: var(--bd-surface);
+  border: 1px solid var(--bd-line);
+  border-inline-start: 4px solid var(--bd-accent);
+  border-radius: var(--bd-r-md);
+  padding: 1.25rem;
+
+  &__label {
+    font-size: 0.75rem;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    color: var(--bd-accent);
+    font-weight: 700;
+    margin: 0 0 0.4rem;
+  }
+
+  &__text {
+    margin: 0 0 0.5rem;
+    font-size: 1.0625rem;
+    color: var(--bd-ink);
+    line-height: 1.5;
+  }
+
+  &__text--empty {
+    color: var(--bd-neutral);
+    font-style: italic;
+  }
+
+  &__meta {
+    margin: 0;
+    font-size: 0.8125rem;
+    color: var(--bd-ink-soft);
+    display: flex;
+    gap: 0.5rem;
+    align-items: center;
+    flex-wrap: wrap;
+  }
+
+  textarea {
+    width: 100%;
+    font-family: inherit;
+    padding: 0.6rem;
+    border: 1px solid var(--bd-line);
+    border-radius: var(--bd-r-md);
+  }
+}
+
+.bd-stale-chip {
+  background: #fef3c7;
+  color: #92400e;
+  padding: 0.1rem 0.5rem;
+  border-radius: var(--bd-r-sm);
+  font-size: 0.75rem;
+  font-weight: 600;
+}
+
+// --- Zone 2: Signal strip ----------------------------------------------------
+
+.bd-signals {
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+  gap: 1rem;
+
+  @media (max-width: 1200px) {
+    grid-template-columns: repeat(3, 1fr);
+  }
+  @media (max-width: 700px) {
+    grid-template-columns: repeat(2, 1fr);
+  }
+}
+
+.bd-signal {
+  background: var(--bd-surface);
+  border: 1px solid var(--bd-line);
+  border-radius: var(--bd-r-md);
+  padding: 1rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.3rem;
+  position: relative;
+
+  &__label {
+    font-size: 0.75rem;
+    color: var(--bd-neutral);
+    text-transform: uppercase;
+    letter-spacing: 0.03em;
+    margin: 0;
+  }
+
+  &__value {
+    font-size: 1.375rem;
+    font-weight: 700;
+    color: var(--bd-ink);
+    margin: 0;
+    font-variant-numeric: tabular-nums;
+
+    &--empty {
+      color: var(--bd-neutral);
+    }
+  }
+
+  &__delta {
+    font-size: 0.8125rem;
+    color: var(--bd-ink-soft);
+    margin: 0;
+
+    &--pos {
+      color: var(--bd-pos);
+      font-weight: 600;
+    }
+    &--neg {
+      color: var(--bd-neg);
+      font-weight: 600;
+    }
+    &--empty {
+      color: var(--bd-neutral);
+      font-style: italic;
+    }
+  }
+
+  &__edit {
+    position: absolute;
+    top: 0.75rem;
+    inset-inline-end: 0.75rem;
+    font-size: 0.75rem;
+  }
+}
+
+.bd-progress {
+  height: 4px;
+  background: var(--bd-line);
+  border-radius: 2px;
+  overflow: hidden;
+  margin: 0.2rem 0;
+
+  &__bar {
+    height: 100%;
+    background: var(--bd-pos);
+  }
+}
+
+.bd-health-text {
+  &--health-growing {
+    color: var(--bd-pos);
+  }
+  &--health-stable {
+    color: var(--bd-neutral);
+  }
+  &--health-at-risk {
+    color: var(--bd-neg);
+  }
+}
+
+// --- Zone 3: Narrative sections ----------------------------------------------
+
+.bd-narratives {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 1rem;
+
+  @media (max-width: 900px) {
+    grid-template-columns: 1fr;
+  }
+}
+
+.bd-narrative {
+  background: var(--bd-surface);
+  border: 1px solid var(--bd-line);
+  border-radius: var(--bd-r-md);
+  padding: 1rem;
+
+  h3 {
+    margin: 0 0 0.5rem;
+    font-size: 1rem;
+    color: var(--bd-ink);
+    font-weight: 600;
+  }
+
+  &__body {
+    margin: 0 0 0.5rem;
+    font-size: 0.9375rem;
+    color: var(--bd-ink-soft);
+    line-height: 1.5;
+
+    &--pre {
+      white-space: pre-line;
+    }
+  }
+
+  &__empty {
+    margin: 0 0 0.5rem;
+    font-size: 0.875rem;
+    color: var(--bd-neutral);
+    font-style: italic;
+  }
+
+  &__metric {
+    margin: 0 0 0.5rem;
+    font-size: 0.9375rem;
+    color: var(--bd-ink);
+  }
+
+  textarea {
+    width: 100%;
+    font-family: inherit;
+    padding: 0.5rem;
+    border: 1px solid var(--bd-line);
+    border-radius: var(--bd-r-md);
+    margin-bottom: 0.4rem;
+  }
+}
+
+.bd-inline-actions {
+  display: flex;
+  gap: 0.75rem;
+  align-items: center;
+  margin-top: 0.3rem;
+}
+
+.bd-chip-list {
+  list-style: none;
+  margin: 0 0 0.5rem;
+  padding: 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+}
+
+.bd-product-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  padding: 0.25rem 0.55rem;
+  border-radius: var(--bd-r-sm);
+  background: rgba(15, 110, 106, 0.08);
+  color: var(--bd-accent);
+  font-size: 0.8125rem;
+  font-weight: 600;
+  border: 1px solid rgba(15, 110, 106, 0.25);
+
+  &--blocked {
+    background: rgba(180, 35, 24, 0.08);
+    color: var(--bd-neg);
+    border-color: rgba(180, 35, 24, 0.25);
+  }
+
+  &--planned {
+    background: rgba(181, 71, 8, 0.08);
+    color: var(--bd-risk);
+    border-color: rgba(181, 71, 8, 0.25);
+  }
+}
+
+.bd-chip-remove {
+  border: none;
+  background: none;
+  cursor: pointer;
+  color: inherit;
+  font-size: 0.9rem;
+  line-height: 1;
+  padding: 0;
+}
+
+.bd-add-product {
+  display: flex;
+  gap: 0.5rem;
+  align-items: center;
+  flex-wrap: wrap;
+  margin-top: 0.4rem;
+
+  select {
+    padding: 0.35rem 0.5rem;
+    border: 1px solid var(--bd-line);
+    border-radius: var(--bd-r-md);
+  }
+}
+
+// --- Zone 5: Operator surface -------------------------------------------------
+
+.bd-operator-toggle {
+  align-self: flex-start;
+}
+
+.bd-operator {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
 }
 
 .group-list {
@@ -132,12 +640,13 @@ h2 {
 .history-toggle {
   background: none;
   border: none;
-  padding: 0 0.15rem;
+  padding: 0.15rem;
   color: var(--color-text-muted);
-  font-size: var(--text-xs);
+  font-size: 0.8rem;
   cursor: pointer;
   border-radius: 4px;
   vertical-align: middle;
+  line-height: 1;
 
   &:hover {
     color: var(--color-primary);
@@ -145,3 +654,24 @@ h2 {
   }
 }
 
+.group-assign-toggle {
+  font-size: 1.15rem;
+  padding: 0.2rem 0.3rem;
+}
+
+// --- Density: operator mode runs denser than executive (spec §3) -----------
+
+.bd--operator {
+  .bd-rail,
+  .bd-signal,
+  .bd-narrative,
+  .bd-verdict {
+    padding: 0.75rem;
+  }
+
+  .bd-layout,
+  .bd-signals,
+  .bd-narratives {
+    gap: 0.75rem;
+  }
+}

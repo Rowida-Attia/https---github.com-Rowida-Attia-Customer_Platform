@@ -1,0 +1,63 @@
+<div class="report">
+  <header class="report__toolbar no-print">
+    <a routerLink="/dashboard" class="btn btn-secondary">
+      <i class="pi pi-arrow-left" aria-hidden="true"></i>
+      Back to Dashboard
+    </a>
+    <button type="button" class="btn" (click)="print()">
+      <i class="pi pi-print" aria-hidden="true"></i>
+      Print / Save as PDF
+    </button>
+  </header>
+
+  <header class="report__header">
+    <h1>Tier 1 Accounts — Snapshot Report</h1>
+    <p class="report__subtitle">Generated {{ generatedAt | date: 'MMM d, y, h:mm a' }}</p>
+  </header>
+
+  @if (loading()) {
+    <p class="empty-state">Loading Tier 1 snapshots…</p>
+  } @else if (errorMessage()) {
+    <p class="error-text">{{ errorMessage() }}</p>
+  } @else if (cards().length === 0) {
+    <p class="empty-state">No Tier 1 accounts yet.</p>
+  } @else {
+    @for (s of cards(); track s.entity.id) {
+      <article class="entity-block">
+        <div class="entity-block__header">
+          <h2>{{ s.entity.name }}</h2>
+          <span class="report__tier-badge">{{ s.entity.classification }}</span>
+        </div>
+
+        <div class="report__metrics">
+          <div class="report__metric">
+            <p class="report__metric-label">Points</p>
+            <p class="report__metric-value">{{ s.entity.points ?? '—' }}</p>
+          </div>
+          <div class="report__metric">
+            <p class="report__metric-label">Satisfaction</p>
+            <p class="report__metric-value">{{ s.entity.satisfactionScore ?? '—' }}</p>
+          </div>
+          <div class="report__metric">
+            <p class="report__metric-label">Next Meeting</p>
+            <p class="report__metric-value report__metric-value--sm">
+              {{ s.upcomingMeeting ? (s.upcomingMeeting.scheduledAt | date: 'MMM d') : 'None' }}
+            </p>
+          </div>
+          <div class="report__metric">
+            <p class="report__metric-label">Open Tasks</p>
+            <p class="report__metric-value">{{ s.openTasks.length }}</p>
+          </div>
+        </div>
+
+        @if (s.recentAudits.length > 0) {
+          <ul class="entity-block__history">
+            @for (audit of s.recentAudits.slice(0, 3); track audit.id) {
+              <li>{{ describeAudit(s, audit) }} · {{ audit.timestamp | date: 'MMM d' }}</li>
+            }
+          </ul>
+        }
+      </article>
+    }
+  }
+</div>

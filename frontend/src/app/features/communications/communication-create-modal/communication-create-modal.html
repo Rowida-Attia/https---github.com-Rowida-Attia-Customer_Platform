@@ -557,6 +557,38 @@
         Optional — PDF, Word, Excel, PowerPoint, PNG, JPG or TXT, up to 10 MB each.
       </p>
 
+      @if (loadingAttachments()) {
+        <p class="member-hint">Loading attachments…</p>
+      } @else if (remoteAttachments().length > 0) {
+        <div class="attachment-list">
+          @for (item of remoteAttachments(); track item.id) {
+            <div class="attachment-row">
+              <span class="attachment-row__icon" aria-hidden="true">
+                <i class="pi pi-file"></i>
+              </span>
+              <button
+                type="button"
+                class="attachment-row__body attachment-row__body--link"
+                (click)="downloadAttachment(item)"
+                [attr.aria-label]="'Download ' + item.fileName"
+              >
+                <span class="attachment-row__name">{{ item.fileName }}</span>
+                <span class="attachment-row__meta">{{ formatFileSize(item.sizeBytes) }}</span>
+              </button>
+              <button
+                type="button"
+                class="chip-remove"
+                [disabled]="removingAttachmentId() === item.id"
+                (click)="removeRemoteAttachment(item)"
+                [attr.aria-label]="'Remove ' + item.fileName"
+              >
+                <i class="pi pi-times" aria-hidden="true"></i>
+              </button>
+            </div>
+          }
+        </div>
+      }
+
       <input
         #fileInput
         type="file"
@@ -570,6 +602,7 @@
         type="button"
         class="entity-card entity-card--option attachment-dropzone"
         [class.attachment-dropzone--active]="dragOver()"
+        [disabled]="uploadingAttachments()"
         (click)="fileInput.click()"
         (dragover)="onDragOver($event)"
         (dragleave)="onDragLeave($event)"
@@ -592,6 +625,11 @@
 
       @if (attachmentError(); as message) {
         <p class="field-error" role="alert">{{ message }}</p>
+        @if (savedCommunication()) {
+          <button type="button" class="btn-link" (click)="continueWithoutAttachments()">
+            Continue without these files
+          </button>
+        }
       }
 
       @if (attachments().length > 0) {
@@ -608,6 +646,7 @@
               <button
                 type="button"
                 class="chip-remove"
+                [disabled]="uploadingAttachments()"
                 (click)="removeAttachment(item.id)"
                 [attr.aria-label]="'Remove ' + item.name"
               >
@@ -621,8 +660,18 @@
   </form>
 
   <button modalFooter type="button" class="btn btn-secondary" (click)="close()">Cancel</button>
-  <button modalFooter type="submit" form="communication-form" class="btn" [disabled]="saving()">
+  <button modalFooter type="submit" form="communication-form" class="btn" [disabled]="saving() || uploadingAttachments()">
     <i class="pi pi-check" aria-hidden="true"></i>
-    {{ saving() ? (editing ? 'Saving…' : 'Scheduling…') : editing ? 'Save Changes' : 'Schedule' }}
+    {{
+      saving()
+        ? (editing ? 'Saving…' : 'Scheduling…')
+        : uploadingAttachments()
+          ? 'Uploading files…'
+          : savedCommunication()
+            ? 'Retry upload'
+            : editing
+              ? 'Save Changes'
+              : 'Schedule'
+    }}
   </button>
 </app-modal>

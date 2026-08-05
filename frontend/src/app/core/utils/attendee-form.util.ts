@@ -1,5 +1,5 @@
 import { AbstractControl, FormControl, ValidationErrors, Validators } from '@angular/forms';
-import { BusinessEntityAttendeePayload } from '../models/business-entity.model';
+import { BusinessEntityAttendee, BusinessEntityAttendeePayload } from '../models/business-entity.model';
 
 /** Raw values of a form editing an attendee, before blanks are normalised. */
 export interface AttendeeFormValue {
@@ -33,4 +33,29 @@ export function toAttendeePayload(raw: AttendeeFormValue): BusinessEntityAttende
     email: raw.email?.trim() || null,
     phone: raw.phone?.trim() || null,
   };
+}
+
+/**
+ * Shared by every place that creates or renames an attendee. Nothing stops the
+ * same person being saved twice, and an entity can carry enough contacts that a
+ * duplicate would go unnoticed, so every write path checks this first instead of
+ * relying on the user to notice. `excludeId` skips the attendee being edited,
+ * so renaming someone to their own current name isn't flagged as a clash.
+ */
+export function findDuplicateAttendee(
+  existing: BusinessEntityAttendee[],
+  name: string,
+  email: string | null,
+  excludeId?: string,
+): BusinessEntityAttendee | null {
+  const wantedName = name.trim().toLowerCase();
+  const wantedEmail = email?.trim().toLowerCase() || null;
+  return (
+    existing.find((contact) => {
+      if (excludeId && contact.id === excludeId) return false;
+      if (contact.name.trim().toLowerCase() === wantedName) return true;
+      const contactEmail = contact.email?.trim().toLowerCase();
+      return !!wantedEmail && !!contactEmail && contactEmail === wantedEmail;
+    }) ?? null
+  );
 }

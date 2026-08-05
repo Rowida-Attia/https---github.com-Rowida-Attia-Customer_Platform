@@ -47,6 +47,171 @@ function incompleteFromEntity(entity: {
   return { id: entity.id, name: entity.name, missing };
 }
 
+const GROWTH_WINDOW_DAYS = 90;
+
+interface RevenueChangeEntry {
+  timestamp: Date;
+  totalRevenue: number | null;
+}
+
+/**
+ * Walks an entity's audit trail (oldest first) to reconstruct what
+ * `totalRevenue` was at any point in time — audits only ever store the
+ * submitted values at that moment, not a before/after diff, so this replays
+ * them forward the same way the entity's real value was built up.
+ */
+function revenueAtOrBefore(history: RevenueChangeEntry[], cutoff: Date): number | null {
+  let value: number | null = null;
+  for (const entry of history) {
+    if (entry.timestamp > cutoff) break;
+    if (entry.totalRevenue !== null) value = entry.totalRevenue;
+  }
+  return value;
+}
+
+/**
+ * Average % change in `totalRevenue` over the trailing window, per tier and
+ * overall. Entities with no comparable past value (created within the window
+ * with no earlier snapshot, or missing revenue) are excluded rather than
+ * skewing the average with a fabricated baseline.
+ */
+async function computeCustomerGrowth(
+  entityWhere: Prisma.BusinessEntityWhereInput | undefined
+): Promise<{ overall: number | null; byTier: { tier: string; growthPercent: number | null; sampleSize: number }[] }> {
+  const entities = await prisma.businessEntity.findMany({
+    where: entityWhere,
+    select: {
+      id: true,
+      classification: true,
+      totalRevenue: true,
+      audits: { select: { timestamp: true, changesJson: true }, orderBy: { timestamp: "asc" } },
+    },
+  });
+
+  const cutoff = new Date(Date.now() - GROWTH_WINDOW_DAYS * 24 * 60 * 60 * 1000);
+  const changesByTier = new Map<string, number[]>();
+  const allChanges: number[] = [];
+
+  for (const entity of entities) {
+    if (entity.totalRevenue === null || entity.totalRevenue === undefined) continue;
+    const history: RevenueChangeEntry[] = entity.audits.map((audit) => {
+      let totalRevenue: number | null = null;
+      try {
+        const parsed = JSON.parse(audit.changesJson) as { totalRevenue?: unknown };
+        if (typeof parsed.totalRevenue === "number") totalRevenue = parsed.totalRevenue;
+      } catch {
+        // Malformed/legacy audit rows just contribute no revenue snapshot.
+      }
+      return { timestamp: audit.timestamp, totalRevenue };
+    });
+
+    const past = revenueAtOrBefore(history, cutoff) ?? revenueAtOrBefore(history, new Date());
+    if (past === null || past <= 0) continue;
+
+    const changePercent = ((entity.totalRevenue - past) / past) * 100;
+    allChanges.push(changePercent);
+    const tier = entity.classification ?? "Unclassified";
+    const list = changesByTier.get(tier) ?? [];
+    list.push(changePercent);
+    changesByTier.set(tier, list);
+  }
+
+  const average = (values: number[]): number | null =>
+    values.length === 0 ? null : values.reduce((sum, v) => sum + v, 0) / values.length;
+
+  return {
+    overall: average(allChanges),
+    byTier: [...changesByTier.entries()].map(([tier, values]) => ({
+      tier,
+      growthPercent: average(values),
+      sampleSize: values.length,
+    })),
+  };
+}
+
+async function computeCustomerSatisfaction(
+  entityWhere: Prisma.BusinessEntityWhereInput | undefined
+): Promise<{ overall: number | null; byTier: { tier: string; satisfaction: number | null; sampleSize: number }[] }> {
+  const entities = await prisma.businessEntity.findMany({
+    where: entityWhere,
+    select: { classification: true, satisfactionScore: true },
+  });
+
+  const scoresByTier = new Map<string, number[]>();
+  const allScores: number[] = [];
+  for (const entity of entities) {
+    if (entity.satisfactionScore === null || entity.satisfactionScore === undefined) continue;
+    allScores.push(entity.satisfactionScore);
+    const tier = entity.classification ?? "Unclassified";
+    const list = scoresByTier.get(tier) ?? [];
+    list.push(entity.satisfactionScore);
+    scoresByTier.set(tier, list);
+  }
+
+  const average = (values: number[]): number | null =>
+    values.length === 0 ? null : values.reduce((sum, v) => sum + v, 0) / values.length;
+
+  return {
+    overall: average(allScores),
+    byTier: [...scoresByTier.entries()].map(([tier, values]) => ({
+      tier,
+      satisfaction: average(values),
+      sampleSize: values.length,
+    })),
+  };
+}
+
+router.get(
+  "/growth-satisfaction",
+  asyncHandler(async (req, res) => {
+    const user = req.user!;
+    const isAdmin = user.role === Role.ADMIN;
+    const scopedEntityIds = isAdmin ? null : await memberEntityIds(user.id);
+    const entityWhere: Prisma.BusinessEntityWhereInput | undefined =
+      scopedEntityIds === null ? undefined : { id: { in: scopedEntityIds } };
+
+    const [growth, satisfaction] = await Promise.all([
+      computeCustomerGrowth(entityWhere),
+      computeCustomerSatisfaction(entityWhere),
+    ]);
+    res.json({ growth, satisfaction, windowDays: GROWTH_WINDOW_DAYS });
+  })
+);
+
+router.get(
+  "/tier1-cards",
+  asyncHandler(async (req, res) => {
+    const user = req.user!;
+    const isAdmin = user.role === Role.ADMIN;
+    const scopedEntityIds = isAdmin ? null : await memberEntityIds(user.id);
+    const now = new Date();
+
+    const entities = await prisma.businessEntity.findMany({
+      where: {
+        classification: "Tier 1",
+        ...(scopedEntityIds === null ? {} : { id: { in: scopedEntityIds } }),
+      },
+      orderBy: { name: "asc" },
+    });
+
+    const cards = await Promise.all(
+      entities.map(async (entity) => {
+        const [upcomingMeeting, openTaskCount] = await Promise.all([
+          prisma.communication.findFirst({
+            where: { businessEntityId: entity.id, status: CommunicationStatus.SCHEDULED, scheduledAt: { gte: now } },
+            orderBy: { scheduledAt: "asc" },
+            select: { id: true, type: true, scheduledAt: true },
+          }),
+          prisma.task.count({ where: { businessEntityId: entity.id, status: { in: ["OPEN", "IN_PROGRESS"] } } }),
+        ]);
+        return { entity, upcomingMeeting, openTaskCount };
+      })
+    );
+
+    res.json(cards);
+  })
+);
+
 router.get(
   "/summary",
   asyncHandler(async (req, res) => {

@@ -43,6 +43,7 @@ export class BusinessEntityCreateModal implements OnInit {
     strategicAlignment: [null as number | null, [Validators.min(0), Validators.max(100)]],
     customerBudgetSize: [null as number | null, [Validators.min(0)]],
     points: [null as number | null, [Validators.min(0), Validators.max(100)]],
+    satisfactionScore: [null as number | null, [Validators.min(0), Validators.max(100)]],
   });
 
   private readonly pointsValue = toSignal(this.form.controls.points.valueChanges, {
@@ -99,6 +100,7 @@ export class BusinessEntityCreateModal implements OnInit {
         strategicAlignment: raw.strategicAlignment,
         customerBudgetSize: raw.customerBudgetSize,
         points: raw.points,
+        satisfactionScore: raw.satisfactionScore,
       })
       .subscribe({
         next: (entity) => {

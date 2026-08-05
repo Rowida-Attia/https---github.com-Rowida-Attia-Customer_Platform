@@ -1,0 +1,154 @@
+<div class="page">
+  <div class="page-header">
+    <div>
+      <h1>Tasks</h1>
+      <p class="page-subtitle">Data-update assignments and meeting action items in one place.</p>
+    </div>
+    <div class="header-actions">
+      <button type="button" class="btn" (click)="openCreate()">
+        <i class="pi pi-plus" aria-hidden="true"></i>
+        New Task
+      </button>
+    </div>
+  </div>
+
+  @if (errorMessage()) {
+    <p class="error-text">{{ errorMessage() }}</p>
+  }
+
+  <div class="card">
+    <div class="tasks-toolbar">
+      <label class="mine-toggle">
+        <input type="checkbox" [ngModel]="mineOnly()" (ngModelChange)="setMineOnly($event)" />
+        My tasks
+        @if (myOpenCount() > 0) {
+          <span class="badge">{{ myOpenCount() }} open</span>
+        }
+      </label>
+
+      <select class="filters__select" [ngModel]="typeFilter()" (ngModelChange)="setTypeFilter($event)" aria-label="Filter by type">
+        @for (t of typeOptions; track t) {
+          <option [value]="t">{{ t === 'ALL' ? 'All types' : typeLabel(t) }}</option>
+        }
+      </select>
+
+      <select class="filters__select" [ngModel]="statusFilter()" (ngModelChange)="setStatusFilter($event)" aria-label="Filter by status">
+        @for (s of statusOptions; track s) {
+          <option [value]="s">{{ s === 'ALL' ? 'All statuses' : statusLabel(s) }}</option>
+        }
+      </select>
+    </div>
+
+    @if (loading()) {
+      <p class="empty-state">Loading tasks…</p>
+    } @else if (filteredTasks().length === 0) {
+      <div class="empty-panel">
+        <span class="empty-panel__icon"><i class="pi pi-check-square" aria-hidden="true"></i></span>
+        <p class="empty-panel__title">No tasks match these filters</p>
+        <p class="empty-panel__hint">Create a task to assign a data update or log a meeting action item.</p>
+      </div>
+    } @else {
+      <div class="table-scroll">
+        <table>
+          <thead>
+            <tr>
+              <th>Task</th>
+              <th>Type</th>
+              <th>Linked to</th>
+              <th>Assignee</th>
+              <th>Due</th>
+              <th>Status</th>
+              <th>Actions</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (task of filteredTasks(); track task.id) {
+              <tr>
+                <td>
+                  <div class="task-title">{{ task.title }}</div>
+                  @if (task.description) {
+                    <div class="task-description">{{ task.description }}</div>
+                  }
+                </td>
+                <td>
+                  <span class="badge" [class.badge-warning]="task.type === 'MEETING_ACTION'">
+                    {{ typeLabel(task.type) }}
+                  </span>
+                </td>
+                <td>
+                  @if (task.businessEntity) {
+                    <div class="task-link">{{ task.businessEntity.name }}</div>
+                  }
+                  @if (task.communication) {
+                    <div class="task-link task-link--muted">
+                      {{ task.communication.organization || 'Meeting' }} · {{ task.communication.scheduledAt | date: 'shortDate' }}
+                    </div>
+                  }
+                  @if (!task.businessEntity && !task.communication) {
+                    <span class="detail-hint">—</span>
+                  }
+                </td>
+                <td>{{ task.assignee.name }}</td>
+                <td [class.task-overdue]="isOverdue(task)">
+                  {{ task.dueDate ? (task.dueDate | date: 'MMM d') : '—' }}
+                  @if (isOverdue(task)) {
+                    <span class="badge-danger badge">Overdue</span>
+                  }
+                </td>
+                <td>
+                  @if (canUpdateStatus(task)) {
+                    <select
+                      class="status-select"
+                      [ngModel]="task.status"
+                      (ngModelChange)="updateStatus(task, $event)"
+                      [ngModelOptions]="{ standalone: true }"
+                    >
+                      @for (s of statuses; track s) {
+                        <option [value]="s">{{ statusLabel(s) }}</option>
+                      }
+                    </select>
+                  } @else {
+                    <span class="badge">{{ statusLabel(task.status) }}</span>
+                  }
+                </td>
+                <td class="actions">
+                  <div class="actions-inner">
+                    @if (auth.isAdmin()) {
+                      <button type="button" class="btn-icon" (click)="openEdit(task)" aria-label="Edit task" title="Edit">
+                        <i class="pi pi-pencil" aria-hidden="true"></i>
+                      </button>
+                      <button
+                        type="button"
+                        class="btn-icon btn-icon--danger"
+                        (click)="askDelete(task)"
+                        aria-label="Delete task"
+                        title="Delete"
+                      >
+                        <i class="pi pi-trash" aria-hidden="true"></i>
+                      </button>
+                    }
+                  </div>
+                </td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    }
+  </div>
+</div>
+
+@if (showFormModal()) {
+  <app-task-form-modal [task]="editingTask()" (closed)="closeForm()" (saved)="onSaved($event)" />
+}
+
+@if (taskPendingDelete(); as task) {
+  <app-confirm-dialog
+    title="Delete task"
+    [message]="'“' + task.title + '” will be permanently removed.'"
+    confirmLabel="Delete task"
+    [busy]="deleting()"
+    (confirmed)="confirmDelete()"
+    (cancelled)="cancelDelete()"
+  />
+}

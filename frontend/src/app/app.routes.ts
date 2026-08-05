@@ -9,6 +9,16 @@ export const routes: Routes = [
     loadComponent: () => import('./features/auth/login/login').then((m) => m.Login),
   },
   {
+    path: 'reports/entity/:id',
+    loadComponent: () => import('./features/reports/entity-report/entity-report').then((m) => m.EntityReport),
+    canActivate: [authGuard],
+  },
+  {
+    path: 'reports/tier1',
+    loadComponent: () => import('./features/reports/tier1-report/tier1-report').then((m) => m.Tier1Report),
+    canActivate: [authGuard],
+  },
+  {
     path: '',
     loadComponent: () => import('./layout/shell/shell').then((m) => m.Shell),
     canActivate: [authGuard],
@@ -52,6 +62,10 @@ export const routes: Routes = [
       {
         path: 'communications',
         loadComponent: () => import('./features/communications/communications').then((m) => m.Communications),
+      },
+      {
+        path: 'tasks',
+        loadComponent: () => import('./features/tasks/tasks').then((m) => m.Tasks),
       },
     ],
   },

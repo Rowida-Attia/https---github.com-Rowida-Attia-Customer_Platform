@@ -13,6 +13,7 @@ import { BusinessEntitiesService } from '../../core/services/business-entities.s
 import { Tier } from '../../core/models/tier.model';
 import { BusinessEntity, calculateClassification } from '../../core/models/business-entity.model';
 import { ClassificationLegend } from '../business-entities/classification-legend/classification-legend';
+import { ScoringCriteriaPanel } from './scoring-criteria-panel/scoring-criteria-panel';
 import { ConfirmDialog } from '../../shared/components/confirm-dialog/confirm-dialog';
 
 function tierOrderValidator(group: AbstractControl): ValidationErrors | null {
@@ -27,7 +28,7 @@ function tierOrderValidator(group: AbstractControl): ValidationErrors | null {
 
 @Component({
   selector: 'app-tiers',
-  imports: [ReactiveFormsModule, ClassificationLegend, ConfirmDialog],
+  imports: [ReactiveFormsModule, ClassificationLegend, ScoringCriteriaPanel, ConfirmDialog],
   templateUrl: './tiers.html',
   styleUrl: './tiers.scss',
 })

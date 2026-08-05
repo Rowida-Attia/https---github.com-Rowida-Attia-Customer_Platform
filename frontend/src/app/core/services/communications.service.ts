@@ -2,7 +2,13 @@ import { Injectable } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
 import { Observable } from 'rxjs';
 import { environment } from '../../../environments/environment';
-import { Communication, CommunicationStatus, CommunicationType, MeetingMode } from '../models/communication.model';
+import {
+  Communication,
+  CommunicationAttachment,
+  CommunicationStatus,
+  CommunicationType,
+  MeetingMode,
+} from '../models/communication.model';
 import { BusinessEntityType } from '../models/business-entity.model';
 
 export interface CommunicationPayload {
@@ -49,5 +55,28 @@ export class CommunicationsService {
 
   delete(id: string): Observable<void> {
     return this.http.delete<void>(`${this.baseUrl}/${id}`);
+  }
+
+  // --- Attachments ----------------------------------------------------------
+
+  listAttachments(communicationId: string): Observable<CommunicationAttachment[]> {
+    return this.http.get<CommunicationAttachment[]>(`${this.baseUrl}/${communicationId}/attachments`);
+  }
+
+  uploadAttachments(communicationId: string, files: File[]): Observable<CommunicationAttachment[]> {
+    const formData = new FormData();
+    for (const file of files) formData.append('files', file, file.name);
+    return this.http.post<CommunicationAttachment[]>(`${this.baseUrl}/${communicationId}/attachments`, formData);
+  }
+
+  deleteAttachment(communicationId: string, attachmentId: string): Observable<void> {
+    return this.http.delete<void>(`${this.baseUrl}/${communicationId}/attachments/${attachmentId}`);
+  }
+
+  /** Blob download so the auth interceptor's Bearer header is sent — a plain <a href> can't carry it. */
+  downloadAttachment(communicationId: string, attachmentId: string): Observable<Blob> {
+    return this.http.get(`${this.baseUrl}/${communicationId}/attachments/${attachmentId}/download`, {
+      responseType: 'blob',
+    });
   }
 }

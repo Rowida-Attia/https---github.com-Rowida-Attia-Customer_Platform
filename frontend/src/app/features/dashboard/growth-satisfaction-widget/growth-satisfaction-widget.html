@@ -1,0 +1,47 @@
+<section class="card">
+  <div class="section-header">
+    <h2>Growth &amp; Satisfaction</h2>
+  </div>
+
+  @if (errorMessage()) {
+    <p class="error-text">{{ errorMessage() }}</p>
+  } @else if (loading()) {
+    <p class="empty-state">Loading…</p>
+  } @else if (data(); as d) {
+    <div class="gs-grid">
+      <div class="gs-stat">
+        <p class="gs-stat__label">Revenue Growth ({{ d.windowDays }}d)</p>
+        <p class="gs-stat__value" [class.gs-stat__value--pos]="(d.growth.overall ?? 0) > 0" [class.gs-stat__value--neg]="(d.growth.overall ?? 0) < 0">
+          {{ formatPercent(d.growth.overall) }}
+        </p>
+      </div>
+      <div class="gs-stat">
+        <p class="gs-stat__label">Avg. Satisfaction</p>
+        <p class="gs-stat__value">
+          {{ d.satisfaction.overall !== null ? d.satisfaction.overall + ' / 100' : '—' }}
+        </p>
+      </div>
+    </div>
+
+    @if (tierRows().length > 0) {
+      <table class="gs-table">
+        <thead>
+          <tr>
+            <th>Tier</th>
+            <th>Growth</th>
+            <th>Satisfaction</th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (row of tierRows(); track row.tier) {
+            <tr>
+              <td>{{ row.tier }}</td>
+              <td>{{ formatPercent(row.growthPercent) }}</td>
+              <td>{{ row.satisfaction !== null ? row.satisfaction + ' / 100' : '—' }}</td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    }
+  }
+</section>

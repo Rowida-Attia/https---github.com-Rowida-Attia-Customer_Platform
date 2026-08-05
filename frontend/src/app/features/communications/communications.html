@@ -405,6 +405,11 @@
         }
       </div>
 
+      @if (c.type === 'MEETING') {
+        <app-meeting-minutes-panel [communication]="c" />
+        <app-meeting-messages-panel [communication]="c" />
+      }
+
       <div modalFooter class="modal-footer-group">
         <button type="button" class="btn btn-secondary" (click)="closeDetail()">Close</button>
         @if (auth.isAdmin()) {

@@ -1,0 +1,50 @@
+@if (communication.type === 'MEETING') {
+  <div class="detail-field">
+    <label>
+      <i class="pi pi-file-edit" aria-hidden="true"></i>
+      Meeting Minutes
+    </label>
+
+    @if (loading()) {
+      <p class="detail-hint">Loading…</p>
+    } @else if (errorMessage() && !editing()) {
+      <p class="error-text">{{ errorMessage() }}</p>
+    } @else if (editing()) {
+      <div class="minutes-form">
+        <div class="form-field">
+          <label for="minute-summary">Summary</label>
+          <textarea id="minute-summary" rows="3" [(ngModel)]="summaryDraft" placeholder="What was discussed…"></textarea>
+        </div>
+        <div class="form-field">
+          <label for="minute-decisions">Decisions</label>
+          <textarea id="minute-decisions" rows="2" [(ngModel)]="decisionsDraft" placeholder="What was decided…"></textarea>
+        </div>
+        @if (errorMessage()) {
+          <p class="error-text">{{ errorMessage() }}</p>
+        }
+        <div class="minutes-form__actions">
+          <button type="button" class="btn btn-secondary" (click)="cancelEdit()" [disabled]="saving()">Cancel</button>
+          <button type="button" class="btn" (click)="save()" [disabled]="saving()">
+            {{ saving() ? 'Saving…' : 'Save minutes' }}
+          </button>
+        </div>
+      </div>
+    } @else if (minute(); as m) {
+      <div class="minutes-view">
+        <p class="detail-value">{{ m.summary }}</p>
+        @if (m.decisions) {
+          <p class="detail-value minutes-decisions"><strong>Decisions:</strong> {{ m.decisions }}</p>
+        }
+        <p class="detail-hint">By {{ m.createdBy.name }} · {{ m.updatedAt | date: 'short' }}</p>
+        @if (canEdit) {
+          <button type="button" class="btn-link" (click)="startEdit()">Edit minutes</button>
+        }
+      </div>
+    } @else {
+      <p class="detail-hint">No minutes recorded yet.</p>
+      @if (canEdit) {
+        <button type="button" class="btn-link" (click)="startEdit()">Add minutes</button>
+      }
+    }
+  </div>
+}

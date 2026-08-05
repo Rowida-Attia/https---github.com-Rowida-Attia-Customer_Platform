@@ -14,6 +14,14 @@ export interface CommunicationBusinessEntity {
   phone?: string | null;
 }
 
+export interface CommunicationAttachment {
+  id: string;
+  fileName: string;
+  mimeType: string;
+  sizeBytes: number;
+  createdAt: string;
+}
+
 export interface Communication {
   id: string;
   type: CommunicationType;
@@ -35,6 +43,7 @@ export interface Communication {
   participants: Pick<User, 'id' | 'name' | 'email' | 'role'>[];
   /** Who joins from the business entity's side, picked from that entity's attendees. */
   entityAttendees?: BusinessEntityAttendee[];
+  attachments?: CommunicationAttachment[];
   createdAt?: string;
   updatedAt?: string;
 }

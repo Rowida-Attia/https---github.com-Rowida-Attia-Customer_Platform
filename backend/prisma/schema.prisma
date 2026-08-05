@@ -49,6 +49,48 @@ enum MeetingMode {
   OFFLINE
 }
 
+// BEFORE/AFTER are auto-generated from an active MeetingMessageTemplate around a
+// meeting's schedule; MILESTONE is authored directly by an admin (e.g. the CEO)
+// against a calendar event.
+enum MeetingMessageTrigger {
+  BEFORE
+  AFTER
+  MILESTONE
+}
+
+enum MilestoneKind {
+  ACHIEVEMENT
+  OPPORTUNITY
+  OTHER
+}
+
+enum TaskType {
+  DATA_UPDATE
+  MEETING_ACTION
+}
+
+enum TaskStatus {
+  OPEN
+  IN_PROGRESS
+  DONE
+  CANCELLED
+}
+
+// Derived by the health formula (see business-entity-briefing.routes.ts
+// computeHealth) from revenue YoY, blocked products, and last-contact
+// recency. `healthOverride` on EntityBrief lets the account owner override it.
+enum RelationshipHealth {
+  GROWING
+  STABLE
+  AT_RISK
+}
+
+enum EntityProductStatus {
+  ACTIVE
+  BLOCKED
+  PLANNED
+}
+
 model User {
   id           String   @id @default(uuid())
   email        String   @unique
@@ -62,6 +104,13 @@ model User {
   auditEntries         BusinessEntityAudit[]
   tierAuditEntries     TierAudit[]
   communications       Communication[]       @relation("CommunicationParticipants")
+  meetingMinutes         MeetingMinute[]
+  meetingMessagesAuthored MeetingMessage[]
+  scoringCriterionAudits ScoringCriterionAudit[]
+  tasksAssigned          Task[]                  @relation("TaskAssignee")
+  tasksCreated           Task[]                  @relation("TaskCreatedBy")
+  accountOwnerOf         BusinessEntity[]        @relation("EntityAccountOwner")
+  briefsUpdated          EntityBrief[]
 }
 
 model Group {
@@ -93,11 +142,23 @@ model BusinessEntity {
   customerBudgetSize         Float?
   points                     Int?
   classification             String?
+  // Manually entered 0-100, no sentiment/AI derivation. Feeds the dashboard
+  // satisfaction widget (see notes §4 "Output" phase).
+  satisfactionScore          Float?
+
+  // Executive Briefing additions (docs/design/customer-profile-executive-briefing.md §8)
+  logoUrl        String?
+  accountOwnerId String?
+  accountOwner   User?  @relation("EntityAccountOwner", fields: [accountOwnerId], references: [id], onDelete: SetNull)
 
   groups         Group[]                  @relation("GroupBusinessEntities")
   audits         BusinessEntityAudit[]
   communications Communication[]
   attendees      BusinessEntityAttendee[]
+  tasks          Task[]
+  brief          EntityBrief?
+  products       EntityProduct[]
+  revenuePeriods RevenuePeriod[]
 }
 
 model BusinessEntityAttendee {
@@ -189,5 +250,219 @@ model Communication {
   // Who attends from the entity's side, picked from the entity's own attendee list.
   entityAttendees BusinessEntityAttendee[] @relation("CommunicationEntityAttendees")
 
+  attachments CommunicationAttachment[]
+  minute      MeetingMinute?
+  messages    MeetingMessage[]
+  tasks       Task[]
+
   @@index([businessEntityId])
+}
+
+// A file uploaded against a meeting/call/message. `storedName` is the name on
+// disk (randomised, never trusted from the client); `fileName` is what the
+// user picked and what they see again on download.
+model CommunicationAttachment {
+  id              String   @id @default(uuid())
+  fileName        String
+  storedName      String
+  mimeType        String
+  sizeBytes       Int
+  createdAt       DateTime @default(now())
+
+  communicationId String
+  communication   Communication @relation(fields: [communicationId], references: [id], onDelete: Cascade)
+
+  @@index([communicationId])
+}
+
+// One write-up per meeting. Only meetings get minutes — calls/messages have
+// nowhere to attach one (see Communication.minute being unique-per-row).
+model MeetingMinute {
+  id              String   @id @default(uuid())
+  summary         String
+  decisions       String?
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+
+  communicationId String        @unique
+  communication   Communication @relation(fields: [communicationId], references: [id], onDelete: Cascade)
+  createdById     String
+  createdBy       User          @relation(fields: [createdById], references: [id])
+}
+
+// Admin-managed template that auto-generates a BEFORE or AFTER MeetingMessage
+// for every meeting. offsetHours only applies to BEFORE (hours ahead of
+// scheduledAt at which the message becomes visible); AFTER messages appear
+// the moment the meeting is marked COMPLETED.
+model MeetingMessageTemplate {
+  id           String                @id @default(uuid())
+  trigger      MeetingMessageTrigger
+  name         String
+  bodyTemplate String
+  offsetHours  Int                   @default(24)
+  isActive     Boolean               @default(true)
+  createdAt    DateTime              @default(now())
+  updatedAt    DateTime              @updatedAt
+
+  messages MeetingMessage[]
+}
+
+// A single before/after/milestone message tied to a meeting. `visibleAt` is
+// precomputed at creation time, so there's no background scheduler: the API
+// just filters on `visibleAt <= now()`.
+model MeetingMessage {
+  id              String                @id @default(uuid())
+  trigger         MeetingMessageTrigger
+  milestoneKind   MilestoneKind?
+  body            String
+  createdAt       DateTime              @default(now())
+  visibleAt       DateTime
+
+  communicationId String
+  communication   Communication @relation(fields: [communicationId], references: [id], onDelete: Cascade)
+  templateId      String?
+  template        MeetingMessageTemplate? @relation(fields: [templateId], references: [id])
+  // Set for CEO-authored MILESTONE messages; null for auto-generated BEFORE/AFTER ones.
+  createdById     String?
+  createdBy       User?                 @relation(fields: [createdById], references: [id])
+
+  @@index([communicationId])
+}
+
+// One model covers both the data-update assignment workflow (notes §4) and
+// meeting action items (notes §3) — they're the same shape, just a different type.
+model Task {
+  id          String     @id @default(uuid())
+  type        TaskType
+  title       String
+  description String?
+  status      TaskStatus @default(OPEN)
+  dueDate     DateTime?
+  createdAt   DateTime   @default(now())
+  updatedAt   DateTime   @updatedAt
+  completedAt DateTime?
+
+  assigneeId       String
+  assignee         User            @relation("TaskAssignee", fields: [assigneeId], references: [id])
+  createdById      String
+  createdBy        User            @relation("TaskCreatedBy", fields: [createdById], references: [id])
+  businessEntityId String?
+  businessEntity   BusinessEntity? @relation(fields: [businessEntityId], references: [id], onDelete: SetNull)
+  communicationId  String?
+  communication    Communication?  @relation(fields: [communicationId], references: [id], onDelete: SetNull)
+
+  @@index([assigneeId])
+  @@index([businessEntityId])
+}
+
+// Configurable weight/threshold used to auto-compute BusinessEntity.points from
+// its existing metric fields. `key` names one of those metric fields; `maxValue`
+// normalizes the raw metric to 0-100 before applying `weight`. Auto-scoring only
+// kicks in once active criteria weights sum to exactly 100 — see
+// business-entities.routes.ts computeWeightedPoints. Until then, points stay
+// manually entered (today's behavior), so this is fully backward compatible.
+model ScoringCriterion {
+  id        String   @id @default(uuid())
+  key       String   @unique
+  label     String
+  weight    Float
+  maxValue  Float
+  isActive  Boolean  @default(true)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  audits ScoringCriterionAudit[]
+}
+
+model ScoringCriterionAudit {
+  id          String      @id @default(uuid())
+  action      AuditAction
+  changesJson String
+  timestamp   DateTime    @default(now())
+
+  criterionId String
+  criterion   ScoringCriterion @relation(fields: [criterionId], references: [id], onDelete: Cascade)
+  changedById String
+  changedBy   User             @relation(fields: [changedById], references: [id])
+
+  @@index([criterionId])
+}
+
+// Catalog of in-app products/services (docs/design/customer-profile-executive-briefing.md
+// §8, decision D1). Read-only via seed in this pass — no admin CRUD UI yet.
+model Product {
+  id        String   @id @default(uuid())
+  nameEn    String
+  nameAr    String
+  code      String   @unique
+  active    Boolean  @default(true)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  entities EntityProduct[]
+}
+
+// One row per product an entity has some relationship with — active, blocked
+// (in progress / stuck) or planned. Basket count and the "2 blocked" signal
+// on the profile both come straight from this table.
+model EntityProduct {
+  id               String              @id @default(uuid())
+  businessEntityId String
+  productId        String
+  status           EntityProductStatus
+  notes            String?
+  updatedAt        DateTime            @updatedAt
+
+  businessEntity BusinessEntity @relation(fields: [businessEntityId], references: [id], onDelete: Cascade)
+  product        Product        @relation(fields: [productId], references: [id], onDelete: Cascade)
+
+  @@unique([businessEntityId, productId])
+  @@index([businessEntityId])
+}
+
+// Two rows per entity in this pass — current year (isYtd=true) and the prior
+// full year (isYtd=false) — which is enough for a YoY delta and progress bar.
+// `@@unique` also doubles as the upsert key for the revenue-editing route.
+model RevenuePeriod {
+  id               String    @id @default(uuid())
+  businessEntityId String
+  year             Int
+  amountSar        Float
+  isYtd            Boolean   @default(false)
+  asOf             DateTime?
+
+  businessEntity BusinessEntity @relation(fields: [businessEntityId], references: [id], onDelete: Cascade)
+
+  @@unique([businessEntityId, year, isYtd])
+  @@index([businessEntityId])
+}
+
+// The owner-maintained narrative that replaces the hand-built PPT (decision
+// D2). One row per entity; every field is optional so a brand-new entity
+// renders honest empty states instead of blank lies.
+model EntityBrief {
+  id                   String              @id @default(uuid())
+  businessEntityId     String              @unique
+  verdictEn            String?
+  verdictAr            String?
+  achievementsEn       String?
+  achievementsAr       String?
+  challengesEn         String?
+  challengesAr         String?
+  growthEn             String?
+  growthAr             String?
+  experienceEn         String?
+  experienceAr         String?
+  cadenceEn            String?
+  cadenceAr            String?
+  nextStepEn           String?
+  nextStepAr           String?
+  healthOverride       RelationshipHealth?
+  healthOverrideReason String?
+  reviewedAt           DateTime?
+  updatedAt            DateTime            @updatedAt
+  updatedById          String?
+
+  businessEntity BusinessEntity @relation(fields: [businessEntityId], references: [id], onDelete: Cascade)
+  updatedBy      User?          @relation(fields: [updatedById], references: [id], onDelete: SetNull)
 }

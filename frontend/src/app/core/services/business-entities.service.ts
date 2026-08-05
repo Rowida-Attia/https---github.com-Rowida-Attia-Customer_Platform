@@ -7,8 +7,17 @@ import {
   BusinessEntityAttendee,
   BusinessEntityAttendeePayload,
   BusinessEntityAudit,
+  BusinessEntityBriefing,
   BusinessEntityEditPayload,
+  EntityBrief,
+  EntityBriefPayload,
+  EntityProduct,
+  EntityProductStatus,
+  Product,
+  RevenuePayload,
+  RevenuePeriod,
 } from '../models/business-entity.model';
+import { SummaryCard } from '../models/summary-card.model';
 
 @Injectable({ providedIn: 'root' })
 export class BusinessEntitiesService {
@@ -71,5 +80,38 @@ export class BusinessEntitiesService {
 
   deleteAttendee(id: string, attendeeId: string): Observable<void> {
     return this.http.delete<void>(`${this.baseUrl}/${id}/attendees/${attendeeId}`);
+  }
+
+  // --- Executive Briefing ----------------------------------------------------
+
+  getBriefing(id: string): Observable<BusinessEntityBriefing> {
+    return this.http.get<BusinessEntityBriefing>(`${this.baseUrl}/${id}/briefing`);
+  }
+
+  saveBrief(id: string, payload: Partial<EntityBriefPayload>): Observable<EntityBrief> {
+    return this.http.put<EntityBrief>(`${this.baseUrl}/${id}/brief`, payload);
+  }
+
+  saveRevenue(id: string, payload: RevenuePayload): Observable<RevenuePeriod[]> {
+    return this.http.put<RevenuePeriod[]>(`${this.baseUrl}/${id}/revenue`, payload);
+  }
+
+  listProductCatalog(): Observable<Product[]> {
+    return this.http.get<Product[]>(`${this.baseUrl}/catalog/products`);
+  }
+
+  upsertEntityProduct(
+    id: string,
+    payload: { productId: string; status: EntityProductStatus; notes?: string | null },
+  ): Observable<EntityProduct> {
+    return this.http.put<EntityProduct>(`${this.baseUrl}/${id}/products`, payload);
+  }
+
+  removeEntityProduct(id: string, productId: string): Observable<void> {
+    return this.http.delete<void>(`${this.baseUrl}/${id}/products/${productId}`);
+  }
+
+  getSummaryCard(id: string): Observable<SummaryCard> {
+    return this.http.get<SummaryCard>(`${this.baseUrl}/${id}/summary-card`);
   }
 }

@@ -1,0 +1,39 @@
+<section class="card">
+  <div class="section-header">
+    <h2>My Tasks</h2>
+    <a class="btn-link" routerLink="/tasks">View all</a>
+  </div>
+
+  @if (errorMessage()) {
+    <p class="error-text">{{ errorMessage() }}</p>
+  } @else if (loading()) {
+    <p class="empty-state">Loading…</p>
+  } @else if (tasks().length === 0) {
+    <div class="empty-panel empty-panel--compact">
+      <span class="empty-panel__icon"><i class="pi pi-check-square" aria-hidden="true"></i></span>
+      <p class="empty-panel__title">You're all caught up</p>
+      <p class="empty-panel__hint">No open tasks assigned to you.</p>
+    </div>
+  } @else {
+    <ul class="my-tasks-list">
+      @for (task of tasks(); track task.id) {
+        <li class="my-tasks-item">
+          <div class="my-tasks-item__text">
+            <p class="my-tasks-item__title">{{ task.title }}</p>
+            <p class="my-tasks-item__meta">
+              {{ statusLabel(task.status) }}
+              @if (task.businessEntity) {
+                · {{ task.businessEntity.name }}
+              }
+            </p>
+          </div>
+          @if (task.dueDate) {
+            <time class="my-tasks-item__due" [class.my-tasks-item__due--overdue]="isOverdue(task)">
+              {{ task.dueDate | date: 'MMM d' }}
+            </time>
+          }
+        </li>
+      }
+    </ul>
+  }
+</section>

@@ -115,6 +115,20 @@
           <p class="field-error">Enter a value between 0 and 100.</p>
         }
       </div>
+      <div class="form-field">
+        <label for="create-satisfactionScore">Satisfaction Score</label>
+        <input
+          id="create-satisfactionScore"
+          type="number"
+          min="0"
+          max="100"
+          formControlName="satisfactionScore"
+          placeholder="0–100"
+        />
+        @if (form.controls.satisfactionScore.touched && form.controls.satisfactionScore.invalid) {
+          <p class="field-error">Enter a value between 0 and 100.</p>
+        }
+      </div>
     </div>
 
     <div class="classification-preview">

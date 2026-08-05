@@ -2,11 +2,20 @@ import { Component, EventEmitter, Input, OnInit, Output, inject, signal } from '
 import { FormBuilder, FormsModule, ReactiveFormsModule, Validators } from '@angular/forms';
 import { CommunicationsService } from '../../../core/services/communications.service';
 import { BusinessEntitiesService } from '../../../core/services/business-entities.service';
-import { Communication, CommunicationType, MeetingMode } from '../../../core/models/communication.model';
+import {
+  Communication,
+  CommunicationAttachment,
+  CommunicationType,
+  MeetingMode,
+} from '../../../core/models/communication.model';
 import { BusinessEntity, BusinessEntityAttendee, BusinessEntityType } from '../../../core/models/business-entity.model';
 import { Group } from '../../../core/models/group.model';
 import { Role, User } from '../../../core/models/user.model';
-import { ATTENDEE_EMAIL_VALIDATORS, toAttendeePayload } from '../../../core/utils/attendee-form.util';
+import {
+  ATTENDEE_EMAIL_VALIDATORS,
+  findDuplicateAttendee,
+  toAttendeePayload,
+} from '../../../core/utils/attendee-form.util';
 import { Modal, ModalFooter } from '../../../shared/components/modal/modal';
 
 function toDateInputValue(date: Date): string {
@@ -137,8 +146,20 @@ export class CommunicationCreateModal implements OnInit {
   readonly saving = signal(false);
   readonly errorMessage = signal<string | null>(null);
   readonly attachmentError = signal<string | null>(null);
+  /** Files picked here but not yet uploaded — turned into real attachments once the communication is saved. */
   readonly attachments = signal<LocalAttachment[]>([]);
+  /** Already-persisted attachments, loaded when editing an existing communication. */
+  readonly remoteAttachments = signal<CommunicationAttachment[]>([]);
+  readonly loadingAttachments = signal(false);
+  readonly uploadingAttachments = signal(false);
+  readonly removingAttachmentId = signal<string | null>(null);
   readonly dragOver = signal(false);
+  /**
+   * Set once the communication row itself is saved. While set, `save()` no longer
+   * creates/updates the record — it only retries the attachment upload — so a
+   * failed upload can be retried without risking a duplicate communication.
+   */
+  readonly savedCommunication = signal<Communication | null>(null);
   readonly types: CommunicationType[] = ['MEETING', 'CALL', 'MESSAGE'];
   readonly meetingModes: MeetingMode[] = ['ONLINE', 'OFFLINE'];
   readonly entityTypes: BusinessEntityType[] = ['PARTNER', 'CLIENT', 'END_USER'];
@@ -202,6 +223,15 @@ export class CommunicationCreateModal implements OnInit {
         contactEmail: this.editing.contactEmail ?? '',
         contactPhone: this.editing.contactPhone ?? '',
       };
+      this.remoteAttachments.set(this.editing.attachments ?? []);
+      this.loadingAttachments.set(true);
+      this.communicationsService.listAttachments(this.editing.id).subscribe({
+        next: (attachments) => {
+          this.remoteAttachments.set(attachments);
+          this.loadingAttachments.set(false);
+        },
+        error: () => this.loadingAttachments.set(false),
+      });
     } else if (this.defaultDate) {
       this.form.controls.scheduledDate.setValue(this.defaultDate);
     }
@@ -351,22 +381,6 @@ export class CommunicationCreateModal implements OnInit {
     this.saveNewAttendee();
   }
 
-  /**
-   * Nothing stops the same person being saved twice, and an entity carries
-   * enough contacts that a duplicate would go unnoticed, so check before asking.
-   */
-  private duplicateOf(name: string, email: string | null): BusinessEntityAttendee | null {
-    const wantedName = name.toLowerCase();
-    const wantedEmail = email?.toLowerCase() ?? null;
-    return (
-      this.entityContacts.find((contact) => {
-        if (contact.name.trim().toLowerCase() === wantedName) return true;
-        const contactEmail = contact.email?.trim().toLowerCase();
-        return !!wantedEmail && !!contactEmail && contactEmail === wantedEmail;
-      }) ?? null
-    );
-  }
-
   saveNewAttendee(): void {
     const entity = this.selectedEntity;
     if (!entity || this.savingAttendee()) return;
@@ -379,7 +393,7 @@ export class CommunicationCreateModal implements OnInit {
     }
 
     const payload = toAttendeePayload(this.newAttendeeForm.getRawValue());
-    if (this.duplicateOf(payload.name, payload.email ?? null)) {
+    if (findDuplicateAttendee(this.entityContacts, payload.name, payload.email ?? null)) {
       this.attendeeError.set(`${payload.name} is already an attendee of ${entity.name}.`);
       return;
     }
@@ -638,6 +652,40 @@ export class CommunicationCreateModal implements OnInit {
     this.attachmentError.set(null);
   }
 
+  /** Already-uploaded attachment, only shown when editing — removed immediately, no save needed. */
+  removeRemoteAttachment(attachment: CommunicationAttachment): void {
+    if (!this.editing || this.removingAttachmentId()) return;
+    this.removingAttachmentId.set(attachment.id);
+    this.communicationsService.deleteAttachment(this.editing.id, attachment.id).subscribe({
+      next: () => {
+        this.remoteAttachments.update((list) => list.filter((item) => item.id !== attachment.id));
+        this.removingAttachmentId.set(null);
+      },
+      error: () => {
+        this.attachmentError.set(`Couldn't remove ${attachment.fileName} — try again.`);
+        this.removingAttachmentId.set(null);
+      },
+    });
+  }
+
+  downloadAttachment(attachment: CommunicationAttachment): void {
+    const communicationId = this.editing?.id ?? this.savedCommunication()?.id;
+    if (!communicationId) return;
+    this.communicationsService.downloadAttachment(communicationId, attachment.id).subscribe({
+      next: (blob) => this.saveBlob(blob, attachment.fileName),
+      error: () => this.attachmentError.set(`Couldn't download ${attachment.fileName} — try again.`),
+    });
+  }
+
+  private saveBlob(blob: Blob, fileName: string): void {
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = fileName;
+    link.click();
+    URL.revokeObjectURL(url);
+  }
+
   formatFileSize(bytes: number): string {
     if (bytes < 1024) return `${bytes} B`;
     if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(1)} KB`;
@@ -697,6 +745,13 @@ export class CommunicationCreateModal implements OnInit {
   }
 
   save(): void {
+    // Base record already exists — this click is only retrying the attachment upload.
+    const alreadySaved = this.savedCommunication();
+    if (alreadySaved) {
+      this.uploadPendingAttachments(alreadySaved);
+      return;
+    }
+
     // An attendee still being typed would be thrown away silently otherwise.
     if (this.newAttendeeOpen()) {
       this.errorMessage.set('Save or cancel the new attendee first.');
@@ -749,11 +804,7 @@ export class CommunicationCreateModal implements OnInit {
     request.subscribe({
       next: (communication) => {
         this.saving.set(false);
-        if (this.editing) {
-          this.updated.emit(communication);
-        } else {
-          this.created.emit(communication);
-        }
+        this.uploadPendingAttachments(communication);
       },
       error: () => {
         this.errorMessage.set(
@@ -766,10 +817,60 @@ export class CommunicationCreateModal implements OnInit {
     });
   }
 
+  /**
+   * The meeting/call/message itself is already saved by the time this runs.
+   * A failed upload here must not look like the whole save failed, and a retry
+   * must not re-create the communication — hence `savedCommunication` gating
+   * `save()` above once this is reached.
+   */
+  private uploadPendingAttachments(communication: Communication): void {
+    const pending = this.attachments();
+    if (pending.length === 0) {
+      this.emitSaved(communication);
+      return;
+    }
+
+    this.savedCommunication.set(communication);
+    this.uploadingAttachments.set(true);
+    this.attachmentError.set(null);
+    this.communicationsService.uploadAttachments(communication.id, pending.map((item) => item.file)).subscribe({
+      next: () => {
+        this.uploadingAttachments.set(false);
+        this.attachments.set([]);
+        this.emitSaved(communication);
+      },
+      error: () => {
+        this.uploadingAttachments.set(false);
+        this.attachmentError.set(
+          `${this.editing ? 'Changes were saved' : 'Scheduled'}, but the attached files failed to upload. Retry, or continue without them.`,
+        );
+      },
+    });
+  }
+
+  /** Drops the pending local files and closes out the save without them. */
+  continueWithoutAttachments(): void {
+    const communication = this.savedCommunication();
+    if (!communication) return;
+    this.attachments.set([]);
+    this.attachmentError.set(null);
+    this.emitSaved(communication);
+  }
+
+  private emitSaved(communication: Communication): void {
+    this.savedCommunication.set(null);
+    if (this.editing) {
+      this.updated.emit(communication);
+    } else {
+      this.created.emit(communication);
+    }
+  }
+
   close(): void {
     this.attachments.set([]);
     this.attachmentError.set(null);
     this.dragOver.set(false);
+    this.savedCommunication.set(null);
     this.closed.emit();
   }
 }

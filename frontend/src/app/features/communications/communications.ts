@@ -23,6 +23,8 @@ import {
   communicationTypeLabel,
 } from '../../core/utils/communication-presentation.util';
 import { CommunicationCreateModal } from './communication-create-modal/communication-create-modal';
+import { MeetingMinutesPanel } from './meeting-minutes-panel/meeting-minutes-panel';
+import { MeetingMessagesPanel } from './meeting-messages-panel/meeting-messages-panel';
 import { Modal, ModalFooter } from '../../shared/components/modal/modal';
 import { ConfirmDialog } from '../../shared/components/confirm-dialog/confirm-dialog';
 
@@ -85,6 +87,8 @@ function toDateInputValue(date: Date): string {
     DatePipe,
     RouterLink,
     CommunicationCreateModal,
+    MeetingMinutesPanel,
+    MeetingMessagesPanel,
     Modal,
     ModalFooter,
     ConfirmDialog,

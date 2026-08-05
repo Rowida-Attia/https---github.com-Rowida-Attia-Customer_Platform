@@ -1,0 +1,35 @@
+<section class="card">
+  <div class="section-header">
+    <h2>Tier 1 Accounts</h2>
+    <a class="btn-link" [routerLink]="['/reports/tier1']" target="_blank">Print all</a>
+  </div>
+
+  @if (errorMessage()) {
+    <p class="error-text">{{ errorMessage() }}</p>
+  } @else if (loading()) {
+    <p class="empty-state">Loading…</p>
+  } @else if (cards().length === 0) {
+    <div class="empty-panel empty-panel--compact">
+      <span class="empty-panel__icon"><i class="pi pi-star" aria-hidden="true"></i></span>
+      <p class="empty-panel__title">No Tier 1 accounts yet</p>
+    </div>
+  } @else {
+    <div class="tier1-grid">
+      @for (card of cards(); track card.entity.id) {
+        <a class="tier1-card" [routerLink]="['/business-entities', card.entity.id]">
+          <p class="tier1-card__name">{{ card.entity.name }}</p>
+          <p class="tier1-card__meta">
+            @if (card.upcomingMeeting) {
+              Next: {{ card.upcomingMeeting.scheduledAt | date: 'MMM d' }}
+            } @else {
+              No meeting scheduled
+            }
+          </p>
+          @if (card.openTaskCount > 0) {
+            <span class="badge badge-warning">{{ card.openTaskCount }} open tasks</span>
+          }
+        </a>
+      }
+    </div>
+  }
+</section>

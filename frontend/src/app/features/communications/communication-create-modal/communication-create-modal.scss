@@ -559,6 +559,18 @@
   gap: 0.1rem;
 }
 
+.attachment-row__body--link {
+  background: none;
+  border: none;
+  padding: 0;
+  text-align: left;
+  cursor: pointer;
+
+  &:hover .attachment-row__name {
+    text-decoration: underline;
+  }
+}
+
 .attachment-row__name {
   font-size: var(--text-sm);
   font-weight: 600;

@@ -28,7 +28,10 @@ const NAV_CATEGORIES: NavCategory[] = [
   },
   {
     label: 'Engagement',
-    items: [{ label: 'Communications', path: '/communications', icon: 'pi pi-calendar' }],
+    items: [
+      { label: 'Communications', path: '/communications', icon: 'pi pi-calendar' },
+      { label: 'Tasks', path: '/tasks', icon: 'pi pi-check-square' },
+    ],
   },
   {
     label: 'Administration',

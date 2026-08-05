@@ -1,0 +1,53 @@
+<div class="card">
+  <div class="entity-tasks__header">
+    <h2>Tasks</h2>
+    <button type="button" class="btn btn-secondary" (click)="openCreate()">
+      <i class="pi pi-plus" aria-hidden="true"></i>
+      New Task
+    </button>
+  </div>
+
+  @if (errorMessage()) {
+    <p class="error-text">{{ errorMessage() }}</p>
+  }
+
+  @if (loading()) {
+    <p class="empty-state">Loading tasks…</p>
+  } @else if (tasks().length === 0) {
+    <p class="empty-state">No tasks linked to this business entity yet.</p>
+  } @else {
+    <ul class="entity-tasks__list">
+      @for (task of tasks(); track task.id) {
+        <li class="entity-tasks__item">
+          <div class="entity-tasks__info">
+            <span class="entity-tasks__title">{{ task.title }}</span>
+            <span class="entity-tasks__meta">
+              {{ task.assignee.name }}
+              @if (task.dueDate) {
+                · Due {{ task.dueDate | date: 'MMM d' }}
+              }
+            </span>
+          </div>
+          @if (canUpdateStatus(task)) {
+            <select
+              class="entity-tasks__status"
+              [ngModel]="task.status"
+              (ngModelChange)="updateStatus(task, $event)"
+              [ngModelOptions]="{ standalone: true }"
+            >
+              @for (s of statuses; track s) {
+                <option [value]="s">{{ statusLabel(s) }}</option>
+              }
+            </select>
+          } @else {
+            <span class="badge">{{ statusLabel(task.status) }}</span>
+          }
+        </li>
+      }
+    </ul>
+  }
+</div>
+
+@if (showFormModal()) {
+  <app-task-form-modal [businessEntityId]="entityId" (closed)="closeForm()" (saved)="onSaved($event)" />
+}

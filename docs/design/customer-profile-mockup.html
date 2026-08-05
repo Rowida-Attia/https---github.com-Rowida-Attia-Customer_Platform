@@ -1,0 +1,808 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Customer Profile — Briefing Desk Mockup</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&family=IBM+Plex+Sans:wght@400;500;600;700&family=IBM+Plex+Mono:wght@500&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --ink: #0B1F33;
+      --ink-soft: #243B53;
+      --paper: #F3F5F7;
+      --surface: #FFFFFF;
+      --line: #D9E2EC;
+      --accent: #0F6E6A;
+      --accent-ink: #FFFFFF;
+      --pos: #1B7A4E;
+      --neg: #B42318;
+      --risk: #B54708;
+      --neutral: #627D98;
+      --tier-1: #0B1F33;
+      --tier-2: #0F6E6A;
+      --tier-3: #627D98;
+      --font: "IBM Plex Sans", "IBM Plex Sans Arabic", system-ui, sans-serif;
+      --mono: "IBM Plex Mono", ui-monospace, monospace;
+      --s-2: 8px; --s-3: 12px; --s-4: 16px; --s-5: 24px; --s-6: 32px;
+      --r-sm: 2px; --r-md: 4px;
+    }
+
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: var(--font);
+      background: var(--paper);
+      color: var(--ink);
+      font-size: 16px;
+      line-height: 1.5;
+    }
+
+    .chrome {
+      position: sticky;
+      top: 0;
+      z-index: 20;
+      display: flex;
+      flex-wrap: wrap;
+      gap: var(--s-3);
+      align-items: center;
+      justify-content: space-between;
+      padding: var(--s-3) var(--s-5);
+      background: var(--ink);
+      color: #fff;
+    }
+    .chrome h1 {
+      margin: 0;
+      font-size: 14px;
+      font-weight: 600;
+      letter-spacing: 0.02em;
+    }
+    .chrome-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+    .chrome button, .view-btn {
+      font: inherit;
+      font-size: 13px;
+      font-weight: 500;
+      border: 1px solid rgba(255,255,255,.25);
+      background: transparent;
+      color: #fff;
+      padding: 6px 12px;
+      border-radius: var(--r-sm);
+      cursor: pointer;
+    }
+    .chrome button.is-active, .view-btn.is-active {
+      background: var(--accent);
+      border-color: var(--accent);
+    }
+
+    .shell { max-width: 1200px; margin: 0 auto; padding: var(--s-5); }
+    .shell.is-mobile { max-width: 390px; }
+
+    /* Mode density */
+    .page.exec { --pad: var(--s-5); --gap: var(--s-5); }
+    .page.ops { --pad: var(--s-3); --gap: var(--s-3); }
+    .page.ops .zone { padding: var(--s-3); }
+    .page.ops .signal { padding: var(--s-3); }
+    .page.exec .operator-panel { display: none; }
+    .page.ops .operator-panel { display: block; }
+
+    .profile-layout {
+      display: grid;
+      grid-template-columns: 240px 1fr;
+      gap: var(--gap, var(--s-5));
+      align-items: start;
+    }
+    [dir="rtl"] .profile-layout { grid-template-columns: 1fr 240px; }
+    [dir="rtl"] .profile-layout .rail { order: 2; }
+    [dir="rtl"] .profile-layout .main { order: 1; }
+
+    .shell.is-mobile .profile-layout {
+      grid-template-columns: 1fr;
+    }
+    .shell.is-mobile .rail { order: 0 !important; }
+
+    .rail {
+      background: var(--ink);
+      color: #E0E7EF;
+      padding: var(--s-5);
+      min-height: 520px;
+      border-radius: var(--r-md);
+    }
+    .rail-photo {
+      width: 88px; height: 88px;
+      border-radius: 50%;
+      background: linear-gradient(145deg, #1F3A54, #0F6E6A);
+      display: grid; place-items: center;
+      font-size: 28px; font-weight: 600; color: #fff;
+      margin-inline-end: auto;
+      margin-bottom: var(--s-4);
+      border: 2px solid rgba(255,255,255,.2);
+    }
+    .rail .name { font-size: 1.125rem; font-weight: 600; color: #fff; margin: 0 0 4px; }
+    .rail .role { font-size: 13px; color: #9FB3C8; margin: 0 0 var(--s-4); }
+    .rail-meta { margin: 0 0 var(--s-4); }
+    .rail-meta dt {
+      font-size: 11px; font-weight: 500; text-transform: uppercase;
+      letter-spacing: 0.06em; color: #829AB1; margin: 0 0 2px;
+    }
+    .rail-meta dd {
+      margin: 0 0 12px; font-size: 15px; font-weight: 600; color: #fff;
+      font-variant-numeric: tabular-nums;
+    }
+    .next-step {
+      margin-top: var(--s-5);
+      padding-top: var(--s-4);
+      border-top: 1px solid rgba(255,255,255,.12);
+    }
+    .next-step .label {
+      font-size: 11px; font-weight: 600; letter-spacing: 0.06em;
+      text-transform: uppercase; color: #3EBD93; margin-bottom: 6px;
+    }
+    .next-step p { margin: 0; color: #B8F0D5; font-size: 14px; font-weight: 500; line-height: 1.4; }
+
+    .main { display: flex; flex-direction: column; gap: var(--gap, var(--s-5)); min-width: 0; }
+
+    .topbar {
+      display: flex; flex-wrap: wrap; justify-content: space-between;
+      gap: var(--s-3); align-items: flex-start;
+    }
+    .crumb { font-size: 13px; color: var(--neutral); margin-bottom: 6px; }
+    .crumb a { color: var(--accent); text-decoration: none; }
+    .entity-title { margin: 0; font-size: 2rem; font-weight: 600; line-height: 1.15; letter-spacing: -0.02em; }
+    .badges { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
+    .chip {
+      display: inline-flex; align-items: center; gap: 6px;
+      font-size: 12px; font-weight: 600; padding: 4px 10px;
+      border-radius: var(--r-sm); line-height: 1.2;
+    }
+    .chip-tier1 { background: var(--tier-1); color: #fff; }
+    .chip-type { background: #E0F2F1; color: var(--accent); }
+    .chip-health-growing { background: #E3F9E5; color: var(--pos); }
+    .chip-health-risk { background: #FFEFE6; color: var(--risk); }
+    .chip-stale { background: #FFEFE6; color: var(--risk); }
+
+    .actions { display: flex; flex-wrap: wrap; gap: 8px; }
+    .btn {
+      font: inherit; font-size: 14px; font-weight: 600;
+      border: 1px solid var(--line); background: var(--surface);
+      color: var(--ink); padding: 10px 14px; border-radius: var(--r-md); cursor: pointer;
+    }
+    .btn-primary { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); }
+    .btn-ghost { background: transparent; }
+
+    .verdict {
+      background: var(--surface);
+      border: 1px solid var(--line);
+      border-inline-start: 4px solid var(--accent);
+      padding: var(--pad, var(--s-5));
+      border-radius: var(--r-md);
+    }
+    .verdict .eyebrow {
+      font-size: 11px; font-weight: 600; letter-spacing: 0.06em;
+      text-transform: uppercase; color: var(--neutral); margin-bottom: 8px;
+    }
+    .verdict p { margin: 0; font-size: 1.125rem; font-weight: 500; color: var(--ink-soft); }
+    .verdict .meta { margin-top: 10px; font-size: 12px; color: var(--neutral); }
+
+    .signals {
+      display: grid;
+      grid-template-columns: repeat(5, minmax(0, 1fr));
+      gap: var(--s-3);
+    }
+    .shell.is-mobile .signals { grid-template-columns: 1fr 1fr; }
+    .signal {
+      background: var(--surface);
+      border: 1px solid var(--line);
+      border-radius: var(--r-md);
+      padding: var(--s-4);
+      min-height: 118px;
+    }
+    .signal .label { font-size: 12px; font-weight: 500; color: var(--neutral); margin-bottom: 6px; }
+    .signal .value {
+      font-size: 1.35rem; font-weight: 600; font-variant-numeric: tabular-nums;
+      letter-spacing: -0.02em;
+    }
+    .signal .unit { font-size: 12px; font-weight: 500; color: var(--neutral); margin-inline-start: 4px; }
+    .signal .delta { font-size: 12px; font-weight: 600; margin-top: 6px; font-variant-numeric: tabular-nums; }
+    .delta.up { color: var(--pos); }
+    .delta.down { color: var(--neg); }
+    .delta.flat { color: var(--neutral); }
+    .signal .bench { font-size: 11px; color: var(--neutral); margin-top: 4px; }
+    .spark { display: block; margin-top: 8px; }
+    .bar {
+      height: 3px; background: #E0E7EF; border-radius: 1px; margin-top: 8px; overflow: hidden;
+    }
+    .bar > span { display: block; height: 100%; background: var(--pos); }
+
+    .grid-2 {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: var(--gap, var(--s-5));
+    }
+    .shell.is-mobile .grid-2 { grid-template-columns: 1fr; }
+
+    .zone {
+      background: var(--surface);
+      border: 1px solid var(--line);
+      border-radius: var(--r-md);
+      padding: var(--pad, var(--s-5));
+      border-inline-start: 3px solid var(--accent);
+    }
+    .zone[data-accent="red"] { border-inline-start-color: #9B1C1C; }
+    .zone[data-accent="purple"] { border-inline-start-color: #5B21B6; }
+    .zone[data-accent="indigo"] { border-inline-start-color: #3730A3; }
+    .zone[data-accent="green"] { border-inline-start-color: var(--pos); }
+    .zone[data-accent="cyan"] { border-inline-start-color: #0E7490; }
+    .zone h2 {
+      margin: 0 0 10px; font-size: 1.05rem; font-weight: 600;
+    }
+    .zone p, .zone li { font-size: 14px; color: var(--ink-soft); }
+    .zone ul { margin: 0; padding-inline-start: 1.1rem; }
+    .zone li + li { margin-top: 4px; }
+    .tags { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 12px; }
+    .tag {
+      font-size: 12px; font-weight: 500; padding: 4px 8px;
+      background: #F0F4F8; color: var(--ink-soft); border-radius: var(--r-sm);
+    }
+    .tag.blocked { background: #FFEFE6; color: var(--risk); }
+
+    .people {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: var(--s-3);
+    }
+    .shell.is-mobile .people { grid-template-columns: 1fr; }
+    .person {
+      display: flex; gap: 12px; align-items: flex-start;
+      border: 1px solid var(--line); border-radius: var(--r-md); padding: 12px;
+    }
+    .avatar {
+      width: 40px; height: 40px; border-radius: 50%;
+      background: #D9E2EC; color: var(--ink); display: grid; place-items: center;
+      font-size: 13px; font-weight: 600; flex-shrink: 0;
+    }
+    .person strong { display: block; font-size: 14px; }
+    .person .sub { font-size: 12px; color: var(--neutral); }
+    .person .dm {
+      display: inline-block; margin-top: 4px;
+      font-size: 11px; font-weight: 600; color: var(--accent);
+    }
+
+    .operator-panel {
+      background: var(--surface);
+      border: 1px dashed var(--neutral);
+      border-radius: var(--r-md);
+      padding: var(--s-4);
+    }
+    .operator-panel h2 { margin: 0 0 8px; font-size: 1rem; }
+    .op-grid {
+      display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; font-size: 13px;
+    }
+    .shell.is-mobile .op-grid { grid-template-columns: 1fr; }
+    .op-grid dt { color: var(--neutral); font-size: 11px; }
+    .op-grid dd { margin: 0 0 8px; font-weight: 600; font-variant-numeric: tabular-nums; }
+
+    /* Brief view */
+    .brief-only { display: none; }
+    body.show-brief .page-profile { display: none; }
+    body.show-brief .brief-only { display: block; }
+    body.show-brief .chrome .hide-on-brief { opacity: 0.4; pointer-events: none; }
+
+    .brief-sheet {
+      max-width: 900px;
+      margin: var(--s-5) auto;
+      background: #fff;
+      border: 1px solid var(--line);
+      box-shadow: 0 8px 24px rgba(11,31,51,.12);
+      display: grid;
+      grid-template-columns: 220px 1fr;
+      min-height: 640px;
+    }
+    [dir="rtl"] .brief-sheet { direction: rtl; }
+    .brief-rail {
+      background: var(--ink);
+      color: #E0E7EF;
+      padding: 28px 20px;
+    }
+    .brief-body {
+      padding: 24px;
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 16px;
+      align-content: start;
+    }
+    .brief-card {
+      border: 1px solid var(--line);
+      border-inline-start: 3px solid var(--accent);
+      padding: 14px;
+    }
+    .brief-card h3 { margin: 0 0 8px; font-size: 13px; font-weight: 600; }
+    .brief-card p, .brief-card li { margin: 0; font-size: 12.5px; color: var(--ink-soft); }
+    .brief-footer {
+      grid-column: 1 / -1;
+      font-size: 11px; color: var(--neutral);
+      border-top: 1px solid var(--line);
+      padding-top: 10px;
+      margin-top: 4px;
+    }
+
+    .anno {
+      display: none;
+      margin-top: var(--s-5);
+      padding: var(--s-4);
+      background: #FFFBEB;
+      border: 1px solid #F6E05E;
+      border-radius: var(--r-md);
+      font-size: 13px;
+      color: #744210;
+    }
+    body.show-notes .anno { display: block; }
+
+    @media print {
+      .chrome, .anno { display: none !important; }
+      body.show-brief .brief-sheet { box-shadow: none; border: none; max-width: none; }
+      body:not(.show-brief) .shell { max-width: none; }
+    }
+  </style>
+</head>
+<body>
+  <div class="chrome">
+    <h1>Briefing Desk — Customer Profile Mockup</h1>
+    <div class="chrome-actions">
+      <button type="button" class="view-btn is-active" data-view="exec" id="btn-exec">Executive</button>
+      <button type="button" class="view-btn" data-view="ops" id="btn-ops">Operator</button>
+      <button type="button" id="btn-ar">العربية RTL</button>
+      <button type="button" id="btn-mobile">Mobile</button>
+      <button type="button" id="btn-brief">Executive Brief</button>
+      <button type="button" id="btn-notes">Annotations</button>
+    </div>
+  </div>
+
+  <div class="shell" id="shell">
+    <div class="page exec page-profile" id="page" dir="ltr" lang="en">
+      <div class="profile-layout">
+        <!-- ZONE 0 rail -->
+        <aside class="rail" aria-label="Identity and status">
+          <div class="rail-photo" aria-hidden="true">هـ</div>
+          <p class="name" data-i18n="ownerName">Huda Al-Amri</p>
+          <p class="role" data-i18n="ownerRole">Chief Executive Officer · Account face</p>
+          <dl class="rail-meta">
+            <dt data-i18n="labelCategory">Customer track</dt>
+            <dd data-i18n="valCategory">High priority · Tier 1</dd>
+            <dt data-i18n="labelBasket">Product basket</dt>
+            <dd>7</dd>
+            <dt data-i18n="labelRevenue">Revenue (2025)</dt>
+            <dd>21.4M SAR</dd>
+            <dt data-i18n="labelBudget">Customer budget</dt>
+            <dd>400K SAR</dd>
+            <dt data-i18n="labelOwner">Account owner</dt>
+            <dd data-i18n="valOwner">Omar Al-Harbi</dd>
+            <dt data-i18n="labelLast">Last contact</dt>
+            <dd data-i18n="valLast">12 days ago · Meeting</dd>
+          </dl>
+          <div class="next-step">
+            <div class="label" data-i18n="labelNext">Next step</div>
+            <p data-i18n="valNext">Unblock Digital Document + Nazeer activation; confirm Q3 expansion review date.</p>
+          </div>
+        </aside>
+
+        <div class="main">
+          <div class="topbar">
+            <div>
+              <div class="crumb"><a href="#">Business Entities</a> / Atlas Retail Group</div>
+              <h1 class="entity-title">Atlas Retail Group</h1>
+              <div class="badges">
+                <span class="chip chip-type" data-i18n="chipClient">Client</span>
+                <span class="chip chip-tier1" data-i18n="chipTier">Tier 1 · CEO track</span>
+                <span class="chip chip-health-growing" data-i18n="chipHealth">Growing</span>
+              </div>
+            </div>
+            <div class="actions">
+              <button type="button" class="btn btn-primary" data-i18n="btnBrief">Generate Executive Brief</button>
+              <button type="button" class="btn" data-i18n="btnComms">Communications</button>
+              <button type="button" class="btn btn-ghost ops-only" data-i18n="btnEdit" hidden>Edit fields</button>
+            </div>
+          </div>
+
+          <!-- ZONE 1 -->
+          <section class="verdict" aria-label="Verdict">
+            <div class="eyebrow" data-i18n="verdictEyebrow">The verdict</div>
+            <p data-i18n="verdictText">Growing — revenue is at 57% of 2025 by mid-year, but two service activations (Digital Document, Nazeer) are blocked and need executive cover.</p>
+            <div class="meta" data-i18n="verdictMeta">Auto-draft from metrics · Edited by Omar · 3 days ago</div>
+          </section>
+
+          <!-- ZONE 2 -->
+          <section class="signals" aria-label="Signal strip">
+            <article class="signal">
+              <div class="label" data-i18n="sigRev">Revenue YTD</div>
+              <div><span class="value">12.2M</span><span class="unit">SAR</span></div>
+              <div class="delta up">↑ 57% of 2025 total</div>
+              <svg class="spark" width="64" height="20" viewBox="0 0 64 20" aria-hidden="true">
+                <polyline fill="none" stroke="#1B7A4E" stroke-width="1.5" points="0,16 10,14 20,15 30,11 40,9 50,7 64,4" />
+              </svg>
+              <div class="bench" data-i18n="sigRevBench">As of 30 Jun 2026 · vs 21.4M prior year</div>
+            </article>
+            <article class="signal">
+              <div class="label" data-i18n="sigYoY">YoY progress</div>
+              <div><span class="value">57</span><span class="unit">%</span></div>
+              <div class="delta up">On pace for full-year beat</div>
+              <div class="bar"><span style="width:57%"></span></div>
+              <div class="bench" data-i18n="sigYoYBench">Target: ≥50% by mid-year</div>
+            </article>
+            <article class="signal">
+              <div class="label" data-i18n="sigBudget">Customer budget</div>
+              <div><span class="value">400K</span><span class="unit">SAR</span></div>
+              <div class="delta flat">→ flat vs last review</div>
+              <div class="bench" data-i18n="sigBudgetBench">Tier 1 median: 350K (phase 2)</div>
+            </article>
+            <article class="signal">
+              <div class="label" data-i18n="sigHealth">Relationship health</div>
+              <div><span class="value" data-i18n="sigHealthVal">Growing</span></div>
+              <div class="delta up" data-i18n="sigHealthDelta">Revenue ↑ · contact &lt;30d</div>
+              <div class="bench" data-i18n="sigHealthBench">Watch: 2 blocked products</div>
+            </article>
+            <article class="signal">
+              <div class="label" data-i18n="sigBasket">Product basket</div>
+              <div><span class="value">7</span><span class="unit" data-i18n="sigActive">active</span></div>
+              <div class="delta down" data-i18n="sigBasketDelta">2 blocked · 1 planned</div>
+              <div class="bench" data-i18n="sigBasketBench">Good: ≥1 active for Tier 1</div>
+            </article>
+          </section>
+
+          <!-- ZONE 3 -->
+          <div class="grid-2">
+            <section class="zone" data-accent="blue">
+              <h2 data-i18n="zEngage">Current engagement</h2>
+              <div class="tags">
+                <span class="tag">Nazeer</span>
+                <span class="tag">Nafath</span>
+                <span class="tag">Yaqeen</span>
+                <span class="tag">Muqeem</span>
+                <span class="tag">National Address</span>
+                <span class="tag">E-Auth</span>
+                <span class="tag">Digital Identity</span>
+                <span class="tag blocked">Digital Document</span>
+                <span class="tag blocked">Nazeer (activation)</span>
+              </div>
+              <p data-i18n="zEngageBody">2025 revenue 21.4M SAR. 2026 YTD through June is 12.2M SAR — 57% of last year’s total, with volume concentrated in identity and verification services.</p>
+            </section>
+            <section class="zone" data-accent="red">
+              <h2 data-i18n="zAchieve">Key achievements</h2>
+              <p data-i18n="zAchieveBody">Closed 21.4M SAR in 2025 and kept mid-year 2026 run-rate ahead of plan. Expanded from 4 to 7 active services without a relationship reset.</p>
+            </section>
+            <section class="zone" data-accent="purple">
+              <h2 data-i18n="zChallenge">Challenges & support needed</h2>
+              <p data-i18n="zChallengeBody">Digital Document and Nazeer activation remain blocked on customer-side integration. Need executive sponsorship for a joint technical workshop within 14 days.</p>
+            </section>
+            <section class="zone" data-accent="green">
+              <h2 data-i18n="zGrowth">Growth opportunities</h2>
+              <ul>
+                <li data-i18n="zGrowth1">Increase transaction volume on live verification services</li>
+                <li data-i18n="zGrowth2">Finish activating the two blocked products</li>
+                <li data-i18n="zGrowth3">Deepen integration between digital identity services</li>
+              </ul>
+            </section>
+            <section class="zone" data-accent="cyan">
+              <h2 data-i18n="zExp">Customer experience</h2>
+              <p data-i18n="zExpBody">A strong strategic relationship with clear room to grow — if activation friction is cleared this quarter.</p>
+            </section>
+            <section class="zone" data-accent="indigo">
+              <h2 data-i18n="zCadence">Communication cadence</h2>
+              <p data-i18n="zCadenceBody">Continuous performance reviews plus a quarterly quality & expansion review. Next scheduled: 18 Aug 2026 (online).</p>
+            </section>
+          </div>
+
+          <!-- ZONE 4 -->
+          <section class="zone" style="border-inline-start-color: var(--ink)">
+            <h2 data-i18n="zPeople">Decision-makers & contacts</h2>
+            <div class="people">
+              <div class="person">
+                <div class="avatar">HA</div>
+                <div>
+                  <strong>Huda Al-Amri</strong>
+                  <div class="sub" data-i18n="p1">Chief Executive Officer · Last contact 12d · Meeting</div>
+                  <span class="dm" data-i18n="decisionMaker">Decision-maker</span>
+                </div>
+              </div>
+              <div class="person">
+                <div class="avatar">YF</div>
+                <div>
+                  <strong>Yasir Al-Fahad</strong>
+                  <div class="sub" data-i18n="p2">Chief Technology Officer · Last contact 19d · Call</div>
+                  <span class="dm" data-i18n="decisionMaker">Decision-maker</span>
+                </div>
+              </div>
+              <div class="person">
+                <div class="avatar">MZ</div>
+                <div>
+                  <strong>Mona Al-Zahrani</strong>
+                  <div class="sub" data-i18n="p3">Operations Director · Last contact 40d</div>
+                </div>
+              </div>
+              <div class="person">
+                <div class="avatar">FO</div>
+                <div>
+                  <strong>Faris Al-Otaibi</strong>
+                  <div class="sub" data-i18n="p4">Procurement Manager · Last contact 55d</div>
+                </div>
+              </div>
+            </div>
+          </section>
+
+          <!-- ZONE 5 -->
+          <section class="operator-panel">
+            <h2 data-i18n="zOps">Operator surface</h2>
+            <p style="font-size:13px;color:var(--neutral);margin:0 0 12px" data-i18n="zOpsHint">Collapsed in Executive mode. Groups, points, raw fields, audit.</p>
+            <dl class="op-grid">
+              <div><dt data-i18n="opPoints">Points</dt><dd>80 / 100</dd></div>
+              <div><dt data-i18n="opAlign">Strategic alignment</dt><dd>9 / 10</dd></div>
+              <div><dt data-i18n="opOpp">Opportunity rate</dt><dd>29%</dd></div>
+              <div><dt data-i18n="opEmail">Email</dt><dd>hello@atlasretail.com</dd></div>
+              <div><dt data-i18n="opPhone">Phone</dt><dd>+966 12 345 6703</dd></div>
+              <div><dt data-i18n="opGroups">Groups</dt><dd>Non Gov Customers <span class="chip chip-stale" style="margin-inline-start:6px">+ 3 test groups</span></dd></div>
+            </dl>
+          </section>
+        </div>
+      </div>
+
+      <div class="anno">
+        <strong>Annotations — Executive EN:</strong>
+        Zone 0 rail answers identity + next step in one glance.
+        Zone 1 is the only paragraph a CEO must read.
+        Zone 2 never shows a bare number (unit, delta, benchmark).
+        Zone 5 hidden in exec. Primary action is Generate Brief, not Edit.
+      </div>
+    </div>
+
+    <!-- BRIEF -->
+    <div class="brief-only" id="brief">
+      <div class="brief-sheet" id="brief-sheet">
+        <aside class="brief-rail">
+          <div class="rail-photo" style="width:72px;height:72px;font-size:22px">هـ</div>
+          <p class="name" style="font-size:1rem">Huda Al-Amri</p>
+          <p class="role">الرئيس التنفيذي</p>
+          <dl class="rail-meta">
+            <dt>فئة العميل</dt><dd>مسار عالي الأهمية</dd>
+            <dt>سلة المنتجات</dt><dd>7</dd>
+            <dt>الإيرادات (2025)</dt><dd>21.4M ر.س</dd>
+            <dt>ميزانية العميل</dt><dd>400K ر.س</dd>
+          </dl>
+          <div class="next-step">
+            <div class="label">الخطوة التالية</div>
+            <p>تفعيل المستند الرقمي ونذير؛ تأكيد مراجعة التوسع للربع الثالث.</p>
+          </div>
+        </aside>
+        <div class="brief-body">
+          <div class="brief-card" style="border-inline-start-color:#2563eb">
+            <h3>الارتباط الحالي</h3>
+            <p>خدمات نشطة: نذير، نفاذ، يقين، مقيم، العنوان الوطني، التوثيق الإلكتروني، الهوية الرقمية. إيرادات 2025: 21.4M · 2026 حتى يونيو: 12.2M (57% من العام السابق).</p>
+          </div>
+          <div class="brief-card" style="border-inline-start-color:#9B1C1C">
+            <h3>أبرز الإنجازات</h3>
+            <p>تحقيق 21.4 مليون ر.س في 2025، ومسار 2026 يتجاوز خطة منتصف العام مع توسيع السلة من 4 إلى 7 خدمات.</p>
+          </div>
+          <div class="brief-card" style="border-inline-start-color:#5B21B6">
+            <h3>التحديات والدعم</h3>
+            <p>تعطّل تفعيل «المستند الرقمي» و«نذير». المطلوب: ورشة تقنية مشتركة بدعم تنفيذي خلال 14 يوماً.</p>
+          </div>
+          <div class="brief-card" style="border-inline-start-color:#1B7A4E">
+            <h3>فرص النمو</h3>
+            <p>رفع حجم العمليات · إنهاء التفعيلات المعلّقة · تعميق التكامل بين خدمات الهوية.</p>
+          </div>
+          <div class="brief-card" style="border-inline-start-color:#0E7490">
+            <h3>مؤشرات تجربة العميل</h3>
+            <p>علاقة استراتيجية جيدة مع إمكانية نمو واضحة بعد إزالة احتكاك التفعيل.</p>
+          </div>
+          <div class="brief-card" style="border-inline-start-color:#3730A3">
+            <h3>جدول التواصل</h3>
+            <p>مراجعات أداء مستمرة + مراجعة ربعية للجودة والتوسع. الموعد القادم: 18 أغسطس 2026.</p>
+          </div>
+          <div class="brief-footer">
+            Generated 5 Aug 2026, 10:30 Asia/Riyadh · Source: Customer Platform · Data as of 30 Jun 2026 (revenue) / 3 Aug 2026 (brief fields)
+          </div>
+        </div>
+      </div>
+      <div class="anno" style="max-width:900px;margin-inline:auto">
+        <strong>Annotations — Executive Brief:</strong>
+        Same content as the page, print-ready, always current.
+        Identity rail + Next Step in green.
+        Footer carries timestamp and data-source note so the slide can never go stale unnoticed.
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const i18n = {
+      en: {
+        ownerName: "Huda Al-Amri",
+        ownerRole: "Chief Executive Officer · Account face",
+        labelCategory: "Customer track",
+        valCategory: "High priority · Tier 1",
+        labelBasket: "Product basket",
+        labelRevenue: "Revenue (2025)",
+        labelBudget: "Customer budget",
+        labelOwner: "Account owner",
+        valOwner: "Omar Al-Harbi",
+        labelLast: "Last contact",
+        valLast: "12 days ago · Meeting",
+        labelNext: "Next step",
+        valNext: "Unblock Digital Document + Nazeer activation; confirm Q3 expansion review date.",
+        chipClient: "Client",
+        chipTier: "Tier 1 · CEO track",
+        chipHealth: "Growing",
+        btnBrief: "Generate Executive Brief",
+        btnComms: "Communications",
+        btnEdit: "Edit fields",
+        verdictEyebrow: "The verdict",
+        verdictText: "Growing — revenue is at 57% of 2025 by mid-year, but two service activations (Digital Document, Nazeer) are blocked and need executive cover.",
+        verdictMeta: "Auto-draft from metrics · Edited by Omar · 3 days ago",
+        sigRev: "Revenue YTD",
+        sigRevBench: "As of 30 Jun 2026 · vs 21.4M prior year",
+        sigYoY: "YoY progress",
+        sigYoYBench: "Target: ≥50% by mid-year",
+        sigBudget: "Customer budget",
+        sigBudgetBench: "Tier 1 median: 350K (phase 2)",
+        sigHealth: "Relationship health",
+        sigHealthVal: "Growing",
+        sigHealthDelta: "Revenue ↑ · contact <30d",
+        sigHealthBench: "Watch: 2 blocked products",
+        sigBasket: "Product basket",
+        sigActive: "active",
+        sigBasketDelta: "2 blocked · 1 planned",
+        sigBasketBench: "Good: ≥1 active for Tier 1",
+        zEngage: "Current engagement",
+        zEngageBody: "2025 revenue 21.4M SAR. 2026 YTD through June is 12.2M SAR — 57% of last year’s total, with volume concentrated in identity and verification services.",
+        zAchieve: "Key achievements",
+        zAchieveBody: "Closed 21.4M SAR in 2025 and kept mid-year 2026 run-rate ahead of plan. Expanded from 4 to 7 active services without a relationship reset.",
+        zChallenge: "Challenges & support needed",
+        zChallengeBody: "Digital Document and Nazeer activation remain blocked on customer-side integration. Need executive sponsorship for a joint technical workshop within 14 days.",
+        zGrowth: "Growth opportunities",
+        zGrowth1: "Increase transaction volume on live verification services",
+        zGrowth2: "Finish activating the two blocked products",
+        zGrowth3: "Deepen integration between digital identity services",
+        zExp: "Customer experience",
+        zExpBody: "A strong strategic relationship with clear room to grow — if activation friction is cleared this quarter.",
+        zCadence: "Communication cadence",
+        zCadenceBody: "Continuous performance reviews plus a quarterly quality & expansion review. Next scheduled: 18 Aug 2026 (online).",
+        zPeople: "Decision-makers & contacts",
+        p1: "Chief Executive Officer · Last contact 12d · Meeting",
+        p2: "Chief Technology Officer · Last contact 19d · Call",
+        p3: "Operations Director · Last contact 40d",
+        p4: "Procurement Manager · Last contact 55d",
+        decisionMaker: "Decision-maker",
+        zOps: "Operator surface",
+        zOpsHint: "Collapsed in Executive mode. Groups, points, raw fields, audit.",
+        opPoints: "Points",
+        opAlign: "Strategic alignment",
+        opOpp: "Opportunity rate",
+        opEmail: "Email",
+        opPhone: "Phone",
+        opGroups: "Groups",
+      },
+      ar: {
+        ownerName: "هدى العمري",
+        ownerRole: "الرئيس التنفيذي · واجهة الحساب",
+        labelCategory: "فئة العميل",
+        valCategory: "مسار عالي الأهمية · الفئة 1",
+        labelBasket: "سلة المنتجات",
+        labelRevenue: "الإيرادات (2025)",
+        labelBudget: "ميزانية العميل",
+        labelOwner: "مالك الحساب",
+        valOwner: "عمر الحربي",
+        labelLast: "آخر تواصل",
+        valLast: "منذ 12 يوماً · اجتماع",
+        labelNext: "الخطوة التالية",
+        valNext: "إلغاء تعليق تفعيل المستند الرقمي ونذير؛ تأكيد موعد مراجعة التوسع للربع الثالث.",
+        chipClient: "عميل",
+        chipTier: "الفئة 1 · مسار الرئيس التنفيذي",
+        chipHealth: "في نمو",
+        btnBrief: "إنشاء الموجز التنفيذي",
+        btnComms: "التواصل",
+        btnEdit: "تعديل الحقول",
+        verdictEyebrow: "الخلاصة",
+        verdictText: "في نمو — الإيرادات عند 57% من إجمالي 2025 بحلول منتصف العام، لكن تفعيل خدمتين (المستند الرقمي، نذير) معطّل ويحتاج غطاءً تنفيذياً.",
+        verdictMeta: "مسودة تلقائية من المؤشرات · عدّلها عمر · منذ 3 أيام",
+        sigRev: "إيرادات السنة حتى تاريخه",
+        sigRevBench: "حتى 30 يونيو 2026 · مقابل 21.4M للعام السابق",
+        sigYoY: "التقدم مقابل العام السابق",
+        sigYoYBench: "الهدف: ≥50% بحلول منتصف العام",
+        sigBudget: "ميزانية العميل",
+        sigBudgetBench: "وسيط الفئة 1: 350K (مرحلة لاحقة)",
+        sigHealth: "صحة العلاقة",
+        sigHealthVal: "في نمو",
+        sigHealthDelta: "إيرادات ↑ · تواصل <30 يوماً",
+        sigHealthBench: "تنبيه: منتجان معطّلان",
+        sigBasket: "سلة المنتجات",
+        sigActive: "نشط",
+        sigBasketDelta: "2 معطّل · 1 مخطط",
+        sigBasketBench: "جيد: ≥1 نشط للفئة 1",
+        zEngage: "الارتباط الحالي",
+        zEngageBody: "إيرادات 2025: 21.4M ر.س. إيرادات 2026 حتى يونيو: 12.2M ر.س — 57% من إجمالي العام السابق، مع تركيز على خدمات الهوية والتحقق.",
+        zAchieve: "أبرز الإنجازات",
+        zAchieveBody: "تحقيق 21.4M ر.س في 2025 والحفاظ على مسار 2026 فوق الخطة، مع توسيع السلة من 4 إلى 7 خدمات.",
+        zChallenge: "التحديات والدعم المطلوب",
+        zChallengeBody: "تعطّل تفعيل المستند الرقمي ونذير بسبب التكامل لدى العميل. المطلوب: ورشة تقنية مشتركة بدعم تنفيذي خلال 14 يوماً.",
+        zGrowth: "فرص النمو",
+        zGrowth1: "رفع حجم العمليات على خدمات التحقق الحالية",
+        zGrowth2: "إنهاء تفعيل المنتجين المعطّلين",
+        zGrowth3: "تعميق التكامل بين خدمات الهوية الرقمية",
+        zExp: "مؤشرات تجربة العميل",
+        zExpBody: "علاقة استراتيجية قوية مع مساحة نمو واضحة — إذا أُزيل احتكاك التفعيل هذا الربع.",
+        zCadence: "جدول التواصل",
+        zCadenceBody: "مراجعات أداء مستمرة إضافة إلى مراجعة ربعية للجودة والتوسع. الموعد القادم: 18 أغسطس 2026 (عن بُعد).",
+        zPeople: "صانعو القرار وجهات الاتصال",
+        p1: "الرئيس التنفيذي · آخر تواصل 12 يوماً · اجتماع",
+        p2: "الرئيس التنفيذي للتقنية · آخر تواصل 19 يوماً · مكالمة",
+        p3: "مديرة العمليات · آخر تواصل 40 يوماً",
+        p4: "مدير المشتريات · آخر تواصل 55 يوماً",
+        decisionMaker: "صانع قرار",
+        zOps: "واجهة التشغيل",
+        zOpsHint: "مطوية في العرض التنفيذي. المجموعات، النقاط، الحقول الخام، السجل.",
+        opPoints: "النقاط",
+        opAlign: "التوافق الاستراتيجي",
+        opOpp: "معدل الفرص الناجحة",
+        opEmail: "البريد",
+        opPhone: "الهاتف",
+        opGroups: "المجموعات",
+      }
+    };
+
+    const page = document.getElementById("page");
+    const shell = document.getElementById("shell");
+    let locale = "en";
+    let mode = "exec";
+
+    function applyI18n() {
+      const dict = i18n[locale];
+      document.querySelectorAll("[data-i18n]").forEach((el) => {
+        const key = el.getAttribute("data-i18n");
+        if (dict[key] != null) el.textContent = dict[key];
+      });
+      page.setAttribute("dir", locale === "ar" ? "rtl" : "ltr");
+      page.setAttribute("lang", locale);
+      document.getElementById("brief-sheet").setAttribute("dir", locale === "ar" ? "rtl" : "ltr");
+    }
+
+    function setMode(next) {
+      mode = next;
+      page.classList.toggle("exec", next === "exec");
+      page.classList.toggle("ops", next === "ops");
+      document.getElementById("btn-exec").classList.toggle("is-active", next === "exec");
+      document.getElementById("btn-ops").classList.toggle("is-active", next === "ops");
+      document.querySelectorAll(".ops-only").forEach((el) => {
+        el.hidden = next !== "ops";
+      });
+    }
+
+    document.getElementById("btn-exec").onclick = () => {
+      document.body.classList.remove("show-brief");
+      setMode("exec");
+    };
+    document.getElementById("btn-ops").onclick = () => {
+      document.body.classList.remove("show-brief");
+      setMode("ops");
+    };
+    document.getElementById("btn-ar").onclick = () => {
+      document.body.classList.remove("show-brief");
+      locale = locale === "ar" ? "en" : "ar";
+      applyI18n();
+      document.getElementById("btn-ar").textContent = locale === "ar" ? "English" : "العربية RTL";
+    };
+    document.getElementById("btn-mobile").onclick = () => {
+      shell.classList.toggle("is-mobile");
+      document.getElementById("btn-mobile").classList.toggle("is-active");
+    };
+    document.getElementById("btn-brief").onclick = () => {
+      document.body.classList.toggle("show-brief");
+      document.getElementById("btn-brief").classList.toggle("is-active");
+    };
+    document.getElementById("btn-notes").onclick = () => {
+      document.body.classList.toggle("show-notes");
+      document.getElementById("btn-notes").classList.toggle("is-active");
+    };
+
+    applyI18n();
+    setMode("exec");
+  </script>
+</body>
+</html>

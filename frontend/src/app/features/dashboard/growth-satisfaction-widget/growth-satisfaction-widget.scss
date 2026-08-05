@@ -1,0 +1,44 @@
+.section-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 0.85rem;
+
+  h2 {
+    margin: 0;
+  }
+}
+
+.gs-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+  gap: 1rem;
+  margin-bottom: 1rem;
+}
+
+.gs-stat__label {
+  margin: 0 0 0.25rem 0;
+  font-size: var(--text-xs);
+  color: var(--color-text-muted);
+  text-transform: uppercase;
+  letter-spacing: 0.02em;
+}
+
+.gs-stat__value {
+  margin: 0;
+  font-size: var(--text-2xl);
+  font-weight: 700;
+
+  &--pos {
+    color: var(--color-success);
+  }
+
+  &--neg {
+    color: var(--color-danger);
+  }
+}
+
+.gs-table {
+  width: 100%;
+  font-size: var(--text-sm);
+}

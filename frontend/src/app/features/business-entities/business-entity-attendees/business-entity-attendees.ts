@@ -2,7 +2,11 @@ import { Component, Input, OnInit, inject, signal } from '@angular/core';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { BusinessEntitiesService } from '../../../core/services/business-entities.service';
 import { BusinessEntityAttendee } from '../../../core/models/business-entity.model';
-import { ATTENDEE_EMAIL_VALIDATORS, toAttendeePayload } from '../../../core/utils/attendee-form.util';
+import {
+  ATTENDEE_EMAIL_VALIDATORS,
+  findDuplicateAttendee,
+  toAttendeePayload,
+} from '../../../core/utils/attendee-form.util';
 import { ConfirmDialog } from '../../../shared/components/confirm-dialog/confirm-dialog';
 
 @Component({
@@ -83,10 +87,16 @@ export class BusinessEntityAttendees implements OnInit {
       return;
     }
     this.errorMessage.set(null);
-    this.saving.set(true);
 
     const payload = toAttendeePayload(this.form.getRawValue());
     const editingId = this.editingId();
+    const duplicate = findDuplicateAttendee(this.attendees(), payload.name, payload.email ?? null, editingId ?? undefined);
+    if (duplicate) {
+      this.errorMessage.set(`${payload.name} is already an attendee of this business entity.`);
+      return;
+    }
+
+    this.saving.set(true);
     const request = editingId
       ? this.entitiesService.updateAttendee(this.entityId, editingId, payload)
       : this.entitiesService.createAttendee(this.entityId, payload);

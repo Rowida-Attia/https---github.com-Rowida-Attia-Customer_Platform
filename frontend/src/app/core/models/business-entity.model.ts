@@ -36,6 +36,13 @@ export interface BusinessEntity {
   customerBudgetSize?: number | null;
   points?: number | null;
   classification?: string | null;
+  satisfactionScore?: number | null;
+
+  // Executive Briefing additions (accountOwnerId is a plain scalar column so it
+  // comes back on every GET; the resolved owner name lives on the briefing DTO,
+  // fetched separately, since the main entity include doesn't join it).
+  logoUrl?: string | null;
+  accountOwnerId?: string | null;
 }
 
 export interface BusinessEntityEditPayload {
@@ -49,6 +56,7 @@ export interface BusinessEntityEditPayload {
   strategicAlignment?: number | null;
   customerBudgetSize?: number | null;
   points?: number | null;
+  satisfactionScore?: number | null;
 }
 
 /** Tier threshold shape used for live classification previews. */
@@ -103,4 +111,95 @@ export interface BusinessEntityAudit {
   changesJson: string;
   timestamp: string;
   changedBy: { id: string; name: string; email: string };
+}
+
+// --- Executive Briefing -----------------------------------------------------
+// docs/design/customer-profile-executive-briefing.md
+
+export type RelationshipHealth = 'GROWING' | 'STABLE' | 'AT_RISK';
+export type EntityProductStatus = 'ACTIVE' | 'BLOCKED' | 'PLANNED';
+
+export interface Product {
+  id: string;
+  nameEn: string;
+  nameAr: string;
+  code: string;
+  active: boolean;
+}
+
+export interface EntityProduct {
+  id: string;
+  businessEntityId: string;
+  productId: string;
+  status: EntityProductStatus;
+  notes?: string | null;
+  updatedAt?: string;
+  product: Product;
+}
+
+export interface EntityBrief {
+  id?: string;
+  businessEntityId: string;
+  verdictEn?: string | null;
+  verdictAr?: string | null;
+  achievementsEn?: string | null;
+  achievementsAr?: string | null;
+  challengesEn?: string | null;
+  challengesAr?: string | null;
+  growthEn?: string | null;
+  growthAr?: string | null;
+  experienceEn?: string | null;
+  experienceAr?: string | null;
+  cadenceEn?: string | null;
+  cadenceAr?: string | null;
+  nextStepEn?: string | null;
+  nextStepAr?: string | null;
+  healthOverride?: RelationshipHealth | null;
+  healthOverrideReason?: string | null;
+  reviewedAt?: string | null;
+  updatedAt?: string | null;
+  updatedBy?: { id: string; name: string } | null;
+}
+
+export type EntityBriefPayload = Omit<EntityBrief, 'id' | 'businessEntityId' | 'updatedAt' | 'updatedBy'>;
+
+export interface RevenuePeriod {
+  id: string;
+  businessEntityId: string;
+  year: number;
+  amountSar: number;
+  isYtd: boolean;
+  asOf?: string | null;
+}
+
+export interface RevenuePayload {
+  ytdYear: number;
+  ytdAmount: number;
+  priorYear: number;
+  priorYearAmount: number;
+}
+
+/** Aggregate read for the whole profile: brief text + every computed signal. */
+export interface BusinessEntityBriefing {
+  brief: EntityBrief | null;
+  accountOwner: { id: string; name: string } | null;
+  health: RelationshipHealth;
+  healthIsOverride: boolean;
+  derivedHealth: RelationshipHealth;
+  revenue: {
+    ytdAmount: number | null;
+    ytdYear: number | null;
+    priorYearAmount: number | null;
+    priorYear: number | null;
+    yoyPercent: number | null;
+    asOf: string | null;
+  };
+  basket: {
+    active: number;
+    blocked: number;
+    planned: number;
+    products: EntityProduct[];
+  };
+  lastContact: { at: string; type: string; days: number | null } | null;
+  nextTouch: { at: string; type: string } | null;
 }

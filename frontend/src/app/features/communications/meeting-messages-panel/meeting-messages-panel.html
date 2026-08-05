@@ -1,0 +1,72 @@
+<div class="detail-field">
+  <label>
+    <i class="pi pi-comments" aria-hidden="true"></i>
+    Messages
+    @if (messages().length > 0) {
+      <span class="detail-count">{{ messages().length }}</span>
+    }
+  </label>
+
+  @if (loading()) {
+    <p class="detail-hint">Loading…</p>
+  } @else {
+    @if (messages().length === 0 && !addingMilestone()) {
+      <p class="detail-hint">No messages yet.</p>
+    }
+
+    @if (messages().length > 0) {
+      <ul class="message-list">
+        @for (message of messages(); track message.id) {
+          <li class="message-item" [class.message-item--pending]="!isVisible(message)">
+            <div class="message-item__meta">
+              <span class="meta-chip">{{ triggerLabel(message.trigger, message.milestoneKind) }}</span>
+              @if (!isVisible(message)) {
+                <span class="meta-chip">Scheduled · {{ message.visibleAt | date: 'short' }}</span>
+              } @else {
+                <span class="detail-hint">{{ message.visibleAt | date: 'short' }}</span>
+              }
+              @if (isAdmin) {
+                <button type="button" class="btn-link message-item__delete" (click)="deleteMessage(message)">
+                  Delete
+                </button>
+              }
+            </div>
+            <p class="detail-value">{{ message.body }}</p>
+          </li>
+        }
+      </ul>
+    }
+
+    @if (addingMilestone()) {
+      <div class="milestone-form">
+        <div class="form-field">
+          <label for="milestone-kind">Kind</label>
+          <select id="milestone-kind" [(ngModel)]="milestoneKindDraft">
+            @for (kind of milestoneKinds; track kind.value) {
+              <option [value]="kind.value">{{ kind.label }}</option>
+            }
+          </select>
+        </div>
+        <div class="form-field">
+          <label for="milestone-body">Message</label>
+          <textarea id="milestone-body" rows="3" [(ngModel)]="bodyDraft" placeholder="Share an update with the team…"></textarea>
+        </div>
+        @if (errorMessage()) {
+          <p class="error-text">{{ errorMessage() }}</p>
+        }
+        <div class="milestone-form__actions">
+          <button type="button" class="btn btn-secondary" (click)="cancelMilestone()" [disabled]="saving()">Cancel</button>
+          <button type="button" class="btn" (click)="saveMilestone()" [disabled]="saving()">
+            {{ saving() ? 'Posting…' : 'Post milestone' }}
+          </button>
+        </div>
+      </div>
+    } @else if (isAdmin) {
+      <button type="button" class="btn-link" (click)="startMilestone()">Add milestone message</button>
+    }
+
+    @if (errorMessage() && !addingMilestone()) {
+      <p class="error-text">{{ errorMessage() }}</p>
+    }
+  }
+</div>

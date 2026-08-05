@@ -1,11 +1,20 @@
 import { Router } from "express";
 import { z } from "zod";
-import { BusinessEntityType, CommunicationStatus, CommunicationType, MeetingMode, Role } from "@prisma/client";
+import {
+  BusinessEntityType,
+  CommunicationStatus,
+  CommunicationType,
+  MeetingMessageTrigger,
+  MeetingMode,
+  MilestoneKind,
+  Role,
+} from "@prisma/client";
 import { prisma } from "../../lib/prisma";
 import { asyncHandler } from "../../middleware/asyncHandler";
 import { authenticate, requireRole } from "../../middleware/auth";
 import { HttpError } from "../../middleware/errorHandler";
 import { param } from "../../utils/params";
+import { attachmentPath, attachmentUpload, deleteAttachmentFile } from "./attachment-storage";
 
 const router = Router();
 
@@ -16,6 +25,10 @@ const communicationInclude = {
   businessEntity: { select: { id: true, name: true, type: true, email: true, phone: true } },
   entityAttendees: {
     select: { id: true, name: true, position: true, email: true, phone: true, businessEntityId: true },
+  },
+  attachments: {
+    select: { id: true, fileName: true, mimeType: true, sizeBytes: true, createdAt: true },
+    orderBy: { createdAt: "asc" },
   },
 } as const;
 
@@ -120,6 +133,90 @@ function unique(ids: string[]): string[] {
   return [...new Set(ids)];
 }
 
+// --- Before/after meeting messages ------------------------------------------
+// Auto-generated from the active MeetingMessageTemplate for each trigger.
+// `visibleAt` is computed once at generation time — there's no background
+// scheduler, the messages list endpoint just filters on `visibleAt <= now()`.
+
+function renderTemplate(
+  template: string,
+  vars: { entityName: string; meetingDate: string; contactPerson: string }
+): string {
+  return template
+    .replace(/\{\{\s*entityName\s*\}\}/g, vars.entityName)
+    .replace(/\{\{\s*meetingDate\s*\}\}/g, vars.meetingDate)
+    .replace(/\{\{\s*contactPerson\s*\}\}/g, vars.contactPerson);
+}
+
+async function generateBeforeMessage(communicationId: string): Promise<void> {
+  const communication = await prisma.communication.findUnique({ where: { id: communicationId } });
+  if (!communication || communication.type !== CommunicationType.MEETING) return;
+
+  const template = await prisma.meetingMessageTemplate.findFirst({
+    where: { trigger: MeetingMessageTrigger.BEFORE, isActive: true },
+    orderBy: { createdAt: "asc" },
+  });
+  if (!template) return;
+
+  const visibleAt = new Date(communication.scheduledAt.getTime() - template.offsetHours * 60 * 60 * 1000);
+  const body = renderTemplate(template.bodyTemplate, {
+    entityName: communication.organization ?? "the business entity",
+    meetingDate: communication.scheduledAt.toLocaleString(),
+    contactPerson: communication.contactPerson ?? "the contact",
+  });
+
+  await prisma.meetingMessage.create({
+    data: {
+      communicationId,
+      trigger: MeetingMessageTrigger.BEFORE,
+      templateId: template.id,
+      body,
+      visibleAt,
+    },
+  });
+}
+
+/** Rescheduling a still-upcoming meeting must not leave a stale BEFORE message behind. */
+async function regenerateBeforeMessage(communicationId: string): Promise<void> {
+  await prisma.meetingMessage.deleteMany({
+    where: { communicationId, trigger: MeetingMessageTrigger.BEFORE, createdById: null },
+  });
+  await generateBeforeMessage(communicationId);
+}
+
+async function generateAfterMessage(communicationId: string): Promise<void> {
+  const communication = await prisma.communication.findUnique({ where: { id: communicationId } });
+  if (!communication || communication.type !== CommunicationType.MEETING) return;
+
+  // A meeting only gets one auto AFTER message, even if marked COMPLETED more than once.
+  const alreadySent = await prisma.meetingMessage.findFirst({
+    where: { communicationId, trigger: MeetingMessageTrigger.AFTER, createdById: null },
+  });
+  if (alreadySent) return;
+
+  const template = await prisma.meetingMessageTemplate.findFirst({
+    where: { trigger: MeetingMessageTrigger.AFTER, isActive: true },
+    orderBy: { createdAt: "asc" },
+  });
+  if (!template) return;
+
+  const body = renderTemplate(template.bodyTemplate, {
+    entityName: communication.organization ?? "the business entity",
+    meetingDate: communication.scheduledAt.toLocaleString(),
+    contactPerson: communication.contactPerson ?? "the contact",
+  });
+
+  await prisma.meetingMessage.create({
+    data: {
+      communicationId,
+      trigger: MeetingMessageTrigger.AFTER,
+      templateId: template.id,
+      body,
+      visibleAt: new Date(),
+    },
+  });
+}
+
 router.post(
   "/",
   requireRole(Role.ADMIN),
@@ -137,6 +234,7 @@ router.post(
       },
       include: communicationInclude,
     });
+    await generateBeforeMessage(communication.id);
     res.status(201).json(communication);
   })
 );
@@ -196,6 +294,15 @@ router.put(
       })
       .catch(() => null);
     if (!communication) throw new HttpError(404, "Communication not found");
+
+    // A still-upcoming meeting whose schedule moved must not keep showing a
+    // BEFORE message timed against the old slot.
+    const nowMeeting = communication.type === CommunicationType.MEETING;
+    const scheduleChanged = rest.scheduledAt !== undefined;
+    if (nowMeeting && communication.status === CommunicationStatus.SCHEDULED && (scheduleChanged || rest.type)) {
+      await regenerateBeforeMessage(communication.id);
+    }
+
     res.json(communication);
   })
 );
@@ -225,6 +332,9 @@ router.patch(
       data: { status },
       include: communicationInclude,
     });
+    if (status === CommunicationStatus.COMPLETED) {
+      await generateAfterMessage(communicationId);
+    }
     res.json(updated);
   })
 );
@@ -236,6 +346,222 @@ router.delete(
     await prisma.communication.delete({ where: { id: param(req, "id") } }).catch(() => {
       throw new HttpError(404, "Communication not found");
     });
+    res.status(204).send();
+  })
+);
+
+// --- Attachments -----------------------------------------------------------
+// Local disk storage for this pass (see attachment-storage.ts). Upload/delete
+// are admin-only to match who can schedule and edit a communication; viewing
+// and downloading is open to anyone who can already see the communication.
+
+async function assertCommunicationExists(communicationId: string): Promise<void> {
+  const exists = await prisma.communication.findUnique({ where: { id: communicationId }, select: { id: true } });
+  if (!exists) throw new HttpError(404, "Communication not found");
+}
+
+router.get(
+  "/:id/attachments",
+  asyncHandler(async (req, res) => {
+    const communicationId = param(req, "id");
+    await assertCommunicationExists(communicationId);
+    const attachments = await prisma.communicationAttachment.findMany({
+      where: { communicationId },
+      select: { id: true, fileName: true, mimeType: true, sizeBytes: true, createdAt: true },
+      orderBy: { createdAt: "asc" },
+    });
+    res.json(attachments);
+  })
+);
+
+router.post(
+  "/:id/attachments",
+  requireRole(Role.ADMIN),
+  (req, res, next) => {
+    attachmentUpload(req, res, (err: unknown) => {
+      if (err) return next(new HttpError(400, err instanceof Error ? err.message : "Upload failed"));
+      next();
+    });
+  },
+  asyncHandler(async (req, res) => {
+    const communicationId = param(req, "id");
+    await assertCommunicationExists(communicationId);
+
+    const files = (req.files as Express.Multer.File[] | undefined) ?? [];
+    if (files.length === 0) throw new HttpError(400, "No files were uploaded");
+
+    const created = await prisma.$transaction(
+      files.map((file) =>
+        prisma.communicationAttachment.create({
+          data: {
+            communicationId,
+            fileName: file.originalname,
+            storedName: file.filename,
+            mimeType: file.mimetype,
+            sizeBytes: file.size,
+          },
+          select: { id: true, fileName: true, mimeType: true, sizeBytes: true, createdAt: true },
+        })
+      )
+    );
+
+    res.status(201).json(created);
+  })
+);
+
+router.get(
+  "/:id/attachments/:attachmentId/download",
+  asyncHandler(async (req, res) => {
+    const communicationId = param(req, "id");
+    const attachment = await prisma.communicationAttachment.findFirst({
+      where: { id: param(req, "attachmentId"), communicationId },
+    });
+    if (!attachment) throw new HttpError(404, "Attachment not found");
+
+    res.download(attachmentPath(attachment.storedName), attachment.fileName, (err) => {
+      if (err && !res.headersSent) res.status(404).json({ message: "File is missing from storage" });
+    });
+  })
+);
+
+router.delete(
+  "/:id/attachments/:attachmentId",
+  requireRole(Role.ADMIN),
+  asyncHandler(async (req, res) => {
+    const communicationId = param(req, "id");
+    const attachment = await prisma.communicationAttachment.findFirst({
+      where: { id: param(req, "attachmentId"), communicationId },
+    });
+    if (!attachment) throw new HttpError(404, "Attachment not found");
+
+    await prisma.communicationAttachment.delete({ where: { id: attachment.id } });
+    deleteAttachmentFile(attachment.storedName);
+
+    res.status(204).send();
+  })
+);
+
+// --- Meeting minutes --------------------------------------------------------
+// One minute record per meeting. Write access matches who can change a
+// communication's status (admin or a participant) — viewing is open to
+// anyone who can already see the communication.
+
+router.get(
+  "/:id/minutes",
+  asyncHandler(async (req, res) => {
+    const communicationId = param(req, "id");
+    await assertCommunicationExists(communicationId);
+    const minute = await prisma.meetingMinute.findUnique({
+      where: { communicationId },
+      include: { createdBy: { select: { id: true, name: true } } },
+    });
+    res.json(minute);
+  })
+);
+
+const minuteSchema = z.object({
+  summary: z.string().min(1),
+  decisions: z.string().optional().nullable(),
+});
+
+router.put(
+  "/:id/minutes",
+  asyncHandler(async (req, res) => {
+    const communicationId = param(req, "id");
+    const parsed = minuteSchema.parse(req.body);
+    const communication = await prisma.communication.findUnique({
+      where: { id: communicationId },
+      include: { participants: { select: { id: true } } },
+    });
+    if (!communication) throw new HttpError(404, "Communication not found");
+    if (communication.type !== CommunicationType.MEETING) {
+      throw new HttpError(400, "Only meetings can have minutes");
+    }
+
+    const isAdmin = req.user!.role === Role.ADMIN;
+    const isParticipant = communication.participants.some((p) => p.id === req.user!.id);
+    if (!isAdmin && !isParticipant) {
+      throw new HttpError(403, "Only participants on this meeting, or an elm admin, can add minutes.");
+    }
+
+    const minute = await prisma.meetingMinute.upsert({
+      where: { communicationId },
+      update: parsed,
+      create: { ...parsed, communicationId, createdById: req.user!.id },
+      include: { createdBy: { select: { id: true, name: true } } },
+    });
+    res.json(minute);
+  })
+);
+
+router.delete(
+  "/:id/minutes",
+  requireRole(Role.ADMIN),
+  asyncHandler(async (req, res) => {
+    const communicationId = param(req, "id");
+    await prisma.meetingMinute.delete({ where: { communicationId } }).catch(() => {
+      throw new HttpError(404, "No minutes recorded for this meeting");
+    });
+    res.status(204).send();
+  })
+);
+
+// --- Meeting messages (before / after / milestone) --------------------------
+// BEFORE/AFTER are auto-generated (see hooks near create/status-patch above);
+// this section only exposes reading them and authoring MILESTONE ones.
+
+router.get(
+  "/:id/messages",
+  asyncHandler(async (req, res) => {
+    const communicationId = param(req, "id");
+    await assertCommunicationExists(communicationId);
+    const messages = await prisma.meetingMessage.findMany({
+      where: { communicationId },
+      include: { createdBy: { select: { id: true, name: true } } },
+      orderBy: { visibleAt: "asc" },
+    });
+    res.json(messages);
+  })
+);
+
+const milestoneSchema = z.object({
+  milestoneKind: z.nativeEnum(MilestoneKind),
+  body: z.string().min(1),
+});
+
+router.post(
+  "/:id/messages/milestone",
+  requireRole(Role.ADMIN),
+  asyncHandler(async (req, res) => {
+    const communicationId = param(req, "id");
+    const parsed = milestoneSchema.parse(req.body);
+    await assertCommunicationExists(communicationId);
+
+    const message = await prisma.meetingMessage.create({
+      data: {
+        communicationId,
+        trigger: MeetingMessageTrigger.MILESTONE,
+        milestoneKind: parsed.milestoneKind,
+        body: parsed.body,
+        visibleAt: new Date(),
+        createdById: req.user!.id,
+      },
+      include: { createdBy: { select: { id: true, name: true } } },
+    });
+    res.status(201).json(message);
+  })
+);
+
+router.delete(
+  "/:id/messages/:messageId",
+  requireRole(Role.ADMIN),
+  asyncHandler(async (req, res) => {
+    const communicationId = param(req, "id");
+    const message = await prisma.meetingMessage.findFirst({
+      where: { id: param(req, "messageId"), communicationId },
+    });
+    if (!message) throw new HttpError(404, "Message not found");
+    await prisma.meetingMessage.delete({ where: { id: message.id } });
     res.status(204).send();
   })
 );

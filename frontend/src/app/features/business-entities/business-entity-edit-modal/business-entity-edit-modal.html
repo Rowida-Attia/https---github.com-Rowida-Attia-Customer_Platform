@@ -118,13 +118,29 @@
             <p class="field-error">Enter a value between 0 and 100.</p>
           }
         </div>
-      </div>
-      <div class="form-row">
         <div class="form-field">
-          <label for="modal-classification">Classification</label>
-          <input id="modal-classification" type="text" [value]="classificationPreview()" disabled />
-          <p class="hint">{{ classificationHintText() }}</p>
+          <label for="modal-satisfactionScore">Satisfaction Score</label>
+          <input
+            id="modal-satisfactionScore"
+            type="number"
+            min="0"
+            max="100"
+            formControlName="satisfactionScore"
+            placeholder="0–100"
+          />
+          @if (form.controls.satisfactionScore.touched && form.controls.satisfactionScore.invalid) {
+            <p class="field-error">Enter a value between 0 and 100.</p>
+          }
         </div>
+      </div>
+
+      <div class="classification-preview">
+        <div class="classification-preview__label">
+          <i class="pi pi-sparkles" aria-hidden="true"></i>
+          <span>Classification</span>
+        </div>
+        <span class="badge" [class]="classificationBadgeClass()">{{ classificationPreview() }}</span>
+        <p class="hint">{{ classificationHintText() }}</p>
       </div>
     </form>
   }

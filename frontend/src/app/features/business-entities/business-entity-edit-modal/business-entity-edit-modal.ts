@@ -47,6 +47,7 @@ export class BusinessEntityEditModal implements OnInit {
     strategicAlignment: [null as number | null, [Validators.min(0), Validators.max(100)]],
     customerBudgetSize: [null as number | null, [Validators.min(0)]],
     points: [null as number | null, [Validators.min(0), Validators.max(100)]],
+    satisfactionScore: [null as number | null, [Validators.min(0), Validators.max(100)]],
   });
 
   private readonly pointsValue = toSignal(this.form.controls.points.valueChanges, {
@@ -57,6 +58,19 @@ export class BusinessEntityEditModal implements OnInit {
     () => calculateClassification(this.pointsValue(), this.tiers()) ?? '—',
   );
   readonly classificationHintText = computed(() => classificationHint(this.tiers()));
+
+  readonly classificationBadgeClass = computed(() => {
+    switch (this.classificationPreview()) {
+      case 'Tier 1':
+        return 'badge-success';
+      case 'Tier 2':
+        return 'badge-warning';
+      case 'Tier 3':
+        return 'badge-danger';
+      default:
+        return 'badge';
+    }
+  });
 
   ngOnInit(): void {
     this.refresh();
@@ -86,6 +100,7 @@ export class BusinessEntityEditModal implements OnInit {
           strategicAlignment: entity.strategicAlignment ?? null,
           customerBudgetSize: entity.customerBudgetSize ?? null,
           points: entity.points ?? null,
+          satisfactionScore: entity.satisfactionScore ?? null,
         });
         this.loading.set(false);
       },
@@ -117,6 +132,7 @@ export class BusinessEntityEditModal implements OnInit {
         strategicAlignment: raw.strategicAlignment,
         customerBudgetSize: raw.customerBudgetSize,
         points: raw.points,
+        satisfactionScore: raw.satisfactionScore,
       })
       .subscribe({
         next: (entity) => {

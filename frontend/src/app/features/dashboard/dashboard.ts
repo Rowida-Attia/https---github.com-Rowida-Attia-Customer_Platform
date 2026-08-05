@@ -10,6 +10,9 @@ import {
   communicationTypeIcon,
   communicationTypeLabel,
 } from '../../core/utils/communication-presentation.util';
+import { GrowthSatisfactionWidget } from './growth-satisfaction-widget/growth-satisfaction-widget';
+import { Tier1CardsWidget } from './tier1-cards-widget/tier1-cards-widget';
+import { MyTasksWidget } from './my-tasks-widget/my-tasks-widget';
 
 interface ActivityItem {
   id: string;
@@ -26,7 +29,7 @@ const ACTIVITY_EXPANDED_TAKE = 40;
 
 @Component({
   selector: 'app-dashboard',
-  imports: [RouterLink, DatePipe],
+  imports: [RouterLink, DatePipe, GrowthSatisfactionWidget, Tier1CardsWidget, MyTasksWidget],
   templateUrl: './dashboard.html',
   styleUrl: './dashboard.scss',
 })
