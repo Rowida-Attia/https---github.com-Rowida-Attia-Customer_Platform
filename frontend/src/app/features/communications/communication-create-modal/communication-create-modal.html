@@ -93,6 +93,21 @@
         }
       }
 
+      @if (isMessage) {
+        <div class="form-field">
+          <label for="notes">Message <span class="required">*</span></label>
+          <textarea
+            id="notes"
+            formControlName="notes"
+            rows="4"
+            placeholder="Write the message…"
+          ></textarea>
+          @if (form.controls.notes.touched && form.controls.notes.invalid) {
+            <p class="field-error field-error--tight">Add the message content.</p>
+          }
+        </div>
+      }
+
       <div class="form-row">
         <div class="form-field">
           <label for="scheduledDate">Scheduled Date <span class="required">*</span></label>
@@ -525,6 +540,82 @@
         </div>
       } @else if (selectedEntity) {
         <p class="member-hint">No attendees added yet. Select a member and click Add.</p>
+      }
+    </section>
+
+    <section class="form-section">
+      <div class="form-section__header">
+        <h4 class="form-section__title">
+          <i class="pi pi-paperclip" aria-hidden="true"></i> Attachments
+        </h4>
+        @if (attachments().length > 0) {
+          <span class="picker__count">{{ attachments().length }} attached</span>
+        }
+      </div>
+
+      <p class="member-hint member-hint--top">
+        Optional — PDF, Word, Excel, PowerPoint, PNG, JPG or TXT, up to 10 MB each.
+      </p>
+
+      <input
+        #fileInput
+        type="file"
+        class="attachment-input"
+        multiple
+        [accept]="acceptedFileTypes"
+        (change)="onFilesSelected($event)"
+      />
+
+      <button
+        type="button"
+        class="entity-card entity-card--option attachment-dropzone"
+        [class.attachment-dropzone--active]="dragOver()"
+        (click)="fileInput.click()"
+        (dragover)="onDragOver($event)"
+        (dragleave)="onDragLeave($event)"
+        (drop)="onDrop($event)"
+      >
+        <span
+          class="avatar"
+          [style.background]="avatarFor('attachments').bg"
+          [style.color]="avatarFor('attachments').color"
+          aria-hidden="true"
+        >
+          <i class="pi pi-upload"></i>
+        </span>
+        <span class="attendee-card__body">
+          <span class="attendee-card__name">Choose files or drag here</span>
+          <span class="member-hint">Add agendas, decks or supporting docs</span>
+        </span>
+        <i class="pi pi-plus" aria-hidden="true"></i>
+      </button>
+
+      @if (attachmentError(); as message) {
+        <p class="field-error" role="alert">{{ message }}</p>
+      }
+
+      @if (attachments().length > 0) {
+        <div class="attachment-list">
+          @for (item of attachments(); track item.id) {
+            <div class="attachment-row">
+              <span class="attachment-row__icon" aria-hidden="true">
+                <i [class]="'pi ' + attachmentIcon(item)"></i>
+              </span>
+              <div class="attachment-row__body">
+                <span class="attachment-row__name">{{ item.name }}</span>
+                <span class="attachment-row__meta">{{ formatFileSize(item.size) }}</span>
+              </div>
+              <button
+                type="button"
+                class="chip-remove"
+                (click)="removeAttachment(item.id)"
+                [attr.aria-label]="'Remove ' + item.name"
+              >
+                <i class="pi pi-times" aria-hidden="true"></i>
+              </button>
+            </div>
+          }
+        </div>
       }
     </section>
   </form>

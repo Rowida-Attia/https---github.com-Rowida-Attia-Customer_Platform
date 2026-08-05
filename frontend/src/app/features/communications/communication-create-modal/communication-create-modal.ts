@@ -75,6 +75,43 @@ const ENTITY_TYPE_LABEL: Record<BusinessEntityType, string> = {
   END_USER: 'End User',
 };
 
+const MAX_ATTACHMENT_BYTES = 10 * 1024 * 1024;
+
+const ACCEPTED_EXTENSIONS = new Set([
+  '.pdf',
+  '.doc',
+  '.docx',
+  '.xls',
+  '.xlsx',
+  '.ppt',
+  '.pptx',
+  '.png',
+  '.jpg',
+  '.jpeg',
+  '.txt',
+]);
+
+const ACCEPTED_MIME_TYPES = new Set([
+  'application/pdf',
+  'application/msword',
+  'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
+  'application/vnd.ms-excel',
+  'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+  'application/vnd.ms-powerpoint',
+  'application/vnd.openxmlformats-officedocument.presentationml.presentation',
+  'image/png',
+  'image/jpeg',
+  'text/plain',
+]);
+
+interface LocalAttachment {
+  id: string;
+  file: File;
+  name: string;
+  size: number;
+  type: string;
+}
+
 @Component({
   selector: 'app-communication-create-modal',
   imports: [ReactiveFormsModule, FormsModule, Modal, ModalFooter],
@@ -99,9 +136,13 @@ export class CommunicationCreateModal implements OnInit {
 
   readonly saving = signal(false);
   readonly errorMessage = signal<string | null>(null);
+  readonly attachmentError = signal<string | null>(null);
+  readonly attachments = signal<LocalAttachment[]>([]);
+  readonly dragOver = signal(false);
   readonly types: CommunicationType[] = ['MEETING', 'CALL', 'MESSAGE'];
   readonly meetingModes: MeetingMode[] = ['ONLINE', 'OFFLINE'];
   readonly entityTypes: BusinessEntityType[] = ['PARTNER', 'CLIENT', 'END_USER'];
+  readonly acceptedFileTypes = [...ACCEPTED_EXTENSIONS].join(',');
 
   selectedUserId = '';
   selectedAttendeeId = '';
@@ -131,6 +172,7 @@ export class CommunicationCreateModal implements OnInit {
     meetingMode: this.fb.control<MeetingMode | null>(null),
     meetingLink: [''],
     location: [''],
+    notes: [''],
     businessEntityId: ['', [Validators.required]],
     scheduledDate: ['', [Validators.required]],
     scheduledTime: ['', [Validators.required]],
@@ -146,6 +188,7 @@ export class CommunicationCreateModal implements OnInit {
         meetingMode: this.editing.meetingMode ?? null,
         meetingLink: this.editing.meetingLink ?? '',
         location: this.editing.location ?? '',
+        notes: this.editing.notes ?? '',
         businessEntityId: this.editing.businessEntity?.id ?? this.editing.businessEntityId ?? '',
         scheduledDate: toDateInputValue(scheduledAt),
         scheduledTime: toTimeInputValue(scheduledAt),
@@ -471,6 +514,10 @@ export class CommunicationCreateModal implements OnInit {
       this.form.controls.meetingLink.setValue('');
       this.form.controls.location.setValue('');
     }
+    if (type !== 'MESSAGE') {
+      // Message body only applies to messages.
+      this.form.controls.notes.setValue('');
+    }
     this.syncMeetingValidators();
   }
 
@@ -482,6 +529,10 @@ export class CommunicationCreateModal implements OnInit {
 
   get isMeeting(): boolean {
     return this.form.controls.type.value === 'MEETING';
+  }
+
+  get isMessage(): boolean {
+    return this.form.controls.type.value === 'MESSAGE';
   }
 
   get meetingMode(): MeetingMode | null {
@@ -507,16 +558,18 @@ export class CommunicationCreateModal implements OnInit {
     return MEETING_MODE_LABEL[mode];
   }
 
-  /** A meeting needs a mode, and each mode needs its own detail — nothing else is required. */
+  /** A meeting needs a mode, and each mode needs its own detail; a message needs its body. */
   private syncMeetingValidators(): void {
-    const { meetingMode, meetingLink, location } = this.form.controls;
+    const { meetingMode, meetingLink, location, notes } = this.form.controls;
     const isMeeting = this.isMeeting;
     meetingMode.setValidators(isMeeting ? [Validators.required] : []);
     meetingLink.setValidators(isMeeting && meetingMode.value === 'ONLINE' ? [Validators.required] : []);
     location.setValidators(isMeeting && meetingMode.value === 'OFFLINE' ? [Validators.required] : []);
+    notes.setValidators(this.isMessage ? [Validators.required] : []);
     meetingMode.updateValueAndValidity({ emitEvent: false });
     meetingLink.updateValueAndValidity({ emitEvent: false });
     location.updateValueAndValidity({ emitEvent: false });
+    notes.updateValueAndValidity({ emitEvent: false });
   }
 
   formatType(type: string): string {
@@ -553,6 +606,96 @@ export class CommunicationCreateModal implements OnInit {
     this.form.controls.participantIds.setValue(this.selectedIds.filter((id) => id !== userId));
   }
 
+  // --- Attachments (client-side only for this pass) --------------------------
+
+  onFilesSelected(event: Event): void {
+    const input = event.target as HTMLInputElement;
+    this.addFiles(input.files);
+    input.value = '';
+  }
+
+  onDragOver(event: DragEvent): void {
+    event.preventDefault();
+    event.stopPropagation();
+    this.dragOver.set(true);
+  }
+
+  onDragLeave(event: DragEvent): void {
+    event.preventDefault();
+    event.stopPropagation();
+    this.dragOver.set(false);
+  }
+
+  onDrop(event: DragEvent): void {
+    event.preventDefault();
+    event.stopPropagation();
+    this.dragOver.set(false);
+    this.addFiles(event.dataTransfer?.files ?? null);
+  }
+
+  removeAttachment(id: string): void {
+    this.attachments.update((list) => list.filter((item) => item.id !== id));
+    this.attachmentError.set(null);
+  }
+
+  formatFileSize(bytes: number): string {
+    if (bytes < 1024) return `${bytes} B`;
+    if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(1)} KB`;
+    return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
+  }
+
+  attachmentIcon(item: LocalAttachment): string {
+    const ext = this.extensionOf(item.name);
+    if (ext === '.pdf') return 'pi-file-pdf';
+    if (ext === '.png' || ext === '.jpg' || ext === '.jpeg') return 'pi-image';
+    if (ext === '.xls' || ext === '.xlsx') return 'pi-file-excel';
+    if (ext === '.ppt' || ext === '.pptx') return 'pi-chart-bar';
+    if (ext === '.doc' || ext === '.docx') return 'pi-file-word';
+    return 'pi-file';
+  }
+
+  private addFiles(fileList: FileList | null): void {
+    if (!fileList || fileList.length === 0) return;
+
+    const rejected: string[] = [];
+    const next = [...this.attachments()];
+
+    for (const file of Array.from(fileList)) {
+      if (!this.isAcceptedFile(file)) {
+        rejected.push(`${file.name} is not a supported file type.`);
+        continue;
+      }
+      if (file.size > MAX_ATTACHMENT_BYTES) {
+        rejected.push(`${file.name} is larger than 10 MB.`);
+        continue;
+      }
+      if (next.some((item) => item.name === file.name && item.size === file.size)) {
+        continue;
+      }
+      next.push({
+        id: `${file.name}-${file.size}-${file.lastModified}-${Math.random().toString(36).slice(2, 8)}`,
+        file,
+        name: file.name,
+        size: file.size,
+        type: file.type,
+      });
+    }
+
+    this.attachments.set(next);
+    this.attachmentError.set(rejected[0] ?? null);
+  }
+
+  private isAcceptedFile(file: File): boolean {
+    const ext = this.extensionOf(file.name);
+    if (ACCEPTED_EXTENSIONS.has(ext)) return true;
+    return !!file.type && ACCEPTED_MIME_TYPES.has(file.type);
+  }
+
+  private extensionOf(name: string): string {
+    const dot = name.lastIndexOf('.');
+    return dot >= 0 ? name.slice(dot).toLowerCase() : '';
+  }
+
   save(): void {
     // An attendee still being typed would be thrown away silently otherwise.
     if (this.newAttendeeOpen()) {
@@ -565,10 +708,20 @@ export class CommunicationCreateModal implements OnInit {
     }
     this.errorMessage.set(null);
     this.saving.set(true);
-    const { type, meetingMode, meetingLink, location, businessEntityId, scheduledDate, scheduledTime, participantIds } =
-      this.form.getRawValue();
+    const {
+      type,
+      meetingMode,
+      meetingLink,
+      location,
+      notes,
+      businessEntityId,
+      scheduledDate,
+      scheduledTime,
+      participantIds,
+    } = this.form.getRawValue();
     const { contactPerson, position, contactEmail, contactPhone } = this.contactDetails;
     const isMeeting = type === 'MEETING';
+    const isMessage = type === 'MESSAGE';
     const payload = {
       type: type!,
       businessEntityId: businessEntityId!,
@@ -576,6 +729,7 @@ export class CommunicationCreateModal implements OnInit {
       meetingMode: isMeeting ? meetingMode : null,
       meetingLink: isMeeting && meetingMode === 'ONLINE' ? meetingLink!.trim() : null,
       location: isMeeting && meetingMode === 'OFFLINE' ? location!.trim() : null,
+      notes: isMessage ? notes!.trim() : null,
       // Snapshot of the entity name and type so past communications keep their labels if the entity changes.
       organization: this.selectedEntity?.name ?? null,
       businessPartnerType: this.selectedEntity?.type ?? null,
@@ -613,6 +767,9 @@ export class CommunicationCreateModal implements OnInit {
   }
 
   close(): void {
+    this.attachments.set([]);
+    this.attachmentError.set(null);
+    this.dragOver.set(false);
     this.closed.emit();
   }
 }
