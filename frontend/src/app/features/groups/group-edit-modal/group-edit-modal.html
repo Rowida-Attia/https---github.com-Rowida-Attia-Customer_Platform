@@ -17,8 +17,17 @@
           <label for="edit-group-name">Group Name <span class="required">*</span></label>
           <div class="input-icon">
             <i class="pi pi-user" aria-hidden="true"></i>
-            <input id="edit-group-name" type="text" formControlName="name" placeholder="e.g. Non Gov Customers" />
+            <input
+              id="edit-group-name"
+              type="text"
+              formControlName="name"
+              placeholder="e.g. Non Gov Customers"
+              (input)="onNameInput($any($event.target).value)"
+            />
           </div>
+          @if (duplicateName()) {
+            <p class="field-error">A group with this name already exists.</p>
+          }
         </div>
         <div class="form-field">
           <label for="edit-group-description">Description</label>
@@ -114,7 +123,7 @@
   }
 
   <button modalFooter type="button" class="btn btn-secondary" (click)="close()">Cancel</button>
-  <button modalFooter type="submit" form="edit-group-form" class="btn" [disabled]="saving() || loading()">
+  <button modalFooter type="submit" form="edit-group-form" class="btn" [disabled]="saving() || loading() || duplicateName()">
     <i class="pi pi-users" aria-hidden="true"></i>
     {{ saving() ? 'Saving…' : 'Save Changes' }}
   </button>

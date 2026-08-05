@@ -192,7 +192,13 @@
               </div>
             </button>
           } @empty {
-            <p class="member-hint">No business entities match this filter.</p>
+            <p class="member-hint">
+              {{
+                businessEntities.length === 0
+                  ? 'No business entities yet — add one first.'
+                  : 'No business entities match this filter.'
+              }}
+            </p>
           }
         </div>
 
@@ -214,6 +220,32 @@
       </div>
 
       @if (selectedEntity; as entity) {
+        @if (hasPrimaryContact) {
+          <div class="primary-contact" aria-live="polite">
+            <div class="primary-contact__label">
+              <i class="pi pi-id-card" aria-hidden="true"></i>
+              Primary contact
+            </div>
+            <div class="primary-contact__body">
+              @if (primaryContact.contactPerson) {
+                <span class="primary-contact__name">{{ primaryContact.contactPerson }}</span>
+              }
+              @if (primaryContact.position) {
+                <span class="badge badge--entity">{{ primaryContact.position }}</span>
+              }
+              <div class="primary-contact__meta">
+                @if (primaryContact.contactEmail) {
+                  <span class="entity-meta"><i class="pi pi-envelope" aria-hidden="true"></i>{{ primaryContact.contactEmail }}</span>
+                }
+                @if (primaryContact.contactPhone) {
+                  <span class="entity-meta"><i class="pi pi-phone" aria-hidden="true"></i>{{ primaryContact.contactPhone }}</span>
+                }
+              </div>
+            </div>
+            <p class="member-hint">Saved with this communication. Use “Make primary” on an attendee to change it.</p>
+          </div>
+        }
+
         @if (entityContacts.length > 0) {
           <p class="member-hint member-hint--top">
             Everyone from {{ entity.name }} joins by default. Remove anyone who should not attend.
@@ -381,14 +413,27 @@
                       }
                     </div>
                   </div>
-                  <button
-                    type="button"
-                    class="chip-remove"
-                    (click)="removeEntityAttendee(attendee.id)"
-                    [attr.aria-label]="'Remove ' + attendee.name"
-                  >
-                    <i class="pi pi-times" aria-hidden="true"></i>
-                  </button>
+                  <div class="attendee-card__actions">
+                    @if (!isPrimaryContact(attendee)) {
+                      <button
+                        type="button"
+                        class="btn-link"
+                        (click)="makePrimaryContact(attendee)"
+                      >
+                        Make primary
+                      </button>
+                    } @else {
+                      <span class="primary-pill">Primary</span>
+                    }
+                    <button
+                      type="button"
+                      class="chip-remove"
+                      (click)="removeEntityAttendee(attendee.id)"
+                      [attr.aria-label]="'Remove ' + attendee.name"
+                    >
+                      <i class="pi pi-times" aria-hidden="true"></i>
+                    </button>
+                  </div>
                 </div>
               }
             </div>
@@ -408,25 +453,37 @@
         <h4 class="form-section__title">
           <i class="pi pi-users" aria-hidden="true"></i> elm Attendees <span class="required">*</span>
         </h4>
-        @if (entityGroupUsers.length > 0 || selectedMembers.length > 0) {
+        @if (selectedEntity || selectedMembers.length > 0) {
           <span class="picker__count">{{ selectedMembers.length }} selected</span>
         }
       </div>
-      @if (entityGroupUsers.length > 0) {
-        <p class="member-hint member-hint--top">
-          Everyone in {{ entityGroupNames }} joins by default. Remove anyone who should not attend.
-        </p>
+      @if (selectedEntity; as entity) {
+        @if (entityGroupUsers.length > 0) {
+          <p class="member-hint member-hint--top">
+            Everyone in {{ entityGroupNames }} joins by default. Remove anyone who should not attend.
+          </p>
+        } @else {
+          <p class="member-hint member-hint--top">
+            No group assigned to {{ entity.name }} — showing all elm members so you can still schedule.
+          </p>
+        }
 
         <div class="member-add-row">
           <div class="input-icon">
             <i class="pi pi-user-plus" aria-hidden="true"></i>
             <select id="member" name="member" [(ngModel)]="selectedUserId" [ngModelOptions]="{ standalone: true }">
               <option value="" disabled>{{ memberPlaceholder }}</option>
-              <optgroup [label]="entityGroupNames">
-                @for (user of availableGroupUsers; track user.id) {
+              @if (entityGroupUsers.length > 0) {
+                <optgroup [label]="entityGroupNames">
+                  @for (user of inviteableUsers; track user.id) {
+                    <option [value]="user.id">{{ user.name }} ({{ roleLabel(user.role) }})</option>
+                  }
+                </optgroup>
+              } @else {
+                @for (user of inviteableUsers; track user.id) {
                   <option [value]="user.id">{{ user.name }} ({{ roleLabel(user.role) }})</option>
                 }
-              </optgroup>
+              }
             </select>
           </div>
           <button type="button" class="btn btn-secondary" (click)="addParticipant()" [disabled]="!selectedUserId">
@@ -434,10 +491,6 @@
             Add
           </button>
         </div>
-      } @else if (selectedEntity; as entity) {
-        <p class="member-hint member-hint--top">
-          No elm members are linked to {{ entity.name }} yet — add them to its group to invite them here.
-        </p>
       } @else {
         <p class="member-hint member-hint--top">
           Select a business entity first to see who joins from our side.
@@ -470,7 +523,7 @@
             </div>
           }
         </div>
-      } @else if (entityGroupUsers.length > 0) {
+      } @else if (selectedEntity) {
         <p class="member-hint">No attendees added yet. Select a member and click Add.</p>
       }
     </section>

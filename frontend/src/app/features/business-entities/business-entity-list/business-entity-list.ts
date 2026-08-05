@@ -1,6 +1,6 @@
 import { Component, OnInit, computed, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
-import { ActivatedRoute } from '@angular/router';
+import { ActivatedRoute, RouterLink } from '@angular/router';
 import { forkJoin } from 'rxjs';
 import { BusinessEntitiesService } from '../../../core/services/business-entities.service';
 import { AuthService } from '../../../core/services/auth.service';
@@ -36,6 +36,7 @@ type TypeFilter = BusinessEntityType | 'ALL';
   selector: 'app-business-entity-list',
   imports: [
     FormsModule,
+    RouterLink,
     BusinessEntityViewModal,
     BusinessEntityEditModal,
     BusinessEntityCreateModal,
@@ -347,6 +348,12 @@ export class BusinessEntityList implements OnInit {
   openAssignGroupForEntity(entity: BusinessEntity): void {
     this.assignGroupTargetEntities.set([entity]);
     this.assignGroupMode.set('single');
+    this.showAssignGroupModal.set(true);
+  }
+
+  openBulkAssignGroup(): void {
+    this.assignGroupTargetEntities.set(this.filteredEntities());
+    this.assignGroupMode.set('bulk');
     this.showAssignGroupModal.set(true);
   }
 

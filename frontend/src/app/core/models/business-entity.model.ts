@@ -51,12 +51,47 @@ export interface BusinessEntityEditPayload {
   points?: number | null;
 }
 
-/** Classification is derived from Points and is not directly editable. */
-export function calculateClassification(points: number | null | undefined): string | null {
+/** Tier threshold shape used for live classification previews. */
+export interface ClassificationTierThreshold {
+  name: string;
+  minScore?: number | null;
+  level?: number;
+}
+
+/**
+ * Classification is derived from Points using live tier thresholds.
+ * Falls back to Tier 3 when points are below every configured minScore.
+ * When no thresholds are supplied, uses the seed defaults (75 / 50).
+ */
+export function calculateClassification(
+  points: number | null | undefined,
+  tiers: ClassificationTierThreshold[] = [],
+): string | null {
   if (points === null || points === undefined) return null;
-  if (points >= 75) return 'Tier 1';
-  if (points >= 50) return 'Tier 2';
+
+  const thresholds =
+    tiers.length > 0
+      ? tiers
+      : [
+          { name: 'Tier 1', minScore: 75 },
+          { name: 'Tier 2', minScore: 50 },
+        ];
+
+  const sorted = [...thresholds]
+    .filter((t) => t.minScore !== null && t.minScore !== undefined)
+    .sort((a, b) => (b.minScore ?? 0) - (a.minScore ?? 0));
+
+  for (const tier of sorted) {
+    if (points >= tier.minScore!) return tier.name;
+  }
   return 'Tier 3';
+}
+
+/** Human-readable hint for forms that show a live classification preview. */
+export function classificationHint(tiers: ClassificationTierThreshold[]): string {
+  const tier1Min = tiers.find((t) => t.level === 1)?.minScore ?? tiers.find((t) => t.name === 'Tier 1')?.minScore ?? 75;
+  const tier2Min = tiers.find((t) => t.level === 2)?.minScore ?? tiers.find((t) => t.name === 'Tier 2')?.minScore ?? 50;
+  return `Automatically calculated from Points: Tier 1 (${tier1Min}–100), Tier 2 (${tier2Min}–${tier1Min - 1}), Tier 3 (below ${tier2Min}).`;
 }
 
 export type AuditAction = 'CREATE' | 'UPDATE' | 'DELETE';

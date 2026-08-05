@@ -1,6 +1,6 @@
 import { Router } from "express";
 import { z } from "zod";
-import { Role } from "@prisma/client";
+import { AuditAction, Role } from "@prisma/client";
 import { prisma } from "../../lib/prisma";
 import { asyncHandler } from "../../middleware/asyncHandler";
 import { authenticate, requireRole } from "../../middleware/auth";
@@ -43,6 +43,14 @@ router.post(
   asyncHandler(async (req, res) => {
     const data = tierSchema.parse(req.body);
     const tier = await prisma.tier.create({ data });
+    await prisma.tierAudit.create({
+      data: {
+        tierId: tier.id,
+        action: AuditAction.CREATE,
+        changesJson: JSON.stringify(data),
+        changedById: req.user!.id,
+      },
+    });
     res.status(201).json(tier);
   })
 );
@@ -51,11 +59,40 @@ router.put(
   "/:id",
   requireRole(Role.ADMIN),
   asyncHandler(async (req, res) => {
-    const data = tierSchema.partial().parse(req.body);
-    const tier = await prisma.tier.update({ where: { id: param(req, "id") }, data }).catch(() => null);
-    if (!tier) throw new HttpError(404, "Tier not found");
-    if ("minScore" in data || "maxScore" in data) {
-      await recalculateAllClassifications();
+    const parsed = tierSchema
+      .partial()
+      .extend({ skipRecalculation: z.boolean().optional() })
+      .parse(req.body);
+    const { skipRecalculation, ...data } = parsed;
+    const existing = await prisma.tier.findUnique({ where: { id: param(req, "id") } });
+    if (!existing) throw new HttpError(404, "Tier not found");
+
+    const tier = await prisma.tier.update({ where: { id: existing.id }, data });
+
+    const before: Record<string, unknown> = {};
+    const after: Record<string, unknown> = {};
+    for (const key of Object.keys(data) as (keyof typeof data)[]) {
+      if (data[key] !== undefined && existing[key as keyof typeof existing] !== data[key]) {
+        before[key] = existing[key as keyof typeof existing];
+        after[key] = data[key];
+      }
+    }
+
+    if (Object.keys(after).length > 0) {
+      await prisma.tierAudit.create({
+        data: {
+          tierId: tier.id,
+          action: AuditAction.UPDATE,
+          changesJson: JSON.stringify({ before, after }),
+          changedById: req.user!.id,
+        },
+      });
+    }
+
+    // Batch threshold saves pass skipRecalculation on all but the last update
+    // so entities are reclassified once against the final thresholds.
+    if (!skipRecalculation && ("minScore" in data || "maxScore" in data)) {
+      await recalculateAllClassifications(req.user!.id);
     }
     res.json(tier);
   })
@@ -65,6 +102,7 @@ router.delete(
   "/:id",
   requireRole(Role.ADMIN),
   asyncHandler(async (req, res) => {
+    // Audits cascade with the tier row; snapshot who deleted it on the response path only.
     await prisma.tier.delete({ where: { id: param(req, "id") } }).catch(() => {
       throw new HttpError(404, "Tier not found");
     });

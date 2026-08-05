@@ -27,7 +27,15 @@ export class GroupsService {
     return this.http.post<Group>(this.baseUrl, payload);
   }
 
-  update(id: string, payload: { name?: string; description?: string | null }): Observable<Group> {
+  update(
+    id: string,
+    payload: {
+      name?: string;
+      description?: string | null;
+      memberIds?: string[];
+      businessEntityIds?: string[];
+    },
+  ): Observable<Group> {
     return this.http.put<Group>(`${this.baseUrl}/${id}`, payload);
   }
 

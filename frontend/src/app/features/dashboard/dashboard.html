@@ -2,25 +2,28 @@
   <div class="page-header">
     <div>
       <h1>Dashboard</h1>
-      <p class="page-subtitle">What's scheduled, what changed, and what needs your attention</p>
+      <p class="page-subtitle">What's scheduled, what changed, and what's overdue across your business entities</p>
     </div>
   </div>
 
   @if (loading()) {
-    <p class="empty-state">Loading dashboard…</p>
+    <div class="empty-panel">
+      <span class="empty-panel__icon"><i class="pi pi-spin pi-spinner" aria-hidden="true"></i></span>
+      <p class="empty-panel__title">Loading dashboard…</p>
+    </div>
+  } @else if (errorMessage()) {
+    <div class="empty-panel">
+      <span class="empty-panel__icon"><i class="pi pi-exclamation-triangle" aria-hidden="true"></i></span>
+      <p class="empty-panel__title">Couldn't load the dashboard</p>
+      <p class="empty-panel__hint">{{ errorMessage() }}</p>
+      <button type="button" class="btn" (click)="refresh()">Retry</button>
+    </div>
   } @else if (summary(); as s) {
     <div class="count-strip">
-      @if (auth.isAdmin()) {
-        <a routerLink="/groups" class="count-strip__item count-strip__item--link">
-          <span class="count-strip__value">{{ s.groupCount }}</span>
-          <span class="count-strip__label">Business Entity Groups</span>
-        </a>
-      } @else {
-        <div class="count-strip__item">
-          <span class="count-strip__value">{{ s.groupCount }}</span>
-          <span class="count-strip__label">Business Entity Groups</span>
-        </div>
-      }
+      <a routerLink="/groups" class="count-strip__item count-strip__item--link">
+        <span class="count-strip__value">{{ s.groupCount }}</span>
+        <span class="count-strip__label">Business Entity Groups</span>
+      </a>
       <a
         routerLink="/business-entities"
         [queryParams]="{ type: 'PARTNER' }"
@@ -45,20 +48,36 @@
         <span class="count-strip__value">{{ typeCount('END_USER') }}</span>
         <span class="count-strip__label">End Users</span>
       </a>
+      @if (auth.isAdmin()) {
+        <a routerLink="/tiers" class="count-strip__item count-strip__item--link">
+          <span class="count-strip__value">{{ s.tierCount }}</span>
+          <span class="count-strip__label">Tiers configured</span>
+        </a>
+      }
     </div>
 
     <section class="card attention" [class.attention--clear]="attentionCount() === 0">
       <div class="section-header">
         <h2>Needs attention</h2>
         @if (attentionCount() > 0) {
-          <span class="section-header__count">{{ attentionCount() }}</span>
+          <span
+            class="section-header__count"
+            [attr.aria-label]="attentionCount() + ' items need attention'"
+          >
+            {{ attentionCount() }}
+          </span>
         }
       </div>
 
       @if (attentionCount() === 0) {
-        <p class="section-empty">
-          Every meeting is closed out and every business entity has its metrics recorded.
-        </p>
+        @if (isFirstRun()) {
+          <div class="section-empty section-empty--action">
+            <p>Nothing here yet — add your first business entity to start tracking metrics.</p>
+            <a class="btn" routerLink="/business-entities">Add business entity</a>
+          </div>
+        } @else {
+          <p class="section-empty">You're all caught up.</p>
+        }
       } @else {
         <ul class="attention-list">
           @for (c of overdue(); track c.id) {
@@ -72,7 +91,13 @@
                 </p>
                 <p class="attention-item__meta">Was due {{ c.scheduledAt | date: 'MMM d, y, h:mm a' }}</p>
               </div>
-              <a class="btn-link" routerLink="/communications">Open calendar</a>
+              <a
+                class="btn-link"
+                routerLink="/communications"
+                [queryParams]="meetingQueryParams(c)"
+              >
+                Open meeting
+              </a>
             </li>
           }
           @for (entity of incomplete(); track entity.id) {
@@ -84,7 +109,7 @@
                 <p class="attention-item__title">{{ entity.name }} can't be classified</p>
                 <p class="attention-item__meta">{{ missingSummary(entity) }}</p>
               </div>
-              <a class="btn-link" [routerLink]="['/business-entities', entity.id]">Add metrics</a>
+              <a class="btn-link" [routerLink]="['/business-entities', entity.id, 'edit']">Fill in metrics</a>
             </li>
           }
         </ul>
@@ -99,8 +124,10 @@
         </div>
 
         @if (upcoming().length === 0) {
-          <div class="section-empty section-empty--action">
-            <p>Nothing is scheduled yet.</p>
+          <div class="empty-panel empty-panel--compact">
+            <span class="empty-panel__icon"><i class="pi pi-calendar" aria-hidden="true"></i></span>
+            <p class="empty-panel__title">Nothing is scheduled yet</p>
+            <p class="empty-panel__hint">Schedule a meeting, call, or message to see it here.</p>
             <a class="btn" routerLink="/communications">Schedule a meeting</a>
           </div>
         } @else {
@@ -128,7 +155,13 @@
         </div>
 
         @if (activity().length === 0) {
-          <p class="section-empty">No changes recorded yet.</p>
+          <div class="empty-panel empty-panel--compact">
+            <span class="empty-panel__icon"><i class="pi pi-history" aria-hidden="true"></i></span>
+            <p class="empty-panel__title">No changes yet</p>
+            <p class="empty-panel__hint">
+              Updates your team makes to business entities and their metrics will show up here.
+            </p>
+          </div>
         } @else {
           <ul class="activity-list">
             @for (item of activity(); track item.id) {
@@ -146,6 +179,16 @@
               </li>
             }
           </ul>
+          @if (activityHasMore()) {
+            <button
+              type="button"
+              class="btn btn-secondary activity-more"
+              (click)="loadMoreActivity()"
+              [disabled]="loadingMoreActivity()"
+            >
+              {{ loadingMoreActivity() ? 'Loading…' : 'Show more' }}
+            </button>
+          }
         }
       </section>
     </div>

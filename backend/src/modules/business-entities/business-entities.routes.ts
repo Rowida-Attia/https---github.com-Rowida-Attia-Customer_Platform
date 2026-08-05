@@ -31,9 +31,15 @@ export async function calculateClassification(points: number | null | undefined)
   return "Tier 3";
 }
 
-/** Recomputes and persists `classification` for every business entity, e.g. after tier thresholds change. */
-export async function recalculateAllClassifications(): Promise<void> {
-  const entities = await prisma.businessEntity.findMany({ select: { id: true, points: true, classification: true } });
+/**
+ * Recomputes and persists `classification` for every business entity, e.g. after tier thresholds change.
+ * When `changedById` is provided, writes a BusinessEntityAudit row for each reclassified entity.
+ */
+export async function recalculateAllClassifications(changedById?: string): Promise<number> {
+  const entities = await prisma.businessEntity.findMany({
+    select: { id: true, points: true, classification: true },
+  });
+  let reclassified = 0;
   await Promise.all(
     entities
       .filter((entity) => entity.points !== null && entity.points !== undefined)
@@ -41,9 +47,23 @@ export async function recalculateAllClassifications(): Promise<void> {
         const classification = await calculateClassification(entity.points);
         if (classification !== entity.classification) {
           await prisma.businessEntity.update({ where: { id: entity.id }, data: { classification } });
+          if (changedById) {
+            await prisma.businessEntityAudit.create({
+              data: {
+                businessEntityId: entity.id,
+                action: AuditAction.UPDATE,
+                changesJson: JSON.stringify({
+                  classification: { from: entity.classification, to: classification },
+                }),
+                changedById,
+              },
+            });
+          }
+          reclassified += 1;
         }
-      })
+      }),
   );
+  return reclassified;
 }
 
 router.get(
@@ -75,12 +95,12 @@ const createSchema = z.object({
   data: z.string().optional().nullable(),
   email: z.string().optional().nullable(),
   phone: z.string().optional().nullable(),
-  totalRevenue: z.coerce.number().optional().nullable(),
+  totalRevenue: z.coerce.number().min(0).optional().nullable(),
   successfulOpportunityRate: z.coerce.number().min(0).max(100).optional().nullable(),
-  partnershipDurationMonths: z.coerce.number().int().optional().nullable(),
-  strategicAlignment: z.coerce.number().optional().nullable(),
-  customerBudgetSize: z.coerce.number().optional().nullable(),
-  points: z.coerce.number().int().optional().nullable(),
+  partnershipDurationMonths: z.coerce.number().int().min(0).optional().nullable(),
+  strategicAlignment: z.coerce.number().min(0).max(100).optional().nullable(),
+  customerBudgetSize: z.coerce.number().min(0).optional().nullable(),
+  points: z.coerce.number().int().min(0).max(100).optional().nullable(),
 });
 
 router.post(
@@ -157,6 +177,9 @@ router.post(
   requireRole(Role.ADMIN),
   asyncHandler(async (req, res) => {
     const { groupId } = groupAssignSchema.parse(req.body);
+    const group = await prisma.group.findUnique({ where: { id: groupId }, select: { id: true, name: true } });
+    if (!group) throw new HttpError(404, "Business entity or group not found");
+
     const entity = await prisma.businessEntity
       .update({
         where: { id: param(req, "id") },
@@ -165,6 +188,15 @@ router.post(
       })
       .catch(() => null);
     if (!entity) throw new HttpError(404, "Business entity or group not found");
+
+    await prisma.businessEntityAudit.create({
+      data: {
+        businessEntityId: entity.id,
+        action: AuditAction.UPDATE,
+        changesJson: JSON.stringify({ groups: { added: [{ id: group.id, name: group.name }] } }),
+        changedById: req.user!.id,
+      },
+    });
     res.json(entity);
   })
 );
@@ -173,14 +205,30 @@ router.delete(
   "/:id/groups/:groupId",
   requireRole(Role.ADMIN),
   asyncHandler(async (req, res) => {
+    const groupId = param(req, "groupId");
+    const group = await prisma.group.findUnique({ where: { id: groupId }, select: { id: true, name: true } });
+
     const entity = await prisma.businessEntity
       .update({
         where: { id: param(req, "id") },
-        data: { groups: { disconnect: { id: param(req, "groupId") } } },
+        data: { groups: { disconnect: { id: groupId } } },
         include: entityInclude,
       })
       .catch(() => null);
     if (!entity) throw new HttpError(404, "Business entity or group not found");
+
+    await prisma.businessEntityAudit.create({
+      data: {
+        businessEntityId: entity.id,
+        action: AuditAction.UPDATE,
+        changesJson: JSON.stringify({
+          groups: {
+            removed: [{ id: groupId, name: group?.name ?? groupId }],
+          },
+        }),
+        changedById: req.user!.id,
+      },
+    });
     res.json(entity);
   })
 );

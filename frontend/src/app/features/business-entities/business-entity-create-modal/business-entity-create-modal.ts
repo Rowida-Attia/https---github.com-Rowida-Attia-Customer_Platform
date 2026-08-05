@@ -1,8 +1,15 @@
-import { Component, EventEmitter, Output, computed, inject, signal } from '@angular/core';
+import { Component, EventEmitter, OnInit, Output, computed, inject, signal } from '@angular/core';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { BusinessEntitiesService } from '../../../core/services/business-entities.service';
-import { BusinessEntity, BusinessEntityType, calculateClassification } from '../../../core/models/business-entity.model';
+import { TiersService } from '../../../core/services/tiers.service';
+import {
+  BusinessEntity,
+  BusinessEntityType,
+  calculateClassification,
+  classificationHint,
+} from '../../../core/models/business-entity.model';
+import { Tier } from '../../../core/models/tier.model';
 import { Modal, ModalFooter } from '../../../shared/components/modal/modal';
 import { typeLabel } from '../entity-presentation.util';
 
@@ -12,35 +19,47 @@ import { typeLabel } from '../entity-presentation.util';
   templateUrl: './business-entity-create-modal.html',
   styleUrl: './business-entity-create-modal.scss',
 })
-export class BusinessEntityCreateModal {
+export class BusinessEntityCreateModal implements OnInit {
   @Output() closed = new EventEmitter<void>();
   @Output() created = new EventEmitter<BusinessEntity>();
 
   private readonly fb = inject(FormBuilder);
   private readonly entitiesService = inject(BusinessEntitiesService);
+  private readonly tiersService = inject(TiersService);
 
   readonly saving = signal(false);
   readonly errorMessage = signal<string | null>(null);
   readonly types: BusinessEntityType[] = ['END_USER', 'CLIENT', 'PARTNER'];
+  readonly tiers = signal<Tier[]>([]);
 
   readonly form = this.fb.group({
     name: ['', [Validators.required]],
     email: ['', [Validators.required, Validators.email]],
     type: ['CLIENT' as BusinessEntityType, [Validators.required]],
     phone: ['', [Validators.required]],
-    totalRevenue: [null as number | null],
-    successfulOpportunityRate: [null as number | null],
-    partnershipDurationMonths: [null as number | null],
-    strategicAlignment: [null as number | null],
-    customerBudgetSize: [null as number | null],
-    points: [null as number | null],
+    totalRevenue: [null as number | null, [Validators.min(0)]],
+    successfulOpportunityRate: [null as number | null, [Validators.min(0), Validators.max(100)]],
+    partnershipDurationMonths: [null as number | null, [Validators.min(0)]],
+    strategicAlignment: [null as number | null, [Validators.min(0), Validators.max(100)]],
+    customerBudgetSize: [null as number | null, [Validators.min(0)]],
+    points: [null as number | null, [Validators.min(0), Validators.max(100)]],
   });
 
   private readonly pointsValue = toSignal(this.form.controls.points.valueChanges, {
     initialValue: this.form.controls.points.value,
   });
 
-  readonly classificationPreview = computed(() => calculateClassification(this.pointsValue()) ?? '—');
+  readonly classificationPreview = computed(
+    () => calculateClassification(this.pointsValue(), this.tiers()) ?? '—',
+  );
+  readonly classificationHintText = computed(() => classificationHint(this.tiers()));
+
+  ngOnInit(): void {
+    this.tiersService.list().subscribe({
+      next: (tiers) => this.tiers.set(tiers),
+      error: () => {},
+    });
+  }
 
   readonly classificationBadgeClass = computed(() => {
     switch (this.classificationPreview()) {

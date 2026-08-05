@@ -5,9 +5,16 @@ import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { forkJoin } from 'rxjs';
 import { BusinessEntitiesService } from '../../../core/services/business-entities.service';
 import { GroupsService } from '../../../core/services/groups.service';
+import { TiersService } from '../../../core/services/tiers.service';
 import { AuthService } from '../../../core/services/auth.service';
-import { BusinessEntityType, calculateClassification } from '../../../core/models/business-entity.model';
+import {
+  BusinessEntityType,
+  calculateClassification,
+  classificationHint,
+} from '../../../core/models/business-entity.model';
 import { Group } from '../../../core/models/group.model';
+import { Tier } from '../../../core/models/tier.model';
+import { typeLabel as formatTypeLabel } from '../entity-presentation.util';
 
 @Component({
   selector: 'app-business-entity-edit',
@@ -19,6 +26,7 @@ export class BusinessEntityEdit implements OnInit {
   private readonly fb = inject(FormBuilder);
   private readonly entitiesService = inject(BusinessEntitiesService);
   private readonly groupsService = inject(GroupsService);
+  private readonly tiersService = inject(TiersService);
   private readonly router = inject(Router);
   private readonly route = inject(ActivatedRoute);
   readonly auth = inject(AuthService);
@@ -33,25 +41,29 @@ export class BusinessEntityEdit implements OnInit {
   readonly entityGroups = signal<{ id: string; name: string }[]>([]);
   readonly allGroups = signal<Group[]>([]);
   readonly selectedGroupId = signal('');
+  readonly tiers = signal<Tier[]>([]);
 
   readonly form = this.fb.group({
     name: ['', [Validators.required]],
     email: ['', [Validators.required, Validators.email]],
     type: ['CLIENT' as BusinessEntityType, [Validators.required]],
     phone: ['', [Validators.required]],
-    totalRevenue: [null as number | null],
-    successfulOpportunityRate: [null as number | null],
-    partnershipDurationMonths: [null as number | null],
-    strategicAlignment: [null as number | null],
-    customerBudgetSize: [null as number | null],
-    points: [null as number | null],
+    totalRevenue: [null as number | null, [Validators.min(0)]],
+    successfulOpportunityRate: [null as number | null, [Validators.min(0), Validators.max(100)]],
+    partnershipDurationMonths: [null as number | null, [Validators.min(0)]],
+    strategicAlignment: [null as number | null, [Validators.min(0), Validators.max(100)]],
+    customerBudgetSize: [null as number | null, [Validators.min(0)]],
+    points: [null as number | null, [Validators.min(0), Validators.max(100)]],
   });
 
   private readonly pointsValue = toSignal(this.form.controls.points.valueChanges, {
     initialValue: this.form.controls.points.value,
   });
 
-  readonly classificationPreview = computed(() => calculateClassification(this.pointsValue()) ?? '—');
+  readonly classificationPreview = computed(
+    () => calculateClassification(this.pointsValue(), this.tiers()) ?? '—',
+  );
+  readonly classificationHintText = computed(() => classificationHint(this.tiers()));
 
   constructor() {
     this.entityId = this.route.snapshot.params['id'];
@@ -62,15 +74,21 @@ export class BusinessEntityEdit implements OnInit {
     this.refresh();
   }
 
+  typeLabel(type: BusinessEntityType): string {
+    return formatTypeLabel(type);
+  }
+
   refresh(): void {
     forkJoin({
       entity: this.entitiesService.get(this.entityId),
       groups: this.groupsService.list(),
+      tiers: this.tiersService.list(),
     }).subscribe({
-      next: ({ entity, groups }) => {
+      next: ({ entity, groups, tiers }) => {
         this.entityName.set(entity.name);
         this.entityGroups.set(entity.groups);
         this.allGroups.set(groups);
+        this.tiers.set(tiers);
         this.form.setValue({
           name: entity.name,
           email: entity.email || '',

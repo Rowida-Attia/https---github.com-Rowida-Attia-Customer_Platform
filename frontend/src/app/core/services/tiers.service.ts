@@ -32,6 +32,8 @@ export class TiersService {
       description?: string | null;
       minScore?: number | null;
       maxScore?: number | null;
+      /** When true, skip entity reclassification (use on all but the last batch update). */
+      skipRecalculation?: boolean;
     }
   ): Observable<Tier> {
     return this.http.put<Tier>(`${this.baseUrl}/${id}`, payload);

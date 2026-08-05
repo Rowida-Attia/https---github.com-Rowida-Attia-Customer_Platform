@@ -1,8 +1,8 @@
 <div class="page">
   <div class="page-header">
     <div>
-      <h1>Tier Configuration</h1>
-      <p class="page-subtitle">Configure the tier thresholds and review the final classifications.</p>
+      <h1>Tier Thresholds</h1>
+      <p class="page-subtitle">Set the point cutoffs that assign every account to Tier 1, 2, or 3.</p>
     </div>
   </div>
 
@@ -12,46 +12,73 @@
     </p>
 
     @if (errorMessage()) {
-      <p class="error-text">{{ errorMessage() }}</p>
+      <div class="status-banner status-banner--error" role="alert" aria-live="assertive">
+        <p class="error-text">{{ errorMessage() }}</p>
+        @if (errorMessage() === "We couldn't load tier thresholds. Try again.") {
+          <button type="button" class="btn btn-secondary btn-sm" (click)="retry()">Retry</button>
+        }
+      </div>
+    }
+
+    @if (successMessage()) {
+      <p class="status-banner status-banner--success" role="status" aria-live="polite">
+        {{ successMessage() }}
+      </p>
     }
 
     @if (loading()) {
       <p class="empty-state">Loading tier configuration…</p>
     } @else {
-      <form [formGroup]="form" (ngSubmit)="submit()">
+      <form [formGroup]="form" (ngSubmit)="requestSave()">
         <div class="form-row">
           <div class="form-field">
-            <label for="tier1Min">
-              Tier 1 ≥ (Points)
-              <i
-                class="pi pi-info-circle"
-                title="A business entity qualifies for Tier 1 once its points reach this value."
-                aria-hidden="true"
-              ></i>
-            </label>
-            <input id="tier1Min" type="number" min="1" max="100" formControlName="tier1Min" />
+            <label for="tier1Min">Tier 1 ≥ (Points)</label>
+            <input
+              id="tier1Min"
+              type="number"
+              min="1"
+              max="100"
+              formControlName="tier1Min"
+              [attr.aria-describedby]="'tier1Min-help'"
+            />
+            <p id="tier1Min-help" class="field-help">
+              A business entity qualifies for Tier 1 once its points reach this value.
+            </p>
           </div>
 
           <div class="form-field">
-            <label for="tier2Min">
-              Tier 2 ≥ (Points)
-              <i
-                class="pi pi-info-circle"
-                title="A business entity qualifies for Tier 2 once its points reach this value."
-                aria-hidden="true"
-              ></i>
-            </label>
-            <input id="tier2Min" type="number" min="0" max="99" formControlName="tier2Min" />
+            <label for="tier2Min">Tier 2 ≥ (Points)</label>
+            <input
+              id="tier2Min"
+              type="number"
+              min="0"
+              max="99"
+              formControlName="tier2Min"
+              [attr.aria-describedby]="'tier2Min-help'"
+              [attr.aria-invalid]="form.hasError('tierOrder') && form.touched"
+            />
+            <p id="tier2Min-help" class="field-help">
+              A business entity qualifies for Tier 2 once its points reach this value.
+            </p>
+            @if (form.hasError('tierOrder') && (form.touched || form.dirty)) {
+              <p class="field-error" role="alert">
+                Tier 2 must be lower than Tier 1 (currently {{ form.get('tier1Min')?.value }}).
+              </p>
+            }
           </div>
         </div>
 
         <div class="info-banner">
           <span class="info-banner__icon"><i class="pi pi-info-circle" aria-hidden="true"></i></span>
-          <span>Any entity below Tier 2 threshold will be classified as Tier 3.</span>
+          <span>Anything below the Tier 2 threshold automatically becomes Tier 3 — no separate setting needed.</span>
         </div>
 
         <div class="actions-row">
-          <button type="submit" class="btn" [disabled]="saving()">
+          <button
+            type="submit"
+            class="btn"
+            [disabled]="saving() || form.invalid || !tier1Ready()"
+          >
             <i class="pi pi-save" aria-hidden="true"></i>
             {{ saving() ? 'Saving…' : 'Save Changes' }}
           </button>
@@ -60,5 +87,19 @@
     }
   </div>
 
-  <app-classification-legend [showEditButton]="false" #legend />
+  <app-classification-legend #legend />
 </div>
+
+@if (showConfirm()) {
+  <app-confirm-dialog
+    title="Apply new tier thresholds?"
+    [message]="impactMessage()"
+    confirmLabel="Save thresholds"
+    busyLabel="Saving…"
+    note="Classifications for every account will be recalculated immediately."
+    tone="default"
+    [busy]="saving()"
+    (confirmed)="confirmSave()"
+    (cancelled)="cancelConfirm()"
+  />
+}

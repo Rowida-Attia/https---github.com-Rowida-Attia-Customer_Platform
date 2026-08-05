@@ -2,7 +2,7 @@
   <div class="page-header">
     <div>
       <h1>Business Entity Groups</h1>
-      <p class="page-subtitle">Manage and organize business entity groups</p>
+      <p class="page-subtitle">Decide which employees can edit which customers</p>
     </div>
     @if (auth.isAdmin()) {
       <div class="header-actions">
@@ -25,7 +25,7 @@
           <i class="pi pi-search" aria-hidden="true"></i>
           <input
             type="text"
-            placeholder="Search groups…"
+            placeholder="Search by group, member, or customer…"
             [ngModel]="searchTerm()"
             (ngModelChange)="setSearchTerm($event)"
             aria-label="Search groups"
@@ -41,11 +41,11 @@
         <span class="empty-panel__icon"><i class="pi pi-users" aria-hidden="true"></i></span>
         @if (searchTerm()) {
           <p class="empty-panel__title">No groups match “{{ searchTerm() }}”</p>
-          <p class="empty-panel__hint">Try a shorter search term.</p>
+          <p class="empty-panel__hint">Try a shorter search term, or search by a member or customer name.</p>
         } @else if (auth.isAdmin()) {
           <p class="empty-panel__title">No groups yet</p>
           <p class="empty-panel__hint">
-            A group ties members to the business entities they are allowed to maintain.
+            Create your first group to decide which employees can edit which customers.
           </p>
           <button type="button" class="btn" (click)="openCreate()">
             <i class="pi pi-plus" aria-hidden="true"></i>
@@ -63,8 +63,15 @@
         <table>
           <thead>
             <tr>
-              <th>
-                <button type="button" class="sort-btn" (click)="toggleSort()">
+              <th [attr.aria-sort]="sortDirection() === 'asc' ? 'ascending' : 'descending'">
+                <button
+                  type="button"
+                  class="sort-btn"
+                  (click)="toggleSort()"
+                  [attr.aria-label]="
+                    'Sort by name, currently ' + (sortDirection() === 'asc' ? 'ascending' : 'descending')
+                  "
+                >
                   Name
                   <i
                     class="pi"
@@ -87,12 +94,8 @@
               <tr>
                 <td>
                   <div class="group-name">
-                    <span
-                      class="group-avatar"
-                      [style.background]="rowStyle(group).bg"
-                      [style.color]="rowStyle(group).color"
-                    >
-                      <i class="pi {{ rowStyle(group).icon }}" aria-hidden="true"></i>
+                    <span class="group-avatar">
+                      <i class="pi pi-sitemap" aria-hidden="true"></i>
                     </span>
                     <span class="group-name__text">{{ group.name }}</span>
                   </div>
@@ -127,10 +130,24 @@
                 @if (auth.isAdmin()) {
                   <td class="actions">
                     <div class="actions-inner">
-                      <button type="button" class="btn-circle btn-circle--edit" (click)="openEdit(group)" aria-label="Edit" title="Edit">
+                      <button
+                        type="button"
+                        class="btn-circle btn-circle--edit"
+                        (click)="openEdit(group)"
+                        [disabled]="deleting()"
+                        aria-label="Edit"
+                        title="Edit"
+                      >
                         <i class="pi pi-pencil" aria-hidden="true"></i>
                       </button>
-                      <button type="button" class="btn-circle btn-circle--danger" (click)="askDeleteGroup(group)" aria-label="Delete" title="Delete">
+                      <button
+                        type="button"
+                        class="btn-circle btn-circle--danger"
+                        (click)="askDeleteGroup(group)"
+                        [disabled]="deleting()"
+                        aria-label="Delete"
+                        title="Delete"
+                      >
                         <i class="pi pi-trash" aria-hidden="true"></i>
                       </button>
                     </div>
@@ -222,14 +239,18 @@
     }
 
     <button modalFooter type="button" class="btn btn-secondary" (click)="closeListModal()">Close</button>
+    @if (auth.isAdmin()) {
+      <button modalFooter type="button" class="btn" (click)="openEditFromListModal()">Edit Group</button>
+    }
   </app-modal>
 }
 
 @if (groupPendingDelete(); as group) {
   <app-confirm-dialog
     title="Delete group"
-    [message]="'\u201C' + group.name + '\u201D will be removed, along with every business entity assignment to it.'"
+    [message]="deleteMessage()"
     confirmLabel="Delete group"
+    [busy]="deleting()"
     (confirmed)="deleteGroup(group)"
     (cancelled)="cancelDeleteGroup()"
   />

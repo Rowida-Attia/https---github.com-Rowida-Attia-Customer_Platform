@@ -54,6 +54,9 @@
       <div class="form-field">
         <label for="create-totalRevenue">Total Revenue</label>
         <input id="create-totalRevenue" type="number" min="0" formControlName="totalRevenue" placeholder="0" />
+        @if (form.controls.totalRevenue.touched && form.controls.totalRevenue.hasError('min')) {
+          <p class="field-error">Must be 0 or greater.</p>
+        }
       </div>
       <div class="form-field">
         <label for="create-successfulOpportunityRate">Successful Opportunity Rate</label>
@@ -65,6 +68,9 @@
           formControlName="successfulOpportunityRate"
           placeholder="0–100"
         />
+        @if (form.controls.successfulOpportunityRate.touched && form.controls.successfulOpportunityRate.invalid) {
+          <p class="field-error">Enter a value between 0 and 100.</p>
+        }
       </div>
       <div class="form-field">
         <label for="create-partnershipDurationMonths">Partnership Duration (months)</label>
@@ -75,6 +81,9 @@
           formControlName="partnershipDurationMonths"
           placeholder="0"
         />
+        @if (form.controls.partnershipDurationMonths.touched && form.controls.partnershipDurationMonths.hasError('min')) {
+          <p class="field-error">Must be 0 or greater.</p>
+        }
       </div>
     </div>
     <div class="form-row">
@@ -88,14 +97,23 @@
           formControlName="strategicAlignment"
           placeholder="0–100"
         />
+        @if (form.controls.strategicAlignment.touched && form.controls.strategicAlignment.invalid) {
+          <p class="field-error">Enter a value between 0 and 100.</p>
+        }
       </div>
       <div class="form-field">
         <label for="create-customerBudgetSize">Customer Budget Size</label>
         <input id="create-customerBudgetSize" type="number" min="0" formControlName="customerBudgetSize" placeholder="0" />
+        @if (form.controls.customerBudgetSize.touched && form.controls.customerBudgetSize.hasError('min')) {
+          <p class="field-error">Must be 0 or greater.</p>
+        }
       </div>
       <div class="form-field">
         <label for="create-points">Points</label>
         <input id="create-points" type="number" min="0" max="100" formControlName="points" placeholder="0–100" />
+        @if (form.controls.points.touched && form.controls.points.invalid) {
+          <p class="field-error">Enter a value between 0 and 100.</p>
+        }
       </div>
     </div>
 
@@ -105,7 +123,7 @@
         <span>Classification</span>
       </div>
       <span class="badge" [class]="classificationBadgeClass()">{{ classificationPreview() }}</span>
-      <p class="hint">Automatically calculated from Points: Tier 1 (75–100), Tier 2 (50–74), Tier 3 (below 50).</p>
+      <p class="hint">{{ classificationHintText() }}</p>
     </div>
   </form>
 

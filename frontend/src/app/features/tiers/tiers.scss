@@ -21,11 +21,15 @@
 }
 
 .form-row {
+  display: flex;
+  flex-wrap: wrap;
   gap: 1.5rem;
 }
 
 .form-field {
   margin-bottom: 0;
+  min-width: 0;
+  flex: 1 1 12rem;
 
   label {
     display: flex;
@@ -33,15 +37,47 @@
     gap: 0.35rem;
     color: var(--color-text);
     font-weight: 600;
-
-    i {
-      color: var(--color-text-muted);
-      font-size: var(--text-sm);
-    }
   }
 
   input {
     padding: 0.6rem 0.75rem;
+  }
+}
+
+.field-help {
+  margin: 0.35rem 0 0;
+  color: var(--color-text-muted);
+  font-size: var(--text-sm);
+}
+
+.field-error {
+  margin: 0.35rem 0 0;
+  color: var(--color-danger, #b91c1c);
+  font-size: var(--text-sm);
+}
+
+.status-banner {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  margin: 0 0 1rem;
+  padding: 0.7rem 0.9rem;
+  border-radius: var(--radius);
+  font-size: var(--text-sm);
+
+  .error-text {
+    margin: 0;
+  }
+
+  &--error {
+    background: #fef2f2;
+    border: 1px solid #fbcfcf;
+  }
+
+  &--success {
+    background: #f0fdf4;
+    border: 1px solid #bbf0c9;
+    color: #15803d;
   }
 }
 
@@ -51,8 +87,8 @@
   gap: 0.6rem;
   margin-top: 1.35rem;
   padding: 0.7rem 0.9rem;
-  background: #f5f8ff;
-  border: 1px solid #e2e9fb;
+  background: color-mix(in srgb, var(--color-primary) 8%, #fff);
+  border: 1px solid color-mix(in srgb, var(--color-primary) 22%, #fff);
   border-radius: var(--radius);
   color: var(--color-text);
   font-size: var(--text-sm);
@@ -75,4 +111,9 @@
   display: flex;
   gap: 0.75rem;
   margin-top: 1.35rem;
+}
+
+.btn-sm {
+  padding: 0.35rem 0.7rem;
+  font-size: var(--text-sm);
 }

@@ -17,6 +17,7 @@ interface GroupListModalItem {
 }
 
 interface GroupListModalState {
+  groupId: string;
   title: string;
   subtitle: string;
   icon: string;
@@ -34,20 +35,6 @@ const MEMBER_ROLE_TONES: Record<string, ListModalTone> = {
   ADMIN: 'indigo',
   MEMBER: 'violet',
 };
-
-interface GroupRowStyle {
-  bg: string;
-  color: string;
-  icon: string;
-}
-
-/** Decorative avatar look cycled per group, purely for visual variety in the list. */
-const ROW_STYLES: GroupRowStyle[] = [
-  { bg: '#e0e7ff', color: '#4338ca', icon: 'pi-users' },
-  { bg: '#d1fae5', color: '#047857', icon: 'pi-building' },
-  { bg: '#fef3c7', color: '#b45309', icon: 'pi-star' },
-  { bg: '#ede9fe', color: '#6d28d9', icon: 'pi-users' },
-];
 
 type SortDirection = 'asc' | 'desc';
 
@@ -68,6 +55,7 @@ export class Groups implements OnInit {
   readonly editGroupId = signal<string | null>(null);
   readonly listModal = signal<GroupListModalState | null>(null);
   readonly groupPendingDelete = signal<Group | null>(null);
+  readonly deleting = signal(false);
 
   readonly searchTerm = signal('');
   readonly sortDirection = signal<SortDirection>('asc');
@@ -87,7 +75,17 @@ export class Groups implements OnInit {
     const term = this.searchTerm().trim().toLowerCase();
     let result = this.visibleGroups();
     if (term) {
-      result = result.filter((g) => `${g.name} ${g.description ?? ''}`.toLowerCase().includes(term));
+      result = result.filter((g) => {
+        const haystack = [
+          g.name,
+          g.description ?? '',
+          ...g.members.map((m) => m.name),
+          ...g.businessEntities.map((e) => e.name),
+        ]
+          .join(' ')
+          .toLowerCase();
+        return haystack.includes(term);
+      });
     }
     const dir = this.sortDirection() === 'asc' ? 1 : -1;
     return [...result].sort((a, b) => dir * a.name.localeCompare(b.name));
@@ -113,6 +111,19 @@ export class Groups implements OnInit {
     return start === 0 ? 0 : start + this.pagedGroups().length - 1;
   });
 
+  readonly deleteMessage = computed(() => {
+    const group = this.groupPendingDelete();
+    if (!group) return '';
+    const impact = this.accessLossImpact(group);
+    const base = `\u201C${group.name}\u201D will be removed, along with every business entity assignment to it.`;
+    if (impact.memberCount === 0 || impact.entityCount === 0) {
+      return `${base} Members keep edit rights on any entities they still share through another group.`;
+    }
+    const memberLabel = impact.memberCount === 1 ? 'member' : 'members';
+    const entityLabel = impact.entityCount === 1 ? 'business entity' : 'business entities';
+    return `${base} ${impact.memberCount} ${memberLabel} will lose edit access to ${impact.entityCount} ${entityLabel} that have no other group in common.`;
+  });
+
   ngOnInit(): void {
     this.refresh();
   }
@@ -125,7 +136,7 @@ export class Groups implements OnInit {
         this.loading.set(false);
       },
       error: () => {
-        this.errorMessage.set('Failed to load groups.');
+        this.errorMessage.set("Couldn't load groups. Check your connection and try again.");
         this.loading.set(false);
       },
     });
@@ -157,18 +168,6 @@ export class Groups implements OnInit {
     this.goToPage(this.currentPage() + 1);
   }
 
-  rowStyle(group: Group): GroupRowStyle {
-    return ROW_STYLES[this.hashCode(group.id) % ROW_STYLES.length];
-  }
-
-  private hashCode(value: string): number {
-    let hash = 0;
-    for (let i = 0; i < value.length; i++) {
-      hash = (hash * 31 + value.charCodeAt(i)) | 0;
-    }
-    return Math.abs(hash);
-  }
-
   openCreate(): void {
     this.showCreateModal.set(true);
   }
@@ -183,7 +182,15 @@ export class Groups implements OnInit {
   }
 
   openEdit(group: Group): void {
+    this.listModal.set(null);
     this.editGroupId.set(group.id);
+  }
+
+  openEditFromListModal(): void {
+    const modal = this.listModal();
+    if (!modal) return;
+    this.listModal.set(null);
+    this.editGroupId.set(modal.groupId);
   }
 
   closeEdit(): void {
@@ -199,6 +206,7 @@ export class Groups implements OnInit {
     if (group.members.length === 0) return;
     const count = group.members.length;
     this.listModal.set({
+      groupId: group.id,
       title: `Members of "${group.name}"`,
       subtitle: `${count} ${count === 1 ? 'member' : 'members'}`,
       icon: 'pi-users',
@@ -215,10 +223,11 @@ export class Groups implements OnInit {
     if (group.businessEntities.length === 0) return;
     const count = group.businessEntities.length;
     this.listModal.set({
+      groupId: group.id,
       title: `Business Entities in "${group.name}"`,
       subtitle: `${count} ${count === 1 ? 'business entity' : 'business entities'}`,
       icon: 'pi-building',
-      itemIcon: 'pi-user',
+      itemIcon: 'pi-building',
       items: group.businessEntities.map((e) => ({
         label: e.name,
         badge: e.type,
@@ -236,19 +245,58 @@ export class Groups implements OnInit {
   }
 
   cancelDeleteGroup(): void {
+    if (this.deleting()) return;
     this.groupPendingDelete.set(null);
   }
 
   deleteGroup(group: Group): void {
+    if (this.deleting()) return;
+    this.deleting.set(true);
+    this.errorMessage.set(null);
     this.groupsService.delete(group.id).subscribe({
       next: () => {
+        this.deleting.set(false);
         this.groupPendingDelete.set(null);
         this.refresh();
       },
       error: () => {
+        this.deleting.set(false);
         this.groupPendingDelete.set(null);
-        this.errorMessage.set('Failed to delete group.');
+        this.errorMessage.set(
+          `Couldn't delete \u201C${group.name}\u201D. It may have already been removed — refresh and try again.`,
+        );
       },
     });
+  }
+
+  /**
+   * Members who would lose edit access to entities that only share this group
+   * (no other common group between member and entity).
+   */
+  private accessLossImpact(group: Group): { memberCount: number; entityCount: number } {
+    const allGroups = this.groups();
+    const entityIdsAtRisk = new Set<string>();
+    const memberIdsAtRisk = new Set<string>();
+
+    for (const member of group.members) {
+      const memberOtherGroupIds = new Set(
+        allGroups
+          .filter((g) => g.id !== group.id && g.members.some((m) => m.id === member.id))
+          .map((g) => g.id),
+      );
+
+      for (const entity of group.businessEntities) {
+        const entityOtherGroupIds = allGroups
+          .filter((g) => g.id !== group.id && g.businessEntities.some((e) => e.id === entity.id))
+          .map((g) => g.id);
+        const stillCovered = entityOtherGroupIds.some((id) => memberOtherGroupIds.has(id));
+        if (!stillCovered) {
+          memberIdsAtRisk.add(member.id);
+          entityIdsAtRisk.add(entity.id);
+        }
+      }
+    }
+
+    return { memberCount: memberIdsAtRisk.size, entityCount: entityIdsAtRisk.size };
   }
 }

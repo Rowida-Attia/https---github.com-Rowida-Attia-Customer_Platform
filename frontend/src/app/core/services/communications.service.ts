@@ -29,8 +29,10 @@ export class CommunicationsService {
 
   constructor(private readonly http: HttpClient) {}
 
-  list(): Observable<Communication[]> {
-    return this.http.get<Communication[]>(this.baseUrl);
+  list(params?: { businessEntityId?: string }): Observable<Communication[]> {
+    const query: Record<string, string> = {};
+    if (params?.businessEntityId) query['businessEntityId'] = params.businessEntityId;
+    return this.http.get<Communication[]>(this.baseUrl, { params: query });
   }
 
   create(payload: CommunicationPayload): Observable<Communication> {

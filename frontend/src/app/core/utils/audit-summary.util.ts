@@ -49,6 +49,35 @@ export function summarizeAudit(audit: AuditLike, previous?: AuditLike | null): s
     return `Updated attendee ${name}`;
   }
 
+  if ('groups' in changes) {
+    const groups = changes['groups'] as {
+      added?: { name?: string }[];
+      removed?: { name?: string }[];
+    };
+    const added = (groups.added ?? []).map((g) => g.name).filter(Boolean);
+    const removed = (groups.removed ?? []).map((g) => g.name).filter(Boolean);
+    if (added.length && !removed.length) return `Assigned to group ${added.join(', ')}`;
+    if (removed.length && !added.length) return `Unassigned from group ${removed.join(', ')}`;
+    if (added.length || removed.length) {
+      const parts: string[] = [];
+      if (added.length) parts.push(`added ${added.join(', ')}`);
+      if (removed.length) parts.push(`removed ${removed.join(', ')}`);
+      return `Updated groups (${parts.join('; ')})`;
+    }
+  }
+
+  const classificationChange = changes['classification'];
+  if (
+    classificationChange &&
+    typeof classificationChange === 'object' &&
+    classificationChange !== null &&
+    ('from' in classificationChange || 'to' in classificationChange)
+  ) {
+    const from = (classificationChange as { from?: string | null }).from ?? '—';
+    const to = (classificationChange as { to?: string | null }).to ?? '—';
+    return `Classification changed from ${from} to ${to}`;
+  }
+
   if (audit.action === 'CREATE') return 'Created this business entity';
   if (audit.action === 'DELETE') return 'Deleted this business entity';
 

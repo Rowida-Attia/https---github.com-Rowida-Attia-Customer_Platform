@@ -58,9 +58,10 @@ model User {
   createdAt    DateTime @default(now())
   updatedAt    DateTime @updatedAt
 
-  groups              Group[]              @relation("GroupMembers")
+  groups               Group[]               @relation("GroupMembers")
   auditEntries         BusinessEntityAudit[]
-  communications       Communication[]      @relation("CommunicationParticipants")
+  tierAuditEntries     TierAudit[]
+  communications       Communication[]       @relation("CommunicationParticipants")
 }
 
 model Group {
@@ -139,6 +140,22 @@ model Tier {
   maxScore    Int?
   createdAt   DateTime @default(now())
   updatedAt   DateTime @updatedAt
+
+  audits TierAudit[]
+}
+
+model TierAudit {
+  id          String      @id @default(uuid())
+  tierId      String
+  action      AuditAction
+  changesJson String
+  timestamp   DateTime    @default(now())
+
+  tier        Tier @relation(fields: [tierId], references: [id], onDelete: Cascade)
+  changedById String
+  changedBy   User @relation(fields: [changedById], references: [id])
+
+  @@index([tierId])
 }
 
 model Communication {

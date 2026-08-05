@@ -24,12 +24,15 @@ const NAV_CATEGORIES: NavCategory[] = [
     items: [
       { label: 'Business Entities', path: '/business-entities', icon: 'pi pi-building' },
       { label: 'Business Entity Groups', path: '/groups', icon: 'pi pi-sitemap' },
-      { label: 'Tier Configuration', path: '/tiers', icon: 'pi pi-th-large', adminOnly: true },
     ],
   },
   {
     label: 'Engagement',
     items: [{ label: 'Communications', path: '/communications', icon: 'pi pi-calendar' }],
+  },
+  {
+    label: 'Administration',
+    items: [{ label: 'Tier Thresholds', path: '/tiers', icon: 'pi pi-th-large', adminOnly: true }],
   },
 ];
 

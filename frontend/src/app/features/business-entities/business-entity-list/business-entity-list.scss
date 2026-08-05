@@ -262,6 +262,26 @@
 .entity-name__text {
   font-weight: 600;
   color: var(--color-text);
+  text-decoration: none;
+
+  &:hover {
+    color: var(--color-primary, #2563eb);
+    text-decoration: underline;
+  }
+}
+
+.entity-card__title a {
+  color: inherit;
+  text-decoration: none;
+
+  &:hover {
+    color: var(--color-primary, #2563eb);
+    text-decoration: underline;
+  }
+}
+
+.view-toggle__btn .pi {
+  margin-right: 0.35rem;
 }
 
 .actions {

@@ -1,6 +1,7 @@
 import { Component, OnInit, computed, inject, signal } from '@angular/core';
 import { DatePipe } from '@angular/common';
 import { FormsModule } from '@angular/forms';
+import { ActivatedRoute, RouterLink } from '@angular/router';
 import { forkJoin } from 'rxjs';
 import { CommunicationsService } from '../../core/services/communications.service';
 import { UsersService } from '../../core/services/users.service';
@@ -16,6 +17,11 @@ import {
 import { BusinessEntity, BusinessEntityAttendee, BusinessEntityType } from '../../core/models/business-entity.model';
 import { Group } from '../../core/models/group.model';
 import { User } from '../../core/models/user.model';
+import {
+  communicationStatusLabel,
+  communicationTypeIcon,
+  communicationTypeLabel,
+} from '../../core/utils/communication-presentation.util';
 import { CommunicationCreateModal } from './communication-create-modal/communication-create-modal';
 import { Modal, ModalFooter } from '../../shared/components/modal/modal';
 import { ConfirmDialog } from '../../shared/components/confirm-dialog/confirm-dialog';
@@ -26,6 +32,8 @@ interface CalendarDay {
   isToday: boolean;
   communications: Communication[];
 }
+
+type ViewMode = 'calendar' | 'list';
 
 const WEEKDAY_LABELS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
 
@@ -42,12 +50,6 @@ const MEMBER_AVATAR_COLORS: AvatarStyle[] = [
   { bg: '#fef3c7', color: '#b45309' },
   { bg: '#d1fae5', color: '#047857' },
 ];
-
-const TYPE_ICON: Record<CommunicationType, string> = {
-  MEETING: 'pi-users',
-  CALL: 'pi-phone',
-  MESSAGE: 'pi-comment',
-};
 
 const MEETING_MODE_ICON: Record<MeetingMode, string> = {
   ONLINE: 'pi-video',
@@ -78,7 +80,15 @@ function toDateInputValue(date: Date): string {
 
 @Component({
   selector: 'app-communications',
-  imports: [FormsModule, DatePipe, CommunicationCreateModal, Modal, ModalFooter, ConfirmDialog],
+  imports: [
+    FormsModule,
+    DatePipe,
+    RouterLink,
+    CommunicationCreateModal,
+    Modal,
+    ModalFooter,
+    ConfirmDialog,
+  ],
   templateUrl: './communications.html',
   styleUrl: './communications.scss',
 })
@@ -87,6 +97,7 @@ export class Communications implements OnInit {
   private readonly usersService = inject(UsersService);
   private readonly businessEntitiesService = inject(BusinessEntitiesService);
   private readonly groupsService = inject(GroupsService);
+  private readonly route = inject(ActivatedRoute);
   readonly auth = inject(AuthService);
 
   readonly communications = signal<Communication[]>([]);
@@ -101,16 +112,62 @@ export class Communications implements OnInit {
   readonly selectedCommunication = signal<Communication | null>(null);
   readonly communicationPendingDelete = signal<Communication | null>(null);
   readonly statuses: CommunicationStatus[] = ['SCHEDULED', 'COMPLETED', 'CANCELLED'];
+  readonly types: CommunicationType[] = ['MEETING', 'CALL', 'MESSAGE'];
   readonly weekDayLabels = WEEKDAY_LABELS;
+
+  readonly viewMode = signal<ViewMode>('calendar');
+  readonly searchTerm = signal('');
+  readonly statusFilter = signal<CommunicationStatus | ''>('');
+  readonly typeFilter = signal<CommunicationType | ''>('');
+  readonly entityFilter = signal('');
 
   private readonly now = new Date();
   readonly viewDate = signal(new Date(this.now.getFullYear(), this.now.getMonth(), 1));
 
-  readonly monthLabel = computed(() => this.viewDate().toLocaleDateString(undefined, { month: 'long', year: 'numeric' }));
+  readonly monthLabel = computed(() =>
+    this.viewDate().toLocaleDateString(undefined, { month: 'long', year: 'numeric' }),
+  );
+
+  readonly filteredCommunications = computed(() => {
+    const term = this.searchTerm().trim().toLowerCase();
+    const status = this.statusFilter();
+    const type = this.typeFilter();
+    const entityId = this.entityFilter();
+
+    return this.communications()
+      .filter((c) => {
+        if (status && c.status !== status) return false;
+        if (type && c.type !== type) return false;
+        if (entityId && (c.businessEntityId ?? c.businessEntity?.id) !== entityId) return false;
+        if (!term) return true;
+        const haystack = [
+          c.businessEntity?.name,
+          c.organization,
+          c.contactPerson,
+          c.notes,
+          c.location,
+          c.meetingLink,
+          ...c.participants.map((p) => p.name),
+          ...(c.entityAttendees ?? []).map((a) => a.name),
+        ]
+          .filter(Boolean)
+          .join(' ')
+          .toLowerCase();
+        return haystack.includes(term);
+      })
+      .slice()
+      .sort((a, b) => new Date(a.scheduledAt).getTime() - new Date(b.scheduledAt).getTime());
+  });
+
+  readonly filterEntityName = computed(() => {
+    const id = this.entityFilter();
+    if (!id) return null;
+    return this.businessEntities().find((e) => e.id === id)?.name ?? null;
+  });
 
   private readonly communicationsByDay = computed(() => {
     const map = new Map<string, Communication[]>();
-    for (const c of this.communications()) {
+    for (const c of this.filteredCommunications()) {
       const key = dateKey(new Date(c.scheduledAt));
       const list = map.get(key) ?? [];
       list.push(c);
@@ -145,11 +202,17 @@ export class Communications implements OnInit {
   });
 
   ngOnInit(): void {
+    const entityFromQuery = this.route.snapshot.queryParamMap.get('entity');
+    if (entityFromQuery) {
+      this.entityFilter.set(entityFromQuery);
+      this.viewMode.set('list');
+    }
     this.refresh();
   }
 
   refresh(): void {
     this.loading.set(true);
+    this.errorMessage.set(null);
     forkJoin({
       communications: this.communicationsService.list(),
       users: this.usersService.list(),
@@ -162,17 +225,46 @@ export class Communications implements OnInit {
         this.businessEntities.set(businessEntities);
         this.groups.set(groups);
         this.loading.set(false);
-
-        const selected = this.selectedCommunication();
-        if (selected) {
-          this.selectedCommunication.set(communications.find((c) => c.id === selected.id) ?? null);
-        }
+        this.syncSelected(communications);
       },
       error: () => {
-        this.errorMessage.set('Failed to load communications.');
+        this.errorMessage.set("Couldn't load the calendar. Try again.");
         this.loading.set(false);
       },
     });
+  }
+
+  private syncSelected(communications: Communication[]): void {
+    const selected = this.selectedCommunication();
+    if (selected) {
+      this.selectedCommunication.set(communications.find((c) => c.id === selected.id) ?? null);
+    }
+  }
+
+  private upsertCommunication(communication: Communication): void {
+    this.communications.update((list) => {
+      const index = list.findIndex((c) => c.id === communication.id);
+      if (index === -1) return [...list, communication];
+      const next = list.slice();
+      next[index] = communication;
+      return next;
+    });
+    this.syncSelected(this.communications());
+  }
+
+  private removeCommunication(id: string): void {
+    this.communications.update((list) => list.filter((c) => c.id !== id));
+    if (this.selectedCommunication()?.id === id) {
+      this.selectedCommunication.set(null);
+    }
+  }
+
+  setViewMode(mode: ViewMode): void {
+    this.viewMode.set(mode);
+  }
+
+  clearEntityFilter(): void {
+    this.entityFilter.set('');
   }
 
   prevMonth(): void {
@@ -217,9 +309,9 @@ export class Communications implements OnInit {
     this.showCreateModal.set(false);
   }
 
-  onCreated(): void {
+  onCreated(communication: Communication): void {
     this.showCreateModal.set(false);
-    this.refresh();
+    this.upsertCommunication(communication);
   }
 
   /**
@@ -231,8 +323,8 @@ export class Communications implements OnInit {
       entities.map((entity) =>
         entity.id === attendee.businessEntityId
           ? { ...entity, attendees: [...(entity.attendees ?? []), attendee] }
-          : entity
-      )
+          : entity,
+      ),
     );
   }
 
@@ -245,13 +337,21 @@ export class Communications implements OnInit {
     this.editingCommunication.set(null);
   }
 
-  onUpdated(): void {
+  onUpdated(communication: Communication): void {
     this.editingCommunication.set(null);
-    this.refresh();
+    this.upsertCommunication(communication);
   }
 
   typeIcon(type: CommunicationType): string {
-    return TYPE_ICON[type] ?? 'pi-calendar';
+    return communicationTypeIcon(type);
+  }
+
+  typeLabel(type: CommunicationType): string {
+    return communicationTypeLabel(type);
+  }
+
+  statusLabel(status: CommunicationStatus): string {
+    return communicationStatusLabel(status);
   }
 
   entityTypeLabel(type: BusinessEntityType): string {
@@ -264,6 +364,10 @@ export class Communications implements OnInit {
 
   meetingModeLabel(mode: MeetingMode): string {
     return MEETING_MODE_LABEL[mode] ?? mode;
+  }
+
+  eventTitle(communication: Communication): string {
+    return communication.businessEntity?.name || communication.organization || this.typeLabel(communication.type);
   }
 
   getInitials(name: string): string {
@@ -293,8 +397,8 @@ export class Communications implements OnInit {
 
   updateStatus(communication: Communication, status: CommunicationStatus): void {
     this.communicationsService.updateStatus(communication.id, status).subscribe({
-      next: () => this.refresh(),
-      error: () => this.errorMessage.set('Failed to update meeting status.'),
+      next: (updated) => this.upsertCommunication(updated),
+      error: () => this.errorMessage.set("Couldn't update the status — try again."),
     });
   }
 
@@ -310,12 +414,11 @@ export class Communications implements OnInit {
     this.communicationsService.delete(communication.id).subscribe({
       next: () => {
         this.communicationPendingDelete.set(null);
-        this.selectedCommunication.set(null);
-        this.refresh();
+        this.removeCommunication(communication.id);
       },
       error: () => {
         this.communicationPendingDelete.set(null);
-        this.errorMessage.set('Failed to delete communication.');
+        this.errorMessage.set("Couldn't delete this communication — try again.");
       },
     });
   }

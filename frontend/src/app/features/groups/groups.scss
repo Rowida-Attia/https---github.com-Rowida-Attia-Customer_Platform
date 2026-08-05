@@ -131,6 +131,8 @@ td {
   flex-shrink: 0;
   border-radius: calc(var(--radius) - 2px);
   font-size: var(--text-base);
+  background: #eef2ff;
+  color: #4338ca;
 }
 
 .count-pill {
@@ -165,7 +167,17 @@ td {
   }
 
   &:disabled {
-    opacity: 0.8;
+    opacity: 0.45;
+    cursor: default;
+
+    &:hover {
+      background: none;
+      color: var(--color-text);
+
+      i {
+        color: var(--color-text-muted);
+      }
+    }
   }
 }
 

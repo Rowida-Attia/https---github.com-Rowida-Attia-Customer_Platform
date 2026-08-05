@@ -38,7 +38,7 @@
           <label for="type">Business Partner Type <span class="required">*</span></label>
           <select id="type" formControlName="type">
             @for (t of types; track t) {
-              <option [value]="t">{{ t }}</option>
+              <option [value]="t">{{ typeLabel(t) }}</option>
             }
           </select>
           @if (form.controls.type.touched && form.controls.type.invalid) {
@@ -99,7 +99,7 @@
         <div class="form-field">
           <label>Classification</label>
           <input type="text" [value]="classificationPreview()" disabled />
-          <p class="hint">Automatically calculated from Points: Tier 1 (75–100), Tier 2 (50–74), Tier 3 (below 50).</p>
+          <p class="hint">{{ classificationHintText() }}</p>
         </div>
       </div>
 

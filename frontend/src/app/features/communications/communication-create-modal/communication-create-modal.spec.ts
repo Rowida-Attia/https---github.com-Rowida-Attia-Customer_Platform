@@ -237,6 +237,32 @@ describe('CommunicationCreateModal', () => {
     expect(createAttendee).toHaveBeenCalledTimes(1);
   });
 
+  it('offers all elm members when the entity has no groups', () => {
+    build();
+    component.selectEntity(entity({ groups: [] }));
+
+    expect(component.usingAllMembersFallback).toBe(true);
+    expect(component.inviteableUsers.map((u) => u.id)).toEqual([MEMBER.id]);
+    expect(component.selectedIds).toEqual([]);
+  });
+
+  it('makes an attendee the primary contact when asked', () => {
+    const second = attendee({
+      id: 'attendee-2',
+      name: 'Nora Al-Fahad',
+      position: 'Procurement Manager',
+      email: 'nora@bluehorizon.com',
+    });
+    build();
+    component.selectEntity(entity({ attendees: [attendee(), second] }));
+
+    component.makePrimaryContact(second);
+
+    expect(component.primaryContact.contactPerson).toBe('Nora Al-Fahad');
+    expect(component.primaryContact.contactEmail).toBe('nora@bluehorizon.com');
+    expect(component.isPrimaryContact(second)).toBe(true);
+  });
+
   it('will not schedule while an attendee is still being typed', () => {
     build();
     component.selectEntity(entity());

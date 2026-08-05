@@ -1,6 +1,6 @@
 <app-modal
   [title]="isSingleMode() ? 'Assign to Group' : 'Assign Customers to Group'"
-  subtitle="Assign business entities to a group to manage their access and visibility."
+  subtitle="Assign customers to a group so members of that group can edit them."
   icon="pi-users"
   size="sm"
   (closed)="close()"
@@ -18,7 +18,7 @@
             <button
               type="button"
               class="chip__remove"
-              (click)="removeSingleGroup(g.id)"
+              (click)="askRemoveSingleGroup(g)"
               [disabled]="saving()"
               aria-label="Remove from group"
             >
@@ -33,7 +33,11 @@
       <p class="empty-state">Loading groups…</p>
     } @else if (availableGroupsForSingle().length === 0) {
       <p class="empty-state">
-        {{ allGroups().length === 0 ? 'No groups available. Create a group first.' : 'Already assigned to all groups.' }}
+        {{
+          allGroups().length === 0
+            ? 'No groups yet. Go to Business Entity Groups to create one, then come back here.'
+            : 'Already assigned to all groups.'
+        }}
       </p>
     } @else {
       <div class="form-field">
@@ -44,14 +48,14 @@
             <option [value]="g.id">{{ g.name }}</option>
           }
         </select>
-        <p class="field-help">Choose the group you want to assign these entities to.</p>
+        <p class="field-help">Choose the group you want to assign this business entity to.</p>
       </div>
     }
   } @else {
     @if (loadingGroups()) {
       <p class="empty-state">Loading groups…</p>
     } @else if (allGroups().length === 0) {
-      <p class="empty-state">No groups available. Create a group first.</p>
+      <p class="empty-state">No groups yet. Go to Business Entity Groups to create one, then come back here.</p>
     } @else {
       <div class="form-field">
         <label for="assign-group-select">Group <span class="required">*</span></label>
@@ -104,3 +108,22 @@
     {{ saving() ? 'Saving…' : primaryLabel() }}
   </button>
 </app-modal>
+
+@if (groupPendingRemove(); as group) {
+  <app-confirm-dialog
+    title="Remove from group"
+    [message]="
+      '\u201C' +
+      (singleEntity()?.name ?? 'This business entity') +
+      '\u201D will lose access from members of \u201C' +
+      group.name +
+      '\u201D who aren\u2019t also admins.'
+    "
+    confirmLabel="Remove"
+    busyLabel="Removing…"
+    note="Members of this group will no longer be able to edit this business entity."
+    [busy]="saving()"
+    (confirmed)="confirmRemoveSingleGroup()"
+    (cancelled)="cancelRemoveSingleGroup()"
+  />
+}

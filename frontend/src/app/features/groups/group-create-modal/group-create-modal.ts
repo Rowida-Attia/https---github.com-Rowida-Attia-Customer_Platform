@@ -1,5 +1,6 @@
 import { Component, EventEmitter, OnInit, Output, computed, inject, signal } from '@angular/core';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
+import { HttpErrorResponse } from '@angular/common/http';
 import { forkJoin } from 'rxjs';
 import { GroupsService } from '../../../core/services/groups.service';
 import { UsersService } from '../../../core/services/users.service';
@@ -50,6 +51,7 @@ export class GroupCreateModal implements OnInit {
 
   readonly users = signal<User[]>([]);
   readonly entities = signal<BusinessEntity[]>([]);
+  readonly existingGroupNames = signal<string[]>([]);
   readonly selectedMemberIds = signal<Set<string>>(new Set());
   readonly selectedEntityIds = signal<Set<string>>(new Set());
 
@@ -61,8 +63,17 @@ export class GroupCreateModal implements OnInit {
     description: [''],
   });
 
+  /** Mirrored from the name control so duplicate checks stay reactive. */
+  readonly nameDraft = signal('');
+
   readonly selectedMemberCount = computed(() => this.selectedMemberIds().size);
   readonly selectedEntityCount = computed(() => this.selectedEntityIds().size);
+
+  readonly duplicateName = computed(() => {
+    const name = this.nameDraft().trim().toLowerCase();
+    if (!name) return false;
+    return this.existingGroupNames().some((n) => n.toLowerCase() === name);
+  });
 
   readonly filteredUsers = computed(() => {
     const term = this.memberSearch().trim().toLowerCase();
@@ -77,17 +88,26 @@ export class GroupCreateModal implements OnInit {
   });
 
   ngOnInit(): void {
-    forkJoin({ users: this.usersService.list(), entities: this.entitiesService.list() }).subscribe({
-      next: ({ users, entities }) => {
+    forkJoin({
+      users: this.usersService.list(),
+      entities: this.entitiesService.list(),
+      groups: this.groupsService.list(),
+    }).subscribe({
+      next: ({ users, entities, groups }) => {
         this.users.set(users);
         this.entities.set(entities);
+        this.existingGroupNames.set(groups.map((g) => g.name));
         this.loadingOptions.set(false);
       },
       error: () => {
-        this.errorMessage.set('Failed to load members and business entities.');
+        this.errorMessage.set("Couldn't load members and business entities. Close and try again.");
         this.loadingOptions.set(false);
       },
     });
+  }
+
+  onNameInput(value: string): void {
+    this.nameDraft.set(value);
   }
 
   setMemberSearch(value: string): void {
@@ -150,6 +170,10 @@ export class GroupCreateModal implements OnInit {
       this.form.markAllAsTouched();
       return;
     }
+    if (this.duplicateName()) {
+      this.errorMessage.set(`A group named "${this.nameDraft().trim()}" already exists.`);
+      return;
+    }
     this.errorMessage.set(null);
     this.saving.set(true);
     const { name, description } = this.form.getRawValue();
@@ -165,8 +189,12 @@ export class GroupCreateModal implements OnInit {
           this.saving.set(false);
           this.created.emit(group);
         },
-        error: () => {
-          this.errorMessage.set('Failed to create group.');
+        error: (err: HttpErrorResponse) => {
+          const serverMessage = typeof err.error?.message === 'string' ? err.error.message : null;
+          this.errorMessage.set(
+            serverMessage ??
+              "Couldn't create the group. If the name is already in use, try a different one.",
+          );
           this.saving.set(false);
         },
       });

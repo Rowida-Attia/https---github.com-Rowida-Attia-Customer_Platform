@@ -1,8 +1,16 @@
 import { Component, EventEmitter, Input, OnInit, Output, computed, inject, signal } from '@angular/core';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { toSignal } from '@angular/core/rxjs-interop';
+import { forkJoin } from 'rxjs';
 import { BusinessEntitiesService } from '../../../core/services/business-entities.service';
-import { BusinessEntity, BusinessEntityType, calculateClassification } from '../../../core/models/business-entity.model';
+import { TiersService } from '../../../core/services/tiers.service';
+import {
+  BusinessEntity,
+  BusinessEntityType,
+  calculateClassification,
+  classificationHint,
+} from '../../../core/models/business-entity.model';
+import { Tier } from '../../../core/models/tier.model';
 import { Modal, ModalFooter } from '../../../shared/components/modal/modal';
 import { typeLabel } from '../entity-presentation.util';
 
@@ -19,31 +27,36 @@ export class BusinessEntityEditModal implements OnInit {
 
   private readonly fb = inject(FormBuilder);
   private readonly entitiesService = inject(BusinessEntitiesService);
+  private readonly tiersService = inject(TiersService);
 
   readonly loading = signal(true);
   readonly saving = signal(false);
   readonly errorMessage = signal<string | null>(null);
   readonly entityName = signal('');
   readonly types: BusinessEntityType[] = ['END_USER', 'CLIENT', 'PARTNER'];
+  readonly tiers = signal<Tier[]>([]);
 
   readonly form = this.fb.group({
     name: ['', [Validators.required]],
     email: ['', [Validators.required, Validators.email]],
     type: ['CLIENT' as BusinessEntityType, [Validators.required]],
     phone: ['', [Validators.required]],
-    totalRevenue: [null as number | null],
-    successfulOpportunityRate: [null as number | null],
-    partnershipDurationMonths: [null as number | null],
-    strategicAlignment: [null as number | null],
-    customerBudgetSize: [null as number | null],
-    points: [null as number | null],
+    totalRevenue: [null as number | null, [Validators.min(0)]],
+    successfulOpportunityRate: [null as number | null, [Validators.min(0), Validators.max(100)]],
+    partnershipDurationMonths: [null as number | null, [Validators.min(0)]],
+    strategicAlignment: [null as number | null, [Validators.min(0), Validators.max(100)]],
+    customerBudgetSize: [null as number | null, [Validators.min(0)]],
+    points: [null as number | null, [Validators.min(0), Validators.max(100)]],
   });
 
   private readonly pointsValue = toSignal(this.form.controls.points.valueChanges, {
     initialValue: this.form.controls.points.value,
   });
 
-  readonly classificationPreview = computed(() => calculateClassification(this.pointsValue()) ?? '—');
+  readonly classificationPreview = computed(
+    () => calculateClassification(this.pointsValue(), this.tiers()) ?? '—',
+  );
+  readonly classificationHintText = computed(() => classificationHint(this.tiers()));
 
   ngOnInit(): void {
     this.refresh();
@@ -55,8 +68,12 @@ export class BusinessEntityEditModal implements OnInit {
 
   refresh(): void {
     this.loading.set(true);
-    this.entitiesService.get(this.entityId).subscribe({
-      next: (entity) => {
+    forkJoin({
+      entity: this.entitiesService.get(this.entityId),
+      tiers: this.tiersService.list(),
+    }).subscribe({
+      next: ({ entity, tiers }) => {
+        this.tiers.set(tiers);
         this.entityName.set(entity.name);
         this.form.setValue({
           name: entity.name,

@@ -18,7 +18,7 @@
       [groups]="groups()"
       [defaultDate]="createDefaultDate()"
       (closed)="closeCreate()"
-      (created)="onCreated()"
+      (created)="onCreated($event)"
       (entityAttendeeCreated)="onEntityAttendeeCreated($event)"
     />
   }
@@ -30,7 +30,7 @@
       [groups]="groups()"
       [editing]="editing"
       (closed)="closeEdit()"
-      (updated)="onUpdated()"
+      (updated)="onUpdated($event)"
       (entityAttendeeCreated)="onEntityAttendeeCreated($event)"
     />
   }
@@ -39,10 +39,92 @@
     <p class="error-text">{{ errorMessage() }}</p>
   }
 
+  <div class="toolbar">
+    <div class="view-toggle" role="group" aria-label="View mode">
+      <button
+        type="button"
+        class="view-toggle__btn"
+        [class.view-toggle__btn--active]="viewMode() === 'calendar'"
+        (click)="setViewMode('calendar')"
+      >
+        <i class="pi pi-calendar" aria-hidden="true"></i>
+        Calendar
+      </button>
+      <button
+        type="button"
+        class="view-toggle__btn"
+        [class.view-toggle__btn--active]="viewMode() === 'list'"
+        (click)="setViewMode('list')"
+      >
+        <i class="pi pi-list" aria-hidden="true"></i>
+        List
+      </button>
+    </div>
+
+    <div class="filters">
+      <div class="input-icon filters__search">
+        <i class="pi pi-search" aria-hidden="true"></i>
+        <input
+          type="search"
+          placeholder="Search entity, person, notes…"
+          [ngModel]="searchTerm()"
+          (ngModelChange)="searchTerm.set($event)"
+        />
+      </div>
+      <select
+        class="filters__select"
+        [ngModel]="typeFilter()"
+        (ngModelChange)="typeFilter.set($event)"
+        aria-label="Filter by type"
+      >
+        <option value="">All types</option>
+        @for (t of types; track t) {
+          <option [value]="t">{{ typeLabel(t) }}</option>
+        }
+      </select>
+      <select
+        class="filters__select"
+        [ngModel]="statusFilter()"
+        (ngModelChange)="statusFilter.set($event)"
+        aria-label="Filter by status"
+      >
+        <option value="">All statuses</option>
+        @for (s of statuses; track s) {
+          <option [value]="s">{{ statusLabel(s) }}</option>
+        }
+      </select>
+      <select
+        class="filters__select"
+        [ngModel]="entityFilter()"
+        (ngModelChange)="entityFilter.set($event)"
+        aria-label="Filter by business entity"
+      >
+        <option value="">All entities</option>
+        @for (entity of businessEntities(); track entity.id) {
+          <option [value]="entity.id">{{ entity.name }}</option>
+        }
+      </select>
+    </div>
+  </div>
+
+  @if (filterEntityName(); as entityName) {
+    <div class="filter-chip-row">
+      <span class="filter-chip">
+        Showing {{ entityName }}
+        <button type="button" class="filter-chip__clear" (click)="clearEntityFilter()" aria-label="Clear entity filter">
+          <i class="pi pi-times" aria-hidden="true"></i>
+        </button>
+      </span>
+      @if (entityFilter()) {
+        <a class="btn-link" [routerLink]="['/business-entities', entityFilter()]">Open entity</a>
+      }
+    </div>
+  }
+
   <div class="card calendar-card">
     @if (loading()) {
       <p class="empty-state">Loading communications…</p>
-    } @else {
+    } @else if (viewMode() === 'calendar') {
       <div class="calendar-nav">
         <div class="nav-buttons">
           <button type="button" class="btn btn-secondary" (click)="prevMonth()" aria-label="Previous month">‹</button>
@@ -80,7 +162,9 @@
                     [class.status-cancelled]="c.status === 'CANCELLED'"
                     (click)="selectCommunication(c)"
                   >
-                    {{ c.businessEntity?.name || c.organization || c.type }}
+                    <span class="calendar-event__time">{{ c.scheduledAt | date: 'shortTime' }}</span>
+                    <i [class]="'pi ' + typeIcon(c.type)" aria-hidden="true"></i>
+                    <span class="calendar-event__title">{{ eventTitle(c) }}</span>
                   </button>
                 }
               </div>
@@ -103,13 +187,84 @@
             </button>
           }
         </div>
+      } @else if (filteredCommunications().length === 0) {
+        <div class="empty-panel empty-panel--inline">
+          <p class="empty-panel__title">No communications match these filters</p>
+          <p class="empty-panel__hint">Clear search or filters to see the full calendar.</p>
+        </div>
+      }
+    } @else {
+      @if (filteredCommunications().length === 0) {
+        <div class="empty-panel">
+          <span class="empty-panel__icon"><i class="pi pi-list" aria-hidden="true"></i></span>
+          <p class="empty-panel__title">
+            {{ communications().length === 0 ? 'Nothing scheduled yet' : 'No communications match these filters' }}
+          </p>
+          <p class="empty-panel__hint">
+            {{
+              communications().length === 0
+                ? 'Meetings, calls and messages you schedule appear here with everyone attending.'
+                : 'Try a different search or clear the filters.'
+            }}
+          </p>
+          @if (auth.isAdmin() && communications().length === 0) {
+            <button type="button" class="btn" (click)="openCreate()">
+              <i class="pi pi-plus" aria-hidden="true"></i>
+              Schedule a communication
+            </button>
+          }
+        </div>
+      } @else {
+        <div class="list-table-wrap">
+          <table class="list-table">
+            <thead>
+              <tr>
+                <th>When</th>
+                <th>Type</th>
+                <th>Entity</th>
+                <th>Status</th>
+                <th>Members</th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (c of filteredCommunications(); track c.id) {
+                <tr (click)="selectCommunication(c)" tabindex="0" (keydown.enter)="selectCommunication(c)">
+                  <td>
+                    <div class="list-when">
+                      <span class="list-when__date">{{ c.scheduledAt | date: 'MMM d, y' }}</span>
+                      <span class="list-when__time">{{ c.scheduledAt | date: 'shortTime' }}</span>
+                    </div>
+                  </td>
+                  <td>
+                    <span class="type-badge" [class]="'type-' + c.type.toLowerCase()">
+                      <i [class]="'pi ' + typeIcon(c.type)" aria-hidden="true"></i>
+                      {{ typeLabel(c.type) }}
+                    </span>
+                  </td>
+                  <td>
+                    <div class="list-entity">
+                      <span class="list-entity__name">{{ eventTitle(c) }}</span>
+                      @if (c.contactPerson) {
+                        <span class="list-entity__contact">{{ c.contactPerson }}</span>
+                      }
+                    </div>
+                  </td>
+                  <td>
+                    <span class="status-badge" [class]="'status-' + c.status.toLowerCase()">{{ statusLabel(c.status) }}</span>
+                  </td>
+                  <td>{{ c.participants.length }}</td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
       }
     }
   </div>
 
   @if (selectedCommunication(); as c) {
     <app-modal
-      [title]="c.businessEntity?.name || c.organization || c.type"
+      [title]="eventTitle(c)"
       [subtitle]="detailSubtitle(c)"
       [icon]="typeIcon(c.type)"
       size="sm"
@@ -118,7 +273,7 @@
       <div class="detail-meta-row">
         <span class="type-badge" [class]="'type-' + c.type.toLowerCase()">
           <i [class]="'pi ' + typeIcon(c.type)" aria-hidden="true"></i>
-          {{ c.type }}
+          {{ typeLabel(c.type) }}
         </span>
         <span class="meta-chip">
           <i class="pi pi-calendar" aria-hidden="true"></i>
@@ -242,11 +397,11 @@
             [ngModelOptions]="{ standalone: true }"
           >
             @for (s of statuses; track s) {
-              <option [value]="s">{{ s }}</option>
+              <option [value]="s">{{ statusLabel(s) }}</option>
             }
           </select>
         } @else {
-          <span class="status-badge" [class]="'status-' + c.status.toLowerCase()">{{ c.status }}</span>
+          <span class="status-badge" [class]="'status-' + c.status.toLowerCase()">{{ statusLabel(c.status) }}</span>
         }
       </div>
 
@@ -271,7 +426,7 @@
   <app-confirm-dialog
     title="Delete communication"
     [message]="
-      (c.businessEntity?.name || c.organization || c.type) +
+      eventTitle(c) +
       ' on ' +
       (c.scheduledAt | date: 'MMM d, y, h:mm a') +
       ' will be deleted, along with its attendee list.'

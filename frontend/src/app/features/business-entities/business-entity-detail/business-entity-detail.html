@@ -1,6 +1,12 @@
 <div class="page">
   @if (loading()) {
     <p class="empty-state">Loading…</p>
+  } @else if (errorMessage() && !entity()) {
+    <div class="empty-panel">
+      <p class="empty-panel__title">Couldn't load this business entity</p>
+      <p class="error-text">{{ errorMessage() }}</p>
+      <button type="button" class="btn" (click)="refresh()">Retry</button>
+    </div>
   } @else if (entity(); as e) {
     <div class="page-header">
       <div>
@@ -24,10 +30,27 @@
           </div>
         </div>
       </div>
-      @if (canEdit()) {
-        <button type="button" class="btn btn-secondary" (click)="openEdit()">Edit</button>
-      }
+      <div class="header-actions">
+        <a
+          class="btn btn-secondary"
+          [routerLink]="['/communications']"
+          [queryParams]="{ entity: e.id }"
+        >
+          <i class="pi pi-calendar" aria-hidden="true"></i>
+          Communications
+        </a>
+        @if (canEdit()) {
+          <button type="button" class="btn btn-secondary" (click)="openEdit()">Edit</button>
+        }
+      </div>
     </div>
+
+    @if (!canEdit()) {
+      <p class="hint permission-hint">
+        You're not a member of a group assigned to this business entity — ask an admin to add you or
+        update these fields.
+      </p>
+    }
 
     @if (errorMessage()) {
       <p class="error-text">{{ errorMessage() }}</p>
@@ -46,7 +69,7 @@
           <dd>
             <span class="cell-value">{{ e.totalRevenue ?? '—' }}</span>
             @if (hasFieldHistory('totalRevenue')) {
-              <button type="button" class="history-toggle" (click)="openHistory('totalRevenue', 'Total Revenue')" aria-label="View history">▾</button>
+              <button type="button" class="history-toggle" (click)="openHistory('totalRevenue', 'Total Revenue')" aria-label="View history for Total Revenue">▾</button>
             }
           </dd>
         </div>
@@ -55,7 +78,7 @@
           <dd>
             <span class="cell-value">{{ e.successfulOpportunityRate ?? '—' }}</span>
             @if (hasFieldHistory('successfulOpportunityRate')) {
-              <button type="button" class="history-toggle" (click)="openHistory('successfulOpportunityRate', 'Successful Opportunity Rate')" aria-label="View history">▾</button>
+              <button type="button" class="history-toggle" (click)="openHistory('successfulOpportunityRate', 'Successful Opportunity Rate')" aria-label="View history for Successful Opportunity Rate">▾</button>
             }
           </dd>
         </div>
@@ -64,7 +87,7 @@
           <dd>
             <span class="cell-value">{{ e.partnershipDurationMonths ?? '—' }}</span>
             @if (hasFieldHistory('partnershipDurationMonths')) {
-              <button type="button" class="history-toggle" (click)="openHistory('partnershipDurationMonths', 'Partnership Duration')" aria-label="View history">▾</button>
+              <button type="button" class="history-toggle" (click)="openHistory('partnershipDurationMonths', 'Partnership Duration')" aria-label="View history for Partnership Duration">▾</button>
             }
           </dd>
         </div>
@@ -73,7 +96,7 @@
           <dd>
             <span class="cell-value">{{ e.strategicAlignment ?? '—' }}</span>
             @if (hasFieldHistory('strategicAlignment')) {
-              <button type="button" class="history-toggle" (click)="openHistory('strategicAlignment', 'Strategic Alignment')" aria-label="View history">▾</button>
+              <button type="button" class="history-toggle" (click)="openHistory('strategicAlignment', 'Strategic Alignment')" aria-label="View history for Strategic Alignment">▾</button>
             }
           </dd>
         </div>
@@ -82,7 +105,7 @@
           <dd>
             <span class="cell-value">{{ e.customerBudgetSize ?? '—' }}</span>
             @if (hasFieldHistory('customerBudgetSize')) {
-              <button type="button" class="history-toggle" (click)="openHistory('customerBudgetSize', 'Customer Budget Size')" aria-label="View history">▾</button>
+              <button type="button" class="history-toggle" (click)="openHistory('customerBudgetSize', 'Customer Budget Size')" aria-label="View history for Customer Budget Size">▾</button>
             }
           </dd>
         </div>
@@ -118,7 +141,7 @@
 
       @if (auth.isAdmin()) {
         <div class="add-group">
-          <select [(ngModel)]="selectedGroupId">
+          <select [(ngModel)]="selectedGroupId" aria-label="Select a group to assign">
             <option value="">Select a group to assign…</option>
             @for (g of availableGroups(); track g.id) {
               <option [value]="g.id">{{ g.name }}</option>
@@ -135,9 +158,16 @@
       <h2>Maintain Business Entity Data</h2>
       <p class="hint">Editable by admins and members of a group assigned to this business entity. All changes are recorded in history below.</p>
       <div class="form-field">
-        <textarea rows="6" [(ngModel)]="dataDraft" name="dataDraft"></textarea>
+        <label for="data-draft">Business Entity Data</label>
+        <textarea id="data-draft" rows="6" [(ngModel)]="dataDraft" name="dataDraft" [disabled]="!canEdit()"></textarea>
       </div>
-      <button type="button" class="btn" (click)="saveData()">Save Data</button>
+      @if (canEdit()) {
+        <button type="button" class="btn" (click)="saveData()">Save Data</button>
+      } @else {
+        <p class="hint">
+          You don't have edit access to this record. Ask an admin to add you to one of its groups.
+        </p>
+      }
     </div>
 
     <div class="card">

@@ -1,5 +1,5 @@
 import { Component, EventEmitter, Input, Output } from '@angular/core';
-import { Modal, ModalFooter } from '../modal/modal';
+import { Modal, ModalFooter, ModalTone } from '../modal/modal';
 
 @Component({
   selector: 'app-confirm-dialog',
@@ -11,6 +11,9 @@ export class ConfirmDialog {
   @Input({ required: true }) title!: string;
   @Input({ required: true }) message!: string;
   @Input() confirmLabel = 'Delete';
+  @Input() busyLabel = 'Deleting…';
+  @Input() note = 'This cannot be undone.';
+  @Input() tone: ModalTone = 'danger';
   @Input() busy = false;
 
   @Output() confirmed = new EventEmitter<void>();

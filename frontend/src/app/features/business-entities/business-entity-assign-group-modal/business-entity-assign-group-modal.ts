@@ -6,10 +6,11 @@ import { BusinessEntitiesService } from '../../../core/services/business-entitie
 import { BusinessEntity } from '../../../core/models/business-entity.model';
 import { Group } from '../../../core/models/group.model';
 import { Modal, ModalFooter } from '../../../shared/components/modal/modal';
+import { ConfirmDialog } from '../../../shared/components/confirm-dialog/confirm-dialog';
 
 @Component({
   selector: 'app-business-entity-assign-group-modal',
-  imports: [FormsModule, Modal, ModalFooter],
+  imports: [FormsModule, Modal, ModalFooter, ConfirmDialog],
   templateUrl: './business-entity-assign-group-modal.html',
   styleUrl: './business-entity-assign-group-modal.scss',
 })
@@ -32,6 +33,8 @@ export class BusinessEntityAssignGroupModal implements OnInit {
   readonly removedEntityIds = signal<Set<string>>(new Set());
   readonly saving = signal(false);
   readonly errorMessage = signal<string | null>(null);
+  /** Group pending removal confirmation in single mode. */
+  readonly groupPendingRemove = signal<{ id: string; name: string } | null>(null);
 
   readonly hasChanges = computed(
     () => this.addedEntityIds().size > 0 || this.removedEntityIds().size > 0
@@ -161,20 +164,31 @@ export class BusinessEntityAssignGroupModal implements OnInit {
     });
   }
 
-  removeSingleGroup(groupId: string): void {
+  askRemoveSingleGroup(group: { id: string; name: string }): void {
+    this.groupPendingRemove.set(group);
+  }
+
+  cancelRemoveSingleGroup(): void {
+    this.groupPendingRemove.set(null);
+  }
+
+  confirmRemoveSingleGroup(): void {
     const entity = this.singleEntity();
-    if (!entity) return;
+    const group = this.groupPendingRemove();
+    if (!entity || !group) return;
 
     this.errorMessage.set(null);
     this.saving.set(true);
-    this.entitiesService.unassignFromGroup(entity.id, groupId).subscribe({
+    this.entitiesService.unassignFromGroup(entity.id, group.id).subscribe({
       next: () => {
-        this.singleEntityGroups.set(this.singleEntityGroups().filter((g) => g.id !== groupId));
+        this.singleEntityGroups.set(this.singleEntityGroups().filter((g) => g.id !== group.id));
+        this.groupPendingRemove.set(null);
         this.saving.set(false);
         this.singleModeChanged = true;
       },
       error: () => {
         this.errorMessage.set('Failed to remove group.');
+        this.groupPendingRemove.set(null);
         this.saving.set(false);
       },
     });

@@ -404,11 +404,54 @@ export class CommunicationCreateModal implements OnInit {
     return this.availableUsers.filter((u) => groupIds.has(u.id));
   }
 
+  /**
+   * Prefer group members for the selected entity; fall back to every elm user so an
+   * ungrouped entity is still schedulable.
+   */
+  get inviteableUsers(): User[] {
+    return this.entityGroupUsers.length > 0 ? this.availableGroupUsers : this.availableUsers;
+  }
+
+  get usingAllMembersFallback(): boolean {
+    return !!this.selectedEntity && this.entityGroupUsers.length === 0;
+  }
+
   get memberPlaceholder(): string {
     if (this.entityGroupUsers.length > 0 && this.availableGroupUsers.length === 0) {
       return `Everyone in ${this.entityGroupNames} is already added`;
     }
+    if (this.usingAllMembersFallback && this.availableUsers.length === 0) {
+      return 'Everyone is already added';
+    }
     return 'Select a member';
+  }
+
+  /** Who we deal with for this communication — shown so the admin can confirm or change it. */
+  get primaryContact(): ContactDetails {
+    return this.contactDetails;
+  }
+
+  get hasPrimaryContact(): boolean {
+    return !!(
+      this.contactDetails.contactPerson ||
+      this.contactDetails.contactEmail ||
+      this.contactDetails.contactPhone
+    );
+  }
+
+  makePrimaryContact(attendee: BusinessEntityAttendee): void {
+    const entity = this.selectedEntity;
+    if (!entity) return;
+    this.contactDetails = this.contactDetailsFor(entity, attendee);
+  }
+
+  isPrimaryContact(attendee: BusinessEntityAttendee): boolean {
+    const contact = this.contactDetails;
+    if (!contact.contactPerson) return false;
+    return (
+      attendee.name.trim().toLowerCase() === contact.contactPerson.trim().toLowerCase() &&
+      (attendee.position ?? '').trim().toLowerCase() === (contact.position ?? '').trim().toLowerCase()
+    );
   }
 
   /** Every group an elm member belongs to, not just the selected entity's, so their reach is visible. */
@@ -559,7 +602,11 @@ export class CommunicationCreateModal implements OnInit {
         }
       },
       error: () => {
-        this.errorMessage.set(`Failed to ${this.editing ? 'save changes to' : 'schedule'} communication.`);
+        this.errorMessage.set(
+          this.editing
+            ? "Couldn't save changes — try again."
+            : "Couldn't schedule this communication — try again.",
+        );
         this.saving.set(false);
       },
     });

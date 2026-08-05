@@ -1,12 +1,8 @@
 import { Component, OnInit, computed, inject, signal } from '@angular/core';
 import { DatePipe } from '@angular/common';
 import { RouterLink } from '@angular/router';
-import { forkJoin } from 'rxjs';
 import { DashboardService } from '../../core/services/dashboard.service';
-import { BusinessEntitiesService } from '../../core/services/business-entities.service';
-import { CommunicationsService } from '../../core/services/communications.service';
-import { DashboardSummary } from '../../core/models/dashboard.model';
-import { BusinessEntity } from '../../core/models/business-entity.model';
+import { DashboardSummary, IncompleteEntitySummary } from '../../core/models/dashboard.model';
 import { Communication } from '../../core/models/communication.model';
 import { AuthService } from '../../core/services/auth.service';
 import { previousSnapshot, summarizeAudit } from '../../core/utils/audit-summary.util';
@@ -24,21 +20,9 @@ interface ActivityItem {
   timestamp: string;
 }
 
-/** A business entity whose scoring inputs are still blank, so it can't be classified. */
-interface IncompleteEntity {
-  id: string;
-  name: string;
-  missing: string[];
-}
-
-const METRIC_LABELS: { key: keyof BusinessEntity; label: string }[] = [
-  { key: 'totalRevenue', label: 'Total Revenue' },
-  { key: 'successfulOpportunityRate', label: 'Successful Opportunity Rate' },
-  { key: 'partnershipDurationMonths', label: 'Partnership Duration' },
-  { key: 'strategicAlignment', label: 'Strategic Alignment' },
-  { key: 'customerBudgetSize', label: 'Customer Budget Size' },
-  { key: 'points', label: 'Points' },
-];
+const METRIC_FIELD_COUNT = 6;
+const ACTIVITY_PAGE_SIZE = 10;
+const ACTIVITY_EXPANDED_TAKE = 40;
 
 @Component({
   selector: 'app-dashboard',
@@ -48,16 +32,23 @@ const METRIC_LABELS: { key: keyof BusinessEntity; label: string }[] = [
 })
 export class Dashboard implements OnInit {
   private readonly dashboardService = inject(DashboardService);
-  private readonly entitiesService = inject(BusinessEntitiesService);
-  private readonly communicationsService = inject(CommunicationsService);
   readonly auth = inject(AuthService);
 
   readonly summary = signal<DashboardSummary | null>(null);
-  readonly entities = signal<BusinessEntity[]>([]);
-  readonly communications = signal<Communication[]>([]);
   readonly loading = signal(true);
+  readonly errorMessage = signal<string | null>(null);
+  readonly loadingMoreActivity = signal(false);
 
   readonly upcoming = computed(() => this.summary()?.upcomingCommunications ?? []);
+  readonly overdue = computed(() => this.summary()?.overdueCommunications ?? []);
+  readonly incomplete = computed(() => this.summary()?.incompleteEntities ?? []);
+  readonly attentionCount = computed(() => this.overdue().length + this.incomplete().length);
+
+  readonly isFirstRun = computed(() => {
+    const s = this.summary();
+    if (!s) return false;
+    return s.entityTotalCount === 0 && s.communicationTotalCount === 0;
+  });
 
   readonly activity = computed<ActivityItem[]>(() => {
     const audits = this.summary()?.recentAudits ?? [];
@@ -74,41 +65,38 @@ export class Dashboard implements OnInit {
     });
   });
 
-  /** Scheduled meetings whose time has passed: nobody closed them out as done or cancelled. */
-  readonly overdue = computed(() => {
-    const now = Date.now();
-    return this.communications()
-      .filter((c) => c.status === 'SCHEDULED' && new Date(c.scheduledAt).getTime() < now)
-      .sort((a, b) => new Date(a.scheduledAt).getTime() - new Date(b.scheduledAt).getTime());
-  });
-
-  readonly incomplete = computed<IncompleteEntity[]>(() =>
-    this.entities()
-      .map((entity) => ({
-        id: entity.id,
-        name: entity.name,
-        missing: METRIC_LABELS.filter(({ key }) => entity[key] === null || entity[key] === undefined).map(
-          ({ label }) => label,
-        ),
-      }))
-      .filter((entity) => entity.missing.length > 0),
-  );
-
-  readonly attentionCount = computed(() => this.overdue().length + this.incomplete().length);
+  readonly activityHasMore = computed(() => this.summary()?.activityHasMore ?? false);
 
   ngOnInit(): void {
-    forkJoin({
-      summary: this.dashboardService.getSummary(),
-      entities: this.entitiesService.list(),
-      communications: this.communicationsService.list(),
-    }).subscribe({
-      next: ({ summary, entities, communications }) => {
+    this.refresh();
+  }
+
+  refresh(): void {
+    this.loading.set(true);
+    this.errorMessage.set(null);
+    this.dashboardService.getSummary({ activityTake: ACTIVITY_PAGE_SIZE }).subscribe({
+      next: (summary) => {
         this.summary.set(summary);
-        this.entities.set(entities);
-        this.communications.set(communications);
         this.loading.set(false);
       },
-      error: () => this.loading.set(false),
+      error: () => {
+        this.errorMessage.set("Couldn't load the dashboard. Check your connection and try again.");
+        this.loading.set(false);
+      },
+    });
+  }
+
+  loadMoreActivity(): void {
+    this.loadingMoreActivity.set(true);
+    this.dashboardService.getSummary({ activityTake: ACTIVITY_EXPANDED_TAKE }).subscribe({
+      next: (summary) => {
+        this.summary.set(summary);
+        this.loadingMoreActivity.set(false);
+      },
+      error: () => {
+        // Keep the loaded dashboard visible; only the "Show more" control failed.
+        this.loadingMoreActivity.set(false);
+      },
     });
   }
 
@@ -135,8 +123,12 @@ export class Dashboard implements OnInit {
     return `${names[0]}, ${names[1]} and ${names.length - 2} more`;
   }
 
-  missingSummary(entity: IncompleteEntity): string {
-    if (entity.missing.length === METRIC_LABELS.length) return 'No metrics recorded yet';
+  missingSummary(entity: IncompleteEntitySummary): string {
+    if (entity.missing.length === METRIC_FIELD_COUNT) return 'No metrics recorded yet';
     return `Missing ${entity.missing.join(', ')}`;
+  }
+
+  meetingQueryParams(communication: Communication): { date: string; highlight: string } {
+    return { date: communication.scheduledAt, highlight: communication.id };
   }
 }

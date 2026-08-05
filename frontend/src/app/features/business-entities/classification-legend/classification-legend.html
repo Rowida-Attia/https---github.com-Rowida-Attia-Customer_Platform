@@ -4,12 +4,6 @@
       <h3>Final Classifications</h3>
       <p class="legend-header__subtitle">Tiers are automatically assigned based on the total points.</p>
     </div>
-    @if (showEditButton && auth.isAdmin()) {
-      <button type="button" class="btn btn-secondary" (click)="editTiers()">
-        <i class="pi pi-pencil" aria-hidden="true"></i>
-        Edit
-      </button>
-    }
   </div>
 
   <ul class="legend-list">
@@ -17,23 +11,19 @@
       <span class="legend-row__tier">Tier 1</span>
       <span class="legend-row__divider" aria-hidden="true"></span>
       <span class="legend-row__points">≥ {{ tier1MinScore() }} points</span>
-      <span class="legend-row__desc">Strategic Partner: direct contact from the CEO</span>
+      <span class="legend-row__desc">{{ tier1Description() }}</span>
     </li>
     <li class="legend-row legend-row--tier-2">
       <span class="legend-row__tier">Tier 2</span>
       <span class="legend-row__divider" aria-hidden="true"></span>
       <span class="legend-row__points">≥ {{ tier2MinScore() }} points</span>
-      <span class="legend-row__desc">Advanced Partner</span>
+      <span class="legend-row__desc">{{ tier2Description() }}</span>
     </li>
     <li class="legend-row legend-row--tier-3">
       <span class="legend-row__tier">Tier 3</span>
       <span class="legend-row__divider" aria-hidden="true"></span>
       <span class="legend-row__points">&lt; {{ tier2MinScore() }} points</span>
-      <span class="legend-row__desc">Emerging Partner</span>
+      <span class="legend-row__desc">{{ tier3Description() }}</span>
     </li>
   </ul>
 </div>
-
-@if (showTierThresholdModal()) {
-  <app-tier-threshold-edit-modal (closed)="closeTierThresholdModal()" (saved)="onTierThresholdSaved()" />
-}

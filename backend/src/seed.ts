@@ -379,17 +379,40 @@ async function main() {
     }
   }
 
-  // `update: {}`: tier thresholds are editable from the UI (Tier Threshold modal) — don't
+  // `update: {}`: tier thresholds are editable from the UI — don't
   // reset a customized threshold back to these defaults on every seed re-run.
   await prisma.tier.upsert({
     where: { name: "Tier 1" },
     update: {},
-    create: { name: "Tier 1", level: 1, description: "Highest priority tier", minScore: 75, maxScore: 100 },
+    create: {
+      name: "Tier 1",
+      level: 1,
+      description: "Strategic Partner: direct contact from the CEO",
+      minScore: 75,
+      maxScore: 100,
+    },
   });
   await prisma.tier.upsert({
     where: { name: "Tier 2" },
     update: {},
-    create: { name: "Tier 2", level: 2, description: "Standard tier", minScore: 50, maxScore: 74 },
+    create: {
+      name: "Tier 2",
+      level: 2,
+      description: "Advanced Partner",
+      minScore: 50,
+      maxScore: 74,
+    },
+  });
+  await prisma.tier.upsert({
+    where: { name: "Tier 3" },
+    update: {},
+    create: {
+      name: "Tier 3",
+      level: 3,
+      description: "Emerging Partner",
+      minScore: 0,
+      maxScore: 49,
+    },
   });
 
   const DAY_MS = 24 * 60 * 60 * 1000;

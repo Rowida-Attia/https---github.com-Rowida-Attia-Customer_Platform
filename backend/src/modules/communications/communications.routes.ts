@@ -21,8 +21,14 @@ const communicationInclude = {
 
 router.get(
   "/",
-  asyncHandler(async (_req, res) => {
+  asyncHandler(async (req, res) => {
+    const businessEntityId =
+      typeof req.query.businessEntityId === "string" && req.query.businessEntityId.trim()
+        ? req.query.businessEntityId.trim()
+        : undefined;
+
     const communications = await prisma.communication.findMany({
+      where: businessEntityId ? { businessEntityId } : undefined,
       include: communicationInclude,
       orderBy: { scheduledAt: "asc" },
     });
@@ -211,7 +217,7 @@ router.patch(
     const isAdmin = req.user!.role === Role.ADMIN;
     const isParticipant = communication.participants.some((p) => p.id === req.user!.id);
     if (!isAdmin && !isParticipant) {
-      throw new HttpError(403, "Only needed people (participants) can update the meeting status");
+      throw new HttpError(403, "Only participants on this communication, or an elm admin, can change its status.");
     }
 
     const updated = await prisma.communication.update({

@@ -1,11 +1,15 @@
 import { Router } from "express";
 import { z } from "zod";
-import { Role } from "@prisma/client";
+import { Prisma, Role } from "@prisma/client";
 import { prisma } from "../../lib/prisma";
 import { asyncHandler } from "../../middleware/asyncHandler";
 import { authenticate, requireRole } from "../../middleware/auth";
 import { HttpError } from "../../middleware/errorHandler";
 import { param } from "../../utils/params";
+
+function isNotFoundError(err: unknown): boolean {
+  return err instanceof Prisma.PrismaClientKnownRequestError && err.code === "P2025";
+}
 
 const router = Router();
 
@@ -49,6 +53,11 @@ const createGroupSchema = groupSchema.extend({
   businessEntityIds: z.array(z.string().min(1)).optional(),
 });
 
+const updateGroupSchema = groupSchema.partial().extend({
+  memberIds: z.array(z.string().min(1)).optional(),
+  businessEntityIds: z.array(z.string().min(1)).optional(),
+});
+
 router.post(
   "/",
   requireRole(Role.ADMIN),
@@ -72,12 +81,26 @@ router.put(
   "/:id",
   requireRole(Role.ADMIN),
   asyncHandler(async (req, res) => {
-    const data = groupSchema.partial().parse(req.body);
-    const group = await prisma.group
-      .update({ where: { id: param(req, "id") }, data, include: groupInclude })
-      .catch(() => null);
-    if (!group) throw new HttpError(404, "Group not found");
-    res.json(group);
+    const { memberIds, businessEntityIds, ...data } = updateGroupSchema.parse(req.body);
+    try {
+      const group = await prisma.group.update({
+        where: { id: param(req, "id") },
+        data: {
+          ...data,
+          ...(memberIds !== undefined
+            ? { members: { set: memberIds.map((id) => ({ id })) } }
+            : {}),
+          ...(businessEntityIds !== undefined
+            ? { businessEntities: { set: businessEntityIds.map((id) => ({ id })) } }
+            : {}),
+        },
+        include: groupInclude,
+      });
+      res.json(group);
+    } catch (err) {
+      if (isNotFoundError(err)) throw new HttpError(404, "Group not found");
+      throw err;
+    }
   })
 );
 
@@ -85,9 +108,12 @@ router.delete(
   "/:id",
   requireRole(Role.ADMIN),
   asyncHandler(async (req, res) => {
-    await prisma.group.delete({ where: { id: param(req, "id") } }).catch(() => {
-      throw new HttpError(404, "Group not found");
-    });
+    try {
+      await prisma.group.delete({ where: { id: param(req, "id") } });
+    } catch (err) {
+      if (isNotFoundError(err)) throw new HttpError(404, "Group not found");
+      throw err;
+    }
     res.status(204).send();
   })
 );
@@ -99,15 +125,17 @@ router.post(
   requireRole(Role.ADMIN),
   asyncHandler(async (req, res) => {
     const { userId } = memberSchema.parse(req.body);
-    const group = await prisma.group
-      .update({
+    try {
+      const group = await prisma.group.update({
         where: { id: param(req, "id") },
         data: { members: { connect: { id: userId } } },
         include: groupInclude,
-      })
-      .catch(() => null);
-    if (!group) throw new HttpError(404, "Group or user not found");
-    res.json(group);
+      });
+      res.json(group);
+    } catch (err) {
+      if (isNotFoundError(err)) throw new HttpError(404, "Group or user not found");
+      throw err;
+    }
   })
 );
 
@@ -115,15 +143,17 @@ router.delete(
   "/:id/members/:userId",
   requireRole(Role.ADMIN),
   asyncHandler(async (req, res) => {
-    const group = await prisma.group
-      .update({
+    try {
+      const group = await prisma.group.update({
         where: { id: param(req, "id") },
         data: { members: { disconnect: { id: param(req, "userId") } } },
         include: groupInclude,
-      })
-      .catch(() => null);
-    if (!group) throw new HttpError(404, "Group or user not found");
-    res.json(group);
+      });
+      res.json(group);
+    } catch (err) {
+      if (isNotFoundError(err)) throw new HttpError(404, "Group or user not found");
+      throw err;
+    }
   })
 );
 

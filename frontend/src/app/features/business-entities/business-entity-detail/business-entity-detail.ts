@@ -73,6 +73,7 @@ export class BusinessEntityDetail implements OnInit {
 
   refresh(): void {
     this.loading.set(true);
+    this.errorMessage.set(null);
     forkJoin({
       entity: this.entitiesService.get(this.entityId),
       audits: this.entitiesService.getAudit(this.entityId),
@@ -86,7 +87,10 @@ export class BusinessEntityDetail implements OnInit {
         this.loading.set(false);
       },
       error: () => {
-        this.errorMessage.set('Failed to load business entity.');
+        this.entity.set(null);
+        this.errorMessage.set(
+          "We couldn't load this business entity. Check your connection and try again.",
+        );
         this.loading.set(false);
       },
     });

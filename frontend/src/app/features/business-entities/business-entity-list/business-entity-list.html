@@ -6,6 +6,10 @@
     </div>
     @if (auth.isAdmin()) {
       <div class="header-actions">
+        <button type="button" class="btn btn-secondary" (click)="openBulkAssignGroup()" [disabled]="loading() || filteredEntities().length === 0">
+          <i class="pi pi-users" aria-hidden="true"></i>
+          Assign to Group
+        </button>
         <button type="button" class="btn" (click)="openCreate()">
           <i class="pi pi-plus" aria-hidden="true"></i>
           Add Business Entity
@@ -96,17 +100,21 @@
           type="button"
           class="view-toggle__btn"
           [class.active]="viewMode() === 'table'"
+          [attr.aria-pressed]="viewMode() === 'table'"
           (click)="setViewMode('table')"
         >
-          ☰ Table
+          <i class="pi pi-table" aria-hidden="true"></i>
+          Table
         </button>
         <button
           type="button"
           class="view-toggle__btn"
           [class.active]="viewMode() === 'cards'"
+          [attr.aria-pressed]="viewMode() === 'cards'"
           (click)="setViewMode('cards')"
         >
-          ▦ Cards
+          <i class="pi pi-th-large" aria-hidden="true"></i>
+          Cards
         </button>
       </div>
     }
@@ -166,7 +174,7 @@
             @for (entity of pagedEntities(); track entity.id) {
               <tr>
                 <td>
-                  <span class="entity-name__text">{{ entity.name }}</span>
+                  <a class="entity-name__text" [routerLink]="['/business-entities', entity.id]">{{ entity.name }}</a>
                 </td>
                 <td>
                   <span class="badge">{{ typeLabel(entity.type) }}</span>
@@ -268,7 +276,9 @@
         @for (entity of pagedEntities(); track entity.id) {
           <div class="entity-card">
             <div class="entity-card__header">
-              <h3 class="entity-card__title">{{ entity.name }}</h3>
+              <h3 class="entity-card__title">
+                <a [routerLink]="['/business-entities', entity.id]">{{ entity.name }}</a>
+              </h3>
               <div class="entity-card__badges">
                 <span class="badge">{{ typeLabel(entity.type) }}</span>
                 <span class="badge">{{ entity.classification || '—' }}</span>
