@@ -364,14 +364,18 @@ model Task {
 // business-entities.routes.ts computeWeightedPoints. Until then, points stay
 // manually entered (today's behavior), so this is fully backward compatible.
 model ScoringCriterion {
-  id        String   @id @default(uuid())
-  key       String   @unique
-  label     String
-  weight    Float
-  maxValue  Float
-  isActive  Boolean  @default(true)
-  createdAt DateTime @default(now())
-  updatedAt DateTime @updatedAt
+  id              String   @id @default(uuid())
+  key             String   @unique
+  label           String
+  weight          Float
+  maxValue        Float
+  unit            String?
+  description     String?
+  highThreshold   Float?
+  mediumThreshold Float?
+  isActive        Boolean  @default(true)
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
 
   audits ScoringCriterionAudit[]
 }

@@ -35,7 +35,7 @@ const NAV_CATEGORIES: NavCategory[] = [
   },
   {
     label: 'Administration',
-    items: [{ label: 'Tier Thresholds', path: '/tiers', icon: 'pi pi-th-large', adminOnly: true }],
+    items: [{ label: 'Classification Settings', path: '/tiers', icon: 'pi pi-th-large', adminOnly: true }],
   },
 ];
 

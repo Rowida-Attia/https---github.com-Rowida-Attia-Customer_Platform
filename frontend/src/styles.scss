@@ -426,7 +426,8 @@ th {
 
 // Executive brief print: hide app chrome so the profile one-pager stands alone
 @media print {
-  body.printing-brief {
+  body.printing-brief,
+  body.printing-classification {
     .sidebar {
       display: none !important;
     }
