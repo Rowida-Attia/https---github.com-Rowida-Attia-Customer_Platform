@@ -10,24 +10,19 @@ import { GroupsService } from '../../core/services/groups.service';
 import { AuthService } from '../../core/services/auth.service';
 import {
   Communication,
-  CommunicationAttachment,
   CommunicationStatus,
   CommunicationType,
-  MeetingMode,
 } from '../../core/models/communication.model';
-import { BusinessEntity, BusinessEntityAttendee, BusinessEntityType } from '../../core/models/business-entity.model';
+import { BusinessEntity, BusinessEntityAttendee } from '../../core/models/business-entity.model';
 import { Group } from '../../core/models/group.model';
-import { Role, User } from '../../core/models/user.model';
+import { User } from '../../core/models/user.model';
 import {
   communicationStatusLabel,
   communicationTypeIcon,
   communicationTypeLabel,
 } from '../../core/utils/communication-presentation.util';
-import { MEMBER_AVATAR_COLORS, type BrandSwatch } from '../../core/utils/brand-colors.util';
 import { CommunicationCreateModal } from './communication-create-modal/communication-create-modal';
-import { MeetingMinutesPanel } from './meeting-minutes-panel/meeting-minutes-panel';
-import { MeetingMessagesPanel } from './meeting-messages-panel/meeting-messages-panel';
-import { Modal, ModalFooter } from '../../shared/components/modal/modal';
+import { CommunicationDetailModal } from './communication-detail-modal/communication-detail-modal';
 import { ConfirmDialog } from '../../shared/components/confirm-dialog/confirm-dialog';
 
 interface CalendarDay {
@@ -40,22 +35,6 @@ interface CalendarDay {
 type ViewMode = 'calendar' | 'list';
 
 const WEEKDAY_LABELS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
-
-const MEETING_MODE_ICON: Record<MeetingMode, string> = {
-  ONLINE: 'pi-video',
-  OFFLINE: 'pi-map-marker',
-};
-
-const MEETING_MODE_LABEL: Record<MeetingMode, string> = {
-  ONLINE: 'Online',
-  OFFLINE: 'Offline',
-};
-
-const ENTITY_TYPE_LABEL: Record<BusinessEntityType, string> = {
-  PARTNER: 'Partner',
-  CLIENT: 'Client',
-  END_USER: 'End User',
-};
 
 function dateKey(date: Date): string {
   return `${date.getFullYear()}-${date.getMonth()}-${date.getDate()}`;
@@ -75,10 +54,7 @@ function toDateInputValue(date: Date): string {
     DatePipe,
     RouterLink,
     CommunicationCreateModal,
-    MeetingMinutesPanel,
-    MeetingMessagesPanel,
-    Modal,
-    ModalFooter,
+    CommunicationDetailModal,
     ConfirmDialog,
   ],
   templateUrl: './communications.html',
@@ -281,12 +257,6 @@ export class Communications implements OnInit {
     this.selectedCommunication.set(null);
   }
 
-  /** Contact person and position, whichever of the two the record has. */
-  detailSubtitle(communication: Communication): string | null {
-    const parts = [communication.contactPerson, communication.position].filter(Boolean);
-    return parts.length > 0 ? parts.join(' — ') : null;
-  }
-
   openCreate(): void {
     this.createDefaultDate.set(null);
     this.showCreateModal.set(true);
@@ -346,63 +316,8 @@ export class Communications implements OnInit {
     return communicationStatusLabel(status);
   }
 
-  entityTypeLabel(type: BusinessEntityType): string {
-    return ENTITY_TYPE_LABEL[type] ?? type;
-  }
-
-  meetingModeIcon(mode: MeetingMode): string {
-    return MEETING_MODE_ICON[mode] ?? 'pi-map-marker';
-  }
-
-  meetingModeLabel(mode: MeetingMode): string {
-    return MEETING_MODE_LABEL[mode] ?? mode;
-  }
-
-  roleLabel(role: Role): string {
-    return role === 'ADMIN' ? 'elm admin' : 'elm member';
-  }
-
-  formatFileSize(bytes: number): string {
-    if (bytes < 1024) return `${bytes} B`;
-    if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(1)} KB`;
-    return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
-  }
-
-  downloadAttachment(communication: Communication, attachment: CommunicationAttachment): void {
-    this.communicationsService.downloadAttachment(communication.id, attachment.id).subscribe({
-      next: (blob) => {
-        const url = URL.createObjectURL(blob);
-        const link = document.createElement('a');
-        link.href = url;
-        link.download = attachment.fileName;
-        link.click();
-        URL.revokeObjectURL(url);
-      },
-      error: () => this.errorMessage.set(`Couldn't download ${attachment.fileName} — try again.`),
-    });
-  }
-
   eventTitle(communication: Communication): string {
     return communication.businessEntity?.name || communication.organization || this.typeLabel(communication.type);
-  }
-
-  getInitials(name: string): string {
-    const parts = name.trim().split(/\s+/).filter(Boolean);
-    if (parts.length === 0) return '?';
-    if (parts.length === 1) return parts[0][0].toUpperCase();
-    return (parts[0][0] + parts[1][0]).toUpperCase();
-  }
-
-  memberAvatar(userId: string): BrandSwatch {
-    return MEMBER_AVATAR_COLORS[this.hashCode(userId) % MEMBER_AVATAR_COLORS.length];
-  }
-
-  private hashCode(value: string): number {
-    let hash = 0;
-    for (let i = 0; i < value.length; i++) {
-      hash = (hash * 31 + value.charCodeAt(i)) | 0;
-    }
-    return Math.abs(hash);
   }
 
   canUpdateStatus(communication: Communication): boolean {

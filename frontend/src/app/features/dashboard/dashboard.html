@@ -1,5 +1,5 @@
-<div class="page">
-  <div class="page-header">
+<div class="page dashboard">
+  <div class="page-header dashboard__header">
     <div>
       <h1>Dashboard</h1>
       <p class="page-subtitle">What's scheduled, what changed, and what's overdue across your business entities</p>
@@ -19,105 +19,60 @@
       <button type="button" class="btn" (click)="refresh()">Retry</button>
     </div>
   } @else if (summary(); as s) {
-    <div class="count-strip">
-      <a routerLink="/groups" class="count-strip__item count-strip__item--link">
-        <span class="count-strip__value">{{ s.groupCount }}</span>
-        <span class="count-strip__label">Business Entity Groups</span>
+    <div class="metric-grid">
+      <a routerLink="/groups" class="metric-card">
+        <span class="metric-card__icon" aria-hidden="true"><i class="pi pi-sitemap"></i></span>
+        <span class="metric-card__body">
+          <span class="metric-card__label">Business Entity Groups</span>
+          <span class="metric-card__value">{{ s.groupCount }}</span>
+        </span>
       </a>
       <a
         routerLink="/business-entities"
         [queryParams]="{ type: 'PARTNER' }"
-        class="count-strip__item count-strip__item--link"
+        class="metric-card"
       >
-        <span class="count-strip__value">{{ typeCount('PARTNER') }}</span>
-        <span class="count-strip__label">Partners</span>
+        <span class="metric-card__icon" aria-hidden="true"><i class="pi pi-briefcase"></i></span>
+        <span class="metric-card__body">
+          <span class="metric-card__label">Partners</span>
+          <span class="metric-card__value">{{ typeCount('PARTNER') }}</span>
+        </span>
       </a>
       <a
         routerLink="/business-entities"
         [queryParams]="{ type: 'CLIENT' }"
-        class="count-strip__item count-strip__item--link"
+        class="metric-card"
       >
-        <span class="count-strip__value">{{ typeCount('CLIENT') }}</span>
-        <span class="count-strip__label">Clients</span>
+        <span class="metric-card__icon" aria-hidden="true"><i class="pi pi-building"></i></span>
+        <span class="metric-card__body">
+          <span class="metric-card__label">Clients</span>
+          <span class="metric-card__value">{{ typeCount('CLIENT') }}</span>
+        </span>
       </a>
       <a
         routerLink="/business-entities"
         [queryParams]="{ type: 'END_USER' }"
-        class="count-strip__item count-strip__item--link"
+        class="metric-card"
       >
-        <span class="count-strip__value">{{ typeCount('END_USER') }}</span>
-        <span class="count-strip__label">End Users</span>
+        <span class="metric-card__icon" aria-hidden="true"><i class="pi pi-users"></i></span>
+        <span class="metric-card__body">
+          <span class="metric-card__label">End Users</span>
+          <span class="metric-card__value">{{ typeCount('END_USER') }}</span>
+        </span>
       </a>
       @if (auth.isAdmin()) {
-        <a routerLink="/tiers" class="count-strip__item count-strip__item--link">
-          <span class="count-strip__value">{{ s.tierCount }}</span>
-          <span class="count-strip__label">Tiers configured</span>
+        <a routerLink="/tiers" class="metric-card">
+          <span class="metric-card__icon" aria-hidden="true"><i class="pi pi-chart-bar"></i></span>
+          <span class="metric-card__body">
+            <span class="metric-card__label">Tiers configured</span>
+            <span class="metric-card__value">{{ s.tierCount }}</span>
+          </span>
         </a>
       }
     </div>
 
-    <section class="card attention" [class.attention--clear]="attentionCount() === 0">
-      <div class="section-header">
-        <h2>Needs attention</h2>
-        @if (attentionCount() > 0) {
-          <span
-            class="section-header__count"
-            [attr.aria-label]="attentionCount() + ' items need attention'"
-          >
-            {{ attentionCount() }}
-          </span>
-        }
-      </div>
-
-      @if (attentionCount() === 0) {
-        @if (isFirstRun()) {
-          <div class="section-empty section-empty--action">
-            <p>Nothing here yet — add your first business entity to start tracking metrics.</p>
-            <a class="btn" routerLink="/business-entities">Add business entity</a>
-          </div>
-        } @else {
-          <p class="section-empty">You're all caught up.</p>
-        }
-      } @else {
-        <ul class="attention-list">
-          @for (c of overdue(); track c.id) {
-            <li class="attention-item">
-              <span class="attention-item__mark attention-item__mark--overdue">
-                <i class="pi pi-clock" aria-hidden="true"></i>
-              </span>
-              <div class="attention-item__text">
-                <p class="attention-item__title">
-                  {{ typeLabel(c) }} with {{ counterpart(c) }} is still marked scheduled
-                </p>
-                <p class="attention-item__meta">Was due {{ c.scheduledAt | date: 'MMM d, y, h:mm a' }}</p>
-              </div>
-              <a
-                class="btn-link"
-                routerLink="/communications"
-                [queryParams]="meetingQueryParams(c)"
-              >
-                Open meeting
-              </a>
-            </li>
-          }
-          @for (entity of incomplete(); track entity.id) {
-            <li class="attention-item">
-              <span class="attention-item__mark attention-item__mark--incomplete">
-                <i class="pi pi-exclamation-circle" aria-hidden="true"></i>
-              </span>
-              <div class="attention-item__text">
-                <p class="attention-item__title">{{ entity.name }} can't be classified</p>
-                <p class="attention-item__meta">{{ missingSummary(entity) }}</p>
-              </div>
-              <a class="btn-link" [routerLink]="['/business-entities', entity.id, 'edit']">Fill in metrics</a>
-            </li>
-          }
-        </ul>
-      }
-    </section>
-
     <div class="panel-grid">
-      <section class="card">
+      <section class="card panel-card">
         <div class="section-header">
           <h2>Upcoming communications</h2>
           <a class="btn-link" routerLink="/communications">Calendar</a>
@@ -134,22 +89,28 @@
           <ul class="upcoming-list">
             @for (c of upcoming(); track c.id) {
               <li class="upcoming-item">
-                <span class="upcoming-item__icon"><i class="pi {{ typeIcon(c) }}" aria-hidden="true"></i></span>
-                <div class="upcoming-item__text">
-                  <p class="upcoming-item__title">{{ typeLabel(c) }} with {{ counterpart(c) }}</p>
-                  <p class="upcoming-item__meta">{{ participantNames(c) }}</p>
-                </div>
-                <time class="upcoming-item__when" [attr.datetime]="c.scheduledAt">
-                  {{ c.scheduledAt | date: 'MMM d' }}
-                  <span>{{ c.scheduledAt | date: 'h:mm a' }}</span>
-                </time>
+                <button
+                  type="button"
+                  class="upcoming-item__button"
+                  (click)="openCommunicationDetail(c)"
+                >
+                  <span class="upcoming-item__icon"><i class="pi {{ typeIcon(c) }}" aria-hidden="true"></i></span>
+                  <div class="upcoming-item__text">
+                    <p class="upcoming-item__title">{{ typeLabel(c) }} with {{ counterpart(c) }}</p>
+                    <p class="upcoming-item__meta">{{ participantNames(c) }}</p>
+                  </div>
+                  <time class="upcoming-item__when" [attr.datetime]="c.scheduledAt">
+                    {{ c.scheduledAt | date: 'MMM d' }}
+                    <span>{{ c.scheduledAt | date: 'h:mm a' }}</span>
+                  </time>
+                </button>
               </li>
             }
           </ul>
         }
       </section>
 
-      <section class="card">
+      <section class="card panel-card">
         <div class="section-header">
           <h2>Recent activity</h2>
         </div>
@@ -174,7 +135,8 @@
                   </p>
                 </div>
                 <time class="activity-item__when" [attr.datetime]="item.timestamp">
-                  {{ item.timestamp | date: 'MMM d, h:mm a' }}
+                  <span class="activity-item__day">{{ item.timestamp | date: 'MMM d' }}</span>
+                  <span class="activity-item__time">{{ item.timestamp | date: 'h:mm a' }}</span>
                 </time>
               </li>
             }
@@ -193,6 +155,90 @@
       </section>
     </div>
 
+    <section
+      class="card attention"
+      [class.attention--clear]="attentionCount() === 0"
+      [class.attention--alert]="attentionCount() > 0"
+    >
+      <div class="section-header">
+        <h2>Needs attention</h2>
+        @if (attentionCount() > 0) {
+          <span
+            class="section-header__count"
+            [attr.aria-label]="attentionCount() + ' items need attention'"
+          >
+            {{ attentionCount() }}
+          </span>
+        }
+      </div>
+
+      @if (attentionCount() === 0) {
+        @if (isFirstRun()) {
+          <div class="section-empty section-empty--action">
+            <p>Nothing here yet — add your first business entity to start tracking metrics.</p>
+            <a class="btn" routerLink="/business-entities">Add business entity</a>
+          </div>
+        } @else {
+          <div class="attention-clear">
+            <span class="attention-clear__icon" aria-hidden="true">
+              <i class="pi pi-check-circle"></i>
+            </span>
+            <div>
+              <p class="attention-clear__title">You're all caught up</p>
+              <p class="attention-clear__hint">No overdue meetings or missing classification metrics.</p>
+            </div>
+          </div>
+        }
+      } @else {
+        @if (overdue().length > 0) {
+          <div class="attention-group">
+            <h3 class="attention-group__label">Overdue meetings</h3>
+            <ul class="attention-list">
+              @for (c of overdue(); track c.id) {
+                <li class="attention-item">
+                  <span class="attention-item__mark attention-item__mark--overdue">
+                    <i class="pi pi-clock" aria-hidden="true"></i>
+                  </span>
+                  <div class="attention-item__text">
+                    <p class="attention-item__title">
+                      {{ typeLabel(c) }} with {{ counterpart(c) }} is still marked scheduled
+                    </p>
+                    <p class="attention-item__meta">Was due {{ c.scheduledAt | date: 'MMM d, y, h:mm a' }}</p>
+                  </div>
+                  <a
+                    class="btn-link"
+                    routerLink="/communications"
+                    [queryParams]="meetingQueryParams(c)"
+                  >
+                    Open meeting
+                  </a>
+                </li>
+              }
+            </ul>
+          </div>
+        }
+        @if (incomplete().length > 0) {
+          <div class="attention-group">
+            <h3 class="attention-group__label">Missing classification</h3>
+            <ul class="attention-list">
+              @for (entity of incomplete(); track entity.id) {
+                <li class="attention-item">
+                  <span class="attention-item__mark attention-item__mark--incomplete">
+                    <i class="pi pi-exclamation-circle" aria-hidden="true"></i>
+                  </span>
+                  <div class="attention-item__text">
+                    <p class="attention-item__title">{{ entity.name }} can't be classified</p>
+                    <p class="attention-item__meta">{{ missingSummary(entity) }}</p>
+                  </div>
+                  <a class="btn-link" [routerLink]="['/business-entities', entity.id, 'edit']">Fill in metrics</a>
+                </li>
+              }
+            </ul>
+          </div>
+        }
+      }
+    </section>
+
     <div class="panel-grid">
       <app-growth-satisfaction-widget />
       <app-my-tasks-widget />
@@ -201,3 +247,11 @@
     <app-tier1-cards-widget />
   }
 </div>
+
+@if (selectedCommunication(); as c) {
+  <app-communication-detail-modal
+    [communication]="c"
+    [showCalendarLink]="true"
+    (closed)="closeCommunicationDetail()"
+  />
+}

@@ -13,6 +13,7 @@ import {
 import { GrowthSatisfactionWidget } from './growth-satisfaction-widget/growth-satisfaction-widget';
 import { Tier1CardsWidget } from './tier1-cards-widget/tier1-cards-widget';
 import { MyTasksWidget } from './my-tasks-widget/my-tasks-widget';
+import { CommunicationDetailModal } from '../communications/communication-detail-modal/communication-detail-modal';
 
 interface ActivityItem {
   id: string;
@@ -29,7 +30,14 @@ const ACTIVITY_EXPANDED_TAKE = 40;
 
 @Component({
   selector: 'app-dashboard',
-  imports: [RouterLink, DatePipe, GrowthSatisfactionWidget, Tier1CardsWidget, MyTasksWidget],
+  imports: [
+    RouterLink,
+    DatePipe,
+    GrowthSatisfactionWidget,
+    Tier1CardsWidget,
+    MyTasksWidget,
+    CommunicationDetailModal,
+  ],
   templateUrl: './dashboard.html',
   styleUrl: './dashboard.scss',
 })
@@ -41,6 +49,7 @@ export class Dashboard implements OnInit {
   readonly loading = signal(true);
   readonly errorMessage = signal<string | null>(null);
   readonly loadingMoreActivity = signal(false);
+  readonly selectedCommunication = signal<Communication | null>(null);
 
   readonly upcoming = computed(() => this.summary()?.upcomingCommunications ?? []);
   readonly overdue = computed(() => this.summary()?.overdueCommunications ?? []);
@@ -101,6 +110,14 @@ export class Dashboard implements OnInit {
         this.loadingMoreActivity.set(false);
       },
     });
+  }
+
+  openCommunicationDetail(communication: Communication): void {
+    this.selectedCommunication.set(communication);
+  }
+
+  closeCommunicationDetail(): void {
+    this.selectedCommunication.set(null);
   }
 
   typeCount(type: string): number {

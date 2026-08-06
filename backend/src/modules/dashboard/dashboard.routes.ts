@@ -22,6 +22,13 @@ type MetricKey = (typeof METRIC_FIELDS)[number]["key"];
 const communicationInclude = {
   participants: { select: { id: true, name: true, email: true, role: true } },
   businessEntity: { select: { id: true, name: true, type: true, email: true, phone: true } },
+  entityAttendees: {
+    select: { id: true, name: true, position: true, email: true, phone: true, businessEntityId: true },
+  },
+  attachments: {
+    select: { id: true, fileName: true, mimeType: true, sizeBytes: true, createdAt: true },
+    orderBy: { createdAt: "asc" as const },
+  },
 } as const;
 
 /**
