@@ -172,18 +172,18 @@ h2 {
   height: 2.25rem;
   flex-shrink: 0;
   border-radius: calc(var(--radius) - 2px);
-  background: #e0e7ff;
+  background: var(--color-primary-soft);
   color: var(--color-primary);
 }
 
 .attention-item__mark--overdue {
-  background: #fee2e2;
-  color: #991b1b;
+  background: var(--color-danger-soft);
+  color: var(--color-danger);
 }
 
 .attention-item__mark--incomplete {
-  background: #fef3c7;
-  color: #92400e;
+  background: var(--color-warning-soft);
+  color: color-mix(in srgb, var(--color-warning) 40%, var(--color-text));
 }
 
 .upcoming-item__when,

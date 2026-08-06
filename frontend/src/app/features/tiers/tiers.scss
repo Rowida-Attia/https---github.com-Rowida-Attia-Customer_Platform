@@ -52,7 +52,7 @@
 
 .field-error {
   margin: 0.35rem 0 0;
-  color: var(--color-danger, #b91c1c);
+  color: var(--color-danger);
   font-size: var(--text-sm);
 }
 
@@ -70,14 +70,14 @@
   }
 
   &--error {
-    background: #fef2f2;
-    border: 1px solid #fbcfcf;
+    background: var(--color-danger-soft);
+    border: 1px solid color-mix(in srgb, var(--color-danger) 30%, var(--color-surface));
   }
 
   &--success {
-    background: #f0fdf4;
-    border: 1px solid #bbf0c9;
-    color: #15803d;
+    background: var(--color-success-soft);
+    border: 1px solid color-mix(in srgb, var(--color-success) 35%, var(--color-surface));
+    color: var(--color-success);
   }
 }
 

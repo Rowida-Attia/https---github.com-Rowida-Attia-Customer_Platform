@@ -3,7 +3,7 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  background: linear-gradient(135deg, #eef2ff, #f4f6f9);
+  background: linear-gradient(135deg, var(--color-primary-soft), var(--color-bg));
 }
 
 .login-card {

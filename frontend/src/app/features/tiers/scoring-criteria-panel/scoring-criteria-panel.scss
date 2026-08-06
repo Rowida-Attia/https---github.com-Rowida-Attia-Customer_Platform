@@ -31,15 +31,15 @@
   font-size: var(--text-sm);
 
   &--ok {
-    background: #f0fdf4;
-    border: 1px solid #bbf7d0;
-    color: #15803d;
+    background: var(--color-success-soft);
+    border: 1px solid color-mix(in srgb, var(--color-success) 35%, var(--color-surface));
+    color: var(--color-success);
   }
 
   &--warn {
-    background: #fffbeb;
-    border: 1px solid #fde68a;
-    color: #92400e;
+    background: var(--color-warning-soft);
+    border: 1px solid color-mix(in srgb, var(--color-warning) 45%, var(--color-surface));
+    color: color-mix(in srgb, var(--color-warning) 40%, var(--color-text));
   }
 }
 

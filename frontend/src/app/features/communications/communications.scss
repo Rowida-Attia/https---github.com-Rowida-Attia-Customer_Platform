@@ -39,7 +39,7 @@
   }
 
   &--active {
-    background: #eef2ff;
+    background: var(--color-primary-soft);
     color: var(--color-primary);
   }
 
@@ -116,8 +116,8 @@
   gap: 0.4rem;
   padding: 0.25rem 0.35rem 0.25rem 0.65rem;
   border-radius: 999px;
-  background: #eef2ff;
-  color: #1d4ed8;
+  background: var(--color-primary-soft);
+  color: var(--color-primary-dark);
   font-size: var(--text-sm);
   font-weight: 500;
 }
@@ -134,7 +134,7 @@
   border-radius: 50%;
 
   &:hover {
-    background: #dbeafe;
+    background: var(--color-soft-blue);
   }
 }
 
@@ -210,7 +210,7 @@
   }
 
   &.is-today .day-number {
-    background: var(--color-primary, #2563eb);
+    background: var(--color-primary);
     color: #fff;
     border-radius: 999px;
   }
@@ -254,8 +254,8 @@
   }
 
   &:hover {
-    border-color: var(--color-primary, #2563eb);
-    color: var(--color-primary, #2563eb);
+    border-color: var(--color-primary);
+    color: var(--color-primary);
   }
 }
 
@@ -289,7 +289,7 @@
   }
 
   &:hover {
-    border-color: var(--color-primary, #2563eb);
+    border-color: var(--color-primary);
   }
 
   // A completed meeting happened, so striking it through read as though it had been
@@ -413,18 +413,18 @@
   }
 
   &.type-meeting {
-    background: #dbeafe;
-    color: #1d4ed8;
+    background: var(--color-soft-blue);
+    color: var(--color-primary-dark);
   }
 
   &.type-call {
-    background: #dcfce7;
-    color: #15803d;
+    background: var(--color-success-soft);
+    color: var(--color-success);
   }
 
   &.type-message {
-    background: #ede9fe;
-    color: #6d28d9;
+    background: var(--color-accent-soft);
+    color: var(--color-accent);
   }
 }
 
@@ -555,13 +555,13 @@
 
 /** The entity's own people are tinted apart from our side's attendees. */
 .participant-chip--entity {
-  background: #fff7ed;
-  border-color: #fed7aa;
+  background: var(--color-primary-soft);
+  border-color: color-mix(in srgb, var(--color-primary) 35%, var(--color-surface));
 }
 
 .badge--entity {
-  background: #ffedd5;
-  color: #c2410c;
+  background: var(--color-primary-soft);
+  color: var(--color-primary-dark);
 }
 
 .avatar {
@@ -592,21 +592,21 @@
   }
 
   &.status-scheduled {
-    border-color: #bfdbfe;
-    background: #eff6ff;
-    color: #1d4ed8;
+    border-color: var(--color-border-active);
+    background: var(--color-info-soft);
+    color: var(--color-info);
   }
 
   &.status-completed {
-    border-color: #bbf7d0;
-    background: #f0fdf4;
-    color: #15803d;
+    border-color: color-mix(in srgb, var(--color-success) 35%, var(--color-surface));
+    background: var(--color-success-soft);
+    color: var(--color-success);
   }
 
   &.status-cancelled {
-    border-color: #fecaca;
-    background: #fef2f2;
-    color: #b91c1c;
+    border-color: color-mix(in srgb, var(--color-danger) 35%, var(--color-surface));
+    background: var(--color-danger-soft);
+    color: var(--color-danger);
   }
 }
 
@@ -620,30 +620,30 @@
   color: var(--color-text);
 
   &.status-scheduled {
-    background: #dbeafe;
-    color: #1d4ed8;
+    background: var(--color-info-soft);
+    color: var(--color-info);
   }
 
   &.status-completed {
-    background: #dcfce7;
-    color: #15803d;
+    background: var(--color-success-soft);
+    color: var(--color-success);
   }
 
   &.status-cancelled {
-    background: #fee2e2;
-    color: #b91c1c;
+    background: var(--color-danger-soft);
+    color: var(--color-danger);
   }
 }
 
 .btn-outline-danger {
   background: transparent;
   color: var(--color-danger);
-  border-color: #fecaca;
+  border-color: color-mix(in srgb, var(--color-danger) 35%, var(--color-surface));
 
   &:hover {
-    background: #fef2f2;
-    color: #b91c1c;
-    border-color: #fca5a5;
+    background: var(--color-danger-soft);
+    color: var(--color-danger);
+    border-color: color-mix(in srgb, var(--color-danger) 45%, var(--color-surface));
   }
 }
 

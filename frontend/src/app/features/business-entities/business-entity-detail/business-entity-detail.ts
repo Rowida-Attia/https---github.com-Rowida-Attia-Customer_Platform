@@ -36,6 +36,8 @@ import {
   formatSar,
   healthCopy,
   initialsFor,
+  ProfileMode,
+  storeMode,
   tierPresentationFor,
 } from '../profile-briefing.util';
 
@@ -104,6 +106,8 @@ export class BusinessEntityDetail implements OnInit {
   });
 
   readonly saving = signal(false);
+  /** Profile is Operator-only for now; Exec/Ops toggle is hidden. */
+  readonly mode = signal<ProfileMode>('operator');
 
   constructor(
     route: ActivatedRoute,
@@ -112,10 +116,30 @@ export class BusinessEntityDetail implements OnInit {
     readonly auth: AuthService,
   ) {
     this.entityId = route.snapshot.params['id'];
+    storeMode('operator');
   }
 
   ngOnInit(): void {
     this.refresh();
+  }
+
+  isExecutive(): boolean {
+    return false;
+  }
+
+  isOperator(): boolean {
+    return true;
+  }
+
+  /** Print the briefing zones (rail + verdict + signals + narratives). */
+  printBrief(): void {
+    document.body.classList.add('printing-brief');
+    const cleanup = (): void => {
+      document.body.classList.remove('printing-brief');
+      window.removeEventListener('afterprint', cleanup);
+    };
+    window.addEventListener('afterprint', cleanup);
+    window.print();
   }
 
   refresh(): void {

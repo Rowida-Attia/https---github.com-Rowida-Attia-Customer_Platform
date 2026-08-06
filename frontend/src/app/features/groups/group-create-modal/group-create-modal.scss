@@ -166,14 +166,14 @@
   gap: 0.5rem;
   margin-top: 1rem;
   padding: 0.65rem 0.85rem;
-  background: #eff6ff;
-  border: 1px solid #dbeafe;
+  background: var(--color-soft-blue);
+  border: 1px solid var(--color-border-active);
   border-radius: var(--radius);
-  color: #1e40af;
+  color: var(--color-primary-dark);
   font-size: var(--text-sm);
 
   i {
-    color: #2563eb;
+    color: var(--color-primary);
     font-size: var(--text-base);
   }
 }

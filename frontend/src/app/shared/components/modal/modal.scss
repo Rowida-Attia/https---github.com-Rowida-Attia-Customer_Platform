@@ -65,12 +65,12 @@
   height: 2.4rem;
   flex-shrink: 0;
   border-radius: calc(var(--radius) - 2px);
-  background: #e0e7ff;
+  background: var(--color-primary-soft);
   color: var(--color-primary);
   font-size: var(--text-lg);
 
   &--danger {
-    background: #fee2e2;
+    background: var(--color-danger-soft);
     color: var(--color-danger);
   }
 }

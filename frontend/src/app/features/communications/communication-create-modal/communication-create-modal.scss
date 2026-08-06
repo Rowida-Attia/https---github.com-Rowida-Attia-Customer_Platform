@@ -118,7 +118,7 @@
 
   &--selected {
     border-color: var(--color-primary);
-    background: #eef2ff;
+    background: var(--color-primary-soft);
     margin-bottom: 0.65rem;
   }
 }
@@ -152,18 +152,18 @@
   color: var(--color-text-muted);
 
   &--partner {
-    background: #ede9fe;
-    color: #6d28d9;
+    background: var(--color-accent-soft);
+    color: var(--color-accent);
   }
 
   &--client {
-    background: #dbeafe;
-    color: #1d4ed8;
+    background: var(--color-success-soft);
+    color: var(--color-success);
   }
 
   &--end_user {
-    background: #d1fae5;
-    color: #047857;
+    background: var(--color-primary-soft);
+    color: var(--color-primary-dark);
   }
 }
 
@@ -228,7 +228,7 @@
 
   &--active {
     border-color: var(--color-primary);
-    background: #eef2ff;
+    background: var(--color-primary-soft);
     color: var(--color-primary);
 
     i {
@@ -353,8 +353,8 @@
 
   /** The entity's own people are tinted apart from our side's attendees. */
   &--entity {
-    background: #fff7ed;
-    border-color: #fed7aa;
+    background: var(--color-primary-soft);
+    border-color: color-mix(in srgb, var(--color-primary) 35%, var(--color-surface));
   }
 }
 
@@ -391,8 +391,8 @@
 }
 
 .badge--entity {
-  background: #ffedd5;
-  color: #c2410c;
+  background: var(--color-primary-soft);
+  color: var(--color-primary-dark);
 }
 
 .avatar {
@@ -422,16 +422,16 @@
 
   &:hover {
     color: var(--color-danger);
-    background: #fee2e2;
+    background: var(--color-danger-soft);
   }
 }
 
 .primary-contact {
   margin-bottom: 0.85rem;
   padding: 0.65rem 0.75rem;
-  border: 1px solid #bfdbfe;
+  border: 1px solid var(--color-border-active);
   border-radius: var(--radius);
-  background: #eff6ff;
+  background: var(--color-soft-blue);
 }
 
 .primary-contact__label {
@@ -441,7 +441,7 @@
   margin-bottom: 0.35rem;
   font-size: var(--text-xs);
   font-weight: 600;
-  color: #1d4ed8;
+  color: var(--color-primary-dark);
 
   i {
     font-size: var(--text-xs);
@@ -483,8 +483,8 @@
 .primary-pill {
   font-size: var(--text-xs);
   font-weight: 600;
-  color: #1d4ed8;
-  background: #dbeafe;
+  color: var(--color-primary-dark);
+  background: var(--color-soft-blue);
   padding: 0.1rem 0.45rem;
   border-radius: 999px;
 }
@@ -517,7 +517,7 @@
 
   &--active {
     border-color: var(--color-primary);
-    background: #eef2ff;
+    background: var(--color-primary-soft);
   }
 }
 
@@ -546,7 +546,7 @@
   height: 1.6rem;
   flex-shrink: 0;
   border-radius: var(--radius);
-  background: #eef2ff;
+  background: var(--color-primary-soft);
   color: var(--color-primary);
   font-size: var(--text-sm);
 }

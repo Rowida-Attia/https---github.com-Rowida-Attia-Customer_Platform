@@ -22,6 +22,7 @@ import {
   communicationTypeIcon,
   communicationTypeLabel,
 } from '../../core/utils/communication-presentation.util';
+import { MEMBER_AVATAR_COLORS, type BrandSwatch } from '../../core/utils/brand-colors.util';
 import { CommunicationCreateModal } from './communication-create-modal/communication-create-modal';
 import { MeetingMinutesPanel } from './meeting-minutes-panel/meeting-minutes-panel';
 import { MeetingMessagesPanel } from './meeting-messages-panel/meeting-messages-panel';
@@ -38,20 +39,6 @@ interface CalendarDay {
 type ViewMode = 'calendar' | 'list';
 
 const WEEKDAY_LABELS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
-
-interface AvatarStyle {
-  bg: string;
-  color: string;
-}
-
-/** Decorative avatar colors cycled per member, purely for visual variety. */
-const MEMBER_AVATAR_COLORS: AvatarStyle[] = [
-  { bg: '#dbeafe', color: '#1d4ed8' },
-  { bg: '#fce7f3', color: '#be185d' },
-  { bg: '#ede9fe', color: '#6d28d9' },
-  { bg: '#fef3c7', color: '#b45309' },
-  { bg: '#d1fae5', color: '#047857' },
-];
 
 const MEETING_MODE_ICON: Record<MeetingMode, string> = {
   ONLINE: 'pi-video',
@@ -381,7 +368,7 @@ export class Communications implements OnInit {
     return (parts[0][0] + parts[1][0]).toUpperCase();
   }
 
-  memberAvatar(userId: string): AvatarStyle {
+  memberAvatar(userId: string): BrandSwatch {
     return MEMBER_AVATAR_COLORS[this.hashCode(userId) % MEMBER_AVATAR_COLORS.length];
   }
 

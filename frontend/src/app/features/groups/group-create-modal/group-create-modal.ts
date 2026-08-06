@@ -7,28 +7,14 @@ import { UsersService } from '../../../core/services/users.service';
 import { BusinessEntitiesService } from '../../../core/services/business-entities.service';
 import { Group } from '../../../core/models/group.model';
 import { User } from '../../../core/models/user.model';
-import { BusinessEntity, BusinessEntityType } from '../../../core/models/business-entity.model';
+import { BusinessEntity } from '../../../core/models/business-entity.model';
+import {
+  ENTITY_TYPE_FALLBACK,
+  ENTITY_TYPE_SWATCH,
+  MEMBER_AVATAR_COLORS,
+  type BrandSwatch,
+} from '../../../core/utils/brand-colors.util';
 import { Modal, ModalFooter } from '../../../shared/components/modal/modal';
-
-interface AvatarStyle {
-  bg: string;
-  color: string;
-}
-
-/** Decorative avatar colors cycled per member, purely for visual variety. */
-const MEMBER_AVATAR_COLORS: AvatarStyle[] = [
-  { bg: '#dbeafe', color: '#1d4ed8' },
-  { bg: '#fce7f3', color: '#be185d' },
-  { bg: '#ede9fe', color: '#6d28d9' },
-  { bg: '#fef3c7', color: '#b45309' },
-  { bg: '#d1fae5', color: '#047857' },
-];
-
-const ENTITY_TYPE_STYLE: Record<BusinessEntityType, AvatarStyle> = {
-  CLIENT: { bg: '#dbeafe', color: '#1d4ed8' },
-  PARTNER: { bg: '#ede9fe', color: '#6d28d9' },
-  END_USER: { bg: '#d1fae5', color: '#047857' },
-};
 
 @Component({
   selector: 'app-group-create-modal',
@@ -145,12 +131,12 @@ export class GroupCreateModal implements OnInit {
     return (parts[0][0] + parts[1][0]).toUpperCase();
   }
 
-  memberAvatar(user: User): AvatarStyle {
+  memberAvatar(user: User): BrandSwatch {
     return MEMBER_AVATAR_COLORS[this.hashCode(user.id) % MEMBER_AVATAR_COLORS.length];
   }
 
-  entityAvatar(entity: BusinessEntity): AvatarStyle {
-    return ENTITY_TYPE_STYLE[entity.type] ?? { bg: '#e5e7eb', color: '#374151' };
+  entityAvatar(entity: BusinessEntity): BrandSwatch {
+    return ENTITY_TYPE_SWATCH[entity.type] ?? ENTITY_TYPE_FALLBACK;
   }
 
   formatType(type: string): string {

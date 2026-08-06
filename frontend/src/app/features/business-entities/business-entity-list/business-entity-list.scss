@@ -57,38 +57,38 @@
   }
 
   &--average {
-    background: linear-gradient(135deg, #ecfdf5 0%, #eff6ff 100%);
-    border-color: #bfe3d8;
+    background: linear-gradient(135deg, var(--color-info-soft) 0%, var(--color-soft-blue) 100%);
+    border-color: color-mix(in srgb, var(--color-info) 35%, var(--color-surface));
 
     .tier-card__value {
-      color: #0d9488;
+      color: var(--color-info);
     }
   }
 
   &.tier-1 {
-    background: linear-gradient(135deg, #f0fdf4 0%, #ffffff 100%);
-    border-color: #bbf0c9;
+    background: linear-gradient(135deg, var(--color-success-soft) 0%, var(--color-surface) 100%);
+    border-color: color-mix(in srgb, var(--color-success) 35%, var(--color-surface));
 
     .tier-card__value {
-      color: #16a34a;
+      color: var(--color-success);
     }
   }
 
   &.tier-2 {
-    background: linear-gradient(135deg, #fffbeb 0%, #ffffff 100%);
-    border-color: #fde3ad;
+    background: linear-gradient(135deg, var(--color-warning-soft) 0%, var(--color-surface) 100%);
+    border-color: color-mix(in srgb, var(--color-warning) 40%, var(--color-surface));
 
     .tier-card__value {
-      color: #b45309;
+      color: color-mix(in srgb, var(--color-warning) 45%, var(--color-text));
     }
   }
 
   &.tier-3 {
-    background: linear-gradient(135deg, #fef2f2 0%, #ffffff 100%);
-    border-color: #fbcfcf;
+    background: linear-gradient(135deg, var(--color-danger-soft) 0%, var(--color-surface) 100%);
+    border-color: color-mix(in srgb, var(--color-danger) 35%, var(--color-surface));
 
     .tier-card__value {
-      color: #dc2626;
+      color: var(--color-danger);
     }
   }
 }
@@ -265,7 +265,7 @@
   text-decoration: none;
 
   &:hover {
-    color: var(--color-primary, #2563eb);
+    color: var(--color-primary);
     text-decoration: underline;
   }
 }
@@ -275,7 +275,7 @@
   text-decoration: none;
 
   &:hover {
-    color: var(--color-primary, #2563eb);
+    color: var(--color-primary);
     text-decoration: underline;
   }
 }
@@ -302,34 +302,34 @@
   height: 2rem;
   border-radius: 50%;
   border: none;
-  background: #eff6ff;
+  background: var(--color-primary-soft);
   color: var(--color-primary);
   font-size: var(--text-sm);
   cursor: pointer;
   transition: background 0.15s ease, color 0.15s ease;
 
   &:hover {
-    background: #dbeafe;
+    background: var(--color-soft-blue);
     color: var(--color-primary-dark);
   }
 
   &--success {
-    background: #ecfdf5;
-    color: #047857;
+    background: var(--color-success-soft);
+    color: var(--color-success);
 
     &:hover {
-      background: #d1fae5;
-      color: #047857;
+      background: color-mix(in srgb, var(--color-success) 18%, var(--color-surface));
+      color: var(--color-success);
     }
   }
 
   &--danger {
-    background: #fef2f2;
+    background: var(--color-danger-soft);
     color: var(--color-danger);
 
     &:hover {
-      background: #fee2e2;
-      color: #b91c1c;
+      background: color-mix(in srgb, var(--color-danger) 18%, var(--color-surface));
+      color: var(--color-danger);
     }
   }
 }
@@ -466,7 +466,7 @@
     right: -1.25rem;
     padding-right: 2rem;
     background: var(--color-surface);
-    box-shadow: -8px 0 8px -8px rgba(15, 23, 42, 0.18);
+    box-shadow: -8px 0 8px -8px color-mix(in srgb, var(--color-text) 18%, transparent);
   }
 }
 

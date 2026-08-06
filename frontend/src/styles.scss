@@ -3,18 +3,30 @@
 }
 
 :root {
-  --color-primary: #2563eb;
-  --color-primary-dark: #1d4ed8;
-  --color-bg: #f4f6f9;
+  // ELME brand palette — interactive primary is Main-Orange; ink is Main-Dark-Blue.
+  --color-primary: #f8914f;
+  --color-primary-dark: #f45233;
+  --color-primary-soft: color-mix(in srgb, #f8914f 10%, white);
+  --color-accent: #642a91;
+  --color-accent-soft: color-mix(in srgb, #642a91 20%, white);
+  --color-bg: #eeecec;
   --color-surface: #ffffff;
-  --color-border: #e2e6ed;
-  --color-text: #1f2937;
-  // #6b7280 measured 4.47:1 against --color-bg, just under the WCAG AA floor.
-  --color-text-muted: #566070;
-  --color-danger: #dc2626;
-  --color-success: #16a34a;
+  --color-border: color-mix(in srgb, #b9c8fc 50%, white);
+  --color-border-active: #b9c8fc;
+  --color-text: #041043;
+  --color-text-muted: #3c4b75;
+  --color-text-disabled: color-mix(in srgb, #3c4b75 60%, transparent);
+  --color-danger: #a32011;
+  --color-danger-soft: color-mix(in srgb, #a32011 12%, white);
+  --color-success: #459606;
+  --color-success-soft: color-mix(in srgb, #459606 20%, white);
+  --color-warning: #f1c21b;
+  --color-warning-soft: color-mix(in srgb, #f1c21b 22%, white);
+  --color-info: #00b8ff;
+  --color-info-soft: color-mix(in srgb, #00b8ff 10%, white);
+  --color-soft-blue: color-mix(in srgb, #b9c8fc 10%, white);
   --radius: 8px;
-  --shadow: 0 1px 3px rgba(0, 0, 0, 0.08);
+  --shadow: 0 1px 3px color-mix(in srgb, #041043 8%, transparent);
 
   // Type scale. --text-xs is the 12px floor and is reserved for column headers,
   // badges and captions; --text-base is the 16px floor for anything read as prose,
@@ -118,7 +130,7 @@ button {
   background: var(--color-danger);
 
   &:hover {
-    background: #b91c1c;
+    background: color-mix(in srgb, var(--color-danger) 85%, #041043);
   }
 }
 
@@ -156,8 +168,8 @@ button {
     color: var(--color-danger);
 
     &:hover {
-      color: #b91c1c;
-      background: #fef2f2;
+      color: color-mix(in srgb, var(--color-danger) 85%, #041043);
+      background: var(--color-danger-soft);
     }
   }
 }
@@ -261,7 +273,7 @@ th {
   select {
     appearance: none;
     padding-right: 2rem;
-    background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'><path d='M1 1.5 6 6.5l5-5' fill='none' stroke='%23566070' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'/></svg>");
+    background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'><path d='M1 1.5 6 6.5l5-5' fill='none' stroke='%233C4B75' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'/></svg>");
     background-repeat: no-repeat;
     background-position: right 0.7rem center;
   }
@@ -294,23 +306,23 @@ th {
   border-radius: 999px;
   font-size: var(--text-xs);
   font-weight: 600;
-  background: #e0e7ff;
-  color: #3730a3;
+  background: var(--color-primary-soft);
+  color: var(--color-primary-dark);
 }
 
 .badge-success {
-  background: #dcfce7;
-  color: #166534;
+  background: var(--color-success-soft);
+  color: var(--color-success);
 }
 
 .badge-warning {
-  background: #fef3c7;
-  color: #92400e;
+  background: var(--color-warning-soft);
+  color: color-mix(in srgb, var(--color-warning) 55%, #041043);
 }
 
 .badge-danger {
-  background: #fee2e2;
-  color: #991b1b;
+  background: var(--color-danger-soft);
+  color: var(--color-danger);
 }
 
 .error-text {
@@ -409,5 +421,24 @@ th {
   .day-add-btn,
   .sort-btn {
     min-width: var(--tap-min);
+  }
+}
+
+// Executive brief print: hide app chrome so the profile one-pager stands alone
+@media print {
+  body.printing-brief {
+    .sidebar {
+      display: none !important;
+    }
+
+    .shell {
+      display: block;
+    }
+
+    .content {
+      margin: 0 !important;
+      padding: 0 !important;
+      max-width: none !important;
+    }
   }
 }

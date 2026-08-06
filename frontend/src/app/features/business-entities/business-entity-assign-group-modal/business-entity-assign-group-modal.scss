@@ -27,12 +27,12 @@
   display: inline-flex;
   align-items: center;
   gap: 0.5rem;
-  background: #eff6ff;
+  background: var(--color-soft-blue);
   border-radius: 999px;
   padding: 0.45rem 0.75rem 0.45rem 0.95rem;
   font-size: var(--text-base);
   font-weight: 500;
-  color: #1d4ed8;
+  color: var(--color-primary-dark);
 
   &__remove {
     display: inline-flex;
@@ -44,12 +44,12 @@
     border: none;
     padding: 0;
     border-radius: 50%;
-    color: #3b82f6;
+    color: var(--color-primary);
     font-size: var(--text-xs);
 
     &:hover {
-      color: #dc2626;
-      background: rgba(220, 38, 38, 0.1);
+      color: var(--color-danger);
+      background: var(--color-danger-soft);
     }
 
     &:disabled {
@@ -65,7 +65,7 @@
   label {
     font-size: var(--text-base);
     font-weight: 700;
-    color: #111827;
+    color: var(--color-text);
     margin-bottom: 0.5rem;
   }
 
@@ -78,14 +78,14 @@
     font-size: var(--text-base);
     color: var(--color-text);
     background-color: var(--color-surface);
-    background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23374151' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'><polyline points='6 9 12 15 18 9'></polyline></svg>");
+    background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%233c4b75' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'><polyline points='6 9 12 15 18 9'></polyline></svg>");
     background-repeat: no-repeat;
     background-position: right 0.9rem center;
     background-size: 1.1rem;
 
     &:focus {
       outline: none;
-      box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.15);
+      box-shadow: 0 0 0 3px color-mix(in srgb, var(--color-primary) 20%, transparent);
     }
   }
 }

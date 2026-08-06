@@ -16,6 +16,7 @@ import {
   findDuplicateAttendee,
   toAttendeePayload,
 } from '../../../core/utils/attendee-form.util';
+import { MEMBER_AVATAR_COLORS, type BrandSwatch } from '../../../core/utils/brand-colors.util';
 import { Modal, ModalFooter } from '../../../shared/components/modal/modal';
 
 function toDateInputValue(date: Date): string {
@@ -31,11 +32,6 @@ function toTimeInputValue(date: Date): string {
   return `${hours}:${minutes}`;
 }
 
-interface AvatarStyle {
-  bg: string;
-  color: string;
-}
-
 interface ContactDetails {
   contactPerson: string;
   position: string;
@@ -49,15 +45,6 @@ const EMPTY_CONTACT_DETAILS: ContactDetails = {
   contactEmail: '',
   contactPhone: '',
 };
-
-/** Decorative avatar colors cycled per member, purely for visual variety. */
-const MEMBER_AVATAR_COLORS: AvatarStyle[] = [
-  { bg: '#dbeafe', color: '#1d4ed8' },
-  { bg: '#fce7f3', color: '#be185d' },
-  { bg: '#ede9fe', color: '#6d28d9' },
-  { bg: '#fef3c7', color: '#b45309' },
-  { bg: '#d1fae5', color: '#047857' },
-];
 
 const TYPE_ICON: Record<CommunicationType, string> = {
   MEETING: 'pi-users',
@@ -598,7 +585,7 @@ export class CommunicationCreateModal implements OnInit {
     return (parts[0][0] + parts[1][0]).toUpperCase();
   }
 
-  avatarFor(id: string): AvatarStyle {
+  avatarFor(id: string): BrandSwatch {
     return MEMBER_AVATAR_COLORS[this.hashCode(id) % MEMBER_AVATAR_COLORS.length];
   }
 

@@ -1,4 +1,5 @@
 import { BusinessEntityType } from '../../core/models/business-entity.model';
+import { ENTITY_TYPE_SWATCH } from '../../core/utils/brand-colors.util';
 
 export interface EntityRowStyle {
   bg: string;
@@ -14,9 +15,9 @@ const TYPE_LABELS: Record<BusinessEntityType, string> = {
 
 /** Avatar look per business entity type, shared by the list rows and the detail header. */
 const TYPE_ROW_STYLES: Record<BusinessEntityType, EntityRowStyle> = {
-  PARTNER: { bg: '#e0e7ff', color: '#4338ca', icon: 'pi-briefcase' },
-  CLIENT: { bg: '#d1fae5', color: '#047857', icon: 'pi-building' },
-  END_USER: { bg: '#fef3c7', color: '#b45309', icon: 'pi-user' },
+  PARTNER: { ...ENTITY_TYPE_SWATCH['PARTNER'], icon: 'pi-briefcase' },
+  CLIENT: { ...ENTITY_TYPE_SWATCH['CLIENT'], icon: 'pi-building' },
+  END_USER: { ...ENTITY_TYPE_SWATCH['END_USER'], icon: 'pi-user' },
 };
 
 export function typeLabel(type: BusinessEntityType): string {

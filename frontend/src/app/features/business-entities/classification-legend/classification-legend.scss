@@ -64,31 +64,31 @@
 }
 
 .legend-row--tier-1 {
-  background: #f0fdf4;
-  border-color: #dcfce7;
+  background: var(--color-success-soft);
+  border-color: color-mix(in srgb, var(--color-success) 30%, var(--color-surface));
 
   .legend-row__tier,
   .legend-row__points {
-    color: #15803d;
+    color: var(--color-success);
   }
 }
 
 .legend-row--tier-2 {
-  background: #fffbeb;
-  border-color: #fde3ad;
+  background: var(--color-warning-soft);
+  border-color: color-mix(in srgb, var(--color-warning) 40%, var(--color-surface));
 
   .legend-row__tier,
   .legend-row__points {
-    color: #b45309;
+    color: color-mix(in srgb, var(--color-warning) 45%, var(--color-text));
   }
 }
 
 .legend-row--tier-3 {
-  background: #fef2f2;
-  border-color: #fbcfcf;
+  background: var(--color-danger-soft);
+  border-color: color-mix(in srgb, var(--color-danger) 30%, var(--color-surface));
 
   .legend-row__tier,
   .legend-row__points {
-    color: #b91c1c;
+    color: var(--color-danger);
   }
 }

@@ -54,24 +54,24 @@ h3 {
   height: 2rem;
   border-radius: 50%;
   border: none;
-  background: #eff6ff;
+  background: var(--color-primary-soft);
   color: var(--color-primary);
   font-size: var(--text-sm);
   cursor: pointer;
   transition: background 0.15s ease, color 0.15s ease;
 
   &:hover {
-    background: #dbeafe;
+    background: var(--color-soft-blue);
     color: var(--color-primary-dark);
   }
 
   &--danger {
-    background: #fef2f2;
+    background: var(--color-danger-soft);
     color: var(--color-danger);
 
     &:hover {
-      background: #fee2e2;
-      color: #b91c1c;
+      background: color-mix(in srgb, var(--color-danger) 18%, var(--color-surface));
+      color: var(--color-danger);
     }
   }
 }
