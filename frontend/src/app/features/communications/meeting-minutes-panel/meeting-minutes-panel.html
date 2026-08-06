@@ -1,9 +1,9 @@
 @if (communication.type === 'MEETING') {
-  <div class="detail-field">
-    <label>
+  <section class="detail-section">
+    <h4 class="detail-section__title">
       <i class="pi pi-file-edit" aria-hidden="true"></i>
-      Meeting Minutes
-    </label>
+      Meeting Minutes &amp; Key Points
+    </h4>
 
     @if (loading()) {
       <p class="detail-hint">Loading…</p>
@@ -12,12 +12,12 @@
     } @else if (editing()) {
       <div class="minutes-form">
         <div class="form-field">
-          <label for="minute-summary">Summary</label>
+          <label for="minute-summary">Meeting Minutes</label>
           <textarea id="minute-summary" rows="3" [(ngModel)]="summaryDraft" placeholder="What was discussed…"></textarea>
         </div>
         <div class="form-field">
-          <label for="minute-decisions">Decisions</label>
-          <textarea id="minute-decisions" rows="2" [(ngModel)]="decisionsDraft" placeholder="What was decided…"></textarea>
+          <label for="minute-decisions">Key Points</label>
+          <textarea id="minute-decisions" rows="2" [(ngModel)]="decisionsDraft" placeholder="Important takeaways…"></textarea>
         </div>
         @if (errorMessage()) {
           <p class="error-text">{{ errorMessage() }}</p>
@@ -31,9 +31,15 @@
       </div>
     } @else if (minute(); as m) {
       <div class="minutes-view">
-        <p class="detail-value">{{ m.summary }}</p>
+        <div class="minutes-card">
+          <span class="minutes-card__label">Meeting Minutes</span>
+          <p class="detail-value">{{ m.summary }}</p>
+        </div>
         @if (m.decisions) {
-          <p class="detail-value minutes-decisions"><strong>Decisions:</strong> {{ m.decisions }}</p>
+          <div class="minutes-card">
+            <span class="minutes-card__label">Key Points</span>
+            <p class="detail-value">{{ m.decisions }}</p>
+          </div>
         }
         <p class="detail-hint">By {{ m.createdBy.name }} · {{ m.updatedAt | date: 'short' }}</p>
         @if (canEdit) {
@@ -46,5 +52,5 @@
         <button type="button" class="btn-link" (click)="startEdit()">Add minutes</button>
       }
     }
-  </div>
+  </section>
 }

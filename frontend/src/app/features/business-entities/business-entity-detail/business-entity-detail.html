@@ -24,14 +24,11 @@
             <span class="bd-chip bd-tier bd-tier--{{ tierPresentation().cssClass }}">
               {{ tierPresentation().label }} · {{ tierPresentation().track }}
             </span>
-            <span class="bd-chip bd-health bd-health--{{ healthCopy(b.health).cssClass }}">
-              {{ healthCopy(b.health).label }}
-            </span>
           </div>
         </div>
         <div class="bd-topbar__actions bd-no-print">
           <button type="button" class="btn bd-btn-primary" (click)="printBrief()">
-            Generate Executive Brief
+            Print Profile
           </button>
           <a class="btn btn-secondary" [routerLink]="['/communications']" [queryParams]="{ entity: e.id }">
             Communications
@@ -56,117 +53,54 @@
       }
 
       <div class="bd-layout">
-        <!-- Identity details — above The verdict -->
-        <aside class="bd-rail">
-          <div class="bd-rail__contact">
-            @if (primaryContact(); as contact) {
-              <span class="bd-avatar">{{ initials(contact.name) }}</span>
-              <div>
-                <p class="bd-rail__name">{{ contact.name }}</p>
-                <p class="bd-rail__meta">{{ contact.position || 'Primary contact' }}</p>
-              </div>
-            } @else {
-              <span class="bd-avatar bd-avatar--empty">{{ initials(e.name) }}</span>
-              <div>
-                <p class="bd-rail__name">No primary contact</p>
-                <p class="bd-rail__meta">Add an attendee below</p>
-              </div>
-            }
-          </div>
-
-          <dl class="bd-rail__facts">
-            <div class="bd-rail__fact bd-rail__fact--owner">
-              <span class="bd-fact-icon" aria-hidden="true"><i class="pi pi-user"></i></span>
-              <div>
-                <dt>Account owner</dt>
-                <dd>{{ b.accountOwner?.name || 'No owner assigned' }}</dd>
-              </div>
-            </div>
-            <div class="bd-rail__fact bd-rail__fact--revenue">
-              <span class="bd-fact-icon" aria-hidden="true"><i class="pi pi-chart-bar"></i></span>
-              <div>
-                <dt>Revenue ({{ b.revenue.priorYear ?? '—' }})</dt>
-                <dd>{{ formatSar(b.revenue.priorYearAmount) }}</dd>
-              </div>
-            </div>
-            <div class="bd-rail__fact bd-rail__fact--budget">
-              <span class="bd-fact-icon" aria-hidden="true"><i class="pi pi-wallet"></i></span>
-              <div>
-                <dt>Customer budget</dt>
-                <dd>{{ formatSar(e.customerBudgetSize) }}</dd>
-              </div>
-            </div>
-            <div class="bd-rail__fact bd-rail__fact--basket">
-              <span class="bd-fact-icon" aria-hidden="true"><i class="pi pi-shopping-bag"></i></span>
-              <div>
-                <dt>Product basket</dt>
-                <dd>{{ b.basket.active + b.basket.blocked + b.basket.planned }} total</dd>
-              </div>
-            </div>
-            <div class="bd-rail__fact bd-rail__fact--contact">
-              <span class="bd-fact-icon" aria-hidden="true"><i class="pi pi-calendar"></i></span>
-              <div>
-                <dt>Last contact</dt>
-                @if (b.lastContact) {
-                  <dd [class.bd-stale]="isStale(b.lastContact.days, 30)">{{ formatDeltaDays(b.lastContact.days) }}</dd>
-                  <p class="bd-rail__fact-sub">{{ b.lastContact.type }}</p>
-                } @else {
-                  <dd>No contact recorded</dd>
-                }
-              </div>
-            </div>
-            <div class="bd-rail__fact bd-rail__fact--touch">
-              <span class="bd-fact-icon" aria-hidden="true"><i class="pi pi-clock"></i></span>
-              <div>
-                <dt>Next touchpoint</dt>
-                @if (b.nextTouch) {
-                  <dd>{{ b.nextTouch.at | date: 'MMM d, y' }}</dd>
-                  <p class="bd-rail__fact-sub">{{ b.nextTouch.type }}</p>
-                } @else {
-                  <dd>Not scheduled</dd>
-                }
-              </div>
-            </div>
-          </dl>
-
-          <div class="bd-next-step">
-            <span class="bd-next-step__icon" aria-hidden="true"><i class="pi pi-file"></i></span>
-            <div class="bd-next-step__body">
-              <p class="bd-next-step__label">Next step</p>
-              @if (b.brief?.nextStepEn) {
-                <p class="bd-next-step__text">{{ b.brief?.nextStepEn }}</p>
-              } @else {
-                <p class="bd-next-step__text bd-next-step__text--empty">
-                  No next step. Schedule a touchpoint or write the ask.
-                </p>
-              }
-              @if (canEdit()) {
-                @if (narrativeEditing() === 'nextStepEn') {
-                  <textarea rows="3" [ngModel]="narrativeDraft()" (ngModelChange)="narrativeDraft.set($event)" name="nextStepDraft" class="bd-no-print"></textarea>
-                  <div class="bd-inline-actions bd-no-print">
-                    <button type="button" class="btn-link" (click)="saveNarrative('nextStepEn')" [disabled]="saving()">Save</button>
-                    <button type="button" class="btn-link" (click)="cancelNarrativeEdit()">Cancel</button>
+        <div class="bd-main">
+          <!-- All metric cards — equal size -->
+          <section class="bd-signals">
+            <aside class="bd-signal bd-signal--contact">
+              <div class="bd-rail__contact">
+                @if (primaryContact(); as contact) {
+                  <span class="bd-avatar">{{ initials(contact.name) }}</span>
+                  <div class="bd-rail__text">
+                    <p class="bd-rail__name">{{ contact.name }}</p>
+                    <p class="bd-rail__meta">{{ contact.position || 'Primary contact' }}</p>
                   </div>
                 } @else {
-                  <button type="button" class="btn-link bd-next-step__edit bd-no-print" (click)="startNarrativeEdit('nextStepEn')">
-                    Edit next step <i class="pi pi-angle-right" aria-hidden="true"></i>
-                  </button>
+                  <span class="bd-avatar bd-avatar--empty">{{ initials(e.name) }}</span>
+                  <div class="bd-rail__text">
+                    <p class="bd-rail__name">No primary contact</p>
+                    <p class="bd-rail__meta">Add an attendee below</p>
+                  </div>
                 }
-              }
-            </div>
-          </div>
-        </aside>
+              </div>
+            </aside>
 
-        <div class="bd-main">
-          <!-- Zone 2: Signal strip — above The verdict -->
-          <section class="bd-signals">
+            <div class="bd-signal">
+              <p class="bd-signal__label">Account owner</p>
+              <p class="bd-signal__value">{{ b.accountOwner?.name || '—' }}</p>
+              <p class="bd-signal__delta" [class.bd-signal__delta--empty]="!b.accountOwner">
+                {{ b.accountOwner ? 'Assigned owner' : 'No owner assigned' }}
+              </p>
+            </div>
+
+            <div class="bd-signal">
+              <p class="bd-signal__label">Relationship health</p>
+              <p class="bd-signal__value bd-health-text bd-health-text--{{ healthCopy(b.health).cssClass }}">
+                {{ healthCopy(b.health).label }}
+              </p>
+              <p class="bd-signal__delta">
+                {{ b.healthIsOverride ? 'Owner override' : 'Derived from revenue, blocked services, contact recency' }}
+              </p>
+            </div>
+
             <div class="bd-signal">
               <p class="bd-signal__label">Revenue YTD</p>
               <p class="bd-signal__value">{{ formatSar(b.revenue.ytdAmount) }}</p>
-              @if (b.revenue.yoyPercent !== null) {
-                <p class="bd-signal__delta bd-signal__delta--pos">↑ {{ b.revenue.yoyPercent }}% of {{ b.revenue.priorYear }} total</p>
+              @if (b.revenue.priorYearAmount !== null && b.revenue.priorYearAmount !== undefined) {
+                <p class="bd-signal__delta">
+                  {{ formatSar(b.revenue.priorYearAmount) }} in {{ b.revenue.priorYear ?? 'prior year' }}
+                </p>
               } @else {
-                <p class="bd-signal__delta bd-signal__delta--empty">Not reported</p>
+                <p class="bd-signal__delta bd-signal__delta--empty">Prior year not reported</p>
               }
               @if (canEdit()) {
                 <button type="button" class="btn-link bd-edit-link bd-signal__edit bd-no-print" (click)="startRevenueEdit()">Edit</button>
@@ -197,21 +131,61 @@
             </div>
 
             <div class="bd-signal">
-              <p class="bd-signal__label">Relationship health</p>
-              <p class="bd-signal__value bd-health-text bd-health-text--{{ healthCopy(b.health).cssClass }}">
-                {{ healthCopy(b.health).label }}
-              </p>
-              <p class="bd-signal__delta">
-                {{ b.healthIsOverride ? 'Owner override' : 'Derived from revenue, blocked services, contact recency' }}
-              </p>
-            </div>
-
-            <div class="bd-signal">
               <p class="bd-signal__label">Product basket</p>
               <p class="bd-signal__value">{{ b.basket.active }} active</p>
               <p class="bd-signal__delta" [class.bd-signal__delta--neg]="b.basket.blocked > 0">
                 {{ b.basket.blocked }} blocked · {{ b.basket.planned }} planned
+                · {{ b.basket.active + b.basket.blocked + b.basket.planned }} total
               </p>
+            </div>
+
+            <div class="bd-signal">
+              <p class="bd-signal__label">Last contact</p>
+              @if (b.lastContact) {
+                <p class="bd-signal__value" [class.bd-stale]="isStale(b.lastContact.days, 30)">{{ formatDeltaDays(b.lastContact.days) }}</p>
+                <p class="bd-signal__delta bd-signal__type">{{ b.lastContact.type }}</p>
+              } @else {
+                <p class="bd-signal__value bd-signal__value--empty">—</p>
+                <p class="bd-signal__delta bd-signal__delta--empty">No contact recorded</p>
+              }
+            </div>
+
+            <div class="bd-signal">
+              <p class="bd-signal__label">Next touchpoint</p>
+              @if (b.nextTouch) {
+                <p class="bd-signal__value">{{ b.nextTouch.at | date: 'MMM d, y' }}</p>
+                <p class="bd-signal__delta bd-signal__type">{{ b.nextTouch.type }}</p>
+              } @else {
+                <p class="bd-signal__value bd-signal__value--empty">—</p>
+                <p class="bd-signal__delta bd-signal__delta--empty">Not scheduled</p>
+              }
+            </div>
+
+            <div class="bd-signal bd-signal--next-step">
+              <p class="bd-signal__label">Next step</p>
+              @if (narrativeEditing() === 'nextStepEn') {
+                <textarea rows="3" [ngModel]="narrativeDraft()" (ngModelChange)="narrativeDraft.set($event)" name="nextStepDraft" class="bd-no-print"></textarea>
+                <div class="bd-inline-actions bd-no-print">
+                  <button type="button" class="btn-link" (click)="saveNarrative('nextStepEn')" [disabled]="saving()">Save</button>
+                  <button type="button" class="btn-link" (click)="cancelNarrativeEdit()">Cancel</button>
+                </div>
+              } @else if (b.brief?.nextStepEn) {
+                <p class="bd-signal__body">{{ b.brief?.nextStepEn }}</p>
+                @if (canEdit()) {
+                  <button type="button" class="btn-link bd-edit-link bd-signal__edit bd-no-print" (click)="startNarrativeEdit('nextStepEn')">
+                    Edit
+                  </button>
+                }
+              } @else {
+                <p class="bd-signal__body bd-signal__body--empty">
+                  No next step. Schedule a touchpoint or write the ask.
+                </p>
+                @if (canEdit()) {
+                  <button type="button" class="btn-link bd-edit-link bd-signal__edit bd-no-print" (click)="startNarrativeEdit('nextStepEn')">
+                    Edit
+                  </button>
+                }
+              }
             </div>
           </section>
 
@@ -491,7 +465,6 @@
           <!-- Zone 5: Operator surface -->
           @if (isOperator()) {
             <div class="bd-operator bd-no-print">
-              <app-entity-summary-panel [entityId]="entityId" />
               <app-entity-tasks-panel [entityId]="entityId" />
 
               <div class="card">

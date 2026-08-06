@@ -75,6 +75,7 @@ const createSchema = z.object({
   meetingMode: z.nativeEnum(MeetingMode).optional().nullable(),
   meetingLink: z.string().optional().nullable(),
   location: z.string().optional().nullable(),
+  durationMinutes: z.number().int().positive().max(24 * 60).optional().nullable(),
   participantIds: z.array(z.string().min(1)).min(1),
   entityAttendeeIds: z.array(z.string().min(1)).optional(),
 });
@@ -225,10 +226,13 @@ router.post(
     await assertBusinessEntityExists(rest.businessEntityId);
     const attendeeIds = unique(entityAttendeeIds ?? []);
     await assertEntityAttendees(rest.businessEntityId, attendeeIds);
+    const meetingFields = resolveMeetingFields(rest.type, rest);
     const communication = await prisma.communication.create({
       data: {
         ...rest,
-        ...resolveMeetingFields(rest.type, rest),
+        ...meetingFields,
+        // Duration only applies to meetings — drop it for calls/messages.
+        durationMinutes: rest.type === CommunicationType.MEETING ? (rest.durationMinutes ?? null) : null,
         participants: { connect: participantIds.map((id) => ({ id })) },
         entityAttendees: { connect: attendeeIds.map((id) => ({ id })) },
       },
@@ -253,6 +257,7 @@ const updateSchema = z.object({
   meetingMode: z.nativeEnum(MeetingMode).optional().nullable(),
   meetingLink: z.string().optional().nullable(),
   location: z.string().optional().nullable(),
+  durationMinutes: z.number().int().positive().max(24 * 60).optional().nullable(),
   participantIds: z.array(z.string().min(1)).optional(),
   entityAttendeeIds: z.array(z.string().min(1)).optional(),
 });
@@ -285,6 +290,12 @@ router.put(
         data: {
           ...rest,
           ...resolveMeetingFields(rest.type ?? existing.type, rest, existing),
+          durationMinutes:
+            (rest.type ?? existing.type) === CommunicationType.MEETING
+              ? rest.durationMinutes === undefined
+                ? undefined
+                : rest.durationMinutes
+              : null,
           ...(participantIds ? { participants: { set: participantIds.map((id) => ({ id })) } } : {}),
           ...(entityAttendeeIds
             ? { entityAttendees: { set: unique(entityAttendeeIds).map((id) => ({ id })) } }

@@ -25,6 +25,7 @@ export interface CommunicationPayload {
   meetingMode?: MeetingMode | null;
   meetingLink?: string | null;
   location?: string | null;
+  durationMinutes?: number | null;
   participantIds: string[];
   entityAttendeeIds?: string[];
 }

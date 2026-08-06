@@ -21,7 +21,6 @@ import { BusinessEntityEditModal } from '../business-entity-edit-modal/business-
 import { BusinessEntityAssignGroupModal } from '../business-entity-assign-group-modal/business-entity-assign-group-modal';
 import { Modal, ModalFooter } from '../../../shared/components/modal/modal';
 import { BusinessEntityAttendees } from '../business-entity-attendees/business-entity-attendees';
-import { EntitySummaryPanel } from '../entity-summary-panel/entity-summary-panel';
 import { EntityTasksPanel } from '../entity-tasks-panel/entity-tasks-panel';
 import {
   FieldHistoryEntry,
@@ -62,7 +61,6 @@ type NarrativeKey =
     DatePipe,
     BusinessEntityEditModal,
     BusinessEntityAttendees,
-    EntitySummaryPanel,
     EntityTasksPanel,
     Modal,
     ModalFooter,

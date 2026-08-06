@@ -2,6 +2,7 @@ import { Component, EventEmitter, Input, OnInit, Output, inject, signal } from '
 import { FormBuilder, FormsModule, ReactiveFormsModule, Validators } from '@angular/forms';
 import { CommunicationsService } from '../../../core/services/communications.service';
 import { BusinessEntitiesService } from '../../../core/services/business-entities.service';
+import { MeetingMessagesService } from '../../../core/services/meeting-messages.service';
 import {
   Communication,
   CommunicationAttachment,
@@ -129,6 +130,7 @@ export class CommunicationCreateModal implements OnInit {
   private readonly fb = inject(FormBuilder);
   private readonly communicationsService = inject(CommunicationsService);
   private readonly entitiesService = inject(BusinessEntitiesService);
+  private readonly meetingMessagesService = inject(MeetingMessagesService);
 
   readonly saving = signal(false);
   readonly errorMessage = signal<string | null>(null);
@@ -180,6 +182,8 @@ export class CommunicationCreateModal implements OnInit {
     meetingMode: this.fb.control<MeetingMode | null>(null),
     meetingLink: [''],
     location: [''],
+    durationMinutes: this.fb.control<number | null>(null),
+    keyPoints: [''],
     notes: [''],
     businessEntityId: ['', [Validators.required]],
     scheduledDate: ['', [Validators.required]],
@@ -196,6 +200,8 @@ export class CommunicationCreateModal implements OnInit {
         meetingMode: this.editing.meetingMode ?? null,
         meetingLink: this.editing.meetingLink ?? '',
         location: this.editing.location ?? '',
+        durationMinutes: this.editing.durationMinutes ?? null,
+        keyPoints: '',
         notes: this.editing.notes ?? '',
         businessEntityId: this.editing.businessEntity?.id ?? this.editing.businessEntityId ?? '',
         scheduledDate: toDateInputValue(scheduledAt),
@@ -219,6 +225,14 @@ export class CommunicationCreateModal implements OnInit {
         },
         error: () => this.loadingAttachments.set(false),
       });
+      if (this.editing.type === 'MEETING') {
+        this.meetingMessagesService.getMinute(this.editing.id).subscribe({
+          next: (minute) => {
+            if (!minute) return;
+            this.form.controls.keyPoints.setValue(minute.decisions ?? minute.summary ?? '');
+          },
+        });
+      }
     } else if (this.defaultDate) {
       this.form.controls.scheduledDate.setValue(this.defaultDate);
     }
@@ -514,6 +528,8 @@ export class CommunicationCreateModal implements OnInit {
       this.form.controls.meetingMode.setValue(null);
       this.form.controls.meetingLink.setValue('');
       this.form.controls.location.setValue('');
+      this.form.controls.durationMinutes.setValue(null);
+      this.form.controls.keyPoints.setValue('');
     }
     if (type !== 'MESSAGE') {
       // Message body only applies to messages.
@@ -561,15 +577,17 @@ export class CommunicationCreateModal implements OnInit {
 
   /** A meeting needs a mode, and each mode needs its own detail; a message needs its body. */
   private syncMeetingValidators(): void {
-    const { meetingMode, meetingLink, location, notes } = this.form.controls;
+    const { meetingMode, meetingLink, location, durationMinutes, notes } = this.form.controls;
     const isMeeting = this.isMeeting;
     meetingMode.setValidators(isMeeting ? [Validators.required] : []);
     meetingLink.setValidators(isMeeting && meetingMode.value === 'ONLINE' ? [Validators.required] : []);
     location.setValidators(isMeeting && meetingMode.value === 'OFFLINE' ? [Validators.required] : []);
+    durationMinutes.setValidators(isMeeting ? [Validators.min(1), Validators.max(1440)] : []);
     notes.setValidators(this.isMessage ? [Validators.required] : []);
     meetingMode.updateValueAndValidity({ emitEvent: false });
     meetingLink.updateValueAndValidity({ emitEvent: false });
     location.updateValueAndValidity({ emitEvent: false });
+    durationMinutes.updateValueAndValidity({ emitEvent: false });
     notes.updateValueAndValidity({ emitEvent: false });
   }
 
@@ -755,6 +773,7 @@ export class CommunicationCreateModal implements OnInit {
       meetingMode,
       meetingLink,
       location,
+      durationMinutes,
       notes,
       businessEntityId,
       scheduledDate,
@@ -764,6 +783,7 @@ export class CommunicationCreateModal implements OnInit {
     const { contactPerson, position, contactEmail, contactPhone } = this.contactDetails;
     const isMeeting = type === 'MEETING';
     const isMessage = type === 'MESSAGE';
+    const parsedDuration = Number(durationMinutes);
     const payload = {
       type: type!,
       businessEntityId: businessEntityId!,
@@ -771,6 +791,7 @@ export class CommunicationCreateModal implements OnInit {
       meetingMode: isMeeting ? meetingMode : null,
       meetingLink: isMeeting && meetingMode === 'ONLINE' ? meetingLink!.trim() : null,
       location: isMeeting && meetingMode === 'OFFLINE' ? location!.trim() : null,
+      durationMinutes: isMeeting && Number.isFinite(parsedDuration) && parsedDuration > 0 ? parsedDuration : null,
       notes: isMessage ? notes!.trim() : null,
       // Snapshot of the entity name and type so past communications keep their labels if the entity changes.
       organization: this.selectedEntity?.name ?? null,
@@ -790,8 +811,10 @@ export class CommunicationCreateModal implements OnInit {
 
     request.subscribe({
       next: (communication) => {
-        this.saving.set(false);
-        this.uploadPendingAttachments(communication);
+        this.persistMeetingMinutes(communication, () => {
+          this.saving.set(false);
+          this.uploadPendingAttachments(communication);
+        });
       },
       error: () => {
         this.errorMessage.set(
@@ -800,6 +823,31 @@ export class CommunicationCreateModal implements OnInit {
             : "Couldn't schedule this communication — try again.",
         );
         this.saving.set(false);
+      },
+    });
+  }
+
+  /**
+   * Optional key points for meetings. Stored as the minute summary so a later
+   * write-up can expand it from the detail view.
+   */
+  private persistMeetingMinutes(communication: Communication, done: () => void): void {
+    if (communication.type !== 'MEETING') {
+      done();
+      return;
+    }
+    const keyPoints = this.form.controls.keyPoints.value?.trim() ?? '';
+    if (!keyPoints) {
+      done();
+      return;
+    }
+    this.meetingMessagesService.saveMinute(communication.id, { summary: keyPoints, decisions: null }).subscribe({
+      next: () => done(),
+      error: () => {
+        this.errorMessage.set(
+          `${this.editing ? 'Changes were saved' : 'Scheduled'}, but key points could not be saved.`,
+        );
+        done();
       },
     });
   }

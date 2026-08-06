@@ -239,6 +239,8 @@ model Communication {
   meetingMode MeetingMode?
   meetingLink String?
   location    String?
+  /// How long the meeting is planned to last, in minutes. Meetings only.
+  durationMinutes Int?
 
   // The customer/partner this communication is with. Contact fields above are
   // snapshots taken at scheduling time, so they survive later entity edits.

@@ -40,6 +40,8 @@ export interface Communication {
   meetingMode?: MeetingMode | null;
   meetingLink?: string | null;
   location?: string | null;
+  /** Meetings only: planned length in minutes. */
+  durationMinutes?: number | null;
   participants: Pick<User, 'id' | 'name' | 'email' | 'role'>[];
   /** Who joins from the business entity's side, picked from that entity's attendees. */
   entityAttendees?: BusinessEntityAttendee[];

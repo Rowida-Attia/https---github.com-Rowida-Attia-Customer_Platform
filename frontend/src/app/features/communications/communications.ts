@@ -10,13 +10,14 @@ import { GroupsService } from '../../core/services/groups.service';
 import { AuthService } from '../../core/services/auth.service';
 import {
   Communication,
+  CommunicationAttachment,
   CommunicationStatus,
   CommunicationType,
   MeetingMode,
 } from '../../core/models/communication.model';
 import { BusinessEntity, BusinessEntityAttendee, BusinessEntityType } from '../../core/models/business-entity.model';
 import { Group } from '../../core/models/group.model';
-import { User } from '../../core/models/user.model';
+import { Role, User } from '../../core/models/user.model';
 import {
   communicationStatusLabel,
   communicationTypeIcon,
@@ -355,6 +356,30 @@ export class Communications implements OnInit {
 
   meetingModeLabel(mode: MeetingMode): string {
     return MEETING_MODE_LABEL[mode] ?? mode;
+  }
+
+  roleLabel(role: Role): string {
+    return role === 'ADMIN' ? 'elm admin' : 'elm member';
+  }
+
+  formatFileSize(bytes: number): string {
+    if (bytes < 1024) return `${bytes} B`;
+    if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(1)} KB`;
+    return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
+  }
+
+  downloadAttachment(communication: Communication, attachment: CommunicationAttachment): void {
+    this.communicationsService.downloadAttachment(communication.id, attachment.id).subscribe({
+      next: (blob) => {
+        const url = URL.createObjectURL(blob);
+        const link = document.createElement('a');
+        link.href = url;
+        link.download = attachment.fileName;
+        link.click();
+        URL.revokeObjectURL(url);
+      },
+      error: () => this.errorMessage.set(`Couldn't download ${attachment.fileName} — try again.`),
+    });
   }
 
   eventTitle(communication: Communication): string {

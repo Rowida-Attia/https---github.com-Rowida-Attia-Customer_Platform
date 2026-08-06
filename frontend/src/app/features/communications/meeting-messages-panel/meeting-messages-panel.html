@@ -1,11 +1,11 @@
-<div class="detail-field">
-  <label>
+<section class="detail-section">
+  <h4 class="detail-section__title">
     <i class="pi pi-comments" aria-hidden="true"></i>
     Messages
     @if (messages().length > 0) {
       <span class="detail-count">{{ messages().length }}</span>
     }
-  </label>
+  </h4>
 
   @if (loading()) {
     <p class="detail-hint">Loading…</p>
@@ -69,4 +69,4 @@
       <p class="error-text">{{ errorMessage() }}</p>
     }
   }
-</div>
+</section>
