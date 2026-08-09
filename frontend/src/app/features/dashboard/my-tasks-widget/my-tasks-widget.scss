@@ -6,7 +6,7 @@
   background: linear-gradient(
     135deg,
     var(--color-surface) 0%,
-    color-mix(in srgb, #f8914f 5%, var(--color-surface)) 100%
+    color-mix(in srgb, #00b8ff 5%, var(--color-surface)) 100%
   );
 
   &::before {
@@ -16,7 +16,7 @@
     left: 0;
     right: 0;
     height: 3px;
-    background: var(--gradient-sunset);
+    background: var(--gradient-ocean-dusk);
   }
 }
 

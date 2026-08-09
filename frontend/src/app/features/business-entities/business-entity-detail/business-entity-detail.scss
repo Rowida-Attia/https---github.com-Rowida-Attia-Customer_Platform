@@ -262,7 +262,7 @@
 // Same "one editable read for leadership" data as before (verdictEn), just
 // framed as a brief with a health-colored icon + heading instead of a plain
 // uppercase label, and tinted to the entity's relationship health rather than
-// always the primary orange.
+// always the primary accent.
 
 .bd-verdict {
   position: relative;
@@ -407,13 +407,6 @@
   }
 }
 
-.bd-signals-followup {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr);
-  gap: 0.85rem;
-  align-items: stretch;
-}
-
 .bd-signal {
   background: var(--bd-surface);
   border: 1px solid var(--bd-line);
@@ -519,31 +512,6 @@
     }
   }
 
-  &--next-step {
-    background: color-mix(in srgb, var(--color-primary) 5%, var(--bd-surface));
-    border-color: color-mix(in srgb, var(--color-primary) 18%, var(--bd-line));
-
-    .bd-signal__label {
-      color: var(--color-primary);
-      font-weight: 700;
-    }
-
-    textarea {
-      width: 100%;
-      font-family: inherit;
-      padding: 0.55rem 0.7rem;
-      border: 1px solid var(--bd-line);
-      border-radius: var(--bd-r-md);
-      margin-bottom: 0.4rem;
-      background: var(--bd-surface);
-      font-size: 0.875rem;
-      line-height: 1.45;
-      resize: vertical;
-      min-height: 3.5rem;
-      flex: 1;
-    }
-  }
-
   // Bold gradient treatment for the four headline KPI cards — same recipe as
   // .metric-card on the dashboard (mix-and-match ELME gradients, white text,
   // glow shadow) so the profile's hero row reads as one visual family with
@@ -602,34 +570,16 @@
     }
   }
 
-  &--hero-revenue {
+  // All headline KPI cards share the ocean-dusk blue gradient.
+  &--hero-revenue,
+  &--hero-progress,
+  &--hero-budget,
+  &--hero-health,
+  &--hero-health--health-growing,
+  &--hero-health--health-stable,
+  &--hero-health--health-at-risk {
     --card-gradient: var(--gradient-ocean-dusk);
     --card-glow: #00b8ff;
-  }
-
-  &--hero-progress {
-    --card-gradient: var(--gradient-sunset);
-    --card-glow: #f45233;
-  }
-
-  &--hero-budget {
-    --card-gradient: var(--gradient-violet-ink);
-    --card-glow: #642a91;
-  }
-
-  &--hero-health {
-    &--health-growing {
-      --card-gradient: var(--gradient-clear);
-      --card-glow: #459606;
-    }
-    &--health-stable {
-      --card-gradient: linear-gradient(135deg, #3c4b75, #041043);
-      --card-glow: #3c4b75;
-    }
-    &--health-at-risk {
-      --card-gradient: var(--gradient-alert);
-      --card-glow: #a32011;
-    }
   }
 }
 
@@ -785,6 +735,25 @@
   margin-top: 0.45rem;
 }
 
+.bd-engagement-text {
+  margin: 0;
+  font-size: 0.9375rem;
+  line-height: 1.55;
+  color: var(--bd-ink);
+
+  &__blocked {
+    color: var(--color-danger);
+  }
+
+  &__planned {
+    color: var(--bd-risk);
+  }
+
+  &__sep {
+    color: var(--bd-ink-soft);
+  }
+}
+
 .bd-chip-list {
   list-style: none;
   margin: 0;
@@ -927,7 +896,6 @@
 
   .bd-signals-hero,
   .bd-signals-secondary,
-  .bd-signals-followup,
   .bd-narratives {
     gap: 0.75rem;
   }
@@ -999,10 +967,6 @@
     .bd-signals-hero,
     .bd-signals-secondary {
       grid-template-columns: repeat(4, minmax(0, 1fr));
-    }
-
-    .bd-signals-followup {
-      grid-template-columns: minmax(0, 1fr);
     }
 
     .bd-narratives {

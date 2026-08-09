@@ -176,36 +176,6 @@
             </div>
           </section>
 
-          <!-- Zone 2c: Follow-up row — kept, demoted below the headline grid -->
-          <section class="bd-signals-followup">
-            <div class="bd-signal bd-signal--next-step">
-              <p class="bd-signal__label">Next step</p>
-              @if (narrativeEditing() === 'nextStepEn') {
-                <textarea rows="3" [ngModel]="narrativeDraft()" (ngModelChange)="narrativeDraft.set($event)" name="nextStepDraft" class="bd-no-print"></textarea>
-                <div class="bd-inline-actions bd-no-print">
-                  <button type="button" class="btn-link" (click)="saveNarrative('nextStepEn')" [disabled]="saving()">Save</button>
-                  <button type="button" class="btn-link" (click)="cancelNarrativeEdit()">Cancel</button>
-                </div>
-              } @else if (b.brief?.nextStepEn) {
-                <p class="bd-signal__body">{{ b.brief?.nextStepEn }}</p>
-                @if (canEdit()) {
-                  <button type="button" class="btn-link bd-edit-link bd-signal__edit bd-no-print" (click)="startNarrativeEdit('nextStepEn')">
-                    Edit
-                  </button>
-                }
-              } @else {
-                <p class="bd-signal__body bd-signal__body--empty">
-                  No next step. Schedule a touchpoint or write the ask.
-                </p>
-                @if (canEdit()) {
-                  <button type="button" class="btn-link bd-edit-link bd-signal__edit bd-no-print" (click)="startNarrativeEdit('nextStepEn')">
-                    Edit
-                  </button>
-                }
-              }
-            </div>
-          </section>
-
           <!-- Zone 1: CEO Brief (restyled verdict) -->
           <section class="bd-verdict bd-verdict--{{ healthCopy(b.health).cssClass }}">
             <div class="bd-verdict__head">
@@ -254,7 +224,7 @@
               </div>
               @if (b.basket.products.length === 0) {
                 <p class="bd-narrative__empty">No products linked. Assign active services so the basket count is real.</p>
-              } @else {
+              } @else if (addProductOpen()) {
                 <ul class="bd-chip-list">
                   @for (item of b.basket.products; track item.id) {
                     <li>
@@ -271,6 +241,15 @@
                     </li>
                   }
                 </ul>
+              } @else {
+                <p class="bd-engagement-text">
+                  @for (item of b.basket.products; track item.id; let last = $last) {
+                    <span
+                      [class.bd-engagement-text__blocked]="item.status === 'BLOCKED'"
+                      [class.bd-engagement-text__planned]="item.status === 'PLANNED'"
+                    >{{ item.product.nameEn }}</span>@if (!last){<span class="bd-engagement-text__sep">, </span>}
+                  }
+                </p>
               }
               @if (canEdit() && addProductOpen()) {
                 <div class="bd-add-product bd-no-print">
@@ -292,7 +271,7 @@
                     <option value="PLANNED">Planned</option>
                   </select>
                   <button type="button" class="btn-link" (click)="submitAddProduct()" [disabled]="saving()">Add</button>
-                  <button type="button" class="btn-link" (click)="cancelAddProduct()">Cancel</button>
+                  <button type="button" class="btn-link" (click)="cancelAddProduct()">Done</button>
                 </div>
               }
             </article>

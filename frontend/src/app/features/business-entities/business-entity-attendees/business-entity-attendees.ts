@@ -8,10 +8,11 @@ import {
   toAttendeePayload,
 } from '../../../core/utils/attendee-form.util';
 import { ConfirmDialog } from '../../../shared/components/confirm-dialog/confirm-dialog';
+import { Modal, ModalFooter } from '../../../shared/components/modal/modal';
 
 @Component({
   selector: 'app-business-entity-attendees',
-  imports: [ReactiveFormsModule, ConfirmDialog],
+  imports: [ReactiveFormsModule, ConfirmDialog, Modal, ModalFooter],
   templateUrl: './business-entity-attendees.html',
   styleUrl: './business-entity-attendees.scss',
 })
@@ -79,6 +80,7 @@ export class BusinessEntityAttendees implements OnInit {
   cancel(): void {
     this.formOpen.set(false);
     this.editingId.set(null);
+    this.errorMessage.set(null);
   }
 
   save(): void {

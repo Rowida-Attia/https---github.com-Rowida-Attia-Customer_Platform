@@ -11,11 +11,6 @@ h2 {
   margin-bottom: 0.25rem;
 }
 
-h3 {
-  font-size: var(--text-base);
-  margin: 0 0 0.75rem 0;
-}
-
 .hint {
   color: var(--color-text-muted);
   font-size: var(--text-sm);
@@ -33,17 +28,6 @@ h3 {
 .actions-col {
   width: 6rem;
   white-space: nowrap;
-}
-
-.attendee-form {
-  margin-top: 1.25rem;
-  padding-top: 1.25rem;
-  border-top: 1px solid var(--color-border);
-}
-
-.actions-row {
-  display: flex;
-  gap: 0.75rem;
 }
 
 .btn-circle {

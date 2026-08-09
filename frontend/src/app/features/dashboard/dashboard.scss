@@ -62,34 +62,10 @@ h2 {
   }
 }
 
-// Mix-and-match ELME gradient per insight card — bold treatment for the
-// dashboard's hero row. Panels further down the page use a subtler version
-// of the same palette (see .panel-card and .attention below).
+// Shared ocean-dusk blue gradient for all dashboard insight cards.
 .metric-grid .metric-card {
-  &:nth-child(1) {
-    --card-gradient: var(--gradient-sunset);
-    --card-glow: #f45233;
-  }
-
-  &:nth-child(2) {
-    --card-gradient: var(--gradient-violet-ink);
-    --card-glow: #642a91;
-  }
-
-  &:nth-child(3) {
-    --card-gradient: var(--gradient-ocean-dusk);
-    --card-glow: #00b8ff;
-  }
-
-  &:nth-child(4) {
-    --card-gradient: var(--gradient-ember-violet);
-    --card-glow: #f8914f;
-  }
-
-  &:nth-child(5) {
-    --card-gradient: var(--gradient-violet-ember);
-    --card-glow: #642a91;
-  }
+  --card-gradient: var(--gradient-ocean-dusk);
+  --card-glow: #00b8ff;
 }
 
 .metric-card__icon {
@@ -271,11 +247,11 @@ h2 {
 }
 
 .panel-card--upcoming {
-  --panel-accent: var(--gradient-ember-violet);
+  --panel-accent: var(--gradient-ocean-dusk);
   --panel-wash: linear-gradient(
     135deg,
     var(--color-surface) 0%,
-    color-mix(in srgb, #642a91 5%, var(--color-surface)) 100%
+    color-mix(in srgb, #00b8ff 5%, var(--color-surface)) 100%
   );
 }
 

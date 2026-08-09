@@ -3,10 +3,10 @@
 }
 
 :root {
-  // ELME brand palette — interactive primary is Main-Orange; ink is Main-Dark-Blue.
-  --color-primary: #f8914f;
-  --color-primary-dark: #f45233;
-  --color-primary-soft: color-mix(in srgb, #f8914f 10%, white);
+  // ELME brand palette — interactive primary is sky blue (ocean-dusk start); ink is Main-Dark-Blue.
+  --color-primary: #00b8ff;
+  --color-primary-dark: #0087c7;
+  --color-primary-soft: color-mix(in srgb, #00b8ff 12%, white);
   --color-accent: #642a91;
   --color-accent-soft: color-mix(in srgb, #642a91 20%, white);
   --color-bg: #eeecec;

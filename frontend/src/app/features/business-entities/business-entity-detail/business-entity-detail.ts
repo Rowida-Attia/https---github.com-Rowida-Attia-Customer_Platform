@@ -50,8 +50,7 @@ type NarrativeKey =
   | 'challengesEn'
   | 'growthEn'
   | 'experienceEn'
-  | 'cadenceEn'
-  | 'nextStepEn';
+  | 'cadenceEn';
 
 @Component({
   selector: 'app-business-entity-detail',
@@ -385,7 +384,8 @@ export class BusinessEntityDetail implements OnInit {
     this.entitiesService.upsertEntityProduct(this.entityId, form).subscribe({
       next: () => {
         this.saving.set(false);
-        this.addProductOpen.set(false);
+        const firstAvailable = this.availableCatalogProducts().find((p) => p.id !== form.productId);
+        this.addProductForm.set({ productId: firstAvailable?.id ?? '', status: 'ACTIVE' });
         this.refreshBriefingOnly();
       },
       error: () => {
