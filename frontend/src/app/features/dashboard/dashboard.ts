@@ -1,17 +1,22 @@
 import { Component, OnInit, computed, inject, signal } from '@angular/core';
 import { DatePipe } from '@angular/common';
 import { RouterLink } from '@angular/router';
+import { TranslateModule, TranslateService } from '@ngx-translate/core';
 import { forkJoin } from 'rxjs';
 import { DashboardService } from '../../core/services/dashboard.service';
 import { CommunicationsService } from '../../core/services/communications.service';
 import { DashboardSummary, IncompleteEntitySummary } from '../../core/models/dashboard.model';
 import { Communication } from '../../core/models/communication.model';
 import { AuthService } from '../../core/services/auth.service';
-import { previousSnapshot, summarizeAudit } from '../../core/utils/audit-summary.util';
+import { LocaleService } from '../../core/services/locale.service';
 import {
-  communicationTypeIcon,
-  communicationTypeLabel,
-} from '../../core/utils/communication-presentation.util';
+  AuditSummaryI18n,
+  previousSnapshot,
+  summarizeAudit,
+  translateAuditSummary,
+} from '../../core/utils/audit-summary.util';
+import { communicationTypeIcon } from '../../core/utils/communication-presentation.util';
+import { fieldLabelKeyFor } from '../business-entities/entity-presentation.util';
 import { GrowthSatisfactionWidget } from './growth-satisfaction-widget/growth-satisfaction-widget';
 import { Tier1CardsWidget } from './tier1-cards-widget/tier1-cards-widget';
 import { MyTasksWidget } from './my-tasks-widget/my-tasks-widget';
@@ -19,7 +24,7 @@ import { CommunicationDetailModal } from '../communications/communication-detail
 
 interface ActivityItem {
   id: string;
-  summary: string;
+  summary: AuditSummaryI18n;
   entityId: string;
   entityName: string;
   changedBy: string;
@@ -35,6 +40,7 @@ const ACTIVITY_EXPANDED_TAKE = 40;
   imports: [
     RouterLink,
     DatePipe,
+    TranslateModule,
     GrowthSatisfactionWidget,
     Tier1CardsWidget,
     MyTasksWidget,
@@ -46,7 +52,9 @@ const ACTIVITY_EXPANDED_TAKE = 40;
 export class Dashboard implements OnInit {
   private readonly dashboardService = inject(DashboardService);
   private readonly communicationsService = inject(CommunicationsService);
+  private readonly translate = inject(TranslateService);
   readonly auth = inject(AuthService);
+  readonly locale = inject(LocaleService);
 
   readonly summary = signal<DashboardSummary | null>(null);
   /** Same records as the Communications page — Upcoming/Overdue are derived from this. */
@@ -96,6 +104,11 @@ export class Dashboard implements OnInit {
 
   readonly activityHasMore = computed(() => this.summary()?.activityHasMore ?? false);
 
+  formatActivitySummary(summary: AuditSummaryI18n): string {
+    this.locale.locale();
+    return translateAuditSummary(summary, this.translate);
+  }
+
   ngOnInit(): void {
     this.refresh();
   }
@@ -113,7 +126,7 @@ export class Dashboard implements OnInit {
         this.loading.set(false);
       },
       error: () => {
-        this.errorMessage.set("Couldn't load the dashboard. Check your connection and try again.");
+        this.errorMessage.set('errors.dashboard.loadFailed');
         this.loading.set(false);
       },
     });
@@ -150,23 +163,29 @@ export class Dashboard implements OnInit {
   }
 
   typeLabel(communication: Communication): string {
-    return communicationTypeLabel(communication.type);
+    return `presentation.communicationType.${communication.type}`;
   }
 
   counterpart(communication: Communication): string {
-    return communication.businessEntity?.name || communication.organization || 'No business entity';
+    return communication.businessEntity?.name || communication.organization || 'dashboard.attention.noBusinessEntity';
   }
 
-  participantNames(communication: Communication): string {
+  participantCount(communication: Communication): number {
+    return communication.participants.length;
+  }
+
+  participantNamesShort(communication: Communication): string {
     const names = communication.participants.map((p) => p.name);
-    if (names.length === 0) return 'No participants yet';
-    if (names.length <= 2) return names.join(' and ');
-    return `${names[0]}, ${names[1]} and ${names.length - 2} more`;
+    if (names.length <= 2) return names.join(' · ');
+    return `${names[0]}, ${names[1]}`;
   }
 
-  missingSummary(entity: IncompleteEntitySummary): string {
-    if (entity.missing.length === METRIC_FIELD_COUNT) return 'No metrics recorded yet';
-    return `Missing ${entity.missing.join(', ')}`;
+  isFullyMissing(entity: IncompleteEntitySummary): boolean {
+    return entity.missing.length === METRIC_FIELD_COUNT;
+  }
+
+  missingFields(entity: IncompleteEntitySummary): string {
+    return entity.missing.map((label) => this.translate.instant(fieldLabelKeyFor(label))).join(', ');
   }
 
   meetingQueryParams(communication: Communication): { date: string; highlight: string } {

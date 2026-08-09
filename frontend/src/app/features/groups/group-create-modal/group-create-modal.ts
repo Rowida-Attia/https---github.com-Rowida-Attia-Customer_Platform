@@ -1,6 +1,7 @@
 import { Component, EventEmitter, OnInit, Output, computed, inject, signal } from '@angular/core';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { HttpErrorResponse } from '@angular/common/http';
+import { TranslateModule, TranslateService } from '@ngx-translate/core';
 import { forkJoin } from 'rxjs';
 import { GroupsService } from '../../../core/services/groups.service';
 import { UsersService } from '../../../core/services/users.service';
@@ -18,7 +19,7 @@ import { Modal, ModalFooter } from '../../../shared/components/modal/modal';
 
 @Component({
   selector: 'app-group-create-modal',
-  imports: [ReactiveFormsModule, Modal, ModalFooter],
+  imports: [ReactiveFormsModule, TranslateModule, Modal, ModalFooter],
   templateUrl: './group-create-modal.html',
   styleUrl: './group-create-modal.scss',
 })
@@ -30,6 +31,7 @@ export class GroupCreateModal implements OnInit {
   private readonly groupsService = inject(GroupsService);
   private readonly usersService = inject(UsersService);
   private readonly entitiesService = inject(BusinessEntitiesService);
+  private readonly translate = inject(TranslateService);
 
   readonly saving = signal(false);
   readonly errorMessage = signal<string | null>(null);
@@ -86,7 +88,7 @@ export class GroupCreateModal implements OnInit {
         this.loadingOptions.set(false);
       },
       error: () => {
-        this.errorMessage.set("Couldn't load members and business entities. Close and try again.");
+        this.errorMessage.set('errors.groups.createOptionsLoadFailed');
         this.loadingOptions.set(false);
       },
     });
@@ -139,8 +141,12 @@ export class GroupCreateModal implements OnInit {
     return ENTITY_TYPE_SWATCH[entity.type] ?? ENTITY_TYPE_FALLBACK;
   }
 
-  formatType(type: string): string {
-    return type.replace(/_/g, ' ');
+  entityTypeKey(type: string): string {
+    return `presentation.entityType.${type}`;
+  }
+
+  roleKey(role: string): string {
+    return `presentation.role.${role.toLowerCase()}`;
   }
 
   private hashCode(value: string): number {
@@ -157,7 +163,9 @@ export class GroupCreateModal implements OnInit {
       return;
     }
     if (this.duplicateName()) {
-      this.errorMessage.set(`A group named "${this.nameDraft().trim()}" already exists.`);
+      this.errorMessage.set(
+        this.translate.instant('groups.create.duplicateName', { name: this.nameDraft().trim() }),
+      );
       return;
     }
     this.errorMessage.set(null);
@@ -177,10 +185,7 @@ export class GroupCreateModal implements OnInit {
         },
         error: (err: HttpErrorResponse) => {
           const serverMessage = typeof err.error?.message === 'string' ? err.error.message : null;
-          this.errorMessage.set(
-            serverMessage ??
-              "Couldn't create the group. If the name is already in use, try a different one.",
-          );
+          this.errorMessage.set(serverMessage ?? 'errors.groups.createFailed');
           this.saving.set(false);
         },
       });

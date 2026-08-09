@@ -70,7 +70,7 @@
   font-weight: 600;
 
   .badge {
-    margin-left: 0.4rem;
+    margin-inline-start: 0.4rem;
     font-weight: 600;
   }
 }
@@ -91,7 +91,7 @@
 }
 
 .actions {
-  text-align: right;
+  text-align: end;
   white-space: nowrap;
 }
 

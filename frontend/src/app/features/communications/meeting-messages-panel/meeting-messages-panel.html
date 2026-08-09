@@ -1,17 +1,17 @@
 <section class="detail-section">
   <h4 class="detail-section__title">
     <i class="pi pi-comments" aria-hidden="true"></i>
-    Messages
+    {{ 'communications.messages.title' | translate }}
     @if (messages().length > 0) {
       <span class="detail-count">{{ messages().length }}</span>
     }
   </h4>
 
   @if (loading()) {
-    <p class="detail-hint">Loading…</p>
+    <p class="detail-hint">{{ 'common.loading' | translate }}</p>
   } @else {
     @if (messages().length === 0 && !addingMilestone()) {
-      <p class="detail-hint">No messages yet.</p>
+      <p class="detail-hint">{{ 'communications.messages.empty' | translate }}</p>
     }
 
     @if (messages().length > 0) {
@@ -19,15 +19,23 @@
         @for (message of messages(); track message.id) {
           <li class="message-item" [class.message-item--pending]="!isVisible(message)">
             <div class="message-item__meta">
-              <span class="meta-chip">{{ triggerLabel(message.trigger, message.milestoneKind) }}</span>
+              <span class="meta-chip">{{
+                triggerLabelKey(message.trigger, message.milestoneKind) | translate
+              }}</span>
               @if (!isVisible(message)) {
-                <span class="meta-chip">Scheduled · {{ message.visibleAt | date: 'short' }}</span>
+                <span class="meta-chip">{{
+                  'communications.messages.scheduledPrefix'
+                    | translate
+                      : { when: (message.visibleAt | date: 'short' : undefined : locale.dateLocale()) }
+                }}</span>
               } @else {
-                <span class="detail-hint">{{ message.visibleAt | date: 'short' }}</span>
+                <span class="detail-hint">{{
+                  message.visibleAt | date: 'short' : undefined : locale.dateLocale()
+                }}</span>
               }
               @if (isAdmin) {
                 <button type="button" class="btn-link message-item__delete" (click)="deleteMessage(message)">
-                  Delete
+                  {{ 'communications.messages.delete' | translate }}
                 </button>
               }
             </div>
@@ -40,33 +48,44 @@
     @if (addingMilestone()) {
       <div class="milestone-form">
         <div class="form-field">
-          <label for="milestone-kind">Kind</label>
+          <label for="milestone-kind">{{ 'communications.messages.kind' | translate }}</label>
           <select id="milestone-kind" [(ngModel)]="milestoneKindDraft">
-            @for (kind of milestoneKinds; track kind.value) {
-              <option [value]="kind.value">{{ kind.label }}</option>
+            @for (kind of milestoneKinds; track kind) {
+              <option [value]="kind">{{ milestoneKindLabelKey(kind) | translate }}</option>
             }
           </select>
         </div>
         <div class="form-field">
-          <label for="milestone-body">Message</label>
-          <textarea id="milestone-body" rows="3" [(ngModel)]="bodyDraft" placeholder="Share an update with the team…"></textarea>
+          <label for="milestone-body">{{ 'communications.messages.message' | translate }}</label>
+          <textarea
+            id="milestone-body"
+            rows="3"
+            [(ngModel)]="bodyDraft"
+            [placeholder]="'communications.messages.placeholder' | translate"
+          ></textarea>
         </div>
-        @if (errorMessage()) {
-          <p class="error-text">{{ errorMessage() }}</p>
+        @if (errorMessage(); as err) {
+          <p class="error-text">{{ err | translate }}</p>
         }
         <div class="milestone-form__actions">
-          <button type="button" class="btn btn-secondary" (click)="cancelMilestone()" [disabled]="saving()">Cancel</button>
+          <button type="button" class="btn btn-secondary" (click)="cancelMilestone()" [disabled]="saving()">
+            {{ 'common.cancel' | translate }}
+          </button>
           <button type="button" class="btn" (click)="saveMilestone()" [disabled]="saving()">
-            {{ saving() ? 'Posting…' : 'Post milestone' }}
+            {{ (saving() ? 'common.posting' : 'communications.messages.post') | translate }}
           </button>
         </div>
       </div>
     } @else if (isAdmin) {
-      <button type="button" class="btn-link" (click)="startMilestone()">Add milestone message</button>
+      <button type="button" class="btn-link" (click)="startMilestone()">
+        {{ 'communications.messages.addMilestone' | translate }}
+      </button>
     }
 
-    @if (errorMessage() && !addingMilestone()) {
-      <p class="error-text">{{ errorMessage() }}</p>
+    @if (!addingMilestone()) {
+      @if (errorMessage(); as err) {
+        <p class="error-text">{{ err | translate }}</p>
+      }
     }
   }
 </section>

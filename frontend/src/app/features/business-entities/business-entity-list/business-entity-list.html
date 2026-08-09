@@ -1,39 +1,39 @@
 <div class="page">
   <div class="page-header">
     <div>
-      <h1>Business Entities</h1>
-      <p class="page-subtitle">Manage and monitor business entity performance</p>
+      <h1>{{ 'entities.list.title' | translate }}</h1>
+      <p class="page-subtitle">{{ 'entities.list.subtitle' | translate }}</p>
     </div>
     @if (auth.isAdmin()) {
       <div class="header-actions">
         <button type="button" class="btn btn-secondary" (click)="openBulkAssignGroup()" [disabled]="loading() || filteredEntities().length === 0">
           <i class="pi pi-users" aria-hidden="true"></i>
-          Assign to Group
+          {{ 'entities.list.assignToGroup' | translate }}
         </button>
         <button type="button" class="btn" (click)="openCreate()">
           <i class="pi pi-plus" aria-hidden="true"></i>
-          Add Business Entity
+          {{ 'entities.list.add' | translate }}
         </button>
       </div>
     }
   </div>
 
   @if (errorMessage()) {
-    <p class="error-text">{{ errorMessage() }}</p>
+    <p class="error-text">{{ errorMessage()! | translate }}</p>
   }
 
   @if (!loading()) {
     <div class="tier-grid">
       <div class="tier-card tier-card--average">
         <div class="tier-card__value">{{ formatAverage(averagePoints()) }}</div>
-        <div class="tier-card__label">Average Points</div>
-        <div class="tier-card__sub">out of 100 scale</div>
+        <div class="tier-card__label">{{ 'entities.list.averagePoints' | translate }}</div>
+        <div class="tier-card__sub">{{ 'entities.list.outOf100Scale' | translate }}</div>
       </div>
       @for (tier of tierSummary(); track tier.level) {
         <div class="tier-card" [class]="tier.colorClass">
           <div class="tier-card__value">{{ tier.count }}</div>
-          <div class="tier-card__label">{{ tier.label }} ({{ tier.range }})</div>
-          <div class="tier-card__sub">{{ tier.percent }}% of segment</div>
+          <div class="tier-card__label">{{ tier.labelKey | translate }} ({{ tier.range }})</div>
+          <div class="tier-card__sub">{{ 'common.ofSegment' | translate:{ percent: tier.percent } }}</div>
         </div>
       }
     </div>
@@ -47,10 +47,10 @@
             <i class="pi pi-search" aria-hidden="true"></i>
             <input
               type="text"
-              placeholder="Search by name, email, or phone…"
+              [placeholder]="'entities.list.searchPlaceholder' | translate"
               [ngModel]="searchTerm()"
               (ngModelChange)="setSearchTerm($event)"
-              aria-label="Search business entities"
+              [attr.aria-label]="'entities.list.searchAria' | translate"
             />
           </div>
           <button
@@ -58,10 +58,10 @@
             class="btn-filter"
             [class.active]="hasActiveFilters()"
             (click)="toggleFilters()"
-            aria-label="Toggle filters"
+            [attr.aria-label]="'common.aria.toggleFilters' | translate"
           >
             <i class="pi pi-filter" aria-hidden="true"></i>
-            Filter
+            {{ 'common.filter' | translate }}
             <i class="pi" [class.pi-chevron-down]="!filtersOpen()" [class.pi-chevron-up]="filtersOpen()" aria-hidden="true"></i>
           </button>
         </div>
@@ -70,32 +70,32 @@
 
     @if (filtersOpen() && !loading() && entities().length > 0) {
       <div class="filters-bar">
-        <select [ngModel]="typeFilter()" (ngModelChange)="setTypeFilter($event)" aria-label="Filter by type">
-          <option value="ALL">All Types</option>
-          <option value="PARTNER">Partner</option>
-          <option value="CLIENT">Client</option>
-          <option value="END_USER">End User</option>
+        <select [ngModel]="typeFilter()" (ngModelChange)="setTypeFilter($event)" [attr.aria-label]="'common.aria.filterByType' | translate">
+          <option value="ALL">{{ 'common.allTypes' | translate }}</option>
+          <option value="PARTNER">{{ 'presentation.entityType.PARTNER' | translate }}</option>
+          <option value="CLIENT">{{ 'presentation.entityType.CLIENT' | translate }}</option>
+          <option value="END_USER">{{ 'presentation.entityType.END_USER' | translate }}</option>
         </select>
-        <select [ngModel]="classificationFilter()" (ngModelChange)="setClassificationFilter($event)" aria-label="Filter by classification">
-          <option value="ALL">All Classifications</option>
-          <option value="Tier 1">Tier 1</option>
-          <option value="Tier 2">Tier 2</option>
-          <option value="Tier 3">Tier 3</option>
+        <select [ngModel]="classificationFilter()" (ngModelChange)="setClassificationFilter($event)" [attr.aria-label]="'common.aria.filterByClassification' | translate">
+          <option value="ALL">{{ 'common.allClassifications' | translate }}</option>
+          <option value="Tier 1">{{ 'presentation.tier.tier1' | translate }}</option>
+          <option value="Tier 2">{{ 'presentation.tier.tier2' | translate }}</option>
+          <option value="Tier 3">{{ 'presentation.tier.tier3' | translate }}</option>
         </select>
-        <select [ngModel]="groupFilter()" (ngModelChange)="setGroupFilter($event)" aria-label="Filter by group">
-          <option value="ALL">All Groups</option>
+        <select [ngModel]="groupFilter()" (ngModelChange)="setGroupFilter($event)" [attr.aria-label]="'common.aria.filterByGroup' | translate">
+          <option value="ALL">{{ 'common.allGroups' | translate }}</option>
           @for (group of groups(); track group.id) {
             <option [value]="group.id">{{ group.name }}</option>
           }
         </select>
         @if (hasActiveFilters()) {
-          <button type="button" class="btn-link filters-bar__clear" (click)="clearFilters()">Clear filters</button>
+          <button type="button" class="btn-link filters-bar__clear" (click)="clearFilters()">{{ 'common.clearFilters' | translate }}</button>
         }
       </div>
     }
 
     @if (!loading() && filteredEntities().length > 0) {
-      <div class="view-toggle" role="group" aria-label="Change view type">
+      <div class="view-toggle" role="group" [attr.aria-label]="'common.aria.changeViewType' | translate">
         <button
           type="button"
           class="view-toggle__btn"
@@ -104,7 +104,7 @@
           (click)="setViewMode('table')"
         >
           <i class="pi pi-table" aria-hidden="true"></i>
-          Table
+          {{ 'common.table' | translate }}
         </button>
         <button
           type="button"
@@ -114,31 +114,29 @@
           (click)="setViewMode('cards')"
         >
           <i class="pi pi-th-large" aria-hidden="true"></i>
-          Cards
+          {{ 'common.cards' | translate }}
         </button>
       </div>
     }
 
     @if (loading()) {
-      <p class="empty-state">Loading business entities…</p>
+      <p class="empty-state">{{ 'entities.list.loading' | translate }}</p>
     } @else if (filteredEntities().length === 0) {
       <div class="empty-panel">
         <span class="empty-panel__icon"><i class="pi pi-building" aria-hidden="true"></i></span>
         @if (hasActiveFilters()) {
-          <p class="empty-panel__title">No business entities match these filters</p>
+          <p class="empty-panel__title">{{ 'entities.list.emptyFilteredTitle' | translate }}</p>
           <p class="empty-panel__hint">
-            {{ entities().length }} business entities exist — widen the search or clear the filters to see them.
+            {{ 'entities.list.emptyFilteredHint' | translate:{ count: entities().length } }}
           </p>
-          <button type="button" class="btn btn-secondary" (click)="clearFilters()">Clear filters</button>
+          <button type="button" class="btn btn-secondary" (click)="clearFilters()">{{ 'common.clearFilters' | translate }}</button>
         } @else {
-          <p class="empty-panel__title">No business entities yet</p>
-          <p class="empty-panel__hint">
-            Partners, clients and end users you add here are scored into tiers and can be scheduled for meetings.
-          </p>
+          <p class="empty-panel__title">{{ 'entities.list.emptyTitle' | translate }}</p>
+          <p class="empty-panel__hint">{{ 'entities.list.emptyHint' | translate }}</p>
           @if (auth.isAdmin()) {
             <button type="button" class="btn" (click)="openCreate()">
               <i class="pi pi-plus" aria-hidden="true"></i>
-              Add Business Entity
+              {{ 'entities.list.add' | translate }}
             </button>
           }
         }
@@ -150,7 +148,7 @@
             <tr>
               <th>
                 <button type="button" class="sort-btn" (click)="toggleSort()">
-                  Business Entity
+                  {{ 'common.businessEntity' | translate }}
                   <i
                     class="pi"
                     [class.pi-sort-amount-up]="sortDirection() === 'asc'"
@@ -159,15 +157,15 @@
                   ></i>
                 </button>
               </th>
-              <th>Type</th>
-              <th>Revenue</th>
-              <th title="Successful Opportunity Rate">Opportunity Rate</th>
-              <th title="Partnership Duration in months">Duration</th>
-              <th title="Strategic Alignment">Alignment</th>
-              <th title="Customer Budget Size">Budget</th>
-              <th>Points</th>
-              <th title="Classification">Tier</th>
-              <th class="actions">Actions</th>
+              <th>{{ 'entities.list.columns.type' | translate }}</th>
+              <th>{{ 'entities.list.columns.revenue' | translate }}</th>
+              <th [title]="'entities.list.columnTitles.opportunityRate' | translate">{{ 'entities.list.columns.opportunityRate' | translate }}</th>
+              <th [title]="'entities.list.columnTitles.duration' | translate">{{ 'entities.list.columns.duration' | translate }}</th>
+              <th [title]="'entities.list.columnTitles.alignment' | translate">{{ 'entities.list.columns.alignment' | translate }}</th>
+              <th [title]="'entities.list.columnTitles.budget' | translate">{{ 'entities.list.columns.budget' | translate }}</th>
+              <th>{{ 'entities.list.columns.points' | translate }}</th>
+              <th [title]="'entities.list.columnTitles.tier' | translate">{{ 'entities.list.columns.tier' | translate }}</th>
+              <th class="actions">{{ 'entities.list.columns.actions' | translate }}</th>
             </tr>
           </thead>
           <tbody>
@@ -177,7 +175,7 @@
                   <a class="entity-name__text" [routerLink]="['/business-entities', entity.id]">{{ entity.name }}</a>
                 </td>
                 <td>
-                  <span class="badge">{{ typeLabel(entity.type) }}</span>
+                  <span class="badge">{{ typeLabel(entity.type) | translate }}</span>
                 </td>
                 <td>
                   <span class="cell-value">{{ formatNumber(entity.totalRevenue) }}</span>
@@ -198,23 +196,27 @@
                   <span class="cell-value">{{ formatNumber(entity.points) }}</span>
                 </td>
                 <td>
-                  <span class="cell-value">{{ entity.classification || '—' }}</span>
+                  @if (entity.classification; as classification) {
+                    <span class="cell-value">{{ classificationLabel(classification) | translate }}</span>
+                  } @else {
+                    <span class="cell-value">{{ 'common.emDash' | translate }}</span>
+                  }
                 </td>
                 <td class="actions">
                   <div class="actions-inner">
-                    <button type="button" class="btn-circle" (click)="openView(entity)" aria-label="View" title="View">
+                    <button type="button" class="btn-circle" (click)="openView(entity)" [attr.aria-label]="'entities.list.aria.view' | translate" [title]="'common.view' | translate">
                       <i class="pi pi-eye" aria-hidden="true"></i>
                     </button>
                     @if (canEdit(entity)) {
-                      <button type="button" class="btn-circle" (click)="openEdit(entity)" aria-label="Edit" title="Edit">
+                      <button type="button" class="btn-circle" (click)="openEdit(entity)" [attr.aria-label]="'entities.list.aria.edit' | translate" [title]="'common.edit' | translate">
                         <i class="pi pi-pencil" aria-hidden="true"></i>
                       </button>
                     }
                     @if (auth.isAdmin()) {
-                      <button type="button" class="btn-circle btn-circle--success" (click)="openAssignGroupForEntity(entity)" aria-label="Assign to Group" title="Assign to Group">
+                      <button type="button" class="btn-circle btn-circle--success" (click)="openAssignGroupForEntity(entity)" [attr.aria-label]="'entities.list.aria.assignToGroup' | translate" [title]="'entities.list.assignToGroup' | translate">
                         <i class="pi pi-users" aria-hidden="true"></i>
                       </button>
-                      <button type="button" class="btn-circle btn-circle--danger" (click)="askDeleteEntity(entity)" aria-label="Delete" title="Delete">
+                      <button type="button" class="btn-circle btn-circle--danger" (click)="askDeleteEntity(entity)" [attr.aria-label]="'entities.list.aria.delete' | translate" [title]="'common.delete' | translate">
                         <i class="pi pi-trash" aria-hidden="true"></i>
                       </button>
                     }
@@ -228,7 +230,11 @@
 
       <div class="table-footer">
         <p class="table-footer__summary">
-          Showing {{ rangeStart() }} to {{ rangeEnd() }} of {{ filteredEntities().length }} business entities
+          {{
+            'entities.list.rangeSummary'
+              | translate
+                : { start: rangeStart(), end: rangeEnd(), total: filteredEntities().length }
+          }}
         </p>
         <div class="pagination">
           <button
@@ -236,7 +242,7 @@
             class="pagination__btn"
             (click)="prevPage()"
             [disabled]="currentPage() === 1"
-            aria-label="Previous page"
+            [attr.aria-label]="'common.aria.previousPage' | translate"
           >
             <i class="pi pi-chevron-left" aria-hidden="true"></i>
           </button>
@@ -255,7 +261,7 @@
             class="pagination__btn"
             (click)="nextPage()"
             [disabled]="currentPage() === totalPages()"
-            aria-label="Next page"
+            [attr.aria-label]="'common.aria.nextPage' | translate"
           >
             <i class="pi pi-chevron-right" aria-hidden="true"></i>
           </button>
@@ -264,10 +270,10 @@
           class="page-size-select"
           [ngModel]="pageSize()"
           (ngModelChange)="setPageSize($event)"
-          aria-label="Business entities per page"
+          [attr.aria-label]="'entities.list.aria.perPage' | translate"
         >
           @for (size of pageSizeOptions; track size) {
-            <option [ngValue]="size">{{ size }} / page</option>
+            <option [ngValue]="size">{{ size }}</option>
           }
         </select>
       </div>
@@ -280,52 +286,58 @@
                 <a [routerLink]="['/business-entities', entity.id]">{{ entity.name }}</a>
               </h3>
               <div class="entity-card__badges">
-                <span class="badge">{{ typeLabel(entity.type) }}</span>
-                <span class="badge">{{ entity.classification || '—' }}</span>
+                <span class="badge">{{ typeLabel(entity.type) | translate }}</span>
+                <span class="badge">
+                  @if (entity.classification; as classification) {
+                    {{ classificationLabel(classification) | translate }}
+                  } @else {
+                    {{ 'common.emDash' | translate }}
+                  }
+                </span>
               </div>
             </div>
 
             <dl class="entity-card__fields">
               <div class="entity-card__field">
-                <dt>Total Revenue</dt>
+                <dt>{{ 'entities.list.cardFields.totalRevenue' | translate }}</dt>
                 <dd>{{ formatNumber(entity.totalRevenue) }}</dd>
               </div>
               <div class="entity-card__field">
-                <dt>Successful Opportunity Rate</dt>
+                <dt>{{ 'entities.list.cardFields.successfulOpportunityRate' | translate }}</dt>
                 <dd>{{ formatNumber(entity.successfulOpportunityRate) }}</dd>
               </div>
               <div class="entity-card__field">
-                <dt>Partnership Duration</dt>
+                <dt>{{ 'entities.list.cardFields.partnershipDuration' | translate }}</dt>
                 <dd>{{ formatNumber(entity.partnershipDurationMonths) }}</dd>
               </div>
               <div class="entity-card__field">
-                <dt>Strategic Alignment</dt>
+                <dt>{{ 'entities.list.cardFields.strategicAlignment' | translate }}</dt>
                 <dd>{{ formatNumber(entity.strategicAlignment) }}</dd>
               </div>
               <div class="entity-card__field">
-                <dt>Customer Budget Size</dt>
+                <dt>{{ 'entities.list.cardFields.customerBudgetSize' | translate }}</dt>
                 <dd>{{ formatNumber(entity.customerBudgetSize) }}</dd>
               </div>
               <div class="entity-card__field">
-                <dt>Points</dt>
+                <dt>{{ 'entities.list.cardFields.points' | translate }}</dt>
                 <dd>{{ formatNumber(entity.points) }}</dd>
               </div>
             </dl>
 
             <div class="entity-card__actions">
-              <button type="button" class="btn-circle" (click)="openView(entity)" aria-label="View" title="View">
+              <button type="button" class="btn-circle" (click)="openView(entity)" [attr.aria-label]="'entities.list.aria.view' | translate" [title]="'common.view' | translate">
                 <i class="pi pi-eye" aria-hidden="true"></i>
               </button>
               @if (canEdit(entity)) {
-                <button type="button" class="btn-circle" (click)="openEdit(entity)" aria-label="Edit" title="Edit">
+                <button type="button" class="btn-circle" (click)="openEdit(entity)" [attr.aria-label]="'entities.list.aria.edit' | translate" [title]="'common.edit' | translate">
                   <i class="pi pi-pencil" aria-hidden="true"></i>
                 </button>
               }
               @if (auth.isAdmin()) {
-                <button type="button" class="btn-circle btn-circle--success" (click)="openAssignGroupForEntity(entity)" aria-label="Assign to Group" title="Assign to Group">
+                <button type="button" class="btn-circle btn-circle--success" (click)="openAssignGroupForEntity(entity)" [attr.aria-label]="'entities.list.aria.assignToGroup' | translate" [title]="'entities.list.assignToGroup' | translate">
                   <i class="pi pi-users" aria-hidden="true"></i>
                 </button>
-                <button type="button" class="btn-circle btn-circle--danger" (click)="askDeleteEntity(entity)" aria-label="Delete" title="Delete">
+                <button type="button" class="btn-circle btn-circle--danger" (click)="askDeleteEntity(entity)" [attr.aria-label]="'entities.list.aria.delete' | translate" [title]="'common.delete' | translate">
                   <i class="pi pi-trash" aria-hidden="true"></i>
                 </button>
               }
@@ -336,7 +348,11 @@
 
       <div class="table-footer">
         <p class="table-footer__summary">
-          Showing {{ rangeStart() }} to {{ rangeEnd() }} of {{ filteredEntities().length }} business entities
+          {{
+            'entities.list.rangeSummary'
+              | translate
+                : { start: rangeStart(), end: rangeEnd(), total: filteredEntities().length }
+          }}
         </p>
         <div class="pagination">
           <button
@@ -344,7 +360,7 @@
             class="pagination__btn"
             (click)="prevPage()"
             [disabled]="currentPage() === 1"
-            aria-label="Previous page"
+            [attr.aria-label]="'common.aria.previousPage' | translate"
           >
             <i class="pi pi-chevron-left" aria-hidden="true"></i>
           </button>
@@ -363,7 +379,7 @@
             class="pagination__btn"
             (click)="nextPage()"
             [disabled]="currentPage() === totalPages()"
-            aria-label="Next page"
+            [attr.aria-label]="'common.aria.nextPage' | translate"
           >
             <i class="pi pi-chevron-right" aria-hidden="true"></i>
           </button>
@@ -372,10 +388,10 @@
           class="page-size-select"
           [ngModel]="pageSize()"
           (ngModelChange)="setPageSize($event)"
-          aria-label="Business entities per page"
+          [attr.aria-label]="'entities.list.aria.perPage' | translate"
         >
           @for (size of pageSizeOptions; track size) {
-            <option [ngValue]="size">{{ size }} / page</option>
+            <option [ngValue]="size">{{ size }}</option>
           }
         </select>
       </div>
@@ -406,9 +422,9 @@
 
 @if (entityPendingDelete(); as entity) {
   <app-confirm-dialog
-    title="Delete business entity"
-    [message]="'\u201C' + entity.name + '\u201D will be deleted, along with its attendees, metrics history and group assignments.'"
-    confirmLabel="Delete business entity"
+    [title]="'entities.list.deleteTitle' | translate"
+    [message]="'entities.list.deleteMessage' | translate:{ name: entity.name }"
+    [confirmLabel]="'entities.list.deleteConfirm' | translate"
     (confirmed)="deleteEntity(entity)"
     (cancelled)="cancelDeleteEntity()"
   />

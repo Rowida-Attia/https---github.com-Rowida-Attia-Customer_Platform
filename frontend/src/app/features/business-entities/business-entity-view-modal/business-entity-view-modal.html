@@ -1,32 +1,37 @@
-<app-modal [title]="title()" [icon]="headerIcon()" size="md" (closed)="close()">
+<app-modal
+  [title]="title() || (titleFallbackKey | translate)"
+  [icon]="headerIcon()"
+  size="md"
+  (closed)="close()"
+>
   @if (loading()) {
-    <p class="empty-state">Loading…</p>
+    <p class="empty-state">{{ 'common.loading' | translate }}</p>
   } @else if (errorMessage()) {
-    <p class="error-text">{{ errorMessage() }}</p>
+    <p class="error-text">{{ errorMessage()! | translate }}</p>
   } @else if (entity()) {
     <div class="view-badges">
-      <span class="badge">{{ typeName() }}</span>
+      <span class="badge">{{ typeName() | translate }}</span>
     </div>
 
     <dl class="view-grid">
-      @for (field of fields(); track field.label) {
+      @for (field of fields(); track field.labelKey) {
         <div class="view-grid__item">
           <span class="view-grid__icon view-grid__icon--{{ field.tone }}">
             <i class="pi {{ field.icon }}" aria-hidden="true"></i>
           </span>
           <div class="view-grid__text">
-            <dt>{{ field.label }}</dt>
+            <dt>{{ field.labelKey | translate }}</dt>
             <dd>
-              <span class="view-grid__value">{{ field.value }}</span>
+              <span class="view-grid__value" [attr.dir]="field.valueDir">{{ field.translateValue ? (field.value | translate) : field.value }}</span>
               @if (hasHistory(field)) {
                 <button
                   type="button"
                   class="history-toggle"
                   [class.history-toggle--open]="isHistoryOpen(field)"
                   (click)="toggleHistory(field)"
-                  [attr.aria-label]="'View ' + field.label + ' history'"
+                  [attr.aria-label]="'entities.view.viewHistory' | translate:{ label: (field.labelKey | translate) }"
                   [attr.aria-expanded]="isHistoryOpen(field)"
-                  [title]="field.historyCount + ' recorded values'"
+                  [title]="'entities.view.recordedValues' | translate:{ count: field.historyCount }"
                 >
                   <i class="pi pi-history" aria-hidden="true"></i>
                 </button>
@@ -40,17 +45,17 @@
     @if (openHistory(); as history) {
       <section class="view-section">
         <div class="view-section__header">
-          <h4>{{ history.label }} History</h4>
-          <span class="badge">{{ history.entries.length }} changes</span>
+          <h4>{{ 'entities.view.historyTitle' | translate:{ label: (history.labelKey | translate) } }}</h4>
+          <span class="badge">{{ 'entities.view.recordedValues' | translate:{ count: history.entries.length } }}</span>
         </div>
         <div class="view-section__scroll">
           <table>
             <thead>
               <tr>
-                <th>Event</th>
-                <th>Value</th>
-                <th>Changed By</th>
-                <th>When</th>
+                <th>{{ 'entities.detail.historyModal.event' | translate }}</th>
+                <th>{{ 'entities.detail.historyModal.value' | translate }}</th>
+                <th>{{ 'entities.detail.historyModal.changedBy' | translate }}</th>
+                <th>{{ 'entities.detail.historyModal.when' | translate }}</th>
               </tr>
             </thead>
             <tbody>
@@ -58,16 +63,16 @@
                 <tr>
                   <td>
                     @if (entry.isInitial) {
-                      <span class="badge">Initial value</span>
+                      <span class="badge">{{ 'entities.view.initialValue' | translate }}</span>
                     } @else {
-                      <span class="badge badge-success">Updated</span>
+                      <span class="badge badge-success">{{ 'entities.view.updated' | translate }}</span>
                     }
                   </td>
                   <td>{{ formatHistoryValue(entry.value) }}</td>
-                  <td>{{ entry.changedBy }}</td>
+                  <td>{{ entry.changedBy | translate }}</td>
                   <td>
                     <i class="pi pi-calendar view-section__cell-icon" aria-hidden="true"></i>
-                    {{ entry.timestamp | date: 'short' }}
+                    {{ entry.timestamp | date: 'short' : undefined : locale.dateLocale() }}
                   </td>
                 </tr>
               }
@@ -80,26 +85,26 @@
     @if (attendees().length > 0) {
       <section class="view-section">
         <div class="view-section__header">
-          <h4>Attendees</h4>
-          <span class="badge">{{ attendees().length }} attendees</span>
+          <h4>{{ 'entities.view.attendees' | translate }}</h4>
+          <span class="badge">{{ attendees().length }}</span>
         </div>
         <div class="view-section__scroll">
           <table>
             <thead>
               <tr>
-                <th>Name</th>
-                <th>Position</th>
-                <th>Email</th>
-                <th>Phone Number</th>
+                <th>{{ 'entities.attendees.columns.name' | translate }}</th>
+                <th>{{ 'entities.attendees.columns.position' | translate }}</th>
+                <th>{{ 'entities.attendees.columns.email' | translate }}</th>
+                <th>{{ 'entities.attendees.columns.phoneNumber' | translate }}</th>
               </tr>
             </thead>
             <tbody>
               @for (attendee of attendees(); track attendee.id) {
                 <tr>
                   <td class="view-section__name">{{ attendee.name }}</td>
-                  <td>{{ attendee.position || '—' }}</td>
-                  <td>{{ attendee.email || '—' }}</td>
-                  <td>{{ attendee.phone || '—' }}</td>
+                  <td>{{ attendee.position || ('common.emDash' | translate) }}</td>
+                  <td>{{ attendee.email || ('common.emDash' | translate) }}</td>
+                  <td dir="ltr">{{ attendee.phone || ('common.emDash' | translate) }}</td>
                 </tr>
               }
             </tbody>
@@ -109,6 +114,6 @@
     }
   }
 
-  <a modalFooter class="btn-link" [routerLink]="['/business-entities', entityId]">Open full page</a>
-  <button modalFooter type="button" class="btn btn-secondary" (click)="close()">Close</button>
+  <a modalFooter class="btn-link" [routerLink]="['/business-entities', entityId]">{{ 'common.openFullPage' | translate }}</a>
+  <button modalFooter type="button" class="btn btn-secondary" (click)="close()">{{ 'common.close' | translate }}</button>
 </app-modal>

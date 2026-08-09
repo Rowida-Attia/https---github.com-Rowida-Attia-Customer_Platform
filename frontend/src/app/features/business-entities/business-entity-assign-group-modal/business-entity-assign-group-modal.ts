@@ -1,5 +1,6 @@
 import { Component, EventEmitter, Input, OnInit, Output, computed, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
+import { TranslateModule } from '@ngx-translate/core';
 import { forkJoin } from 'rxjs';
 import { GroupsService } from '../../../core/services/groups.service';
 import { BusinessEntitiesService } from '../../../core/services/business-entities.service';
@@ -10,7 +11,7 @@ import { ConfirmDialog } from '../../../shared/components/confirm-dialog/confirm
 
 @Component({
   selector: 'app-business-entity-assign-group-modal',
-  imports: [FormsModule, Modal, ModalFooter, ConfirmDialog],
+  imports: [FormsModule, Modal, ModalFooter, ConfirmDialog, TranslateModule],
   templateUrl: './business-entity-assign-group-modal.html',
   styleUrl: './business-entity-assign-group-modal.scss',
 })
@@ -41,9 +42,9 @@ export class BusinessEntityAssignGroupModal implements OnInit {
   );
 
   readonly isSingleMode = computed(() => this.mode === 'single');
-  // The footer is projected into the modal shell, so the two modes resolve their
-  // primary action here rather than through a template branch.
-  readonly primaryLabel = computed(() => (this.isSingleMode() ? 'Assign' : 'Save Changes'));
+  readonly primaryLabelKey = computed(() =>
+    this.isSingleMode() ? 'entities.assignGroup.primaryAssign' : 'entities.assignGroup.primarySave',
+  );
   readonly primaryDisabled = computed(() => {
     if (this.saving() || !this.selectedGroupId()) return true;
     return this.isSingleMode() ? false : !this.hasChanges();
@@ -68,7 +69,7 @@ export class BusinessEntityAssignGroupModal implements OnInit {
         this.loadingGroups.set(false);
       },
       error: () => {
-        this.errorMessage.set('Failed to load groups.');
+        this.errorMessage.set('errors.entities.groupsLoadFailed');
         this.loadingGroups.set(false);
       },
     });
@@ -134,7 +135,7 @@ export class BusinessEntityAssignGroupModal implements OnInit {
         this.assigned.emit();
       },
       error: () => {
-        this.errorMessage.set('Failed to update group membership for some customers.');
+        this.errorMessage.set('errors.entities.bulkMembershipFailed');
         this.saving.set(false);
       },
     });
@@ -158,7 +159,7 @@ export class BusinessEntityAssignGroupModal implements OnInit {
         this.singleModeChanged = true;
       },
       error: () => {
-        this.errorMessage.set('Failed to assign group.');
+        this.errorMessage.set('errors.entities.assignGroupFailed');
         this.saving.set(false);
       },
     });
@@ -187,7 +188,7 @@ export class BusinessEntityAssignGroupModal implements OnInit {
         this.singleModeChanged = true;
       },
       error: () => {
-        this.errorMessage.set('Failed to remove group.');
+        this.errorMessage.set('errors.entities.removeGroupFailed');
         this.groupPendingRemove.set(null);
         this.saving.set(false);
       },

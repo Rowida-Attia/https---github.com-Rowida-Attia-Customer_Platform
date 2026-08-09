@@ -1,41 +1,39 @@
 <div class="card">
   <div class="card-header">
     <div>
-      <h2>Attendees</h2>
-      <p class="hint">People to contact at this business entity.</p>
+      <h2>{{ 'entities.attendees.title' | translate }}</h2>
+      <p class="hint">{{ 'entities.attendees.hint' | translate }}</p>
     </div>
     @if (canEdit) {
-      <button type="button" class="btn btn-secondary" (click)="startAdd()">Add Attendee</button>
+      <button type="button" class="btn btn-secondary" (click)="startAdd()">{{ 'entities.attendees.add' | translate }}</button>
     }
   </div>
 
   @if (errorMessage() && !formOpen()) {
-    <p class="error-text">{{ errorMessage() }}</p>
+    <p class="error-text">{{ errorMessage()! | translate: errorParams() }}</p>
   }
 
   @if (loading()) {
-    <p class="empty-state">Loading…</p>
+    <p class="empty-state">{{ 'entities.attendees.loading' | translate }}</p>
   } @else if (attendees().length === 0) {
     <div class="empty-panel">
       <span class="empty-panel__icon"><i class="pi pi-user" aria-hidden="true"></i></span>
-      <p class="empty-panel__title">No attendees yet</p>
-      <p class="empty-panel__hint">
-        Attendees are the people you can invite from this business entity when scheduling a meeting.
-      </p>
+      <p class="empty-panel__title">{{ 'entities.attendees.emptyTitle' | translate }}</p>
+      <p class="empty-panel__hint">{{ 'entities.attendees.hint' | translate }}</p>
       @if (canEdit) {
-        <button type="button" class="btn" (click)="startAdd()">Add Attendee</button>
+        <button type="button" class="btn" (click)="startAdd()">{{ 'entities.attendees.add' | translate }}</button>
       }
     </div>
   } @else {
     <table>
       <thead>
         <tr>
-          <th>Name</th>
-          <th>Position</th>
-          <th>Email</th>
-          <th>Phone Number</th>
+          <th>{{ 'entities.attendees.columns.name' | translate }}</th>
+          <th>{{ 'entities.attendees.columns.position' | translate }}</th>
+          <th>{{ 'entities.attendees.columns.email' | translate }}</th>
+          <th>{{ 'entities.attendees.columns.phoneNumber' | translate }}</th>
           @if (canEdit) {
-            <th class="actions-col">Actions</th>
+            <th class="actions-col">{{ 'entities.attendees.columns.actions' | translate }}</th>
           }
         </tr>
       </thead>
@@ -43,15 +41,15 @@
         @for (attendee of attendees(); track attendee.id) {
           <tr>
             <td>{{ attendee.name }}</td>
-            <td>{{ attendee.position || '—' }}</td>
-            <td>{{ attendee.email || '—' }}</td>
-            <td>{{ attendee.phone || '—' }}</td>
+            <td>{{ attendee.position || ('common.emDash' | translate) }}</td>
+            <td>{{ attendee.email || ('common.emDash' | translate) }}</td>
+            <td dir="ltr">{{ attendee.phone || ('common.emDash' | translate) }}</td>
             @if (canEdit) {
               <td class="actions-col">
-                <button type="button" class="btn-circle" (click)="startEdit(attendee)" aria-label="Edit attendee" title="Edit">
+                <button type="button" class="btn-circle" (click)="startEdit(attendee)" [attr.aria-label]="'entities.attendees.aria.edit' | translate" [title]="'common.edit' | translate">
                   <i class="pi pi-pencil" aria-hidden="true"></i>
                 </button>
-                <button type="button" class="btn-circle btn-circle--danger" (click)="askRemove(attendee)" aria-label="Delete attendee" title="Delete">
+                <button type="button" class="btn-circle btn-circle--danger" (click)="askRemove(attendee)" [attr.aria-label]="'entities.attendees.aria.delete' | translate" [title]="'common.delete' | translate">
                   <i class="pi pi-trash" aria-hidden="true"></i>
                 </button>
               </td>
@@ -65,59 +63,59 @@
 
 @if (canEdit && formOpen()) {
   <app-modal
-    [title]="editingId() ? 'Edit Attendee' : 'Add Attendee'"
-    subtitle="People to contact at this business entity."
+    [title]="(editingId() ? 'entities.attendees.editTitle' : 'entities.attendees.addTitle') | translate"
+    [subtitle]="'entities.attendees.subtitle' | translate"
     icon="pi-user"
     size="md"
     (closed)="cancel()"
   >
     @if (errorMessage()) {
-      <p class="error-text">{{ errorMessage() }}</p>
+      <p class="error-text">{{ errorMessage()! | translate: errorParams() }}</p>
     }
 
     <form id="attendee-form" [formGroup]="form" (ngSubmit)="save()">
       <div class="form-row">
         <div class="form-field">
-          <label for="attendee-name">Name</label>
-          <input id="attendee-name" type="text" formControlName="name" placeholder="Full name" />
+          <label for="attendee-name">{{ 'common.name' | translate }}</label>
+          <input id="attendee-name" type="text" formControlName="name" [placeholder]="'common.placeholders.fullName' | translate" />
           @if (form.controls.name.touched && form.controls.name.invalid) {
-            <p class="error-text">Name is required.</p>
+            <p class="error-text">{{ 'common.validation.nameRequired' | translate }}</p>
           }
         </div>
         <div class="form-field">
-          <label for="attendee-position">Position</label>
-          <input id="attendee-position" type="text" formControlName="position" placeholder="e.g. Procurement Manager" />
+          <label for="attendee-position">{{ 'entities.attendees.columns.position' | translate }}</label>
+          <input id="attendee-position" type="text" formControlName="position" [placeholder]="'common.placeholders.positionExample' | translate" />
         </div>
       </div>
       <div class="form-row">
         <div class="form-field">
-          <label for="attendee-email">Email</label>
-          <input id="attendee-email" type="email" formControlName="email" placeholder="Email address" />
+          <label for="attendee-email">{{ 'common.email' | translate }}</label>
+          <input id="attendee-email" type="email" formControlName="email" [placeholder]="'common.placeholders.email' | translate" />
           @if (form.controls.email.touched && form.controls.email.invalid) {
-            <p class="error-text">Enter a valid email address.</p>
+            <p class="error-text">{{ 'common.validation.emailInvalid' | translate }}</p>
           }
         </div>
         <div class="form-field">
-          <label for="attendee-phone">Phone Number</label>
-          <input id="attendee-phone" type="text" formControlName="phone" placeholder="Phone number" />
+          <label for="attendee-phone">{{ 'common.phoneNumber' | translate }}</label>
+          <input id="attendee-phone" type="text" dir="ltr" formControlName="phone" [placeholder]="'common.placeholders.phone' | translate" />
         </div>
       </div>
     </form>
 
     <button modalFooter type="button" class="btn btn-secondary" (click)="cancel()" [disabled]="saving()">
-      Cancel
+      {{ 'common.cancel' | translate }}
     </button>
     <button modalFooter type="submit" form="attendee-form" class="btn" [disabled]="saving()">
-      {{ saving() ? 'Saving…' : editingId() ? 'Save Changes' : 'Save Attendee' }}
+      {{ (saving() ? 'common.saving' : editingId() ? 'common.saveChanges' : 'entities.attendees.save') | translate }}
     </button>
   </app-modal>
 }
 
 @if (attendeePendingDelete(); as attendee) {
   <app-confirm-dialog
-    title="Delete attendee"
-    [message]="'\u201C' + attendee.name + '\u201D will be removed from this business entity.'"
-    confirmLabel="Delete attendee"
+    [title]="'entities.attendees.deleteTitle' | translate"
+    [message]="'entities.attendees.deleteMessage' | translate:{ name: attendee.name }"
+    [confirmLabel]="'entities.attendees.deleteConfirm' | translate"
     (confirmed)="remove(attendee)"
     (cancelled)="cancelRemove()"
   />

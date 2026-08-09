@@ -14,6 +14,7 @@ import {
   ViewChild,
   inject,
 } from '@angular/core';
+import { TranslateModule } from '@ngx-translate/core';
 
 export type ModalSize = 'sm' | 'md' | 'lg';
 export type ModalTone = 'default' | 'danger';
@@ -29,7 +30,7 @@ let nextTitleId = 0;
 
 @Component({
   selector: 'app-modal',
-  imports: [CdkTrapFocus],
+  imports: [CdkTrapFocus, TranslateModule],
   templateUrl: './modal.html',
   styleUrl: './modal.scss',
 })

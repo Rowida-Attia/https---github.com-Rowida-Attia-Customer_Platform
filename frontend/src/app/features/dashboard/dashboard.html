@@ -1,29 +1,29 @@
 <div class="page dashboard">
   <div class="page-header dashboard__header">
     <div>
-      <h1>Dashboard</h1>
-      <p class="page-subtitle">What's scheduled, what changed, and what's overdue across your business entities</p>
+      <h1>{{ 'dashboard.title' | translate }}</h1>
+      <p class="page-subtitle">{{ 'dashboard.subtitle' | translate }}</p>
     </div>
   </div>
 
   @if (loading()) {
     <div class="empty-panel">
       <span class="empty-panel__icon"><i class="pi pi-spin pi-spinner" aria-hidden="true"></i></span>
-      <p class="empty-panel__title">Loading dashboard…</p>
+      <p class="empty-panel__title">{{ 'dashboard.loading' | translate }}</p>
     </div>
   } @else if (errorMessage()) {
     <div class="empty-panel">
       <span class="empty-panel__icon"><i class="pi pi-exclamation-triangle" aria-hidden="true"></i></span>
-      <p class="empty-panel__title">Couldn't load the dashboard</p>
-      <p class="empty-panel__hint">{{ errorMessage() }}</p>
-      <button type="button" class="btn" (click)="refresh()">Retry</button>
+      <p class="empty-panel__title">{{ 'dashboard.loadFailedTitle' | translate }}</p>
+      <p class="empty-panel__hint">{{ errorMessage()! | translate }}</p>
+      <button type="button" class="btn" (click)="refresh()">{{ 'common.retry' | translate }}</button>
     </div>
   } @else if (summary(); as s) {
     <div class="metric-grid">
       <a routerLink="/groups" class="metric-card">
         <span class="metric-card__icon" aria-hidden="true"><i class="pi pi-sitemap"></i></span>
         <span class="metric-card__body">
-          <span class="metric-card__label">Business Entity Groups</span>
+          <span class="metric-card__label">{{ 'dashboard.metrics.businessEntityGroups' | translate }}</span>
           <span class="metric-card__value">{{ s.groupCount }}</span>
         </span>
       </a>
@@ -34,7 +34,7 @@
       >
         <span class="metric-card__icon" aria-hidden="true"><i class="pi pi-briefcase"></i></span>
         <span class="metric-card__body">
-          <span class="metric-card__label">Partners</span>
+          <span class="metric-card__label">{{ 'dashboard.metrics.partners' | translate }}</span>
           <span class="metric-card__value">{{ typeCount('PARTNER') }}</span>
         </span>
       </a>
@@ -45,7 +45,7 @@
       >
         <span class="metric-card__icon" aria-hidden="true"><i class="pi pi-building"></i></span>
         <span class="metric-card__body">
-          <span class="metric-card__label">Clients</span>
+          <span class="metric-card__label">{{ 'dashboard.metrics.clients' | translate }}</span>
           <span class="metric-card__value">{{ typeCount('CLIENT') }}</span>
         </span>
       </a>
@@ -56,7 +56,7 @@
       >
         <span class="metric-card__icon" aria-hidden="true"><i class="pi pi-users"></i></span>
         <span class="metric-card__body">
-          <span class="metric-card__label">End Users</span>
+          <span class="metric-card__label">{{ 'dashboard.metrics.endUsers' | translate }}</span>
           <span class="metric-card__value">{{ typeCount('END_USER') }}</span>
         </span>
       </a>
@@ -64,7 +64,7 @@
         <a routerLink="/tiers" class="metric-card">
           <span class="metric-card__icon" aria-hidden="true"><i class="pi pi-chart-bar"></i></span>
           <span class="metric-card__body">
-            <span class="metric-card__label">Tiers configured</span>
+            <span class="metric-card__label">{{ 'dashboard.metrics.tiersConfigured' | translate }}</span>
             <span class="metric-card__value">{{ s.tierCount }}</span>
           </span>
         </a>
@@ -73,16 +73,16 @@
 
     <section class="card panel-card panel-card--upcoming">
       <div class="section-header">
-        <h2>Upcoming communications</h2>
-        <a class="btn-link" routerLink="/communications">Calendar</a>
+        <h2>{{ 'dashboard.upcoming.title' | translate }}</h2>
+        <a class="btn-link" routerLink="/communications">{{ 'dashboard.upcoming.calendarLink' | translate }}</a>
       </div>
 
       @if (upcoming().length === 0) {
         <div class="empty-panel empty-panel--compact">
           <span class="empty-panel__icon"><i class="pi pi-calendar" aria-hidden="true"></i></span>
-          <p class="empty-panel__title">Nothing is scheduled yet</p>
-          <p class="empty-panel__hint">Schedule a meeting, call, or message to see it here.</p>
-          <a class="btn" routerLink="/communications">Schedule a meeting</a>
+          <p class="empty-panel__title">{{ 'dashboard.upcoming.emptyTitle' | translate }}</p>
+          <p class="empty-panel__hint">{{ 'dashboard.upcoming.emptyHint' | translate }}</p>
+          <a class="btn" routerLink="/communications">{{ 'dashboard.upcoming.scheduleCta' | translate }}</a>
         </div>
       } @else {
         <ul class="upcoming-list">
@@ -95,12 +95,20 @@
               >
                 <span class="upcoming-item__icon"><i class="pi {{ typeIcon(c) }}" aria-hidden="true"></i></span>
                 <div class="upcoming-item__text">
-                  <p class="upcoming-item__title">{{ typeLabel(c) }} with {{ counterpart(c) }}</p>
-                  <p class="upcoming-item__meta">{{ participantNames(c) }}</p>
+                  <p class="upcoming-item__title">{{ typeLabel(c) | translate }} · {{ counterpart(c) | translate }}</p>
+                  <p class="upcoming-item__meta">
+                    @if (participantCount(c) === 0) {
+                      {{ 'dashboard.attention.noParticipantsYet' | translate }}
+                    } @else if (participantCount(c) <= 2) {
+                      {{ participantNamesShort(c) }}
+                    } @else {
+                      {{ 'dashboard.attention.andMore' | translate:{ names: participantNamesShort(c), count: participantCount(c) - 2 } }}
+                    }
+                  </p>
                 </div>
                 <time class="upcoming-item__when" [attr.datetime]="c.scheduledAt">
-                  {{ c.scheduledAt | date: 'MMM d' }}
-                  <span>{{ c.scheduledAt | date: 'h:mm a' }}</span>
+                  {{ c.scheduledAt | date: 'MMM d' : undefined : locale.dateLocale() }}
+                  <span>{{ c.scheduledAt | date: 'h:mm a' : undefined : locale.dateLocale() }}</span>
                 </time>
               </button>
             </li>
@@ -111,31 +119,28 @@
 
     <section class="card panel-card panel-card--activity">
       <div class="section-header">
-        <h2>Recent activity</h2>
+        <h2>{{ 'dashboard.activity.title' | translate }}</h2>
       </div>
 
       @if (activity().length === 0) {
         <div class="empty-panel empty-panel--compact">
           <span class="empty-panel__icon"><i class="pi pi-history" aria-hidden="true"></i></span>
-          <p class="empty-panel__title">No changes yet</p>
-          <p class="empty-panel__hint">
-            Updates your team makes to business entities and their metrics will show up here.
-          </p>
+          <p class="empty-panel__title">{{ 'dashboard.activity.emptyTitle' | translate }}</p>
         </div>
       } @else {
         <ul class="activity-list">
           @for (item of activity(); track item.id) {
             <li class="activity-item">
               <div class="activity-item__text">
-                <p class="activity-item__title">{{ item.summary }}</p>
+                <p class="activity-item__title">{{ formatActivitySummary(item.summary) }}</p>
                 <p class="activity-item__meta">
                   <a [routerLink]="['/business-entities', item.entityId]">{{ item.entityName }}</a>
                   · {{ item.changedBy }}
                 </p>
               </div>
               <time class="activity-item__when" [attr.datetime]="item.timestamp">
-                <span class="activity-item__day">{{ item.timestamp | date: 'MMM d' }}</span>
-                <span class="activity-item__time">{{ item.timestamp | date: 'h:mm a' }}</span>
+                <span class="activity-item__day">{{ item.timestamp | date: 'MMM d' : undefined : locale.dateLocale() }}</span>
+                <span class="activity-item__time">{{ item.timestamp | date: 'h:mm a' : undefined : locale.dateLocale() }}</span>
               </time>
             </li>
           }
@@ -147,7 +152,7 @@
             (click)="loadMoreActivity()"
             [disabled]="loadingMoreActivity()"
           >
-            {{ loadingMoreActivity() ? 'Loading…' : 'Show more' }}
+            {{ (loadingMoreActivity() ? 'common.loading' : 'common.showMore') | translate }}
           </button>
         }
       }
@@ -159,11 +164,11 @@
       [class.attention--alert]="attentionCount() > 0"
     >
       <div class="section-header">
-        <h2>Needs attention</h2>
+        <h2>{{ 'dashboard.attention.title' | translate }}</h2>
         @if (attentionCount() > 0) {
           <span
             class="section-header__count"
-            [attr.aria-label]="attentionCount() + ' items need attention'"
+            [attr.aria-label]="'dashboard.attention.itemsNeedAttention' | translate:{ count: attentionCount() }"
           >
             {{ attentionCount() }}
           </span>
@@ -173,8 +178,8 @@
       @if (attentionCount() === 0) {
         @if (isFirstRun()) {
           <div class="section-empty section-empty--action">
-            <p>Nothing here yet — add your first business entity to start tracking metrics.</p>
-            <a class="btn" routerLink="/business-entities">Add business entity</a>
+            <p>{{ 'dashboard.attention.emptyAddEntity' | translate }}</p>
+            <a class="btn" routerLink="/business-entities">{{ 'dashboard.attention.addEntityCta' | translate }}</a>
           </div>
         } @else {
           <div class="attention-clear">
@@ -182,15 +187,15 @@
               <i class="pi pi-check-circle"></i>
             </span>
             <div>
-              <p class="attention-clear__title">You're all caught up</p>
-              <p class="attention-clear__hint">No overdue meetings or missing classification metrics.</p>
+              <p class="attention-clear__title">{{ 'dashboard.attention.allCaughtUpTitle' | translate }}</p>
+              <p class="attention-clear__hint">{{ 'dashboard.attention.allCaughtUpHint' | translate }}</p>
             </div>
           </div>
         }
       } @else {
         @if (overdue().length > 0) {
           <div class="attention-group">
-            <h3 class="attention-group__label">Overdue meetings</h3>
+            <h3 class="attention-group__label">{{ 'dashboard.attention.overdueMeetings' | translate }}</h3>
             <ul class="attention-list">
               @for (c of overdue(); track c.id) {
                 <li class="attention-item">
@@ -199,16 +204,26 @@
                   </span>
                   <div class="attention-item__text">
                     <p class="attention-item__title">
-                      {{ typeLabel(c) }} with {{ counterpart(c) }} is still marked scheduled
+                      {{ typeLabel(c) | translate }} · {{ counterpart(c) | translate }}
                     </p>
-                    <p class="attention-item__meta">Was due {{ c.scheduledAt | date: 'MMM d, y, h:mm a' }}</p>
+                    <p class="attention-item__meta">
+                      {{
+                        'dashboard.attention.wasDue'
+                          | translate
+                            : {
+                                date:
+                                  (c.scheduledAt
+                                    | date: 'MMM d, y, h:mm a' : undefined : locale.dateLocale()),
+                              }
+                      }}
+                    </p>
                   </div>
                   <a
                     class="btn-link"
                     routerLink="/communications"
                     [queryParams]="meetingQueryParams(c)"
                   >
-                    Open meeting
+                    {{ 'common.view' | translate }}
                   </a>
                 </li>
               }
@@ -217,7 +232,7 @@
         }
         @if (incomplete().length > 0) {
           <div class="attention-group">
-            <h3 class="attention-group__label">Missing classification</h3>
+            <h3 class="attention-group__label">{{ 'dashboard.attention.missingClassification' | translate }}</h3>
             <ul class="attention-list">
               @for (entity of incomplete(); track entity.id) {
                 <li class="attention-item">
@@ -225,10 +240,18 @@
                     <i class="pi pi-exclamation-circle" aria-hidden="true"></i>
                   </span>
                   <div class="attention-item__text">
-                    <p class="attention-item__title">{{ entity.name }} can't be classified</p>
-                    <p class="attention-item__meta">{{ missingSummary(entity) }}</p>
+                    <p class="attention-item__title">{{ entity.name }}</p>
+                    <p class="attention-item__meta">
+                      @if (isFullyMissing(entity)) {
+                        {{ 'dashboard.attention.noMetricsRecordedYet' | translate }}
+                      } @else {
+                        {{ 'dashboard.attention.missingFields' | translate:{ fields: missingFields(entity) } }}
+                      }
+                    </p>
                   </div>
-                  <a class="btn-link" [routerLink]="['/business-entities', entity.id, 'edit']">Fill in metrics</a>
+                  <a class="btn-link" [routerLink]="['/business-entities', entity.id, 'edit']">
+                    {{ 'dashboard.attention.fillInMetrics' | translate }}
+                  </a>
                 </li>
               }
             </ul>

@@ -1,21 +1,21 @@
 import { Component, EventEmitter, OnInit, Output, computed, inject, signal } from '@angular/core';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { toSignal } from '@angular/core/rxjs-interop';
+import { TranslateModule } from '@ngx-translate/core';
 import { BusinessEntitiesService } from '../../../core/services/business-entities.service';
 import { TiersService } from '../../../core/services/tiers.service';
 import {
   BusinessEntity,
   BusinessEntityType,
   calculateClassification,
-  classificationHint,
 } from '../../../core/models/business-entity.model';
 import { Tier } from '../../../core/models/tier.model';
 import { Modal, ModalFooter } from '../../../shared/components/modal/modal';
-import { typeLabel } from '../entity-presentation.util';
+import { classificationLabel, typeLabel } from '../entity-presentation.util';
 
 @Component({
   selector: 'app-business-entity-create-modal',
-  imports: [ReactiveFormsModule, Modal, ModalFooter],
+  imports: [ReactiveFormsModule, Modal, ModalFooter, TranslateModule],
   templateUrl: './business-entity-create-modal.html',
   styleUrl: './business-entity-create-modal.scss',
 })
@@ -53,7 +53,12 @@ export class BusinessEntityCreateModal implements OnInit {
   readonly classificationPreview = computed(
     () => calculateClassification(this.pointsValue(), this.tiers()) ?? '—',
   );
-  readonly classificationHintText = computed(() => classificationHint(this.tiers()));
+
+  readonly helpParams = computed(() => {
+    const tier1Min = this.tiers().find((t) => t.level === 1)?.minScore ?? 75;
+    const tier2Min = this.tiers().find((t) => t.level === 2)?.minScore ?? 50;
+    return { tier1Min, tier2Min, tier1Max: tier1Min - 1 };
+  });
 
   ngOnInit(): void {
     this.tiersService.list().subscribe({
@@ -75,6 +80,10 @@ export class BusinessEntityCreateModal implements OnInit {
     }
   });
 
+  classificationLabel(classification: string): string {
+    return classificationLabel(classification);
+  }
+
   typeLabel(type: BusinessEntityType): string {
     return typeLabel(type);
   }
@@ -82,7 +91,7 @@ export class BusinessEntityCreateModal implements OnInit {
   save(): void {
     if (this.form.invalid) {
       this.form.markAllAsTouched();
-      this.errorMessage.set('Please complete the required fields before creating the business entity.');
+      this.errorMessage.set('common.validation.completeRequiredBeforeCreating');
       return;
     }
     this.errorMessage.set(null);
@@ -108,7 +117,7 @@ export class BusinessEntityCreateModal implements OnInit {
           this.created.emit(entity);
         },
         error: () => {
-          this.errorMessage.set('Failed to create business entity.');
+          this.errorMessage.set('errors.entities.createFailed');
           this.saving.set(false);
         },
       });

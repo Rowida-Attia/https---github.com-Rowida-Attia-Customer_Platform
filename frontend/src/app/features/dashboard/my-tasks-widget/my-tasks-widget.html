@@ -1,18 +1,18 @@
 <section class="card card--tasks">
   <div class="section-header">
-    <h2>My Tasks</h2>
-    <a class="btn-link" routerLink="/tasks">View all</a>
+    <h2>{{ 'dashboard.myTasks.title' | translate }}</h2>
+    <a class="btn-link" routerLink="/tasks">{{ 'common.viewAll' | translate }}</a>
   </div>
 
   @if (errorMessage()) {
-    <p class="error-text">{{ errorMessage() }}</p>
+    <p class="error-text">{{ errorMessage()! | translate }}</p>
   } @else if (loading()) {
-    <p class="empty-state">Loading…</p>
+    <p class="empty-state">{{ 'common.loading' | translate }}</p>
   } @else if (tasks().length === 0) {
     <div class="empty-panel empty-panel--compact">
       <span class="empty-panel__icon"><i class="pi pi-check-square" aria-hidden="true"></i></span>
-      <p class="empty-panel__title">You're all caught up</p>
-      <p class="empty-panel__hint">No open tasks assigned to you.</p>
+      <p class="empty-panel__title">{{ 'dashboard.myTasks.emptyTitle' | translate }}</p>
+      <p class="empty-panel__hint">{{ 'dashboard.myTasks.emptyHint' | translate }}</p>
     </div>
   } @else {
     <ul class="my-tasks-list">
@@ -21,7 +21,7 @@
           <div class="my-tasks-item__text">
             <p class="my-tasks-item__title">{{ task.title }}</p>
             <p class="my-tasks-item__meta">
-              {{ statusLabel(task.status) }}
+              {{ statusLabel(task.status) | translate }}
               @if (task.businessEntity) {
                 · {{ task.businessEntity.name }}
               }
@@ -29,7 +29,7 @@
           </div>
           @if (task.dueDate) {
             <time class="my-tasks-item__due" [class.my-tasks-item__due--overdue]="isOverdue(task)">
-              {{ task.dueDate | date: 'MMM d' }}
+              {{ task.dueDate | date: 'MMM d' : undefined : locale.dateLocale() }}
             </time>
           }
         </li>

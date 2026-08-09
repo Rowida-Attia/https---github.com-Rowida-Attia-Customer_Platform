@@ -1,62 +1,73 @@
 <app-modal
-  title="Create Group"
-  subtitle="Add a new group and assign members and business entities."
+  [title]="'groups.create.title' | translate"
+  [subtitle]="'groups.create.subtitle' | translate"
   icon="pi-users"
   (closed)="close()"
 >
-  @if (errorMessage()) {
-    <p class="error-text">{{ errorMessage() }}</p>
+  @if (errorMessage(); as err) {
+    <p class="error-text">{{ err | translate }}</p>
   }
 
   <form id="create-group-form" [formGroup]="form" (ngSubmit)="save()">
     <div class="form-row">
       <div class="form-field">
-        <label for="create-group-name">Group Name <span class="required">*</span></label>
+        <label for="create-group-name">
+          {{ 'groups.create.groupName' | translate }} <span class="required">{{ 'common.required' | translate }}</span>
+        </label>
         <div class="input-icon">
           <i class="pi pi-user" aria-hidden="true"></i>
           <input
             id="create-group-name"
             type="text"
             formControlName="name"
-            placeholder="e.g. Non Gov Customers"
+            [placeholder]="'groups.create.namePlaceholder' | translate"
             (input)="onNameInput($any($event.target).value)"
           />
         </div>
-        @if (duplicateName()) {
-          <p class="field-error">A group with this name already exists.</p>
+        @if (form.controls.name.touched && form.controls.name.invalid) {
+          <p class="field-error">{{ 'common.validation.nameRequired' | translate }}</p>
+        } @else if (duplicateName()) {
+          <p class="field-error">
+            {{ 'groups.create.duplicateName' | translate: { name: nameDraft().trim() } }}
+          </p>
         }
       </div>
       <div class="form-field">
-        <label for="create-group-description">Description</label>
-        <input id="create-group-description" type="text" formControlName="description" placeholder="Optional description" />
+        <label for="create-group-description">{{ 'groups.create.description' | translate }}</label>
+        <input
+          id="create-group-description"
+          type="text"
+          formControlName="description"
+          [placeholder]="'groups.create.descriptionPlaceholder' | translate"
+        />
       </div>
     </div>
 
     @if (loadingOptions()) {
-      <p class="empty-state">Loading members and business entities…</p>
+      <p class="empty-state">{{ 'groups.create.loadingOptions' | translate }}</p>
     } @else {
       <div class="picker-row">
         <div class="picker">
           <div class="picker__header">
             <div class="picker__title">
               <i class="pi pi-users" aria-hidden="true"></i>
-              <span>Members</span>
-              <span class="picker__count">{{ selectedMemberCount() }} selected</span>
+              <span>{{ 'groups.create.members' | translate }}</span>
+              <span class="picker__count">{{ 'common.selected' | translate: { count: selectedMemberCount() } }}</span>
             </div>
             <div class="picker-search">
               <i class="pi pi-search" aria-hidden="true"></i>
               <input
                 type="text"
-                placeholder="Search members…"
+                [placeholder]="'groups.create.searchMembers' | translate"
                 [value]="memberSearch()"
                 (input)="setMemberSearch($any($event.target).value)"
-                aria-label="Search members"
+                [attr.aria-label]="'groups.create.searchMembersAria' | translate"
               />
             </div>
           </div>
 
           @if (filteredUsers().length === 0) {
-            <p class="empty-state">No members found.</p>
+            <p class="empty-state">{{ 'groups.create.noMembersFound' | translate }}</p>
           } @else {
             <ul class="picker-list">
               @for (user of filteredUsers(); track user.id) {
@@ -67,7 +78,7 @@
                       {{ getInitials(user.name) }}
                     </span>
                     <span class="picker-list__name">{{ user.name }}</span>
-                    <span class="badge">{{ user.role }}</span>
+                    <span class="badge">{{ roleKey(user.role) | translate }}</span>
                   </label>
                 </li>
               }
@@ -79,23 +90,23 @@
           <div class="picker__header">
             <div class="picker__title">
               <i class="pi pi-building" aria-hidden="true"></i>
-              <span>Business Entities</span>
-              <span class="picker__count">{{ selectedEntityCount() }} selected</span>
+              <span>{{ 'groups.create.businessEntities' | translate }}</span>
+              <span class="picker__count">{{ 'common.selected' | translate: { count: selectedEntityCount() } }}</span>
             </div>
             <div class="picker-search">
               <i class="pi pi-search" aria-hidden="true"></i>
               <input
                 type="text"
-                placeholder="Search entities…"
+                [placeholder]="'groups.create.searchEntities' | translate"
                 [value]="entitySearch()"
                 (input)="setEntitySearch($any($event.target).value)"
-                aria-label="Search business entities"
+                [attr.aria-label]="'groups.create.searchEntitiesAria' | translate"
               />
             </div>
           </div>
 
           @if (filteredEntities().length === 0) {
-            <p class="empty-state">No business entities found.</p>
+            <p class="empty-state">{{ 'groups.create.noEntitiesFound' | translate }}</p>
           } @else {
             <ul class="picker-list">
               @for (entity of filteredEntities(); track entity.id) {
@@ -106,7 +117,7 @@
                       <i class="pi pi-building" aria-hidden="true"></i>
                     </span>
                     <span class="picker-list__name">{{ entity.name }}</span>
-                    <span class="badge">{{ formatType(entity.type) }}</span>
+                    <span class="badge">{{ entityTypeKey(entity.type) | translate }}</span>
                   </label>
                 </li>
               }
@@ -117,14 +128,16 @@
 
       <div class="info-banner">
         <i class="pi pi-info-circle" aria-hidden="true"></i>
-        <span>You can select multiple members and business entities.</span>
+        <span>{{ 'groups.create.multiSelectHint' | translate }}</span>
       </div>
     }
   </form>
 
-  <button modalFooter type="button" class="btn btn-secondary" (click)="close()">Cancel</button>
+  <button modalFooter type="button" class="btn btn-secondary" (click)="close()">
+    {{ 'common.cancel' | translate }}
+  </button>
   <button modalFooter type="submit" form="create-group-form" class="btn" [disabled]="saving() || duplicateName()">
     <i class="pi pi-users" aria-hidden="true"></i>
-    {{ saving() ? 'Creating…' : 'Create Group' }}
+    {{ (saving() ? 'common.creating' : 'groups.create.submit') | translate }}
   </button>
 </app-modal>

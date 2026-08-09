@@ -1,6 +1,8 @@
-import { Component } from '@angular/core';
+import { Component, inject } from '@angular/core';
 import { RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
+import { TranslateModule } from '@ngx-translate/core';
 import { AuthService } from '../../core/services/auth.service';
+import { LocaleService } from '../../core/services/locale.service';
 
 interface NavItem {
   label: string;
@@ -16,42 +18,51 @@ interface NavCategory {
 
 const NAV_CATEGORIES: NavCategory[] = [
   {
-    label: 'Overview',
-    items: [{ label: 'Dashboard', path: '/dashboard', icon: 'pi pi-home' }],
+    label: 'nav.overview',
+    items: [{ label: 'nav.dashboard', path: '/dashboard', icon: 'pi pi-home' }],
   },
   {
-    label: 'Customer Management',
+    label: 'nav.customerManagement',
     items: [
-      { label: 'Business Entities', path: '/business-entities', icon: 'pi pi-building' },
-      { label: 'Business Entity Groups', path: '/groups', icon: 'pi pi-sitemap' },
+      { label: 'nav.businessEntities', path: '/business-entities', icon: 'pi pi-building' },
+      { label: 'nav.businessEntityGroups', path: '/groups', icon: 'pi pi-sitemap' },
     ],
   },
   {
-    label: 'Engagement',
+    label: 'nav.engagement',
     items: [
-      { label: 'Communications', path: '/communications', icon: 'pi pi-calendar' },
-      { label: 'Tasks', path: '/tasks', icon: 'pi pi-check-square' },
+      { label: 'nav.communications', path: '/communications', icon: 'pi pi-calendar' },
+      { label: 'nav.tasks', path: '/tasks', icon: 'pi pi-check-square' },
     ],
   },
   {
-    label: 'Administration',
-    items: [{ label: 'Classification Settings', path: '/tiers', icon: 'pi pi-th-large', adminOnly: true }],
+    label: 'nav.administration',
+    items: [{ label: 'nav.classificationSettings', path: '/tiers', icon: 'pi pi-th-large', adminOnly: true }],
   },
 ];
 
 @Component({
   selector: 'app-shell',
-  imports: [RouterOutlet, RouterLink, RouterLinkActive],
+  imports: [RouterOutlet, RouterLink, RouterLinkActive, TranslateModule],
   templateUrl: './shell.html',
   styleUrl: './shell.scss',
 })
 export class Shell {
   readonly navCategories = NAV_CATEGORIES;
+  readonly locale = inject(LocaleService);
 
   constructor(readonly auth: AuthService) {}
 
   visibleItems(items: NavItem[]): NavItem[] {
     return items.filter((item) => !item.adminOnly || this.auth.isAdmin());
+  }
+
+  toggleLanguage(): void {
+    this.locale.toggle();
+  }
+
+  roleLabel(role: string): string {
+    return `presentation.role.${role.toLowerCase()}`;
   }
 
   logout(): void {

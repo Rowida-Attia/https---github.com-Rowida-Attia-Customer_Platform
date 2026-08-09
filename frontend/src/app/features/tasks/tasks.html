@@ -1,64 +1,78 @@
 <div class="page">
   <div class="page-header">
     <div>
-      <h1>Tasks</h1>
-      <p class="page-subtitle">Data-update assignments and meeting action items in one place.</p>
+      <h1>{{ 'tasks.list.title' | translate }}</h1>
+      <p class="page-subtitle">{{ 'tasks.list.subtitle' | translate }}</p>
     </div>
     <div class="header-actions">
       <button type="button" class="btn" (click)="openCreate()">
         <i class="pi pi-plus" aria-hidden="true"></i>
-        New Task
+        {{ 'tasks.list.newTask' | translate }}
       </button>
     </div>
   </div>
 
-  @if (errorMessage()) {
-    <p class="error-text">{{ errorMessage() }}</p>
+  @if (errorMessage(); as err) {
+    <p class="error-text">{{ err | translate }}</p>
   }
 
   <div class="card">
     <div class="tasks-toolbar">
       <label class="mine-toggle">
         <input type="checkbox" [ngModel]="mineOnly()" (ngModelChange)="setMineOnly($event)" />
-        My tasks
+        {{ 'tasks.list.myTasks' | translate }}
         @if (myOpenCount() > 0) {
-          <span class="badge">{{ myOpenCount() }} open</span>
+          <span class="badge">{{ 'tasks.list.openCount' | translate: { count: myOpenCount() } }}</span>
         }
       </label>
 
-      <select class="filters__select" [ngModel]="typeFilter()" (ngModelChange)="setTypeFilter($event)" aria-label="Filter by type">
+      <select
+        class="filters__select"
+        [ngModel]="typeFilter()"
+        (ngModelChange)="setTypeFilter($event)"
+        [attr.aria-label]="'common.aria.filterByType' | translate"
+      >
         @for (t of typeOptions; track t) {
-          <option [value]="t">{{ t === 'ALL' ? 'All types' : typeLabel(t) }}</option>
+          <option [value]="t">
+            {{ t === 'ALL' ? ('common.allTypesLower' | translate) : (typeKey(t) | translate) }}
+          </option>
         }
       </select>
 
-      <select class="filters__select" [ngModel]="statusFilter()" (ngModelChange)="setStatusFilter($event)" aria-label="Filter by status">
+      <select
+        class="filters__select"
+        [ngModel]="statusFilter()"
+        (ngModelChange)="setStatusFilter($event)"
+        [attr.aria-label]="'common.aria.filterByStatus' | translate"
+      >
         @for (s of statusOptions; track s) {
-          <option [value]="s">{{ s === 'ALL' ? 'All statuses' : statusLabel(s) }}</option>
+          <option [value]="s">
+            {{ s === 'ALL' ? ('common.allStatuses' | translate) : (statusKey(s) | translate) }}
+          </option>
         }
       </select>
     </div>
 
     @if (loading()) {
-      <p class="empty-state">Loading tasks…</p>
+      <p class="empty-state">{{ 'tasks.list.loading' | translate }}</p>
     } @else if (filteredTasks().length === 0) {
       <div class="empty-panel">
         <span class="empty-panel__icon"><i class="pi pi-check-square" aria-hidden="true"></i></span>
-        <p class="empty-panel__title">No tasks match these filters</p>
-        <p class="empty-panel__hint">Create a task to assign a data update or log a meeting action item.</p>
+        <p class="empty-panel__title">{{ 'tasks.list.emptyTitle' | translate }}</p>
+        <p class="empty-panel__hint">{{ 'tasks.list.emptyHint' | translate }}</p>
       </div>
     } @else {
       <div class="table-scroll">
         <table>
           <thead>
             <tr>
-              <th>Task</th>
-              <th>Type</th>
-              <th>Linked to</th>
-              <th>Assignee</th>
-              <th>Due</th>
-              <th>Status</th>
-              <th>Actions</th>
+              <th>{{ 'tasks.list.columns.task' | translate }}</th>
+              <th>{{ 'tasks.list.columns.type' | translate }}</th>
+              <th>{{ 'tasks.list.columns.linkedTo' | translate }}</th>
+              <th>{{ 'tasks.list.columns.assignee' | translate }}</th>
+              <th>{{ 'tasks.list.columns.due' | translate }}</th>
+              <th>{{ 'tasks.list.columns.status' | translate }}</th>
+              <th>{{ 'tasks.list.columns.actions' | translate }}</th>
             </tr>
           </thead>
           <tbody>
@@ -72,7 +86,7 @@
                 </td>
                 <td>
                   <span class="badge" [class.badge-warning]="task.type === 'MEETING_ACTION'">
-                    {{ typeLabel(task.type) }}
+                    {{ typeKey(task.type) | translate }}
                   </span>
                 </td>
                 <td>
@@ -81,18 +95,19 @@
                   }
                   @if (task.communication) {
                     <div class="task-link task-link--muted">
-                      {{ task.communication.organization || 'Meeting' }} · {{ task.communication.scheduledAt | date: 'shortDate' }}
+                      {{ task.communication.organization || ('tasks.list.meetingFallback' | translate) }}
+                      · {{ task.communication.scheduledAt | date: 'shortDate' : undefined : locale.dateLocale() }}
                     </div>
                   }
                   @if (!task.businessEntity && !task.communication) {
-                    <span class="detail-hint">—</span>
+                    <span class="detail-hint">{{ 'common.emDash' | translate }}</span>
                   }
                 </td>
                 <td>{{ task.assignee.name }}</td>
                 <td [class.task-overdue]="isOverdue(task)">
-                  {{ task.dueDate ? (task.dueDate | date: 'MMM d') : '—' }}
+                  {{ task.dueDate ? (task.dueDate | date: 'MMM d' : undefined : locale.dateLocale()) : ('common.emDash' | translate) }}
                   @if (isOverdue(task)) {
-                    <span class="badge-danger badge">Overdue</span>
+                    <span class="badge-danger badge">{{ 'tasks.list.overdue' | translate }}</span>
                   }
                 </td>
                 <td>
@@ -104,25 +119,31 @@
                       [ngModelOptions]="{ standalone: true }"
                     >
                       @for (s of statuses; track s) {
-                        <option [value]="s">{{ statusLabel(s) }}</option>
+                        <option [value]="s">{{ statusKey(s) | translate }}</option>
                       }
                     </select>
                   } @else {
-                    <span class="badge">{{ statusLabel(task.status) }}</span>
+                    <span class="badge">{{ statusKey(task.status) | translate }}</span>
                   }
                 </td>
                 <td class="actions">
                   <div class="actions-inner">
                     @if (auth.isAdmin()) {
-                      <button type="button" class="btn-icon" (click)="openEdit(task)" aria-label="Edit task" title="Edit">
+                      <button
+                        type="button"
+                        class="btn-icon"
+                        (click)="openEdit(task)"
+                        [attr.aria-label]="'tasks.list.aria.edit' | translate"
+                        [title]="'common.edit' | translate"
+                      >
                         <i class="pi pi-pencil" aria-hidden="true"></i>
                       </button>
                       <button
                         type="button"
                         class="btn-icon btn-icon--danger"
                         (click)="askDelete(task)"
-                        aria-label="Delete task"
-                        title="Delete"
+                        [attr.aria-label]="'tasks.list.aria.delete' | translate"
+                        [title]="'common.delete' | translate"
                       >
                         <i class="pi pi-trash" aria-hidden="true"></i>
                       </button>
@@ -144,9 +165,11 @@
 
 @if (taskPendingDelete(); as task) {
   <app-confirm-dialog
-    title="Delete task"
-    [message]="'“' + task.title + '” will be permanently removed.'"
-    confirmLabel="Delete task"
+    [title]="'tasks.list.deleteTitle' | translate"
+    [message]="'tasks.list.deleteMessage' | translate: { title: task.title }"
+    [confirmLabel]="'tasks.list.deleteConfirm' | translate"
+    [busyLabel]="'common.deleting' | translate"
+    [note]="'common.confirmCannotUndo' | translate"
     [busy]="deleting()"
     (confirmed)="confirmDelete()"
     (cancelled)="cancelDelete()"

@@ -1,135 +1,135 @@
 <app-modal
-  [title]="'Edit ' + (entityName() || 'Business Entity')"
-  subtitle="Update the details and performance metrics for this business entity."
+  [title]="entityName() ? ('entities.edit.modalTitle' | translate:{ name: entityName() }) : ('entities.edit.modalTitleFallback' | translate)"
+  [subtitle]="'entities.edit.subtitle' | translate"
   icon="pi-briefcase"
   (closed)="close()"
 >
   @if (loading()) {
-    <p class="empty-state">Loading…</p>
+    <p class="empty-state">{{ 'entities.edit.loading' | translate }}</p>
   } @else {
     @if (errorMessage()) {
-      <p class="error-text">{{ errorMessage() }}</p>
+      <p class="error-text">{{ errorMessage()! | translate }}</p>
     }
 
     <form id="edit-entity-form" [formGroup]="form" (ngSubmit)="save()">
-      <h4>Basic Information</h4>
+      <h4>{{ 'entities.create.basicInformation' | translate }}</h4>
       <div class="form-row">
         <div class="form-field">
-          <label for="modal-name">Name <span class="required">*</span></label>
-          <input id="modal-name" type="text" formControlName="name" placeholder="Business entity name" />
+          <label for="modal-name">{{ 'entities.create.name' | translate }} <span class="required">*</span></label>
+          <input id="modal-name" type="text" formControlName="name" [placeholder]="'entities.create.namePlaceholder' | translate" />
           @if (form.controls.name.touched && form.controls.name.invalid) {
-            <p class="field-error">Name is required.</p>
+            <p class="field-error">{{ 'common.validation.nameRequired' | translate }}</p>
           }
         </div>
         <div class="form-field">
-          <label for="modal-email">Email <span class="required">*</span></label>
-          <input id="modal-email" type="email" formControlName="email" placeholder="Email address" />
+          <label for="modal-email">{{ 'entities.create.email' | translate }} <span class="required">*</span></label>
+          <input id="modal-email" type="email" formControlName="email" [placeholder]="'common.placeholders.email' | translate" />
           @if (form.controls.email.touched && form.controls.email.invalid) {
             <p class="field-error">
-              {{ form.controls.email.hasError('required') ? 'Email is required.' : 'Enter a valid email address.' }}
+              {{ (form.controls.email.hasError('required') ? 'common.validation.emailRequired' : 'common.validation.emailInvalid') | translate }}
             </p>
           }
         </div>
       </div>
       <div class="form-row">
         <div class="form-field">
-          <label for="modal-type">Business Partner Type <span class="required">*</span></label>
+          <label for="modal-type">{{ 'entities.create.businessPartnerType' | translate }} <span class="required">*</span></label>
           <select id="modal-type" formControlName="type">
             @for (t of types; track t) {
-              <option [value]="t">{{ typeLabel(t) }}</option>
+              <option [value]="t">{{ typeLabel(t) | translate }}</option>
             }
           </select>
           @if (form.controls.type.touched && form.controls.type.invalid) {
-            <p class="field-error">Business partner type is required.</p>
+            <p class="field-error">{{ 'entities.create.typeRequired' | translate }}</p>
           }
         </div>
         <div class="form-field">
-          <label for="modal-phone">Phone Number <span class="required">*</span></label>
-          <input id="modal-phone" type="text" formControlName="phone" placeholder="Phone number" />
+          <label for="modal-phone">{{ 'entities.create.phone' | translate }} <span class="required">*</span></label>
+          <input id="modal-phone" type="text" dir="ltr" formControlName="phone" [placeholder]="'common.placeholders.phone' | translate" />
           @if (form.controls.phone.touched && form.controls.phone.invalid) {
-            <p class="field-error">Phone number is required.</p>
+            <p class="field-error">{{ 'common.validation.phoneRequired' | translate }}</p>
           }
         </div>
       </div>
 
-      <h4>Performance Metrics</h4>
+      <h4>{{ 'entities.create.performanceMetrics' | translate }}</h4>
       <div class="form-row">
         <div class="form-field">
-          <label for="modal-totalRevenue">Total Revenue</label>
-          <input id="modal-totalRevenue" type="number" min="0" formControlName="totalRevenue" placeholder="0" />
+          <label for="modal-totalRevenue">{{ 'entities.create.totalRevenue' | translate }}</label>
+          <input id="modal-totalRevenue" type="number" min="0" formControlName="totalRevenue" [placeholder]="'common.placeholders.zero' | translate" />
           @if (form.controls.totalRevenue.touched && form.controls.totalRevenue.hasError('min')) {
-            <p class="field-error">Must be 0 or greater.</p>
+            <p class="field-error">{{ 'common.validation.mustBeZeroOrGreater' | translate }}</p>
           }
         </div>
         <div class="form-field">
-          <label for="modal-successfulOpportunityRate">Successful Opportunity Rate</label>
+          <label for="modal-successfulOpportunityRate">{{ 'entities.create.successfulOpportunityRate' | translate }}</label>
           <input
             id="modal-successfulOpportunityRate"
             type="number"
             min="0"
             max="100"
             formControlName="successfulOpportunityRate"
-            placeholder="0–100"
+            [placeholder]="'common.placeholders.zeroToHundredEnDash' | translate"
           />
           @if (form.controls.successfulOpportunityRate.touched && form.controls.successfulOpportunityRate.invalid) {
-            <p class="field-error">Enter a value between 0 and 100.</p>
+            <p class="field-error">{{ 'common.validation.range0to100' | translate }}</p>
           }
         </div>
         <div class="form-field">
-          <label for="modal-partnershipDurationMonths">Partnership Duration (months)</label>
+          <label for="modal-partnershipDurationMonths">{{ 'entities.create.partnershipDuration' | translate }}</label>
           <input
             id="modal-partnershipDurationMonths"
             type="number"
             min="0"
             formControlName="partnershipDurationMonths"
-            placeholder="0"
+            [placeholder]="'common.placeholders.zero' | translate"
           />
           @if (form.controls.partnershipDurationMonths.touched && form.controls.partnershipDurationMonths.hasError('min')) {
-            <p class="field-error">Must be 0 or greater.</p>
+            <p class="field-error">{{ 'common.validation.mustBeZeroOrGreater' | translate }}</p>
           }
         </div>
       </div>
       <div class="form-row">
         <div class="form-field">
-          <label for="modal-strategicAlignment">Strategic Alignment</label>
+          <label for="modal-strategicAlignment">{{ 'entities.create.strategicAlignment' | translate }}</label>
           <input
             id="modal-strategicAlignment"
             type="number"
             min="0"
             max="100"
             formControlName="strategicAlignment"
-            placeholder="0–100"
+            [placeholder]="'common.placeholders.zeroToHundredEnDash' | translate"
           />
           @if (form.controls.strategicAlignment.touched && form.controls.strategicAlignment.invalid) {
-            <p class="field-error">Enter a value between 0 and 100.</p>
+            <p class="field-error">{{ 'common.validation.range0to100' | translate }}</p>
           }
         </div>
         <div class="form-field">
-          <label for="modal-customerBudgetSize">Customer Budget Size</label>
-          <input id="modal-customerBudgetSize" type="number" min="0" formControlName="customerBudgetSize" placeholder="0" />
+          <label for="modal-customerBudgetSize">{{ 'entities.create.customerBudgetSize' | translate }}</label>
+          <input id="modal-customerBudgetSize" type="number" min="0" formControlName="customerBudgetSize" [placeholder]="'common.placeholders.zero' | translate" />
           @if (form.controls.customerBudgetSize.touched && form.controls.customerBudgetSize.hasError('min')) {
-            <p class="field-error">Must be 0 or greater.</p>
+            <p class="field-error">{{ 'common.validation.mustBeZeroOrGreater' | translate }}</p>
           }
         </div>
         <div class="form-field">
-          <label for="modal-points">Points</label>
-          <input id="modal-points" type="number" min="0" max="100" formControlName="points" placeholder="0–100" />
+          <label for="modal-points">{{ 'entities.create.points' | translate }}</label>
+          <input id="modal-points" type="number" min="0" max="100" formControlName="points" [placeholder]="'common.placeholders.zeroToHundredEnDash' | translate" />
           @if (form.controls.points.touched && form.controls.points.invalid) {
-            <p class="field-error">Enter a value between 0 and 100.</p>
+            <p class="field-error">{{ 'common.validation.range0to100' | translate }}</p>
           }
         </div>
         <div class="form-field">
-          <label for="modal-satisfactionScore">Satisfaction Score</label>
+          <label for="modal-satisfactionScore">{{ 'entities.create.satisfactionScore' | translate }}</label>
           <input
             id="modal-satisfactionScore"
             type="number"
             min="0"
             max="100"
             formControlName="satisfactionScore"
-            placeholder="0–100"
+            [placeholder]="'common.placeholders.zeroToHundredEnDash' | translate"
           />
           @if (form.controls.satisfactionScore.touched && form.controls.satisfactionScore.invalid) {
-            <p class="field-error">Enter a value between 0 and 100.</p>
+            <p class="field-error">{{ 'common.validation.range0to100' | translate }}</p>
           }
         </div>
       </div>
@@ -137,16 +137,16 @@
       <div class="classification-preview">
         <div class="classification-preview__label">
           <i class="pi pi-sparkles" aria-hidden="true"></i>
-          <span>Classification</span>
+          <span>{{ 'common.classification' | translate }}</span>
         </div>
-        <span class="badge" [class]="classificationBadgeClass()">{{ classificationPreview() }}</span>
-        <p class="hint">{{ classificationHintText() }}</p>
+        <span class="badge" [class]="classificationBadgeClass()">{{ classificationLabel(classificationPreview()) | translate }}</span>
+        <p class="hint">{{ 'presentation.legendDefaults.helpText' | translate: helpParams() }}</p>
       </div>
     </form>
   }
 
-  <button modalFooter type="button" class="btn btn-secondary" (click)="close()">Cancel</button>
+  <button modalFooter type="button" class="btn btn-secondary" (click)="close()">{{ 'common.cancel' | translate }}</button>
   <button modalFooter type="submit" form="edit-entity-form" class="btn" [disabled]="saving() || loading()">
-    {{ saving() ? 'Saving…' : 'Save Changes' }}
+    {{ (saving() ? 'common.saving' : 'entities.edit.save') | translate }}
   </button>
 </app-modal>

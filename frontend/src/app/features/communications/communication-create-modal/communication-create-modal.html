@@ -1,24 +1,33 @@
 <app-modal
-  [title]="editing ? 'Edit Communication' : 'Schedule Meeting or Call'"
-  [subtitle]="
-    editing
-      ? 'Update the details of this communication.'
-      : 'Plan a new communication and invite people from our side.'
-  "
+  [title]="editing ? 'communications.form.editTitle' : 'communications.form.createTitle'"
+  [subtitle]="editing ? 'communications.form.editSubtitle' : 'communications.form.createSubtitle'"
   icon="pi-calendar-plus"
   (closed)="close()"
 >
-  @if (errorMessage()) {
-    <p class="error-text">{{ errorMessage() }}</p>
+  @if (errorMessage(); as errKey) {
+    <p class="error-text">
+      @if (errorPrefixKey(); as prefixKey) {
+        {{ errKey | translate: { prefix: (prefixKey | translate) } }}
+      } @else {
+        {{ errKey | translate }}
+      }
+    </p>
   }
 
   <form id="communication-form" [formGroup]="form" (ngSubmit)="save()">
     <section class="form-section">
-      <h4 class="form-section__title"><i class="pi pi-clock" aria-hidden="true"></i> Schedule</h4>
+      <h4 class="form-section__title">
+        <i class="pi pi-clock" aria-hidden="true"></i>
+        {{ 'communications.form.scheduleSection' | translate }}
+      </h4>
 
       <div class="form-field">
-        <label>Type <span class="required">*</span></label>
-        <div class="type-options" role="radiogroup" aria-label="Communication type">
+        <label>{{ 'communications.form.type' | translate }} <span class="required">{{ 'common.required' | translate }}</span></label>
+        <div
+          class="type-options"
+          role="radiogroup"
+          [attr.aria-label]="'communications.form.communicationTypeAria' | translate"
+        >
           @for (t of types; track t) {
             <button
               type="button"
@@ -29,7 +38,7 @@
               (click)="setType(t)"
             >
               <i [class]="'pi ' + typeIcon(t)" aria-hidden="true"></i>
-              <span>{{ formatType(t) }}</span>
+              <span>{{ formatType(t) | translate }}</span>
             </button>
           }
         </div>
@@ -37,8 +46,15 @@
 
       @if (isMeeting) {
         <div class="form-field">
-          <label>Meeting Format <span class="required">*</span></label>
-          <div class="type-options" role="radiogroup" aria-label="Meeting format">
+          <label>
+            {{ 'communications.form.meetingFormat' | translate }}
+            <span class="required">{{ 'common.required' | translate }}</span>
+          </label>
+          <div
+            class="type-options"
+            role="radiogroup"
+            [attr.aria-label]="'communications.form.meetingFormatAria' | translate"
+          >
             @for (mode of meetingModes; track mode) {
               <button
                 type="button"
@@ -49,100 +65,124 @@
                 (click)="setMeetingMode(mode)"
               >
                 <i [class]="'pi ' + meetingModeIcon(mode)" aria-hidden="true"></i>
-                <span>{{ meetingModeLabel(mode) }}</span>
+                <span>{{ meetingModeLabel(mode) | translate }}</span>
               </button>
             }
           </div>
           @if (form.controls.meetingMode.touched && form.controls.meetingMode.invalid) {
-            <p class="field-error field-error--tight">Choose whether this meeting is online or offline.</p>
+            <p class="field-error field-error--tight">{{ 'communications.form.meetingFormatRequired' | translate }}</p>
           }
         </div>
 
         @if (meetingMode === 'ONLINE') {
           <div class="form-field">
-            <label for="meetingLink">Meeting Link <span class="required">*</span></label>
+            <label for="meetingLink">
+              {{ 'communications.form.meetingLink' | translate }}
+              <span class="required">{{ 'common.required' | translate }}</span>
+            </label>
             <div class="input-icon">
               <i class="pi pi-video" aria-hidden="true"></i>
               <input
                 id="meetingLink"
                 type="url"
                 formControlName="meetingLink"
-                placeholder="https://teams.microsoft.com/l/meetup-join/…"
+                [placeholder]="'communications.form.meetingLinkPlaceholder' | translate"
               />
             </div>
             @if (form.controls.meetingLink.touched && form.controls.meetingLink.invalid) {
-              <p class="field-error field-error--tight">Add the link attendees will join from.</p>
+              <p class="field-error field-error--tight">{{ 'communications.form.meetingLinkRequired' | translate }}</p>
             }
           </div>
         } @else if (meetingMode === 'OFFLINE') {
           <div class="form-field">
-            <label for="location">Location <span class="required">*</span></label>
+            <label for="location">
+              {{ 'communications.form.location' | translate }}
+              <span class="required">{{ 'common.required' | translate }}</span>
+            </label>
             <div class="input-icon">
               <i class="pi pi-map-marker" aria-hidden="true"></i>
               <input
                 id="location"
                 type="text"
                 formControlName="location"
-                placeholder="Building, floor and room — e.g. elm HQ, Riyadh — Meeting Room 3"
+                [placeholder]="'communications.form.locationPlaceholder' | translate"
               />
             </div>
             @if (form.controls.location.touched && form.controls.location.invalid) {
-              <p class="field-error field-error--tight">Add where attendees should go.</p>
+              <p class="field-error field-error--tight">{{ 'communications.form.locationRequired' | translate }}</p>
             }
           </div>
         }
 
         <div class="form-field">
-          <label for="keyPoints">Meeting Agenda</label>
+          <label for="keyPoints">{{ 'communications.form.meetingAgenda' | translate }}</label>
           <textarea
             id="keyPoints"
             formControlName="keyPoints"
             rows="3"
-            placeholder="Important takeaways…"
+            [placeholder]="'communications.form.agendaPlaceholder' | translate"
           ></textarea>
         </div>
       }
 
       @if (isMessage) {
         <div class="form-field">
-          <label for="notes">Message <span class="required">*</span></label>
+          <label for="notes">
+            {{ 'communications.form.message' | translate }}
+            <span class="required">{{ 'common.required' | translate }}</span>
+          </label>
           <textarea
             id="notes"
             formControlName="notes"
             rows="4"
-            placeholder="Write the message…"
+            [placeholder]="'communications.form.messagePlaceholder' | translate"
           ></textarea>
           @if (form.controls.notes.touched && form.controls.notes.invalid) {
-            <p class="field-error field-error--tight">Add the message content.</p>
+            <p class="field-error field-error--tight">{{ 'communications.form.messageRequired' | translate }}</p>
           }
         </div>
       }
 
       <div class="form-row">
         <div class="form-field">
-          <label for="scheduledDate">Scheduled Date <span class="required">*</span></label>
+          <label for="scheduledDate">
+            {{ 'communications.form.scheduledDate' | translate }}
+            <span class="required">{{ 'common.required' | translate }}</span>
+          </label>
           <div class="input-icon">
             <i class="pi pi-calendar" aria-hidden="true"></i>
             <input id="scheduledDate" type="date" formControlName="scheduledDate" />
           </div>
+          @if (form.controls.scheduledDate.touched && form.controls.scheduledDate.invalid) {
+            <p class="field-error field-error--tight">{{ 'communications.form.dateRequired' | translate }}</p>
+          }
         </div>
         <div class="form-field">
-          <label for="scheduledTime">Start Time <span class="required">*</span></label>
+          <label for="scheduledTime">
+            {{ 'communications.form.startTime' | translate }}
+            <span class="required">{{ 'common.required' | translate }}</span>
+          </label>
           <div class="input-icon">
             <i class="pi pi-clock" aria-hidden="true"></i>
             <input id="scheduledTime" type="time" formControlName="scheduledTime" />
           </div>
+          @if (form.controls.scheduledTime.touched && form.controls.scheduledTime.invalid) {
+            <p class="field-error field-error--tight">{{ 'communications.form.startTimeRequired' | translate }}</p>
+          }
         </div>
         <div class="form-field">
-          <label for="endTime">End Time <span class="required">*</span></label>
+          <label for="endTime">
+            {{ 'communications.form.endTime' | translate }}
+            <span class="required">{{ 'common.required' | translate }}</span>
+          </label>
           <div class="input-icon">
             <i class="pi pi-clock" aria-hidden="true"></i>
             <input id="endTime" type="time" formControlName="endTime" />
           </div>
           @if (form.controls.endTime.touched && form.controls.endTime.errors?.['required']) {
-            <p class="field-error field-error--tight">Add an end time.</p>
+            <p class="field-error field-error--tight">{{ 'communications.form.endTimeRequired' | translate }}</p>
           } @else if (form.controls.endTime.touched && form.controls.endTime.errors?.['endBeforeStart']) {
-            <p class="field-error field-error--tight">End time must be after start time.</p>
+            <p class="field-error field-error--tight">{{ 'communications.form.endTimeAfterStart' | translate }}</p>
           }
         </div>
       </div>
@@ -151,12 +191,14 @@
     <section class="form-section">
       <div class="form-section__header">
         <h4 class="form-section__title">
-          <i class="pi pi-building" aria-hidden="true"></i> Business Entity <span class="required">*</span>
+          <i class="pi pi-building" aria-hidden="true"></i>
+          {{ 'communications.form.businessEntity' | translate }}
+          <span class="required">{{ 'common.required' | translate }}</span>
         </h4>
         @if (selectedEntity) {
           <button type="button" class="btn-link" (click)="clearEntity()">
             <i class="pi pi-replay" aria-hidden="true"></i>
-            Change
+            {{ 'communications.form.change' | translate }}
           </button>
         }
       </div>
@@ -166,7 +208,7 @@
           <div class="entity-card__main">
             <span class="entity-name">{{ entity.name }}</span>
             <span class="entity-type" [class]="'entity-type--' + entity.type.toLowerCase()">
-              {{ entityTypeLabel(entity.type) }}
+              {{ entityTypeLabel(entity.type) | translate }}
             </span>
           </div>
           <div class="entity-card__meta">
@@ -174,7 +216,7 @@
               <span class="entity-meta"><i class="pi pi-envelope" aria-hidden="true"></i>{{ entity.email }}</span>
             }
             @if (entity.phone) {
-              <span class="entity-meta"><i class="pi pi-phone" aria-hidden="true"></i>{{ entity.phone }}</span>
+              <span class="entity-meta"><i class="pi pi-phone" aria-hidden="true"></i><span dir="ltr">{{ entity.phone }}</span></span>
             }
             @if (entity.groups.length > 0) {
               @for (group of entity.groups; track group.id) {
@@ -182,7 +224,8 @@
               }
             } @else {
               <span class="entity-meta entity-meta--warn">
-                <i class="pi pi-exclamation-circle" aria-hidden="true"></i>No group assigned
+                <i class="pi pi-exclamation-circle" aria-hidden="true"></i>
+                {{ 'communications.form.noGroupAssigned' | translate }}
               </span>
             }
           </div>
@@ -194,7 +237,7 @@
             <input
               type="text"
               name="entitySearch"
-              placeholder="Search by name, email or group"
+              [placeholder]="'communications.form.searchEntityPlaceholder' | translate"
               [(ngModel)]="entitySearch"
               [ngModelOptions]="{ standalone: true }"
             />
@@ -202,9 +245,9 @@
           <div class="input-icon entity-filters__type">
             <i class="pi pi-filter" aria-hidden="true"></i>
             <select name="entityTypeFilter" [(ngModel)]="entityTypeFilter" [ngModelOptions]="{ standalone: true }">
-              <option value="">All types</option>
+              <option value="">{{ 'communications.form.allTypes' | translate }}</option>
               @for (t of entityTypes; track t) {
-                <option [value]="t">{{ entityTypeLabel(t) }}</option>
+                <option [value]="t">{{ entityTypeLabel(t) | translate }}</option>
               }
             </select>
           </div>
@@ -216,7 +259,7 @@
               <div class="entity-card__main">
                 <span class="entity-name">{{ entity.name }}</span>
                 <span class="entity-type" [class]="'entity-type--' + entity.type.toLowerCase()">
-                  {{ entityTypeLabel(entity.type) }}
+                  {{ entityTypeLabel(entity.type) | translate }}
                 </span>
               </div>
               <div class="entity-card__meta">
@@ -231,16 +274,17 @@
           } @empty {
             <p class="member-hint">
               {{
-                businessEntities.length === 0
-                  ? 'No business entities yet — add one first.'
-                  : 'No business entities match this filter.'
+                (businessEntities.length === 0
+                  ? 'communications.form.noEntitiesYet'
+                  : 'communications.form.noEntitiesMatch'
+                ) | translate
               }}
             </p>
           }
         </div>
 
         @if (form.controls.businessEntityId.touched && form.controls.businessEntityId.invalid) {
-          <p class="field-error">Select a business entity to continue.</p>
+          <p class="field-error">{{ 'communications.form.selectEntity' | translate }}</p>
         }
       }
     </section>
@@ -249,10 +293,10 @@
       <div class="form-section__header">
         <h4 class="form-section__title">
           <i class="pi pi-users" aria-hidden="true"></i>
-          Business Entity Attendees
+          {{ 'communications.form.entityAttendees' | translate }}
         </h4>
         @if (selectedEntity) {
-          <span class="picker__count">{{ selectedEntityAttendees.length }} selected</span>
+          <span class="picker__count">{{ 'common.selected' | translate: { count: selectedEntityAttendees.length } }}</span>
         }
       </div>
 
@@ -261,7 +305,7 @@
           <div class="primary-contact" aria-live="polite">
             <div class="primary-contact__label">
               <i class="pi pi-id-card" aria-hidden="true"></i>
-              Primary contact
+              {{ 'communications.form.primaryContact' | translate }}
             </div>
             <div class="primary-contact__body">
               @if (primaryContact.contactPerson) {
@@ -275,25 +319,24 @@
                   <span class="entity-meta"><i class="pi pi-envelope" aria-hidden="true"></i>{{ primaryContact.contactEmail }}</span>
                 }
                 @if (primaryContact.contactPhone) {
-                  <span class="entity-meta"><i class="pi pi-phone" aria-hidden="true"></i>{{ primaryContact.contactPhone }}</span>
+                  <span class="entity-meta"><i class="pi pi-phone" aria-hidden="true"></i><span dir="ltr">{{ primaryContact.contactPhone }}</span></span>
                 }
               </div>
             </div>
-            <p class="member-hint">Saved with this communication. Use “Make primary” on an attendee to change it.</p>
+            <p class="member-hint">{{ 'communications.form.primaryContactHint' | translate }}</p>
           </div>
         }
 
         @if (entityContacts.length > 0) {
           <p class="member-hint member-hint--top">
-            Everyone from {{ entity.name }} joins by default. Remove anyone who should not attend.
+            {{ 'communications.form.everyoneFromEntityDefault' | translate: { name: entity.name } }}
           </p>
         } @else {
           <p class="member-hint member-hint--top">
-            {{ entity.name }} has no saved attendees yet. Add the first one below.
+            {{ 'communications.form.entityHasNoAttendees' | translate: { name: entity.name } }}
           </p>
         }
 
-        <!-- Nothing left to pick means the picker has no purpose, so it goes away. -->
         @if (availableEntityAttendees.length > 0) {
           <div class="member-add-row">
             <div class="input-icon">
@@ -304,7 +347,7 @@
                 [(ngModel)]="selectedAttendeeId"
                 [ngModelOptions]="{ standalone: true }"
               >
-                <option value="" disabled>Select an attendee</option>
+                <option value="" disabled>{{ 'communications.form.selectAnAttendee' | translate }}</option>
                 @for (attendee of availableEntityAttendees; track attendee.id) {
                   <option [value]="attendee.id">{{ contactLabel(attendee) }}</option>
                 }
@@ -317,7 +360,7 @@
               [disabled]="!selectedAttendeeId"
             >
               <i class="pi pi-plus" aria-hidden="true"></i>
-              Add
+              {{ 'common.add' | translate }}
             </button>
           </div>
         }
@@ -333,17 +376,12 @@
               <i class="pi pi-user-plus"></i>
             </span>
             <span class="attendee-card__body">
-              <span class="attendee-card__name">Add new attendee</span>
-              <span class="member-hint">For someone not saved on {{ entity.name }} yet</span>
+              <span class="attendee-card__name">{{ 'communications.form.addNewAttendee' | translate }}</span>
+              <span class="member-hint">{{ 'communications.form.forSomeoneNotSaved' | translate: { name: entity.name } }}</span>
             </span>
             <i class="pi pi-plus" aria-hidden="true"></i>
           </button>
         } @else {
-          <!--
-            A div, not a form: this sits inside the schedule form, and a nested
-            form would be dropped by the browser. Enter is handled here for the
-            same reason — it would otherwise submit the schedule form.
-          -->
           <div
             class="form-section attendee-new"
             [formGroup]="newAttendeeForm"
@@ -351,61 +389,80 @@
           >
             <h5 class="form-section__title">
               <i class="pi pi-user-plus" aria-hidden="true"></i>
-              New attendee
+              {{ 'communications.form.newAttendee' | translate }}
             </h5>
 
             <div class="form-row">
               <div class="form-field">
-                <label for="newAttendeeName">Name <span class="required">*</span></label>
-                <input id="newAttendeeName" type="text" formControlName="name" placeholder="Full name" />
+                <label for="newAttendeeName">
+                  {{ 'common.name' | translate }}
+                  <span class="required">{{ 'common.required' | translate }}</span>
+                </label>
+                <input
+                  id="newAttendeeName"
+                  type="text"
+                  formControlName="name"
+                  [placeholder]="'common.placeholders.fullName' | translate"
+                />
                 @if (newAttendeeForm.controls.name.touched && newAttendeeForm.controls.name.invalid) {
-                  <p class="field-error field-error--tight">Add the attendee's name.</p>
+                  <p class="field-error field-error--tight">{{ 'communications.form.attendeeNameRequired' | translate }}</p>
                 }
               </div>
               <div class="form-field">
-                <label for="newAttendeePosition">Position</label>
+                <label for="newAttendeePosition">{{ 'entities.attendees.columns.position' | translate }}</label>
                 <input
                   id="newAttendeePosition"
                   type="text"
                   formControlName="position"
-                  placeholder="e.g. Procurement Manager"
+                  [placeholder]="'common.placeholders.positionExample' | translate"
                 />
               </div>
             </div>
 
             <div class="form-row">
               <div class="form-field">
-                <label for="newAttendeeEmail">Email</label>
-                <input id="newAttendeeEmail" type="email" formControlName="email" placeholder="Email address" />
+                <label for="newAttendeeEmail">{{ 'common.email' | translate }}</label>
+                <input
+                  id="newAttendeeEmail"
+                  type="email"
+                  formControlName="email"
+                  [placeholder]="'common.placeholders.email' | translate"
+                />
                 @if (newAttendeeForm.controls.email.touched && newAttendeeForm.controls.email.invalid) {
-                  <p class="field-error field-error--tight">Enter a valid email address.</p>
+                  <p class="field-error field-error--tight">{{ 'common.validation.emailInvalid' | translate }}</p>
                 }
               </div>
               <div class="form-field">
-                <label for="newAttendeePhone">Phone Number</label>
-                <input id="newAttendeePhone" type="text" formControlName="phone" placeholder="+966 55 000 0000" />
+                <label for="newAttendeePhone">{{ 'common.phoneNumber' | translate }}</label>
+                <input
+                  id="newAttendeePhone"
+                  type="text"
+                  dir="ltr"
+                  formControlName="phone"
+                  [placeholder]="'common.placeholders.phoneSaExample' | translate"
+                />
               </div>
             </div>
 
             <div class="form-field">
-              <label for="newAttendeeEntity">Business Entity</label>
+              <label for="newAttendeeEntity">{{ 'communications.form.businessEntity' | translate }}</label>
               <input
                 id="newAttendeeEntity"
                 type="text"
-                [value]="entity.name + ' — ' + entityTypeLabel(entity.type)"
+                [value]="entity.name + ' — ' + (entityTypeLabel(entity.type) | translate)"
                 disabled
               />
-              <p class="member-hint">Saved to this business entity, so you can invite them again later.</p>
+              <p class="member-hint">{{ 'communications.form.savedToEntityHint' | translate }}</p>
             </div>
 
             @if (attendeeError(); as message) {
-              <p class="field-error" role="alert">{{ message }}</p>
+              <p class="field-error" role="alert">{{ message | translate: attendeeErrorParams() }}</p>
             }
 
             <div class="member-add-row">
               <button type="button" class="btn" (click)="saveNewAttendee()" [disabled]="savingAttendee()">
                 <i class="pi pi-check" aria-hidden="true"></i>
-                {{ savingAttendee() ? 'Saving…' : 'Save attendee' }}
+                {{ (savingAttendee() ? 'common.saving' : 'entities.attendees.saveAttendee') | translate }}
               </button>
               <button
                 type="button"
@@ -413,7 +470,7 @@
                 (click)="cancelNewAttendee()"
                 [disabled]="savingAttendee()"
               >
-                Cancel
+                {{ 'common.cancel' | translate }}
               </button>
             </div>
           </div>
@@ -443,30 +500,26 @@
                         <span class="entity-meta"><i class="pi pi-envelope" aria-hidden="true"></i>{{ attendee.email }}</span>
                       }
                       @if (attendee.phone) {
-                        <span class="entity-meta"><i class="pi pi-phone" aria-hidden="true"></i>{{ attendee.phone }}</span>
+                        <span class="entity-meta"><i class="pi pi-phone" aria-hidden="true"></i><span dir="ltr">{{ attendee.phone }}</span></span>
                       }
                       @if (!attendee.email && !attendee.phone) {
-                        <span class="entity-meta">No email or phone saved</span>
+                        <span class="entity-meta">{{ 'communications.form.noEmailOrPhone' | translate }}</span>
                       }
                     </div>
                   </div>
                   <div class="attendee-card__actions">
                     @if (!isPrimaryContact(attendee)) {
-                      <button
-                        type="button"
-                        class="btn-link"
-                        (click)="makePrimaryContact(attendee)"
-                      >
-                        Make primary
+                      <button type="button" class="btn-link" (click)="makePrimaryContact(attendee)">
+                        {{ 'communications.form.makePrimary' | translate }}
                       </button>
                     } @else {
-                      <span class="primary-pill">Primary</span>
+                      <span class="primary-pill">{{ 'communications.form.primary' | translate }}</span>
                     }
                     <button
                       type="button"
                       class="chip-remove"
                       (click)="removeEntityAttendee(attendee.id)"
-                      [attr.aria-label]="'Remove ' + attendee.name"
+                      [attr.aria-label]="'communications.form.removeAttendeeAria' | translate: { name: attendee.name }"
                     >
                       <i class="pi pi-times" aria-hidden="true"></i>
                     </button>
@@ -475,33 +528,35 @@
               }
             </div>
           } @else {
-            <p class="member-hint">No attendees from {{ entity.name }} yet. Select an attendee and click Add.</p>
+            <p class="member-hint">
+              {{ 'communications.form.noAttendeesFromEntityYet' | translate: { name: entity.name } }}
+            </p>
           }
         }
       } @else {
-        <p class="member-hint member-hint--top">
-          Select a business entity first to choose who joins from their side.
-        </p>
+        <p class="member-hint member-hint--top">{{ 'communications.form.selectEntityFirst' | translate }}</p>
       }
     </section>
 
     <section class="form-section">
       <div class="form-section__header">
         <h4 class="form-section__title">
-          <i class="pi pi-users" aria-hidden="true"></i> elm Attendees <span class="required">*</span>
+          <i class="pi pi-users" aria-hidden="true"></i>
+          {{ 'communications.form.elmAttendees' | translate }}
+          <span class="required">{{ 'common.required' | translate }}</span>
         </h4>
         @if (selectedEntity || selectedMembers.length > 0) {
-          <span class="picker__count">{{ selectedMembers.length }} selected</span>
+          <span class="picker__count">{{ 'common.selected' | translate: { count: selectedMembers.length } }}</span>
         }
       </div>
       @if (selectedEntity; as entity) {
         @if (entityGroupUsers.length > 0) {
           <p class="member-hint member-hint--top">
-            Everyone in {{ entityGroupNames }} joins by default. Remove anyone who should not attend.
+            {{ 'communications.form.everyoneInGroupDefault' | translate: { groups: entityGroupNames } }}
           </p>
         } @else {
           <p class="member-hint member-hint--top">
-            No group assigned to {{ entity.name }} — showing all elm members so you can still schedule.
+            {{ 'communications.form.noGroupShowingAll' | translate: { name: entity.name } }}
           </p>
         }
 
@@ -509,29 +564,29 @@
           <div class="input-icon">
             <i class="pi pi-user-plus" aria-hidden="true"></i>
             <select id="member" name="member" [(ngModel)]="selectedUserId" [ngModelOptions]="{ standalone: true }">
-              <option value="" disabled>{{ memberPlaceholder }}</option>
+              <option value="" disabled>
+                {{ memberPlaceholderKey | translate: { groups: entityGroupNames } }}
+              </option>
               @if (entityGroupUsers.length > 0) {
                 <optgroup [label]="entityGroupNames">
                   @for (user of inviteableUsers; track user.id) {
-                    <option [value]="user.id">{{ user.name }} ({{ roleLabel(user.role) }})</option>
+                    <option [value]="user.id">{{ user.name }} ({{ roleLabel(user.role) | translate }})</option>
                   }
                 </optgroup>
               } @else {
                 @for (user of inviteableUsers; track user.id) {
-                  <option [value]="user.id">{{ user.name }} ({{ roleLabel(user.role) }})</option>
+                  <option [value]="user.id">{{ user.name }} ({{ roleLabel(user.role) | translate }})</option>
                 }
               }
             </select>
           </div>
           <button type="button" class="btn btn-secondary" (click)="addParticipant()" [disabled]="!selectedUserId">
             <i class="pi pi-plus" aria-hidden="true"></i>
-            Add
+            {{ 'common.add' | translate }}
           </button>
         </div>
       } @else {
-        <p class="member-hint member-hint--top">
-          Select a business entity first to see who joins from our side.
-        </p>
+        <p class="member-hint member-hint--top">{{ 'communications.form.selectEntityFirst' | translate }}</p>
       }
 
       @if (selectedMembers.length > 0) {
@@ -544,46 +599,52 @@
               <div class="attendee-card__body">
                 <div class="attendee-card__head">
                   <span class="attendee-card__name">{{ user.name }}</span>
-                  <span class="badge">{{ roleLabel(user.role) }}</span>
+                  <span class="badge">{{ roleLabel(user.role) | translate }}</span>
                 </div>
                 <div class="attendee-card__meta">
                   @for (group of groupNamesFor(user.id); track group) {
                     <span class="entity-meta"><i class="pi pi-sitemap" aria-hidden="true"></i>{{ group }}</span>
                   } @empty {
-                    <span class="entity-meta">No group assigned</span>
+                    <span class="entity-meta">{{ 'communications.form.noGroupAssigned' | translate }}</span>
                   }
                 </div>
               </div>
-              <button type="button" class="chip-remove" (click)="removeParticipant(user.id)" [attr.aria-label]="'Remove ' + user.name">
+              <button
+                type="button"
+                class="chip-remove"
+                (click)="removeParticipant(user.id)"
+                [attr.aria-label]="'communications.form.removeUserAria' | translate: { name: user.name }"
+              >
                 <i class="pi pi-times" aria-hidden="true"></i>
               </button>
             </div>
           }
         </div>
       } @else if (selectedEntity) {
-        <p class="member-hint">No attendees added yet. Select a member and click Add.</p>
+        <p class="member-hint">{{ 'communications.form.noAttendeesAddedYet' | translate }}</p>
+      }
+      @if (form.controls.participantIds.touched && form.controls.participantIds.invalid) {
+        <p class="field-error field-error--tight">{{ 'communications.form.elmAttendeesRequired' | translate }}</p>
       }
     </section>
 
     <section class="form-section">
       <div class="form-section__header">
         <h4 class="form-section__title">
-          <i class="pi pi-paperclip" aria-hidden="true"></i> Attachments
+          <i class="pi pi-paperclip" aria-hidden="true"></i>
+          {{ 'communications.form.attachments' | translate }}
         </h4>
         @if (attachments().length > 0) {
-          <span class="picker__count">{{ attachments().length }} attached</span>
+          <span class="picker__count">{{ 'common.selected' | translate: { count: attachments().length } }}</span>
         }
       </div>
 
-      <p class="member-hint member-hint--top">
-        Optional — PDF, Word, Excel, PowerPoint, PNG, JPG or TXT, up to 10 MB each.
-      </p>
-
       @if (loadingAttachments()) {
-        <p class="member-hint">Loading attachments…</p>
+        <p class="member-hint">{{ 'communications.form.loadingAttachments' | translate }}</p>
       } @else if (remoteAttachments().length > 0) {
         <div class="attachment-list">
           @for (item of remoteAttachments(); track item.id) {
+            @let size = fileSizeTranslation(item.sizeBytes);
             <div class="attachment-row">
               <span class="attachment-row__icon" aria-hidden="true">
                 <i class="pi pi-file"></i>
@@ -592,17 +653,17 @@
                 type="button"
                 class="attachment-row__body attachment-row__body--link"
                 (click)="downloadAttachment(item)"
-                [attr.aria-label]="'Open ' + item.fileName"
+                [attr.aria-label]="'communications.form.openFileAria' | translate: { fileName: item.fileName }"
               >
                 <span class="attachment-row__name">{{ item.fileName }}</span>
-                <span class="attachment-row__meta">{{ formatFileSize(item.sizeBytes) }}</span>
+                <span class="attachment-row__meta">{{ size.key | translate: { count: size.count } }}</span>
               </button>
               <button
                 type="button"
                 class="chip-remove"
                 [disabled]="removingAttachmentId() === item.id"
                 (click)="removeRemoteAttachment(item)"
-                [attr.aria-label]="'Remove ' + item.fileName"
+                [attr.aria-label]="'communications.form.removeFileAria' | translate: { fileName: item.fileName }"
               >
                 <i class="pi pi-times" aria-hidden="true"></i>
               </button>
@@ -639,17 +700,23 @@
           <i class="pi pi-upload"></i>
         </span>
         <span class="attendee-card__body">
-          <span class="attendee-card__name">Choose files or drag here</span>
-          <span class="member-hint">Add agendas, decks or supporting docs</span>
+          <span class="attendee-card__name">{{ 'communications.form.chooseFiles' | translate }}</span>
+          <span class="member-hint">{{ 'communications.form.addAgendasHint' | translate }}</span>
         </span>
         <i class="pi pi-plus" aria-hidden="true"></i>
       </button>
 
       @if (attachmentError(); as message) {
-        <p class="field-error" role="alert">{{ message }}</p>
+        <p class="field-error" role="alert">
+          @if (attachmentErrorPrefixKey(); as prefixKey) {
+            {{ message | translate: { prefix: (prefixKey | translate) } }}
+          } @else {
+            {{ message | translate: attachmentErrorParams() }}
+          }
+        </p>
         @if (savedCommunication()) {
           <button type="button" class="btn-link" (click)="continueWithoutAttachments()">
-            Continue without these files
+            {{ 'common.close' | translate }}
           </button>
         }
       }
@@ -657,20 +724,21 @@
       @if (attachments().length > 0) {
         <div class="attachment-list">
           @for (item of attachments(); track item.id) {
+            @let size = fileSizeTranslation(item.size);
             <div class="attachment-row">
               <span class="attachment-row__icon" aria-hidden="true">
                 <i [class]="'pi ' + attachmentIcon(item)"></i>
               </span>
               <div class="attachment-row__body">
                 <span class="attachment-row__name">{{ item.name }}</span>
-                <span class="attachment-row__meta">{{ formatFileSize(item.size) }}</span>
+                <span class="attachment-row__meta">{{ size.key | translate: { count: size.count } }}</span>
               </div>
               <button
                 type="button"
                 class="chip-remove"
                 [disabled]="uploadingAttachments()"
                 (click)="removeAttachment(item.id)"
-                [attr.aria-label]="'Remove ' + item.name"
+                [attr.aria-label]="'communications.form.removeFileAria' | translate: { fileName: item.name }"
               >
                 <i class="pi pi-times" aria-hidden="true"></i>
               </button>
@@ -681,19 +749,30 @@
     </section>
   </form>
 
-  <button modalFooter type="button" class="btn btn-secondary" (click)="close()">Cancel</button>
-  <button modalFooter type="submit" form="communication-form" class="btn" [disabled]="saving() || uploadingAttachments()">
+  <button modalFooter type="button" class="btn btn-secondary" (click)="close()">
+    {{ 'common.cancel' | translate }}
+  </button>
+  <button
+    modalFooter
+    type="submit"
+    form="communication-form"
+    class="btn"
+    [disabled]="saving() || uploadingAttachments()"
+  >
     <i class="pi pi-check" aria-hidden="true"></i>
     {{
-      saving()
-        ? (editing ? 'Saving…' : 'Scheduling…')
+      (saving()
+        ? editing
+          ? 'common.saving'
+          : 'common.scheduling'
         : uploadingAttachments()
-          ? 'Uploading files…'
+          ? 'common.uploadingFiles'
           : savedCommunication()
-            ? 'Retry upload'
+            ? 'communications.form.retryUpload'
             : editing
-              ? 'Save Changes'
-              : 'Schedule'
+              ? 'communications.form.submitEdit'
+              : 'communications.form.submitCreate'
+      ) | translate
     }}
   </button>
 </app-modal>

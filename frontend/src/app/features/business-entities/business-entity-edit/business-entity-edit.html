@@ -1,125 +1,125 @@
 <div class="page">
   <div class="page-header">
     <div>
-      <a class="btn-link" [routerLink]="['/business-entities', entityId]">← Back to {{ entityName() || 'Business Entity' }}</a>
-      <h1>Edit Business Entity</h1>
+      <a class="btn-link" [routerLink]="['/business-entities', entityId]">← {{ entityName() || ('common.businessEntity' | translate) }}</a>
+      <h1>{{ 'entities.edit.title' | translate }}</h1>
     </div>
   </div>
 
   @if (loading()) {
-    <p class="empty-state">Loading…</p>
+    <p class="empty-state">{{ 'entities.edit.loading' | translate }}</p>
   } @else {
     @if (errorMessage()) {
-      <p class="error-text">{{ errorMessage() }}</p>
+      <p class="error-text">{{ errorMessage()! | translate }}</p>
     }
 
     <form class="card" [formGroup]="form" (ngSubmit)="save()">
-      <h2>Basic Information</h2>
+      <h2>{{ 'entities.create.basicInformation' | translate }}</h2>
       <div class="form-row">
         <div class="form-field">
-          <label for="name">Name <span class="required">*</span></label>
-          <input id="name" type="text" formControlName="name" placeholder="Business entity name" />
+          <label for="name">{{ 'entities.create.name' | translate }} <span class="required">*</span></label>
+          <input id="name" type="text" formControlName="name" [placeholder]="'entities.create.namePlaceholder' | translate" />
           @if (form.controls.name.touched && form.controls.name.invalid) {
-            <p class="field-error">Name is required.</p>
+            <p class="field-error">{{ 'common.validation.nameRequired' | translate }}</p>
           }
         </div>
         <div class="form-field">
-          <label for="email">Email <span class="required">*</span></label>
-          <input id="email" type="email" formControlName="email" placeholder="Email address" />
+          <label for="email">{{ 'entities.create.email' | translate }} <span class="required">*</span></label>
+          <input id="email" type="email" formControlName="email" [placeholder]="'common.placeholders.email' | translate" />
           @if (form.controls.email.touched && form.controls.email.invalid) {
             <p class="field-error">
-              {{ form.controls.email.hasError('required') ? 'Email is required.' : 'Enter a valid email address.' }}
+              {{ (form.controls.email.hasError('required') ? 'common.validation.emailRequired' : 'common.validation.emailInvalid') | translate }}
             </p>
           }
         </div>
       </div>
       <div class="form-row">
         <div class="form-field">
-          <label for="type">Business Partner Type <span class="required">*</span></label>
+          <label for="type">{{ 'entities.create.businessPartnerType' | translate }} <span class="required">*</span></label>
           <select id="type" formControlName="type">
             @for (t of types; track t) {
-              <option [value]="t">{{ typeLabel(t) }}</option>
+              <option [value]="t">{{ typeLabel(t) | translate }}</option>
             }
           </select>
           @if (form.controls.type.touched && form.controls.type.invalid) {
-            <p class="field-error">Business partner type is required.</p>
+            <p class="field-error">{{ 'entities.create.typeRequired' | translate }}</p>
           }
         </div>
         <div class="form-field">
-          <label for="phone">Phone Number <span class="required">*</span></label>
-          <input id="phone" type="text" formControlName="phone" placeholder="Phone number" />
+          <label for="phone">{{ 'entities.create.phone' | translate }} <span class="required">*</span></label>
+          <input id="phone" type="text" dir="ltr" formControlName="phone" [placeholder]="'common.placeholders.phone' | translate" />
           @if (form.controls.phone.touched && form.controls.phone.invalid) {
-            <p class="field-error">Phone number is required.</p>
+            <p class="field-error">{{ 'common.validation.phoneRequired' | translate }}</p>
           }
         </div>
       </div>
 
-      <h2>Customer Information</h2>
+      <h2>{{ 'entities.create.customerInformation' | translate }}</h2>
       <div class="form-row">
         <div class="form-field">
-          <label for="totalRevenue">Total Revenue</label>
-          <input id="totalRevenue" type="number" formControlName="totalRevenue" placeholder="0.00" />
+          <label for="totalRevenue">{{ 'entities.create.totalRevenue' | translate }}</label>
+          <input id="totalRevenue" type="number" formControlName="totalRevenue" [placeholder]="'common.placeholders.zeroPointZero' | translate" />
         </div>
         <div class="form-field">
-          <label for="successfulOpportunityRate">Successful Opportunity Rate</label>
+          <label for="successfulOpportunityRate">{{ 'entities.create.successfulOpportunityRate' | translate }}</label>
           <input
             id="successfulOpportunityRate"
             type="number"
             min="0"
             max="100"
             formControlName="successfulOpportunityRate"
-            placeholder="0-100"
+            [placeholder]="'common.placeholders.zeroToHundred' | translate"
           />
         </div>
         <div class="form-field">
-          <label for="partnershipDurationMonths">Partnership Duration</label>
+          <label for="partnershipDurationMonths">{{ 'entities.create.partnershipDuration' | translate }}</label>
           <input
             id="partnershipDurationMonths"
             type="number"
             formControlName="partnershipDurationMonths"
-            placeholder="e.g. 18"
+            [placeholder]="'entities.create.partnershipDurationPlaceholder' | translate"
           />
         </div>
       </div>
       <div class="form-row">
         <div class="form-field">
-          <label for="strategicAlignment">Strategic Alignment</label>
-          <input id="strategicAlignment" type="number" formControlName="strategicAlignment" placeholder="e.g. 8" />
+          <label for="strategicAlignment">{{ 'entities.create.strategicAlignment' | translate }}</label>
+          <input id="strategicAlignment" type="number" formControlName="strategicAlignment" [placeholder]="'entities.create.strategicAlignmentPlaceholder' | translate" />
         </div>
         <div class="form-field">
-          <label for="customerBudgetSize">Customer Budget Size</label>
-          <input id="customerBudgetSize" type="number" formControlName="customerBudgetSize" placeholder="0.00" />
+          <label for="customerBudgetSize">{{ 'entities.create.customerBudgetSize' | translate }}</label>
+          <input id="customerBudgetSize" type="number" formControlName="customerBudgetSize" [placeholder]="'common.placeholders.zeroPointZero' | translate" />
         </div>
         <div class="form-field">
-          <label for="points">Points</label>
-          <input id="points" type="number" formControlName="points" placeholder="0" />
+          <label for="points">{{ 'entities.create.points' | translate }}</label>
+          <input id="points" type="number" formControlName="points" [placeholder]="'common.placeholders.zero' | translate" />
         </div>
       </div>
       <div class="form-row">
         <div class="form-field">
-          <label>Classification</label>
-          <input type="text" [value]="classificationPreview()" disabled />
-          <p class="hint">{{ classificationHintText() }}</p>
+          <label>{{ 'common.classification' | translate }}</label>
+          <input type="text" [value]="classificationPreviewLabel()" disabled />
+          <p class="hint">{{ 'presentation.legendDefaults.helpText' | translate: helpParams() }}</p>
         </div>
       </div>
 
       <div class="actions-row">
-        <button type="submit" class="btn" [disabled]="saving()">{{ saving() ? 'Saving…' : 'Save Changes' }}</button>
-        <button type="button" class="btn btn-secondary" (click)="cancel()">Cancel</button>
+        <button type="submit" class="btn" [disabled]="saving()">{{ (saving() ? 'common.saving' : 'entities.edit.save') | translate }}</button>
+        <button type="button" class="btn btn-secondary" (click)="cancel()">{{ 'common.cancel' | translate }}</button>
       </div>
     </form>
 
     <div class="card">
-      <h2>Assigned Groups</h2>
+      <h2>{{ 'entities.edit.assignedGroups' | translate }}</h2>
       @if (entityGroups().length === 0) {
-        <p class="empty-state">Not assigned to any group yet.</p>
+        <p class="empty-state">{{ 'entities.edit.notAssignedToGroup' | translate }}</p>
       } @else {
         <ul class="group-list">
           @for (g of entityGroups(); track g.id) {
             <li>
               {{ g.name }}
               @if (auth.isAdmin()) {
-                <button type="button" class="btn-link" (click)="unassignGroup(g.id)">Unassign</button>
+                <button type="button" class="btn-link" (click)="unassignGroup(g.id)">{{ 'entities.edit.unassign' | translate }}</button>
               }
             </li>
           }
@@ -129,12 +129,12 @@
       @if (auth.isAdmin()) {
         <div class="add-group">
           <select [(ngModel)]="selectedGroupId" [ngModelOptions]="{ standalone: true }">
-            <option value="">Select a group to assign…</option>
+            <option value="">{{ 'entities.assignGroup.selectGroupPlaceholder' | translate }}</option>
             @for (g of availableGroups(); track g.id) {
               <option [value]="g.id">{{ g.name }}</option>
             }
           </select>
-          <button type="button" class="btn btn-secondary" (click)="assignGroup()">Assign to Group</button>
+          <button type="button" class="btn btn-secondary" (click)="assignGroup()">{{ 'entities.list.assignToGroup' | translate }}</button>
         </div>
       }
     </div>

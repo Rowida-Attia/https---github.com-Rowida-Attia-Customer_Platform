@@ -1,4 +1,5 @@
 import { Component, OnInit, computed, inject, signal } from '@angular/core';
+import { TranslateModule } from '@ngx-translate/core';
 import { DashboardService } from '../../../core/services/dashboard.service';
 import { GrowthSatisfactionSummary } from '../../../core/models/summary-card.model';
 
@@ -10,6 +11,7 @@ interface TierRow {
 
 @Component({
   selector: 'app-growth-satisfaction-widget',
+  imports: [TranslateModule],
   templateUrl: './growth-satisfaction-widget.html',
   styleUrl: './growth-satisfaction-widget.scss',
 })
@@ -38,15 +40,26 @@ export class GrowthSatisfactionWidget implements OnInit {
         this.loading.set(false);
       },
       error: () => {
-        this.errorMessage.set("Couldn't load growth and satisfaction metrics.");
+        this.errorMessage.set('errors.dashboard.growthLoadFailed');
         this.loading.set(false);
       },
     });
   }
 
-  formatPercent(value: number | null | undefined): string {
-    if (value === null || value === undefined) return '—';
+  formatPercent(value: number | null | undefined): string | null {
+    if (value === null || value === undefined) return null;
     const sign = value > 0 ? '+' : '';
-    return `${sign}${value}%`;
+    return `${sign}${value.toFixed(1)}%`;
+  }
+
+  tierLabel(tier: string): string {
+    const key = tier.toLowerCase().replace(/\s+/g, '');
+    if (key === 'tier1' || key === 'tier2' || key === 'tier3') {
+      return `presentation.tier.${key}`;
+    }
+    if (key === 'unclassified') {
+      return 'presentation.tier.unclassified';
+    }
+    return tier;
   }
 }

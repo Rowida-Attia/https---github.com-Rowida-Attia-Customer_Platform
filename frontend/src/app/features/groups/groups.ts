@@ -1,7 +1,9 @@
 import { Component, OnInit, computed, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
+import { TranslateModule, TranslateService } from '@ngx-translate/core';
 import { GroupsService } from '../../core/services/groups.service';
 import { AuthService } from '../../core/services/auth.service';
+import { LocaleService } from '../../core/services/locale.service';
 import { Group } from '../../core/models/group.model';
 import { GroupCreateModal } from './group-create-modal/group-create-modal';
 import { GroupEditModal } from './group-edit-modal/group-edit-modal';
@@ -40,13 +42,15 @@ type SortDirection = 'asc' | 'desc';
 
 @Component({
   selector: 'app-groups',
-  imports: [FormsModule, GroupCreateModal, GroupEditModal, Modal, ModalFooter, ConfirmDialog],
+  imports: [FormsModule, TranslateModule, GroupCreateModal, GroupEditModal, Modal, ModalFooter, ConfirmDialog],
   templateUrl: './groups.html',
   styleUrl: './groups.scss',
 })
 export class Groups implements OnInit {
   private readonly groupsService = inject(GroupsService);
+  private readonly translate = inject(TranslateService);
   readonly auth = inject(AuthService);
+  readonly locale = inject(LocaleService);
 
   readonly groups = signal<Group[]>([]);
   readonly loading = signal(true);
@@ -112,16 +116,26 @@ export class Groups implements OnInit {
   });
 
   readonly deleteMessage = computed(() => {
+    this.locale.locale();
     const group = this.groupPendingDelete();
     if (!group) return '';
     const impact = this.accessLossImpact(group);
-    const base = `\u201C${group.name}\u201D will be removed, along with every business entity assignment to it.`;
+    const base = this.translate.instant('groups.list.deleteBase', { name: group.name });
     if (impact.memberCount === 0 || impact.entityCount === 0) {
-      return `${base} Members keep edit rights on any entities they still share through another group.`;
+      return `${base} ${this.translate.instant('groups.list.deleteKeepAccess')}`;
     }
-    const memberLabel = impact.memberCount === 1 ? 'member' : 'members';
-    const entityLabel = impact.entityCount === 1 ? 'business entity' : 'business entities';
-    return `${base} ${impact.memberCount} ${memberLabel} will lose edit access to ${impact.entityCount} ${entityLabel} that have no other group in common.`;
+    const memberLabel = this.translate.instant(
+      impact.memberCount === 1 ? 'groups.list.member' : 'groups.list.membersPlural',
+    );
+    const entityLabel = this.translate.instant(
+      impact.entityCount === 1 ? 'groups.list.businessEntity' : 'groups.list.businessEntitiesPlural',
+    );
+    return `${base} ${this.translate.instant('groups.list.deleteLoseAccess', {
+      memberCount: impact.memberCount,
+      memberLabel,
+      entityCount: impact.entityCount,
+      entityLabel,
+    })}`;
   });
 
   ngOnInit(): void {
@@ -136,7 +150,7 @@ export class Groups implements OnInit {
         this.loading.set(false);
       },
       error: () => {
-        this.errorMessage.set("Couldn't load groups. Check your connection and try again.");
+        this.errorMessage.set('errors.groups.loadFailed');
         this.loading.set(false);
       },
     });
@@ -204,16 +218,20 @@ export class Groups implements OnInit {
 
   showMembers(group: Group): void {
     if (group.members.length === 0) return;
+    this.locale.locale();
     const count = group.members.length;
     this.listModal.set({
       groupId: group.id,
-      title: `Members of "${group.name}"`,
-      subtitle: `${count} ${count === 1 ? 'member' : 'members'}`,
+      title: this.translate.instant('groups.list.membersOf', { name: group.name }),
+      subtitle: this.translate.instant(
+        count === 1 ? 'groups.list.memberCount_one' : 'groups.list.memberCount_other',
+        { count },
+      ),
       icon: 'pi-users',
       itemIcon: 'pi-user',
       items: group.members.map((m) => ({
         label: m.name,
-        badge: m.role,
+        badge: `presentation.role.${m.role.toLowerCase()}`,
         tone: MEMBER_ROLE_TONES[m.role] ?? 'slate',
       })),
     });
@@ -221,16 +239,20 @@ export class Groups implements OnInit {
 
   showBusinessEntities(group: Group): void {
     if (group.businessEntities.length === 0) return;
+    this.locale.locale();
     const count = group.businessEntities.length;
     this.listModal.set({
       groupId: group.id,
-      title: `Business Entities in "${group.name}"`,
-      subtitle: `${count} ${count === 1 ? 'business entity' : 'business entities'}`,
+      title: this.translate.instant('groups.list.entitiesIn', { name: group.name }),
+      subtitle: this.translate.instant(
+        count === 1 ? 'groups.list.entityCount_one' : 'groups.list.entityCount_other',
+        { count },
+      ),
       icon: 'pi-building',
       itemIcon: 'pi-building',
       items: group.businessEntities.map((e) => ({
         label: e.name,
-        badge: e.type,
+        badge: `presentation.entityType.${e.type}`,
         tone: ENTITY_TYPE_TONES[e.type] ?? 'slate',
       })),
     });
@@ -263,7 +285,7 @@ export class Groups implements OnInit {
         this.deleting.set(false);
         this.groupPendingDelete.set(null);
         this.errorMessage.set(
-          `Couldn't delete \u201C${group.name}\u201D. It may have already been removed — refresh and try again.`,
+          this.translate.instant('errors.groups.deleteFailed', { name: group.name }),
         );
       },
     });

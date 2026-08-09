@@ -1,29 +1,29 @@
 <div class="card classification-legend">
   <div class="legend-header">
     <div>
-      <h3>Final Classifications</h3>
-      <p class="legend-header__subtitle">Tiers are automatically assigned based on the total points.</p>
+      <h3>{{ 'entities.legend.title' | translate }}</h3>
+      <p class="legend-header__subtitle">{{ 'entities.legend.subtitle' | translate }}</p>
     </div>
   </div>
 
   <ul class="legend-list">
     <li class="legend-row legend-row--tier-1">
-      <span class="legend-row__tier">Tier 1</span>
+      <span class="legend-row__tier">{{ 'presentation.tier.tier1' | translate }}</span>
       <span class="legend-row__divider" aria-hidden="true"></span>
-      <span class="legend-row__points">≥ {{ tier1MinScore() }} points</span>
-      <span class="legend-row__desc">{{ tier1Description() }}</span>
+      <span class="legend-row__points">{{ 'presentation.legendDefaults.pointsRange' | translate:{ min: tier1MinScore() } }}</span>
+      <span class="legend-row__desc">{{ 'presentation.legendDefaults.tier1' | translate }}</span>
     </li>
     <li class="legend-row legend-row--tier-2">
-      <span class="legend-row__tier">Tier 2</span>
+      <span class="legend-row__tier">{{ 'presentation.tier.tier2' | translate }}</span>
       <span class="legend-row__divider" aria-hidden="true"></span>
-      <span class="legend-row__points">≥ {{ tier2MinScore() }} points</span>
-      <span class="legend-row__desc">{{ tier2Description() }}</span>
+      <span class="legend-row__points">{{ 'presentation.legendDefaults.pointsRange' | translate:{ min: tier2MinScore() } }}</span>
+      <span class="legend-row__desc">{{ 'presentation.legendDefaults.tier2' | translate }}</span>
     </li>
     <li class="legend-row legend-row--tier-3">
-      <span class="legend-row__tier">Tier 3</span>
+      <span class="legend-row__tier">{{ 'presentation.tier.tier3' | translate }}</span>
       <span class="legend-row__divider" aria-hidden="true"></span>
-      <span class="legend-row__points">&lt; {{ tier2MinScore() }} points</span>
-      <span class="legend-row__desc">{{ tier3Description() }}</span>
+      <span class="legend-row__points">{{ 'presentation.legendDefaults.pointsBelow' | translate:{ max: tier2MinScore() } }}</span>
+      <span class="legend-row__desc">{{ 'presentation.legendDefaults.tier3' | translate }}</span>
     </li>
   </ul>
 </div>

@@ -1,14 +1,20 @@
 import { Component, Input, OnChanges, SimpleChanges, inject, signal } from '@angular/core';
 import { DatePipe } from '@angular/common';
 import { RouterLink } from '@angular/router';
+import { TranslateModule, TranslateService } from '@ngx-translate/core';
 import { BusinessEntitiesService } from '../../../core/services/business-entities.service';
+import { LocaleService } from '../../../core/services/locale.service';
 import { SummaryCard } from '../../../core/models/summary-card.model';
-import { previousSnapshot, summarizeAudit } from '../../../core/utils/audit-summary.util';
+import {
+  previousSnapshot,
+  summarizeAudit,
+  translateAuditSummary,
+} from '../../../core/utils/audit-summary.util';
 import { BusinessEntityAudit } from '../../../core/models/business-entity.model';
 
 @Component({
   selector: 'app-entity-summary-panel',
-  imports: [DatePipe, RouterLink],
+  imports: [DatePipe, RouterLink, TranslateModule],
   templateUrl: './entity-summary-panel.html',
   styleUrl: './entity-summary-panel.scss',
 })
@@ -16,6 +22,8 @@ export class EntitySummaryPanel implements OnChanges {
   @Input({ required: true }) entityId!: string;
 
   private readonly entitiesService = inject(BusinessEntitiesService);
+  private readonly translate = inject(TranslateService);
+  readonly locale = inject(LocaleService);
 
   readonly summary = signal<SummaryCard | null>(null);
   readonly loading = signal(true);
@@ -36,14 +44,22 @@ export class EntitySummaryPanel implements OnChanges {
         this.loading.set(false);
       },
       error: () => {
-        this.errorMessage.set("Couldn't load the summary card.");
+        this.errorMessage.set('errors.entities.summaryLoadFailed');
         this.loading.set(false);
       },
     });
   }
 
   describeAudit(audit: BusinessEntityAudit): string {
+    this.locale.locale();
     const list = this.summary()?.recentAudits ?? [];
-    return summarizeAudit(audit, previousSnapshot(audit, list));
+    return translateAuditSummary(
+      summarizeAudit(audit, previousSnapshot(audit, list)),
+      this.translate,
+    );
+  }
+
+  communicationTypeLabel(type: string): string {
+    return `presentation.communicationType.${type}`;
   }
 }

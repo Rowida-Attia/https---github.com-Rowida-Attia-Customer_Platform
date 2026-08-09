@@ -8,11 +8,13 @@ import {
   Validators,
 } from '@angular/forms';
 import { HttpErrorResponse } from '@angular/common/http';
+import { TranslateModule, TranslateService } from '@ngx-translate/core';
 import { forkJoin, of } from 'rxjs';
 import { switchMap } from 'rxjs/operators';
 import { TiersService } from '../../core/services/tiers.service';
 import { BusinessEntitiesService } from '../../core/services/business-entities.service';
 import { ScoringCriteriaService } from '../../core/services/scoring-criteria.service';
+import { LocaleService } from '../../core/services/locale.service';
 import { Tier } from '../../core/models/tier.model';
 import { BusinessEntity, calculateClassification } from '../../core/models/business-entity.model';
 import { ScoringCriterion } from '../../core/models/scoring-criterion.model';
@@ -82,7 +84,7 @@ function tierOrderValidator(group: AbstractControl): ValidationErrors | null {
 
 @Component({
   selector: 'app-tiers',
-  imports: [ReactiveFormsModule, FormsModule, ClassificationLegend, ConfirmDialog],
+  imports: [ReactiveFormsModule, FormsModule, TranslateModule, ClassificationLegend, ConfirmDialog],
   templateUrl: './tiers.html',
   styleUrl: './tiers.scss',
 })
@@ -93,6 +95,8 @@ export class Tiers implements OnInit {
   private readonly tiersService = inject(TiersService);
   private readonly entitiesService = inject(BusinessEntitiesService);
   private readonly scoringService = inject(ScoringCriteriaService);
+  private readonly translate = inject(TranslateService);
+  readonly locale = inject(LocaleService);
 
   readonly loading = signal(true);
   readonly saving = signal(false);
@@ -130,6 +134,7 @@ export class Tiers implements OnInit {
   readonly showResetConfirm = signal(false);
   readonly resetConfirmTitle = signal('');
   readonly resetConfirmMessage = signal('');
+  readonly resetConfirmParams = signal<Record<string, unknown>>({});
 
   readonly form = this.fb.group(
     {
@@ -170,13 +175,11 @@ export class Tiers implements OnInit {
         this.applyScoringResponse(scoring);
         this.loading.set(false);
         if (!this.tier1 || !this.tier2) {
-          this.errorMessage.set(
-            "Tier 1 and Tier 2 haven't been set up yet — contact an administrator to initialize them.",
-          );
+          this.errorMessage.set('errors.tiers.notInitialized');
         }
       },
       error: () => {
-        this.errorMessage.set("We couldn't load classification settings. Try again.");
+        this.errorMessage.set('errors.tiers.loadFailed');
         this.loading.set(false);
       },
     });
@@ -201,10 +204,48 @@ export class Tiers implements OnInit {
   reloadCriteria(): void {
     this.scoringService.list().subscribe({
       next: (res) => this.applyScoringResponse(res),
-      error: () => this.errorMessage.set("Couldn't refresh scoring criteria."),
+      error: () => this.errorMessage.set('errors.tiers.refreshFailed'),
     });
   }
 
+  metricLabelKey(key: string): string {
+    return `presentation.metricLabels.${key}`;
+  }
+
+  metricDescriptionKey(key: string): string {
+    return `presentation.metricDescriptions.${key}`;
+  }
+
+  metricUnitKey(key: string): string {
+    return `presentation.metricUnitLabels.${key}`;
+  }
+
+  /** Localized label for display; falls back to the API English label if unknown. */
+  criterionLabel(criterion: ScoringCriterion): string {
+    this.locale.locale();
+    const key = this.metricLabelKey(criterion.key);
+    const translated = this.translate.instant(key);
+    return translated !== key ? translated : criterion.label;
+  }
+
+  /** Localized description for display; falls back to API text / empty hint. */
+  criterionDescription(criterion: ScoringCriterion): string {
+    this.locale.locale();
+    const key = this.metricDescriptionKey(criterion.key);
+    const translated = this.translate.instant(key);
+    if (translated !== key) return translated;
+    return criterion.description || this.translate.instant('tiers.noDescription');
+  }
+
+  /** Localized unit for display; falls back to the API unit string. */
+  criterionUnit(criterion: ScoringCriterion): string {
+    this.locale.locale();
+    const key = this.metricUnitKey(criterion.key);
+    const translated = this.translate.instant(key);
+    return translated !== key ? translated : (criterion.unit ?? '');
+  }
+
+  /** English defaults for values persisted to the API when adding a criterion. */
   metricLabel(key: string): string {
     return METRIC_LABELS[key] ?? key;
   }
@@ -244,11 +285,11 @@ export class Tiers implements OnInit {
 
   saveNew(): void {
     if (!this.newKey || !this.newLabel.trim() || this.newHigh <= 0) {
-      this.errorMessage.set('Choose a metric, label, and a positive High threshold.');
+      this.errorMessage.set('errors.tiers.chooseMetricLabelHigh');
       return;
     }
     if (this.newMedium >= this.newHigh) {
-      this.errorMessage.set('Medium threshold must be lower than High.');
+      this.errorMessage.set('errors.tiers.mediumBelowHigh');
       return;
     }
     this.saving.set(true);
@@ -272,7 +313,7 @@ export class Tiers implements OnInit {
         },
         error: (err: HttpErrorResponse) => {
           this.saving.set(false);
-          this.errorMessage.set(this.serverMessage(err) ?? "Couldn't add the scoring criterion.");
+          this.errorMessage.set(this.serverMessage(err) ?? 'errors.tiers.addCriterionFailed');
         },
       });
   }
@@ -286,7 +327,7 @@ export class Tiers implements OnInit {
     if (Number.isNaN(value) || value <= 0) return;
     const medium = criterion.mediumThreshold;
     if (medium != null && medium >= value) {
-      this.errorMessage.set('Medium threshold must be lower than High.');
+      this.errorMessage.set('errors.tiers.mediumBelowHigh');
       return;
     }
     this.patchCriterion(criterion, { highThreshold: value, maxValue: value });
@@ -297,7 +338,7 @@ export class Tiers implements OnInit {
     if (Number.isNaN(value)) return;
     const high = criterion.highThreshold ?? criterion.maxValue;
     if (value >= high) {
-      this.errorMessage.set('Medium threshold must be lower than High.');
+      this.errorMessage.set('errors.tiers.mediumBelowHigh');
       return;
     }
     this.patchCriterion(criterion, { mediumThreshold: value });
@@ -308,7 +349,7 @@ export class Tiers implements OnInit {
     this.scoringService.update(criterion.id, changes).subscribe({
       next: () => this.reloadCriteria(),
       error: (err: HttpErrorResponse) => {
-        this.errorMessage.set(this.serverMessage(err) ?? "Couldn't update that criterion.");
+        this.errorMessage.set(this.serverMessage(err) ?? 'errors.tiers.updateCriterionFailed');
       },
     });
   }
@@ -335,7 +376,7 @@ export class Tiers implements OnInit {
       error: () => {
         this.deleting.set(false);
         this.criterionPendingDelete.set(null);
-        this.errorMessage.set("Couldn't delete that criterion.");
+        this.errorMessage.set('errors.tiers.deleteCriterionFailed');
       },
     });
   }
@@ -354,15 +395,23 @@ export class Tiers implements OnInit {
     this.pendingTier2Min = tier2Min!;
 
     const impact = this.computeImpact(tier1Min!, tier2Min!);
+    this.locale.locale();
     if (impact.changed === 0) {
-      this.impactMessage.set('No accounts will change tier. Save the new thresholds anyway?');
+      this.impactMessage.set(this.translate.instant('tiers.impactNone'));
     } else {
-      const parts: string[] = [
-        `${impact.changed} account${impact.changed === 1 ? '' : 's'} will change tier`,
-      ];
-      if (impact.up > 0) parts.push(`${impact.up} up`);
-      if (impact.down > 0) parts.push(`${impact.down} down`);
-      this.impactMessage.set(`${parts[0]} — ${parts.slice(1).join(', ')}. Continue?`);
+      const summary = this.translate.instant(
+        impact.changed === 1 ? 'tiers.impactSummary_one' : 'tiers.impactSummary_other',
+        { count: impact.changed },
+      );
+      const details: string[] = [];
+      if (impact.up > 0) details.push(this.translate.instant('tiers.impactUp', { count: impact.up }));
+      if (impact.down > 0) details.push(this.translate.instant('tiers.impactDown', { count: impact.down }));
+      this.impactMessage.set(
+        this.translate.instant('tiers.impactContinue', {
+          summary,
+          details: details.join(', '),
+        }),
+      );
     }
     this.showConfirm.set(true);
   }
@@ -402,16 +451,14 @@ export class Tiers implements OnInit {
         next: () => {
           this.saving.set(false);
           this.showConfirm.set(false);
-          this.successMessage.set(
-            'Tier thresholds updated — classifications recalculated for all accounts.',
-          );
+          this.successMessage.set('tiers.success.thresholdsUpdated');
           this.legend?.refresh();
           this.entitiesService.list().subscribe({
             next: (entities) => (this.entities = entities),
           });
         },
         error: () => {
-          this.errorMessage.set('Failed to save tier thresholds.');
+          this.errorMessage.set('errors.tiers.saveThresholdsFailed');
           this.saving.set(false);
           this.showConfirm.set(false);
         },
@@ -422,28 +469,25 @@ export class Tiers implements OnInit {
 
   askResetCriteria(): void {
     this.pendingReset = 'criteria';
-    this.resetConfirmTitle.set('Reset criteria to defaults?');
-    this.resetConfirmMessage.set(
-      'Weights, High/Medium limits, units, and descriptions will be restored to the seeded defaults.',
-    );
+    this.resetConfirmTitle.set('tiers.confirm.resetCriteriaTitle');
+    this.resetConfirmMessage.set('tiers.confirm.resetCriteriaMessage');
+    this.resetConfirmParams.set({});
     this.showResetConfirm.set(true);
   }
 
   askResetTiers(): void {
     this.pendingReset = 'tiers';
-    this.resetConfirmTitle.set('Reset tier thresholds?');
-    this.resetConfirmMessage.set(
-      `Tier 1 will return to ≥ ${DEFAULT_TIER1_MIN} and Tier 2 to ≥ ${DEFAULT_TIER2_MIN}. Classifications will be recalculated.`,
-    );
+    this.resetConfirmTitle.set('tiers.confirm.resetTiersTitle');
+    this.resetConfirmMessage.set('tiers.confirm.resetTiersMessage');
+    this.resetConfirmParams.set({ tier1Min: DEFAULT_TIER1_MIN, tier2Min: DEFAULT_TIER2_MIN });
     this.showResetConfirm.set(true);
   }
 
   askResetAll(): void {
     this.pendingReset = 'all';
-    this.resetConfirmTitle.set('Reset all classification settings?');
-    this.resetConfirmMessage.set(
-      'Criteria defaults and tier thresholds will both be restored. Classifications will be recalculated.',
-    );
+    this.resetConfirmTitle.set('tiers.confirm.resetAllTitle');
+    this.resetConfirmMessage.set('tiers.confirm.resetAllMessage');
+    this.resetConfirmParams.set({});
     this.showResetConfirm.set(true);
   }
 
@@ -468,12 +512,12 @@ export class Tiers implements OnInit {
           this.resetting.set(false);
           this.showResetConfirm.set(false);
           this.pendingReset = null;
-          this.successMessage.set('Criteria restored to defaults.');
+          this.successMessage.set('tiers.success.criteriaRestored');
         },
         error: () => {
           this.resetting.set(false);
           this.showResetConfirm.set(false);
-          this.errorMessage.set("Couldn't reset criteria.");
+          this.errorMessage.set('errors.tiers.resetCriteriaFailed');
         },
       });
       return;
@@ -513,13 +557,13 @@ export class Tiers implements OnInit {
           this.resetting.set(false);
           this.showResetConfirm.set(false);
           this.pendingReset = null;
-          this.successMessage.set('Tier thresholds restored to defaults.');
+          this.successMessage.set('tiers.success.tiersRestored');
           this.legend?.refresh();
         },
         error: () => {
           this.resetting.set(false);
           this.showResetConfirm.set(false);
-          this.errorMessage.set("Couldn't reset tier thresholds.");
+          this.errorMessage.set('errors.tiers.resetTiersFailed');
         },
       });
       return;
@@ -535,13 +579,13 @@ export class Tiers implements OnInit {
           this.resetting.set(false);
           this.showResetConfirm.set(false);
           this.pendingReset = null;
-          this.successMessage.set('All classification settings restored to defaults.');
+          this.successMessage.set('tiers.success.allRestored');
           this.legend?.refresh();
         },
         error: () => {
           this.resetting.set(false);
           this.showResetConfirm.set(false);
-          this.errorMessage.set("Couldn't reset classification settings.");
+          this.errorMessage.set('errors.tiers.resetAllFailed');
         },
       });
   }
@@ -570,18 +614,19 @@ export class Tiers implements OnInit {
   }
 
   private downloadCsv(rows: BusinessEntity[], filename: string): void {
+    this.locale.locale();
     const headers = [
-      'Name',
-      'Type',
-      'Email',
-      'Phone',
-      'Total Revenue',
-      'Opportunity Rate',
-      'Partnership Months',
-      'Strategic Alignment',
-      'Budget Size',
-      'Points',
-      'Classification',
+      this.translate.instant('presentation.csvHeaders.name'),
+      this.translate.instant('presentation.csvHeaders.type'),
+      this.translate.instant('presentation.csvHeaders.email'),
+      this.translate.instant('presentation.csvHeaders.phone'),
+      this.translate.instant('presentation.csvHeaders.totalRevenue'),
+      this.translate.instant('presentation.csvHeaders.opportunityRate'),
+      this.translate.instant('presentation.csvHeaders.partnershipMonths'),
+      this.translate.instant('presentation.csvHeaders.strategicAlignment'),
+      this.translate.instant('presentation.csvHeaders.budgetSize'),
+      this.translate.instant('presentation.csvHeaders.points'),
+      this.translate.instant('presentation.csvHeaders.classification'),
     ];
     const escape = (v: unknown): string => {
       const s = v == null ? '' : String(v);

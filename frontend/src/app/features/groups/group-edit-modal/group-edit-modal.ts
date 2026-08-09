@@ -1,6 +1,7 @@
 import { Component, EventEmitter, Input, OnInit, Output, computed, inject, signal } from '@angular/core';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { HttpErrorResponse } from '@angular/common/http';
+import { TranslateModule, TranslateService } from '@ngx-translate/core';
 import { forkJoin } from 'rxjs';
 import { GroupsService } from '../../../core/services/groups.service';
 import { UsersService } from '../../../core/services/users.service';
@@ -17,7 +18,7 @@ import { Modal, ModalFooter } from '../../../shared/components/modal/modal';
 
 @Component({
   selector: 'app-group-edit-modal',
-  imports: [ReactiveFormsModule, Modal, ModalFooter],
+  imports: [ReactiveFormsModule, TranslateModule, Modal, ModalFooter],
   templateUrl: './group-edit-modal.html',
   styleUrl: './group-edit-modal.scss',
 })
@@ -30,6 +31,7 @@ export class GroupEditModal implements OnInit {
   private readonly groupsService = inject(GroupsService);
   private readonly usersService = inject(UsersService);
   private readonly entitiesService = inject(BusinessEntitiesService);
+  private readonly translate = inject(TranslateService);
 
   readonly loading = signal(true);
   readonly saving = signal(false);
@@ -94,7 +96,7 @@ export class GroupEditModal implements OnInit {
         this.loading.set(false);
       },
       error: () => {
-        this.errorMessage.set("Couldn't load this group. Close and try again.");
+        this.errorMessage.set('errors.groups.editLoadFailed');
         this.loading.set(false);
       },
     });
@@ -147,8 +149,12 @@ export class GroupEditModal implements OnInit {
     return ENTITY_TYPE_SWATCH[entity.type] ?? ENTITY_TYPE_FALLBACK;
   }
 
-  formatType(type: string): string {
-    return type.replace(/_/g, ' ');
+  entityTypeKey(type: string): string {
+    return `presentation.entityType.${type}`;
+  }
+
+  roleKey(role: string): string {
+    return `presentation.role.${role.toLowerCase()}`;
   }
 
   private hashCode(value: string): number {
@@ -165,7 +171,9 @@ export class GroupEditModal implements OnInit {
       return;
     }
     if (this.duplicateName()) {
-      this.errorMessage.set(`A group named "${this.nameDraft().trim()}" already exists.`);
+      this.errorMessage.set(
+        this.translate.instant('groups.create.duplicateName', { name: this.nameDraft().trim() }),
+      );
       return;
     }
     this.errorMessage.set(null);
@@ -186,10 +194,7 @@ export class GroupEditModal implements OnInit {
         },
         error: (err: HttpErrorResponse) => {
           const serverMessage = typeof err.error?.message === 'string' ? err.error.message : null;
-          this.errorMessage.set(
-            serverMessage ??
-              "Couldn't save the group. Check the name isn't already in use and try again.",
-          );
+          this.errorMessage.set(serverMessage ?? 'errors.groups.saveFailed');
           this.saving.set(false);
         },
       });

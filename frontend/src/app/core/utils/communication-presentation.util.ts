@@ -1,4 +1,4 @@
-import { CommunicationStatus, CommunicationType } from '../models/communication.model';
+import { CommunicationStatus, CommunicationType, MeetingMode } from '../models/communication.model';
 
 const TYPE_ICONS: Record<CommunicationType, string> = {
   MEETING: 'pi-users',
@@ -6,26 +6,47 @@ const TYPE_ICONS: Record<CommunicationType, string> = {
   MESSAGE: 'pi-comment',
 };
 
-const TYPE_LABELS: Record<CommunicationType, string> = {
-  MEETING: 'Meeting',
-  CALL: 'Call',
-  MESSAGE: 'Message',
+const TYPE_LABEL_KEYS: Record<CommunicationType, string> = {
+  MEETING: 'presentation.communicationType.MEETING',
+  CALL: 'presentation.communicationType.CALL',
+  MESSAGE: 'presentation.communicationType.MESSAGE',
 };
 
-const STATUS_LABELS: Record<CommunicationStatus, string> = {
-  SCHEDULED: 'Scheduled',
-  COMPLETED: 'Completed',
-  CANCELLED: 'Cancelled',
+const STATUS_LABEL_KEYS: Record<CommunicationStatus, string> = {
+  SCHEDULED: 'presentation.communicationStatus.SCHEDULED',
+  COMPLETED: 'presentation.communicationStatus.COMPLETED',
+  CANCELLED: 'presentation.communicationStatus.CANCELLED',
+};
+
+const MEETING_MODE_ICONS: Record<MeetingMode, string> = {
+  ONLINE: 'pi-video',
+  OFFLINE: 'pi-map-marker',
+};
+
+const MEETING_MODE_LABEL_KEYS: Record<MeetingMode, string> = {
+  ONLINE: 'presentation.meetingMode.ONLINE',
+  OFFLINE: 'presentation.meetingMode.OFFLINE',
 };
 
 export function communicationTypeIcon(type: CommunicationType): string {
   return TYPE_ICONS[type] ?? 'pi-calendar';
 }
 
+/** ngx-translate key under `presentation.communicationType.*`. */
 export function communicationTypeLabel(type: CommunicationType): string {
-  return TYPE_LABELS[type] ?? type;
+  return TYPE_LABEL_KEYS[type] ?? type;
 }
 
+/** ngx-translate key under `presentation.communicationStatus.*`. */
 export function communicationStatusLabel(status: CommunicationStatus): string {
-  return STATUS_LABELS[status] ?? status;
+  return STATUS_LABEL_KEYS[status] ?? status;
+}
+
+export function meetingModeIcon(mode: MeetingMode): string {
+  return MEETING_MODE_ICONS[mode] ?? 'pi-map-marker';
+}
+
+/** ngx-translate key under `presentation.meetingMode.*`. */
+export function meetingModeLabel(mode: MeetingMode): string {
+  return MEETING_MODE_LABEL_KEYS[mode] ?? mode;
 }

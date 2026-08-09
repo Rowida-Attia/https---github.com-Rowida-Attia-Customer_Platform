@@ -1,16 +1,16 @@
 <div class="shell">
   <aside class="sidebar">
-    <div class="brand">Customer Platform</div>
+    <div class="brand">{{ 'app.name' | translate }}</div>
 
     <nav class="nav">
       @for (category of navCategories; track category.label) {
         @if (visibleItems(category.items).length > 0) {
           <div class="nav-category">
-            <div class="nav-category__label">{{ category.label }}</div>
+            <div class="nav-category__label">{{ category.label | translate }}</div>
             @for (item of visibleItems(category.items); track item.path) {
               <a [routerLink]="item.path" routerLinkActive="active" class="nav-link">
                 <i [class]="item.icon" aria-hidden="true"></i>
-                <span>{{ item.label }}</span>
+                <span>{{ item.label | translate }}</span>
               </a>
             }
           </div>
@@ -22,10 +22,14 @@
       @if (auth.currentUser(); as user) {
         <div class="user-name">
           <span>{{ user.name }}</span>
-          <span class="role-badge">{{ user.role }}</span>
+          <span class="role-badge">{{ roleLabel(user.role) | translate }}</span>
         </div>
       }
-      <button type="button" class="btn-link" (click)="logout()">Logout</button>
+      <button type="button" class="btn-link lang-switch" (click)="toggleLanguage()">
+        <i class="pi pi-globe" aria-hidden="true"></i>
+        {{ (locale.locale() === 'en' ? 'nav.switchToArabic' : 'nav.switchToEnglish') | translate }}
+      </button>
+      <button type="button" class="btn-link" (click)="logout()">{{ 'nav.logout' | translate }}</button>
     </div>
   </aside>
 

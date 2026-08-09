@@ -1,16 +1,16 @@
 <div class="page bd" [class.bd--executive]="isExecutive()" [class.bd--operator]="isOperator()">
   @if (loading()) {
-    <p class="empty-state">Loading…</p>
+    <p class="empty-state">{{ 'entities.detail.loading' | translate }}</p>
   } @else if (errorMessage() && !entity()) {
     <div class="empty-panel">
-      <p class="empty-panel__title">Couldn't load this business entity</p>
-      <p class="error-text">{{ errorMessage() }}</p>
-      <button type="button" class="btn" (click)="refresh()">Retry</button>
+      <p class="empty-panel__title">{{ 'entities.detail.loadFailedTitle' | translate }}</p>
+      <p class="error-text">{{ errorMessage()! | translate }}</p>
+      <button type="button" class="btn" (click)="refresh()">{{ 'common.retry' | translate }}</button>
     </div>
   } @else if (entity(); as e) {
     @if (briefing(); as b) {
-      <nav class="breadcrumb bd-no-print" aria-label="Breadcrumb">
-        <a routerLink="/business-entities">Business Entities</a>
+      <nav class="breadcrumb bd-no-print" [attr.aria-label]="'common.aria.breadcrumb' | translate">
+        <a routerLink="/business-entities">{{ 'entities.detail.breadcrumbEntities' | translate }}</a>
         <span aria-hidden="true">/</span>
         <span aria-current="page">{{ e.name }}</span>
       </nav>
@@ -20,36 +20,35 @@
         <div class="bd-topbar__identity">
           <h1>{{ e.name }}</h1>
           <div class="bd-chips">
-            <span class="bd-chip bd-chip--type">{{ typeLabel(e.type) }}</span>
+            <span class="bd-chip bd-chip--type">{{ typeLabel(e.type) | translate }}</span>
             <span class="bd-chip bd-tier bd-tier--{{ tierPresentation().cssClass }}">
-              {{ tierPresentation().label }} · {{ tierPresentation().track }}
+              {{ tierPresentation().label | translate }} · {{ tierPresentation().track | translate }}
             </span>
           </div>
         </div>
         <div class="bd-topbar__actions bd-no-print">
           <button type="button" class="btn bd-btn-primary" (click)="printBrief()">
-            Print Profile
+            {{ 'common.print' | translate }}
           </button>
           <a class="btn btn-secondary" [routerLink]="['/communications']" [queryParams]="{ entity: e.id }">
-            Communications
+            {{ 'nav.communications' | translate }}
           </a>
           @if (canEdit()) {
-            <button type="button" class="btn btn-secondary bd-btn-quiet" (click)="openEdit()">Edit</button>
+            <button type="button" class="btn btn-secondary bd-btn-quiet" (click)="openEdit()">{{ 'entities.detail.edit' | translate }}</button>
           }
         </div>
       </header>
 
       @if (!canEdit()) {
         <p class="hint permission-hint bd-no-print">
-          You're not a member of a group assigned to this business entity — ask an admin to add you or
-          update these fields.
+          {{ 'entities.attendees.forbidden' | translate }}
         </p>
       }
       @if (errorMessage()) {
-        <p class="error-text bd-no-print">{{ errorMessage() }}</p>
+        <p class="error-text bd-no-print">{{ errorMessage()! | translate }}</p>
       }
       @if (successMessage()) {
-        <p class="success-text bd-no-print">{{ successMessage() }}</p>
+        <p class="success-text bd-no-print">{{ successMessage()! | translate }}</p>
       }
 
       <div class="bd-layout">
@@ -59,59 +58,62 @@
             <div class="bd-signal bd-signal--hero bd-signal--hero-health bd-signal--hero-health--{{ healthCopy(b.health).cssClass }}">
               <div class="bd-signal__hero-head">
                 <span class="bd-signal__icon" aria-hidden="true"><i class="pi pi-heart-fill"></i></span>
-                <p class="bd-signal__label">Relationship health</p>
+                <p class="bd-signal__label">{{ 'entities.detail.signals.relationshipHealth' | translate }}</p>
               </div>
               <p class="bd-signal__value">
-                {{ healthCopy(b.health).label }}
+                {{ healthCopy(b.health).label | translate }}
               </p>
               <p class="bd-signal__delta">
-                {{ b.healthIsOverride ? 'Owner override' : 'Derived from revenue, blocked services, contact recency' }}
+                {{ (b.healthIsOverride ? 'entities.detail.signals.ownerOverride' : 'entities.detail.signals.healthDerived') | translate }}
               </p>
             </div>
 
             <div class="bd-signal bd-signal--hero bd-signal--hero-revenue">
               <div class="bd-signal__hero-head">
                 <span class="bd-signal__icon" aria-hidden="true"><i class="pi pi-wallet"></i></span>
-                <p class="bd-signal__label">Revenue YTD</p>
+                <p class="bd-signal__label">{{ 'entities.detail.signals.revenueYtd' | translate }}</p>
               </div>
-              <p class="bd-signal__value">{{ formatSar(b.revenue.ytdAmount) }}</p>
+              <p class="bd-signal__value">{{ formatSar(b.revenue.ytdAmount).key | translate: formatSar(b.revenue.ytdAmount).params }}</p>
               @if (b.revenue.priorYearAmount !== null && b.revenue.priorYearAmount !== undefined) {
                 <p class="bd-signal__delta">
-                  {{ formatSar(b.revenue.priorYearAmount) }} in {{ b.revenue.priorYear ?? 'prior year' }}
+                  {{ formatSar(b.revenue.priorYearAmount).key | translate: formatSar(b.revenue.priorYearAmount).params }}
+                  @if (b.revenue.priorYear) {
+                    {{ 'entities.detail.signals.vsPriorYear' | translate:{ year: b.revenue.priorYear } }}
+                  }
                 </p>
               } @else {
-                <p class="bd-signal__delta bd-signal__delta--empty">Prior year not reported</p>
+                <p class="bd-signal__delta bd-signal__delta--empty">{{ 'entities.detail.signals.priorYearNotReported' | translate }}</p>
               }
               @if (canEdit()) {
-                <button type="button" class="btn-link bd-edit-link bd-signal__edit bd-no-print" (click)="startRevenueEdit()">Edit</button>
+                <button type="button" class="btn-link bd-edit-link bd-signal__edit bd-no-print" (click)="startRevenueEdit()">{{ 'common.edit' | translate }}</button>
               }
             </div>
 
             <div class="bd-signal bd-signal--hero bd-signal--hero-progress">
               <div class="bd-signal__hero-head">
                 <span class="bd-signal__icon" aria-hidden="true"><i class="pi pi-bullseye"></i></span>
-                <p class="bd-signal__label">YoY progress</p>
+                <p class="bd-signal__label">{{ 'entities.detail.signals.yoyProgress' | translate }}</p>
               </div>
               @if (b.revenue.yoyPercent !== null) {
-                <p class="bd-signal__value">{{ b.revenue.yoyPercent }}%</p>
+                <p class="bd-signal__value"><span dir="ltr">{{ b.revenue.yoyPercent }}%</span></p>
                 <div class="bd-progress"><div class="bd-progress__bar" [style.width.%]="b.revenue.yoyPercent"></div></div>
-                <p class="bd-signal__delta">Target: ≥50% by mid-year</p>
+                <p class="bd-signal__delta">{{ 'entities.detail.signals.targetMidYear' | translate }}</p>
               } @else {
-                <p class="bd-signal__value bd-signal__value--empty">—</p>
-                <p class="bd-signal__delta bd-signal__delta--empty">Add YTD and prior-year totals</p>
+                <p class="bd-signal__value bd-signal__value--empty">{{ 'common.emDash' | translate }}</p>
+                <p class="bd-signal__delta bd-signal__delta--empty">{{ 'entities.detail.signals.addYtdAndPrior' | translate }}</p>
               }
             </div>
 
             <div class="bd-signal bd-signal--hero bd-signal--hero-budget">
               <div class="bd-signal__hero-head">
                 <span class="bd-signal__icon" aria-hidden="true"><i class="pi pi-tag"></i></span>
-                <p class="bd-signal__label">Customer budget</p>
+                <p class="bd-signal__label">{{ 'entities.detail.signals.customerBudget' | translate }}</p>
               </div>
-              <p class="bd-signal__value">{{ formatSar(e.customerBudgetSize) }}</p>
+              <p class="bd-signal__value">{{ formatSar(e.customerBudgetSize).key | translate: formatSar(e.customerBudgetSize).params }}</p>
               <p class="bd-signal__delta">
-                As of {{ e.updatedAt ? (e.updatedAt | date: 'MMM d, y') : '—' }}
+                {{ e.updatedAt ? (e.updatedAt | date: 'MMM d, y' : undefined : locale.dateLocale()) : ('common.emDash' | translate) }}
                 @if (hasFieldHistory('customerBudgetSize')) {
-                  <button type="button" class="history-toggle bd-no-print" (click)="openHistory('customerBudgetSize', 'Customer Budget Size')" aria-label="View history"><i class="pi pi-history" aria-hidden="true"></i></button>
+                  <button type="button" class="history-toggle bd-no-print" (click)="openHistory('customerBudgetSize', 'presentation.fieldLabels.customerBudgetSize')" [attr.aria-label]="'entities.detail.details.viewHistory' | translate"><i class="pi pi-history" aria-hidden="true"></i></button>
                 }
               </p>
             </div>
@@ -122,54 +124,54 @@
             <div class="bd-signal bd-signal--secondary">
               <div class="bd-signal__hero-head">
                 <span class="bd-signal__icon bd-signal__icon--info" aria-hidden="true"><i class="pi pi-box"></i></span>
-                <p class="bd-signal__label">Product breadth</p>
+                <p class="bd-signal__label">{{ 'entities.detail.signals.productBreadth' | translate }}</p>
               </div>
-              <p class="bd-signal__value">{{ b.basket.active }} active</p>
+              <p class="bd-signal__value">{{ 'entities.detail.engagement.activeCount' | translate:{ count: b.basket.active } }}</p>
               <p class="bd-signal__delta" [class.bd-signal__delta--neg]="b.basket.blocked > 0">
-                {{ b.basket.blocked }} blocked · {{ b.basket.planned }} planned
-                · {{ b.basket.active + b.basket.blocked + b.basket.planned }} total
+                {{ 'entities.detail.engagement.blockedCount' | translate:{ count: b.basket.blocked } }}
+                · {{ 'presentation.productStatus.PLANNED' | translate }} {{ b.basket.planned }}
               </p>
             </div>
 
             <div class="bd-signal bd-signal--secondary">
               <div class="bd-signal__hero-head">
                 <span class="bd-signal__icon bd-signal__icon--success" aria-hidden="true"><i class="pi pi-phone"></i></span>
-                <p class="bd-signal__label">Last contact</p>
+                <p class="bd-signal__label">{{ 'entities.detail.signals.lastContact' | translate }}</p>
               </div>
               @if (b.lastContact) {
-                <p class="bd-signal__value" [class.bd-stale]="isStale(b.lastContact.days, 30)">{{ formatDeltaDays(b.lastContact.days) }}</p>
-                <p class="bd-signal__delta bd-signal__type">{{ b.lastContact.type }}</p>
+                <p class="bd-signal__value" [class.bd-stale]="isStale(b.lastContact.days, 30)">{{ formatDeltaDays(b.lastContact.days).key | translate: formatDeltaDays(b.lastContact.days).params }}</p>
+                <p class="bd-signal__delta bd-signal__type">{{ ('presentation.communicationType.' + b.lastContact.type) | translate }}</p>
               } @else {
-                <p class="bd-signal__value bd-signal__value--empty">—</p>
-                <p class="bd-signal__delta bd-signal__delta--empty">No contact recorded</p>
+                <p class="bd-signal__value bd-signal__value--empty">{{ 'common.emDash' | translate }}</p>
+                <p class="bd-signal__delta bd-signal__delta--empty">{{ 'entities.detail.signals.noContactRecorded' | translate }}</p>
               }
             </div>
 
             <div class="bd-signal bd-signal--secondary">
               <div class="bd-signal__hero-head">
                 <span class="bd-signal__icon bd-signal__icon--accent" aria-hidden="true"><i class="pi pi-user"></i></span>
-                <p class="bd-signal__label">Account owner</p>
+                <p class="bd-signal__label">{{ 'entities.detail.signals.accountOwner' | translate }}</p>
               </div>
-              <p class="bd-signal__value">{{ b.accountOwner?.name || '—' }}</p>
+              <p class="bd-signal__value">{{ b.accountOwner?.name || ('common.emDash' | translate) }}</p>
               <p class="bd-signal__delta" [class.bd-signal__delta--empty]="!b.accountOwner">
-                {{ b.accountOwner ? 'Assigned owner' : 'No owner assigned' }}
+                {{ (b.accountOwner ? 'entities.detail.signals.assignedOwner' : 'entities.detail.signals.noOwnerAssigned') | translate }}
               </p>
             </div>
 
             <div class="bd-signal bd-signal--secondary">
-              <p class="bd-signal__label">Key contact</p>
+              <p class="bd-signal__label">{{ 'entities.detail.signals.keyContact' | translate }}</p>
               <div class="bd-rail__contact">
                 @if (primaryContact(); as contact) {
                   <span class="bd-avatar">{{ initials(contact.name) }}</span>
                   <div class="bd-rail__text">
                     <p class="bd-rail__name">{{ contact.name }}</p>
-                    <p class="bd-rail__meta">{{ contact.position || 'Primary contact' }}</p>
+                    <p class="bd-rail__meta">{{ contact.position || ('common.primary' | translate) }}</p>
                   </div>
                 } @else {
                   <span class="bd-avatar bd-avatar--empty">{{ initials(e.name) }}</span>
                   <div class="bd-rail__text">
-                    <p class="bd-rail__name">No primary contact</p>
-                    <p class="bd-rail__meta">Add an attendee below</p>
+                    <p class="bd-rail__name">{{ 'entities.detail.signals.noPrimaryContact' | translate }}</p>
+                    <p class="bd-rail__meta">{{ 'entities.detail.signals.addAttendeeBelow' | translate }}</p>
                   </div>
                 }
               </div>
@@ -182,17 +184,17 @@
               <div class="bd-narrative__head">
                 <div class="bd-narrative__title">
                   <span class="bd-narrative__icon"><i class="pi pi-briefcase" aria-hidden="true"></i></span>
-                  <h3>Current engagement</h3>
+                  <h3>{{ 'entities.detail.engagement.title' | translate }}</h3>
                 </div>
                 @if (canEdit() && !addProductOpen()) {
                   <button type="button" class="btn-link bd-edit-link bd-no-print" (click)="startAddProduct()">
-                    <i class="pi pi-plus" aria-hidden="true"></i>Add product
+                    <i class="pi pi-plus" aria-hidden="true"></i>{{ 'entities.detail.engagement.add' | translate }}
                   </button>
                 }
               </div>
               <div class="bd-narrative__content">
                 @if (b.basket.products.length === 0) {
-                  <p class="bd-narrative__empty">No products linked. Assign active services so the basket count is real.</p>
+                  <p class="bd-narrative__empty">{{ 'entities.detail.engagement.emptyProducts' | translate }}</p>
                 } @else {
                   <ul class="bd-product-list">
                     @for (item of b.basket.products; track item.id) {
@@ -203,7 +205,7 @@
                       >
                         <span class="bd-product-text__name">{{ item.product.nameEn }}</span>
                         @if (canEdit() && addProductOpen()) {
-                          <button type="button" class="bd-chip-remove bd-no-print" (click)="removeProduct(item.productId)" aria-label="Remove product">×</button>
+                          <button type="button" class="bd-chip-remove bd-no-print" (click)="removeProduct(item.productId)" [attr.aria-label]="'entities.detail.engagement.removeProduct' | translate">×</button>
                         }
                       </li>
                     }
@@ -215,7 +217,7 @@
                       [ngModel]="addProductForm().productId"
                       (ngModelChange)="addProductForm.set({ ...addProductForm(), productId: $event })"
                     >
-                      <option value="">Select a product…</option>
+                      <option value="">{{ 'entities.detail.engagement.selectProduct' | translate }}</option>
                       @for (p of availableCatalogProducts(); track p.id) {
                         <option [value]="p.id">{{ p.nameEn }}</option>
                       }
@@ -224,19 +226,19 @@
                       [ngModel]="addProductForm().status"
                       (ngModelChange)="addProductForm.set({ ...addProductForm(), status: $event })"
                     >
-                      <option value="ACTIVE">Active</option>
-                      <option value="BLOCKED">Blocked</option>
-                      <option value="PLANNED">Planned</option>
+                      <option value="ACTIVE">{{ 'presentation.productStatus.ACTIVE' | translate }}</option>
+                      <option value="BLOCKED">{{ 'presentation.productStatus.BLOCKED' | translate }}</option>
+                      <option value="PLANNED">{{ 'presentation.productStatus.PLANNED' | translate }}</option>
                     </select>
-                    <button type="button" class="btn-link" (click)="submitAddProduct()" [disabled]="saving()">Add</button>
-                    <button type="button" class="btn-link" (click)="cancelAddProduct()">Done</button>
+                    <button type="button" class="btn-link" (click)="submitAddProduct()" [disabled]="saving()">{{ 'entities.detail.engagement.add' | translate }}</button>
+                    <button type="button" class="btn-link" (click)="cancelAddProduct()">{{ 'entities.detail.engagement.done' | translate }}</button>
                   </div>
                 }
               </div>
               <footer class="bd-narrative__foot">
                 <span class="bd-narrative__status">
                   <i class="pi pi-info-circle" aria-hidden="true"></i>
-                  {{ b.basket.active }} active product{{ b.basket.active === 1 ? '' : 's' }}
+                  {{ 'entities.detail.engagement.activeCount' | translate:{ count: b.basket.active } }}
                 </span>
               </footer>
             </article>
@@ -245,11 +247,11 @@
               <div class="bd-narrative__head">
                 <div class="bd-narrative__title">
                   <span class="bd-narrative__icon"><i class="pi pi-trophy" aria-hidden="true"></i></span>
-                  <h3>Key achievements</h3>
+                  <h3>{{ 'entities.detail.narrative.keyAchievements' | translate }}</h3>
                 </div>
                 @if (canEdit() && narrativeEditing() !== 'achievementsEn') {
                   <button type="button" class="btn-link bd-edit-link bd-no-print" (click)="startNarrativeEdit('achievementsEn')">
-                    <i class="pi pi-pencil" aria-hidden="true"></i>Edit
+                    <i class="pi pi-pencil" aria-hidden="true"></i>{{ 'common.edit' | translate }}
                   </button>
                 }
               </div>
@@ -260,14 +262,14 @@
                   <div class="bd-narrative__body" [innerHTML]="narrativeHtml('achievementsEn')"></div>
                 } @else {
                   <p class="bd-narrative__body bd-narrative__body--empty">
-                    Capture the win leadership should remember (e.g. "21.4M SAR in 2025").
+                    {{ 'entities.detail.narrative.emptyAchievements' | translate }}
                   </p>
                 }
               </div>
               <footer class="bd-narrative__foot">
                 <span class="bd-narrative__status" [class.bd-narrative__status--pos]="!!narrativeValue('achievementsEn')">
                   <i class="pi" [class.pi-arrow-up-right]="!!narrativeValue('achievementsEn')" [class.pi-minus-circle]="!narrativeValue('achievementsEn')" aria-hidden="true"></i>
-                  {{ narrativeValue('achievementsEn') ? 'Strong progress' : 'Needs update' }}
+                  {{ (narrativeValue('achievementsEn') ? 'entities.detail.narrative.statusStrongProgress' : 'entities.detail.narrative.statusNeedsUpdate') | translate }}
                 </span>
               </footer>
             </article>
@@ -276,11 +278,11 @@
               <div class="bd-narrative__head">
                 <div class="bd-narrative__title">
                   <span class="bd-narrative__icon"><i class="pi pi-exclamation-triangle" aria-hidden="true"></i></span>
-                  <h3>Challenges &amp; support needed</h3>
+                  <h3>{{ 'entities.detail.narrative.challenges' | translate }}</h3>
                 </div>
                 @if (canEdit() && narrativeEditing() !== 'challengesEn') {
                   <button type="button" class="btn-link bd-edit-link bd-no-print" (click)="startNarrativeEdit('challengesEn')">
-                    <i class="pi pi-pencil" aria-hidden="true"></i>Edit
+                    <i class="pi pi-pencil" aria-hidden="true"></i>{{ 'common.edit' | translate }}
                   </button>
                 }
               </div>
@@ -291,14 +293,14 @@
                   <div class="bd-narrative__body" [innerHTML]="narrativeHtml('challengesEn')"></div>
                 } @else {
                   <p class="bd-narrative__body bd-narrative__body--empty">
-                    What is blocked, and what support do you need?
+                    {{ 'entities.detail.narrative.emptyChallenges' | translate }}
                   </p>
                 }
               </div>
               <footer class="bd-narrative__foot">
                 <span class="bd-narrative__status" [class.bd-narrative__status--alert]="!!narrativeValue('challengesEn')">
                   <i class="pi" [class.pi-exclamation-triangle]="!!narrativeValue('challengesEn')" [class.pi-check-circle]="!narrativeValue('challengesEn')" aria-hidden="true"></i>
-                  {{ narrativeValue('challengesEn') ? 'Needs attention' : 'Clear' }}
+                  {{ (narrativeValue('challengesEn') ? 'entities.detail.narrative.statusNeedsAttention' : 'entities.detail.narrative.statusClear') | translate }}
                 </span>
               </footer>
             </article>
@@ -307,11 +309,11 @@
               <div class="bd-narrative__head">
                 <div class="bd-narrative__title">
                   <span class="bd-narrative__icon"><i class="pi pi-chart-line" aria-hidden="true"></i></span>
-                  <h3>Growth opportunities</h3>
+                  <h3>{{ 'entities.detail.narrative.growth' | translate }}</h3>
                 </div>
                 @if (canEdit() && narrativeEditing() !== 'growthEn') {
                   <button type="button" class="btn-link bd-edit-link bd-no-print" (click)="startNarrativeEdit('growthEn')">
-                    <i class="pi pi-pencil" aria-hidden="true"></i>Edit
+                    <i class="pi pi-pencil" aria-hidden="true"></i>{{ 'common.edit' | translate }}
                   </button>
                 }
               </div>
@@ -322,14 +324,14 @@
                   <div class="bd-narrative__body" [innerHTML]="narrativeHtml('growthEn')"></div>
                 } @else {
                   <p class="bd-narrative__body bd-narrative__body--empty">
-                    List up to three growth moves for the next quarter.
+                    {{ 'entities.detail.narrative.emptyGrowth' | translate }}
                   </p>
                 }
               </div>
               <footer class="bd-narrative__foot">
                 <span class="bd-narrative__status">
                   <i class="pi pi-star" aria-hidden="true"></i>
-                  {{ narrativeValue('growthEn') ? 'High potential' : 'Open opportunities' }}
+                  {{ (narrativeValue('growthEn') ? 'entities.detail.narrative.statusHighPotential' : 'entities.detail.narrative.statusOpenOpportunities') | translate }}
                 </span>
               </footer>
             </article>
@@ -338,18 +340,18 @@
               <div class="bd-narrative__head">
                 <div class="bd-narrative__title">
                   <span class="bd-narrative__icon"><i class="pi pi-heart" aria-hidden="true"></i></span>
-                  <h3>Experience indicators</h3>
+                  <h3>{{ 'entities.detail.narrative.experience' | translate }}</h3>
                 </div>
                 @if (canEdit() && narrativeEditing() !== 'experienceEn') {
                   <button type="button" class="btn-link bd-edit-link bd-no-print" (click)="startNarrativeEdit('experienceEn')">
-                    <i class="pi pi-pencil" aria-hidden="true"></i>Edit
+                    <i class="pi pi-pencil" aria-hidden="true"></i>{{ 'common.edit' | translate }}
                   </button>
                 }
               </div>
               <div class="bd-narrative__content">
                 <p class="bd-narrative__metric">
-                  <span class="bd-narrative__metric-label">Satisfaction score</span>
-                  <strong>{{ e.satisfactionScore ?? 'Not reported' }}</strong>{{ e.satisfactionScore !== null && e.satisfactionScore !== undefined ? ' / 100' : '' }}
+                  <span class="bd-narrative__metric-label">{{ 'entities.detail.narrative.satisfactionScore' | translate }}</span>
+                  <strong>{{ e.satisfactionScore ?? ('entities.detail.narrative.notReported' | translate) }}</strong>{{ e.satisfactionScore !== null && e.satisfactionScore !== undefined ? ('entities.detail.narrative.outOf100' | translate) : '' }}
                 </p>
                 @if (narrativeEditing() === 'experienceEn') {
                   <ng-container *ngTemplateOutlet="narrativeEditor; context: { key: 'experienceEn' }" />
@@ -357,14 +359,14 @@
                   <div class="bd-narrative__body" [innerHTML]="narrativeHtml('experienceEn')"></div>
                 } @else {
                   <p class="bd-narrative__body bd-narrative__body--empty">
-                    Add context on how this customer experiences the relationship.
+                    {{ 'entities.detail.narrative.emptyExperience' | translate }}
                   </p>
                 }
               </div>
               <footer class="bd-narrative__foot">
                 <span class="bd-narrative__status">
                   <i class="pi pi-chart-bar" aria-hidden="true"></i>
-                  {{ e.satisfactionScore !== null && e.satisfactionScore !== undefined ? 'Score captured' : 'Data needed' }}
+                  {{ (e.satisfactionScore !== null && e.satisfactionScore !== undefined ? 'entities.detail.narrative.statusScoreCaptured' : 'entities.detail.narrative.statusDataNeeded') | translate }}
                 </span>
               </footer>
             </article>
@@ -373,11 +375,11 @@
               <div class="bd-narrative__head">
                 <div class="bd-narrative__title">
                   <span class="bd-narrative__icon"><i class="pi pi-calendar" aria-hidden="true"></i></span>
-                  <h3>Communication cadence</h3>
+                  <h3>{{ 'entities.detail.narrative.cadence' | translate }}</h3>
                 </div>
                 @if (canEdit() && narrativeEditing() !== 'cadenceEn') {
                   <button type="button" class="btn-link bd-edit-link bd-no-print" (click)="startNarrativeEdit('cadenceEn')">
-                    <i class="pi pi-pencil" aria-hidden="true"></i>Edit
+                    <i class="pi pi-pencil" aria-hidden="true"></i>{{ 'common.edit' | translate }}
                   </button>
                 }
               </div>
@@ -388,25 +390,25 @@
                   <div class="bd-narrative__body" [innerHTML]="narrativeHtml('cadenceEn')"></div>
                 } @else {
                   <p class="bd-narrative__body bd-narrative__body--empty">
-                    Describe the expected meeting/call rhythm for this account.
+                    {{ 'entities.detail.narrative.emptyCadence' | translate }}
                   </p>
                 }
               </div>
               <footer class="bd-narrative__foot">
                 <span class="bd-narrative__status" [class.bd-narrative__status--pos]="!!narrativeValue('cadenceEn')">
                   <i class="pi pi-clock" aria-hidden="true"></i>
-                  {{ narrativeValue('cadenceEn') ? 'On track' : 'Set cadence' }}
+                  {{ (narrativeValue('cadenceEn') ? 'entities.detail.narrative.statusOnTrack' : 'entities.detail.narrative.statusSetCadence') | translate }}
                 </span>
               </footer>
             </article>
           </section>
 
           <ng-template #narrativeEditor let-key="key">
-            <div class="bd-rt-toolbar bd-no-print" role="toolbar" aria-label="Text formatting">
-              <button type="button" class="bd-rt-toolbar__btn" (mousedown)="$event.preventDefault()" (click)="formatBold()" title="Bold" aria-label="Bold">
+            <div class="bd-rt-toolbar bd-no-print" role="toolbar" [attr.aria-label]="'common.aria.textFormatting' | translate">
+              <button type="button" class="bd-rt-toolbar__btn" (mousedown)="$event.preventDefault()" (click)="formatBold()" [title]="'common.aria.bold' | translate" [attr.aria-label]="'common.aria.bold' | translate">
                 <strong>B</strong>
               </button>
-              <button type="button" class="bd-rt-toolbar__btn" (mousedown)="$event.preventDefault()" (click)="formatBullet()" title="Bullet list" aria-label="Bullet list">
+              <button type="button" class="bd-rt-toolbar__btn" (mousedown)="$event.preventDefault()" (click)="formatBullet()" [title]="'common.aria.bulletList' | translate" [attr.aria-label]="'common.aria.bulletList' | translate">
                 <i class="pi pi-list" aria-hidden="true"></i>
               </button>
               <span class="bd-rt-toolbar__sep" aria-hidden="true"></span>
@@ -416,8 +418,8 @@
                   class="bd-rt-toolbar__swatch bd-rt-toolbar__swatch--{{ color }}"
                   (mousedown)="$event.preventDefault()"
                   (click)="formatColor(color)"
-                  [title]="'Color: ' + color"
-                  [attr.aria-label]="'Apply ' + color + ' text color'"
+                  [title]="'common.aria.color' | translate:{ color: color }"
+                  [attr.aria-label]="'common.aria.applyColor' | translate:{ color: color }"
                 ></button>
               }
             </div>
@@ -427,13 +429,13 @@
               contenteditable="true"
               role="textbox"
               aria-multiline="true"
-              [attr.aria-label]="'Edit ' + key"
-              data-placeholder="Write here. Select text, then use Bold, bullets, or a color."
+              [attr.aria-label]="'entities.detail.narrative.editAria' | translate:{ key: key }"
+              [attr.data-placeholder]="'entities.detail.narrative.editorPlaceholder' | translate"
             ></div>
-            <p class="bd-rt-hint bd-no-print">Select text, then apply bold, bullets, or a color from the toolbar.</p>
+            <p class="bd-rt-hint bd-no-print">{{ 'entities.detail.narrative.editorHint' | translate }}</p>
             <div class="bd-inline-actions bd-no-print">
-              <button type="button" class="btn-link" (click)="saveNarrative(key)" [disabled]="saving()">Save</button>
-              <button type="button" class="btn-link" (click)="cancelNarrativeEdit()">Cancel</button>
+              <button type="button" class="btn-link" (click)="saveNarrative(key)" [disabled]="saving()">{{ 'entities.detail.narrative.save' | translate }}</button>
+              <button type="button" class="btn-link" (click)="cancelNarrativeEdit()">{{ 'entities.detail.narrative.cancel' | translate }}</button>
             </div>
           </ng-template>
 
@@ -443,98 +445,106 @@
               <div class="bd-verdict__brand">
                 <span class="bd-verdict__icon" aria-hidden="true"><i class="pi pi-heart-fill"></i></span>
                 <div class="bd-verdict__brand-text">
-                  <p class="bd-verdict__label">CEO Brief</p>
-                  <p class="bd-verdict__health">{{ healthCopy(b.health).label }}</p>
+                  <p class="bd-verdict__label">{{ 'entities.detail.verdict.ceoBrief' | translate }}</p>
+                  <p class="bd-verdict__health">{{ healthCopy(b.health).label | translate }}</p>
                 </div>
               </div>
               @if (canEdit() && !verdictEditing()) {
-                <button type="button" class="btn-link bd-edit-link bd-no-print" (click)="startVerdictEdit()">Edit</button>
+                <button type="button" class="btn-link bd-edit-link bd-no-print" (click)="startVerdictEdit()">{{ 'entities.detail.verdict.edit' | translate }}</button>
               }
             </div>
             @if (verdictEditing()) {
-              <textarea rows="3" [ngModel]="verdictDraft()" (ngModelChange)="verdictDraft.set($event)" name="verdictDraft" placeholder="One-line read for leadership…" class="bd-no-print"></textarea>
+              <textarea rows="3" [ngModel]="verdictDraft()" (ngModelChange)="verdictDraft.set($event)" name="verdictDraft" [placeholder]="'entities.detail.verdict.placeholder' | translate" class="bd-no-print"></textarea>
               <div class="bd-inline-actions bd-no-print">
-                <button type="button" class="btn bd-btn-primary" (click)="saveVerdict()" [disabled]="saving()">Save</button>
-                <button type="button" class="btn-link" (click)="cancelVerdictEdit()">Cancel</button>
+                <button type="button" class="btn bd-btn-primary" (click)="saveVerdict()" [disabled]="saving()">{{ 'entities.detail.verdict.save' | translate }}</button>
+                <button type="button" class="btn-link" (click)="cancelVerdictEdit()">{{ 'entities.detail.verdict.cancel' | translate }}</button>
               </div>
             } @else {
               @if (b.brief?.verdictEn) {
                 <p class="bd-verdict__text">{{ b.brief?.verdictEn }}</p>
                 <p class="bd-verdict__meta">
-                  {{ b.brief?.updatedBy ? 'Edited by ' + b.brief?.updatedBy?.name : 'Auto-draft from metrics' }}
+                  @if (b.brief?.updatedBy) {
+                    {{ 'common.by' | translate }} {{ b.brief?.updatedBy?.name }}
+                  }
                   @if (isStale(daysSince(b.brief?.reviewedAt), 30)) {
-                    <span class="bd-stale-chip">Older than 30 days — confirm or refresh</span>
+                    <span class="bd-stale-chip">{{ 'entities.detail.verdict.stale' | translate }}</span>
                   }
                 </p>
               } @else {
                 <p class="bd-verdict__text bd-verdict__text--empty">
-                  No leadership read yet. Write one sentence on how this relationship is doing and what happens next.
+                  {{ 'entities.detail.verdict.empty' | translate }}
                 </p>
               }
             }
           </section>
 
           <div class="card bd-entity-details bd-no-print">
-            <h2 class="bd-section-title">Entity Details</h2>
+            <h2 class="bd-section-title">{{ 'entities.detail.details.title' | translate }}</h2>
             <dl class="detail-grid">
-              <div><dt>Email</dt><dd>{{ e.email || '—' }}</dd></div>
-              <div><dt>Phone Number</dt><dd>{{ e.phone || '—' }}</dd></div>
+              <div><dt>{{ 'entities.detail.details.email' | translate }}</dt><dd>{{ e.email || ('common.emDash' | translate) }}</dd></div>
+              <div><dt>{{ 'entities.detail.details.phoneNumber' | translate }}</dt><dd dir="ltr">{{ e.phone || ('common.emDash' | translate) }}</dd></div>
               <div>
-                <dt>Total Revenue (legacy)</dt>
+                <dt>{{ 'entities.detail.details.totalRevenueLegacy' | translate }}</dt>
                 <dd>
-                  <span class="cell-value">{{ e.totalRevenue ?? '—' }}</span>
+                  <span class="cell-value">{{ e.totalRevenue ?? ('common.emDash' | translate) }}</span>
                   @if (hasFieldHistory('totalRevenue')) {
-                    <button type="button" class="history-toggle" (click)="openHistory('totalRevenue', 'Total Revenue')" aria-label="View history for Total Revenue"><i class="pi pi-history" aria-hidden="true"></i></button>
+                    <button type="button" class="history-toggle" (click)="openHistory('totalRevenue', 'presentation.fieldLabels.totalRevenue')" [attr.aria-label]="'entities.detail.details.viewHistoryFor' | translate:{ label: ('presentation.fieldLabels.totalRevenue' | translate) }"><i class="pi pi-history" aria-hidden="true"></i></button>
                   }
                 </dd>
               </div>
               <div>
-                <dt>Successful Opportunity Rate</dt>
+                <dt>{{ 'entities.detail.details.successfulOpportunityRate' | translate }}</dt>
                 <dd>
-                  <span class="cell-value">{{ e.successfulOpportunityRate !== null && e.successfulOpportunityRate !== undefined ? e.successfulOpportunityRate + '%' : '—' }}</span>
+                  <span class="cell-value">{{ e.successfulOpportunityRate !== null && e.successfulOpportunityRate !== undefined ? e.successfulOpportunityRate + '%' : ('common.emDash' | translate) }}</span>
                   @if (hasFieldHistory('successfulOpportunityRate')) {
-                    <button type="button" class="history-toggle" (click)="openHistory('successfulOpportunityRate', 'Successful Opportunity Rate')" aria-label="View history for Successful Opportunity Rate"><i class="pi pi-history" aria-hidden="true"></i></button>
+                    <button type="button" class="history-toggle" (click)="openHistory('successfulOpportunityRate', 'presentation.fieldLabels.successfulOpportunityRate')" [attr.aria-label]="'entities.detail.details.viewHistoryFor' | translate:{ label: ('presentation.fieldLabels.successfulOpportunityRate' | translate) }"><i class="pi pi-history" aria-hidden="true"></i></button>
                   }
                 </dd>
               </div>
               <div>
-                <dt>Partnership Duration</dt>
+                <dt>{{ 'entities.detail.details.partnershipDuration' | translate }}</dt>
                 <dd>
-                  <span class="cell-value">{{ e.partnershipDurationMonths !== null && e.partnershipDurationMonths !== undefined ? e.partnershipDurationMonths + ' months' : '—' }}</span>
+                  <span class="cell-value">{{ e.partnershipDurationMonths !== null && e.partnershipDurationMonths !== undefined ? e.partnershipDurationMonths + ' ' + ('presentation.metricUnits.months' | translate) : ('common.emDash' | translate) }}</span>
                   @if (hasFieldHistory('partnershipDurationMonths')) {
-                    <button type="button" class="history-toggle" (click)="openHistory('partnershipDurationMonths', 'Partnership Duration')" aria-label="View history"><i class="pi pi-history" aria-hidden="true"></i></button>
+                    <button type="button" class="history-toggle" (click)="openHistory('partnershipDurationMonths', 'presentation.fieldLabels.partnershipDurationMonths')" [attr.aria-label]="'entities.detail.details.viewHistory' | translate"><i class="pi pi-history" aria-hidden="true"></i></button>
                   }
                 </dd>
               </div>
               <div>
-                <dt>Strategic Alignment</dt>
+                <dt>{{ 'entities.detail.details.strategicAlignment' | translate }}</dt>
                 <dd>
-                  <span class="cell-value">{{ e.strategicAlignment !== null && e.strategicAlignment !== undefined ? e.strategicAlignment + ' / 10' : '—' }}</span>
+                  <span class="cell-value" dir="ltr">{{ e.strategicAlignment !== null && e.strategicAlignment !== undefined ? ('presentation.metricUnits.outOfTen' | translate:{ value: e.strategicAlignment }) : ('common.emDash' | translate) }}</span>
                   @if (hasFieldHistory('strategicAlignment')) {
-                    <button type="button" class="history-toggle" (click)="openHistory('strategicAlignment', 'Strategic Alignment')" aria-label="View history"><i class="pi pi-history" aria-hidden="true"></i></button>
+                    <button type="button" class="history-toggle" (click)="openHistory('strategicAlignment', 'presentation.fieldLabels.strategicAlignment')" [attr.aria-label]="'entities.detail.details.viewHistory' | translate"><i class="pi pi-history" aria-hidden="true"></i></button>
                   }
                 </dd>
               </div>
               <div>
-                <dt>Points</dt>
+                <dt>{{ 'entities.detail.details.points' | translate }}</dt>
                 <dd>
-                  <span class="cell-value">{{ e.points ?? '—' }}</span>
+                  <span class="cell-value">{{ e.points ?? ('common.emDash' | translate) }}</span>
                   @if (hasFieldHistory('points')) {
-                    <button type="button" class="history-toggle" (click)="openHistory('points', 'Points')" aria-label="View history"><i class="pi pi-history" aria-hidden="true"></i></button>
+                    <button type="button" class="history-toggle" (click)="openHistory('points', 'presentation.fieldLabels.points')" [attr.aria-label]="'entities.detail.details.viewHistory' | translate"><i class="pi pi-history" aria-hidden="true"></i></button>
                   }
                 </dd>
               </div>
-              <div><dt>Classification</dt><dd>{{ e.classification || '—' }}</dd></div>
+              <div><dt>{{ 'entities.detail.details.classification' | translate }}</dt><dd>
+                @if (e.classification; as classification) {
+                  {{ classificationLabel(classification) | translate }}
+                } @else {
+                  {{ 'common.emDash' | translate }}
+                }
+              </dd></div>
               <div>
-                <dt>Group</dt>
+                <dt>{{ 'entities.detail.details.group' | translate }}</dt>
                 <dd>
-                  <span class="cell-value">{{ e.groups.length ? e.groups.map(g => g.name).join(', ') : '—' }}</span>
+                  <span class="cell-value">{{ e.groups.length ? e.groups.map(g => g.name).join(', ') : ('common.emDash' | translate) }}</span>
                   <button
                     type="button"
                     class="history-toggle group-assign-toggle"
                     (click)="openAssignGroupModal()"
-                    aria-label="Assign to group"
-                    title="Assign to group"
+                    [attr.aria-label]="'entities.detail.details.assignToGroup' | translate"
+                    [title]="'entities.detail.details.assignToGroup' | translate"
                   >
                     <i class="pi pi-users" aria-hidden="true"></i>
                   </button>
@@ -554,17 +564,17 @@
               <app-entity-tasks-panel [entityId]="entityId" />
 
               <div class="card">
-                <h2>History &amp; Audit</h2>
+                <h2>{{ 'entities.detail.audit.title' | translate }}</h2>
                 @if (audits().length === 0) {
-                  <p class="empty-state">No history recorded yet.</p>
+                  <p class="empty-state">{{ 'entities.detail.audit.empty' | translate }}</p>
                 } @else {
                   <table>
                     <thead>
                       <tr>
-                        <th>Action</th>
-                        <th>Change</th>
-                        <th>Changed By</th>
-                        <th>When</th>
+                        <th>{{ 'entities.detail.audit.action' | translate }}</th>
+                        <th>{{ 'entities.detail.audit.change' | translate }}</th>
+                        <th>{{ 'entities.detail.audit.changedBy' | translate }}</th>
+                        <th>{{ 'entities.detail.audit.when' | translate }}</th>
                       </tr>
                     </thead>
                     <tbody>
@@ -573,7 +583,7 @@
                           <td><span class="badge">{{ audit.action }}</span></td>
                           <td>{{ describeChange(audit) }}</td>
                           <td>{{ audit.changedBy.name }}</td>
-                          <td>{{ audit.timestamp | date: 'short' }}</td>
+                          <td>{{ audit.timestamp | date: 'short' : undefined : locale.dateLocale() }}</td>
                         </tr>
                       }
                     </tbody>
@@ -585,7 +595,7 @@
         </div>
       </div>
     } @else {
-      <p class="empty-state">Loading briefing…</p>
+      <p class="empty-state">{{ 'entities.detail.briefing.loading' | translate }}</p>
     }
   }
 </div>
@@ -605,7 +615,7 @@
 
 @if (revenueEditing()) {
   <app-modal
-    title="Edit revenue figures"
+    [title]="'entities.detail.revenueModal.title' | translate"
     [subtitle]="entity()?.name ?? null"
     icon="pi-chart-line"
     size="md"
@@ -613,7 +623,7 @@
   >
     <div class="form-row">
       <div class="form-field">
-        <label for="rev-prior-year">Prior year</label>
+        <label for="rev-prior-year">{{ 'entities.detail.revenueModal.priorYear' | translate }}</label>
         <input
           id="rev-prior-year"
           type="number"
@@ -622,7 +632,7 @@
         />
       </div>
       <div class="form-field">
-        <label for="rev-prior-amount">Prior year total (SAR)</label>
+        <label for="rev-prior-amount">{{ 'entities.detail.revenueModal.priorYearTotal' | translate }}</label>
         <input
           id="rev-prior-amount"
           type="number"
@@ -633,7 +643,7 @@
     </div>
     <div class="form-row">
       <div class="form-field">
-        <label for="rev-ytd-year">YTD year</label>
+        <label for="rev-ytd-year">{{ 'entities.detail.revenueModal.ytdYear' | translate }}</label>
         <input
           id="rev-ytd-year"
           type="number"
@@ -642,7 +652,7 @@
         />
       </div>
       <div class="form-field">
-        <label for="rev-ytd-amount">YTD total (SAR)</label>
+        <label for="rev-ytd-amount">{{ 'entities.detail.revenueModal.ytdTotal' | translate }}</label>
         <input
           id="rev-ytd-amount"
           type="number"
@@ -653,32 +663,32 @@
     </div>
 
     <button modalFooter type="button" class="btn btn-secondary" (click)="cancelRevenueEdit()" [disabled]="saving()">
-      Cancel
+      {{ 'common.cancel' | translate }}
     </button>
     <button modalFooter type="button" class="btn" (click)="saveRevenue()" [disabled]="saving()">
-      {{ saving() ? 'Saving…' : 'Save revenue' }}
+      {{ (saving() ? 'common.saving' : 'entities.detail.revenueModal.save') | translate }}
     </button>
   </app-modal>
 }
 
 @if (historyModal(); as modal) {
   <app-modal
-    [title]="modal.fieldLabel + ' History'"
+    [title]="'entities.view.historyTitle' | translate:{ label: (modal.fieldLabelKey | translate) }"
     [subtitle]="entity()?.name ?? null"
     icon="pi-history"
     size="sm"
     (closed)="closeHistory()"
   >
     @if (modal.entries.length === 0) {
-      <p class="empty-state">No recorded changes for this value yet.</p>
+      <p class="empty-state">{{ 'entities.detail.historyModal.empty' | translate }}</p>
     } @else {
       <table>
         <thead>
           <tr>
-            <th>Event</th>
-            <th>Value</th>
-            <th>Changed By</th>
-            <th>When</th>
+            <th>{{ 'entities.detail.historyModal.event' | translate }}</th>
+            <th>{{ 'entities.detail.historyModal.value' | translate }}</th>
+            <th>{{ 'entities.detail.historyModal.changedBy' | translate }}</th>
+            <th>{{ 'entities.detail.historyModal.when' | translate }}</th>
           </tr>
         </thead>
         <tbody>
@@ -686,20 +696,20 @@
             <tr>
               <td>
                 @if (entry.isInitial) {
-                  <span class="badge">Initial value</span>
+                  <span class="badge">{{ 'entities.detail.historyModal.initialValue' | translate }}</span>
                 } @else {
-                  <span class="badge badge-success">Updated</span>
+                  <span class="badge badge-success">{{ 'entities.detail.historyModal.updated' | translate }}</span>
                 }
               </td>
               <td>{{ formatHistoryValue(entry.value) }}</td>
-              <td>{{ entry.changedBy }}</td>
-              <td>{{ entry.timestamp | date: 'short' }}</td>
+              <td>{{ entry.changedBy | translate }}</td>
+              <td>{{ entry.timestamp | date: 'short' : undefined : locale.dateLocale() }}</td>
             </tr>
           }
         </tbody>
       </table>
     }
 
-    <button modalFooter type="button" class="btn btn-secondary" (click)="closeHistory()">Close</button>
+    <button modalFooter type="button" class="btn btn-secondary" (click)="closeHistory()">{{ 'entities.detail.historyModal.close' | translate }}</button>
   </app-modal>
 }

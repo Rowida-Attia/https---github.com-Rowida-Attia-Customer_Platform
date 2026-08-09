@@ -73,6 +73,26 @@ body {
   color: var(--color-text);
 }
 
+// Arabic UI switches to the Arabic-optimized cut of the same type family; Latin
+// names/content inside Arabic pages fall back through the chain unaffected.
+html[dir='rtl'] {
+  font-family: 'IBM Plex Sans Arabic', 'IBM Plex Sans Variable', 'IBM Plex Sans', 'Segoe UI',
+    Roboto, Helvetica, Arial, sans-serif;
+}
+
+// Wayfinding chevrons/arrows point the wrong way once mirrored under RTL — flip
+// the glyph back to the reading-forward direction. Layout order still comes from
+// logical CSS properties + native flex mirroring, not from this class.
+html[dir='rtl'] .pi-chevron-left,
+html[dir='rtl'] .pi-chevron-right,
+html[dir='rtl'] .pi-angle-left,
+html[dir='rtl'] .pi-angle-right,
+html[dir='rtl'] .pi-arrow-left,
+html[dir='rtl'] .pi-arrow-right {
+  display: inline-block;
+  transform: scaleX(-1);
+}
+
 :focus-visible {
   outline: 2px solid var(--color-primary);
   outline-offset: 2px;
@@ -226,7 +246,7 @@ table {
 
 th,
 td {
-  text-align: left;
+  text-align: start;
   padding: 0.6rem 0.75rem;
   border-bottom: 1px solid var(--color-border);
 }
@@ -284,10 +304,16 @@ th {
   // so draw the chevron instead and keep the control consistent with the inputs.
   select {
     appearance: none;
-    padding-right: 2rem;
+    padding-inline-end: 2rem;
     background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'><path d='M1 1.5 6 6.5l5-5' fill='none' stroke='%233C4B75' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'/></svg>");
     background-repeat: no-repeat;
     background-position: right 0.7rem center;
+
+    // background-position has no logical (start/end) keyword form, so RTL needs
+    // an explicit override to keep the chevron on the inline-end side.
+    html[dir='rtl'] & {
+      background-position: left 0.7rem center;
+    }
   }
 }
 

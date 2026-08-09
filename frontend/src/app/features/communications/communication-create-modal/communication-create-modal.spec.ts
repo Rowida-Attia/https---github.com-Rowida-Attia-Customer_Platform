@@ -274,7 +274,7 @@ describe('CommunicationCreateModal', () => {
     component.save();
 
     expect(create).not.toHaveBeenCalled();
-    expect(component.errorMessage()).toBe('Save or cancel the new attendee first.');
+    expect(component.errorMessage()).toBe('communications.form.saveOrCancelAttendeeFirst');
   });
 
   it('schedules once the panel is closed', () => {

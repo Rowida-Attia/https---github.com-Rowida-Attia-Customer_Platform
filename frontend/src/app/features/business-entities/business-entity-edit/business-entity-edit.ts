@@ -2,23 +2,24 @@ import { Component, OnInit, computed, inject, signal } from '@angular/core';
 import { FormBuilder, FormsModule, ReactiveFormsModule, Validators } from '@angular/forms';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
+import { TranslateModule, TranslateService } from '@ngx-translate/core';
 import { forkJoin } from 'rxjs';
 import { BusinessEntitiesService } from '../../../core/services/business-entities.service';
 import { GroupsService } from '../../../core/services/groups.service';
 import { TiersService } from '../../../core/services/tiers.service';
 import { AuthService } from '../../../core/services/auth.service';
+import { LocaleService } from '../../../core/services/locale.service';
 import {
   BusinessEntityType,
   calculateClassification,
-  classificationHint,
 } from '../../../core/models/business-entity.model';
 import { Group } from '../../../core/models/group.model';
 import { Tier } from '../../../core/models/tier.model';
-import { typeLabel as formatTypeLabel } from '../entity-presentation.util';
+import { classificationLabel, typeLabel as formatTypeLabel } from '../entity-presentation.util';
 
 @Component({
   selector: 'app-business-entity-edit',
-  imports: [ReactiveFormsModule, FormsModule, RouterLink],
+  imports: [ReactiveFormsModule, FormsModule, RouterLink, TranslateModule],
   templateUrl: './business-entity-edit.html',
   styleUrl: './business-entity-edit.scss',
 })
@@ -29,7 +30,9 @@ export class BusinessEntityEdit implements OnInit {
   private readonly tiersService = inject(TiersService);
   private readonly router = inject(Router);
   private readonly route = inject(ActivatedRoute);
+  private readonly translate = inject(TranslateService);
   readonly auth = inject(AuthService);
+  readonly locale = inject(LocaleService);
 
   readonly entityId: string;
   readonly loading = signal(true);
@@ -63,7 +66,17 @@ export class BusinessEntityEdit implements OnInit {
   readonly classificationPreview = computed(
     () => calculateClassification(this.pointsValue(), this.tiers()) ?? '—',
   );
-  readonly classificationHintText = computed(() => classificationHint(this.tiers()));
+
+  readonly classificationPreviewLabel = computed(() => {
+    this.locale.locale();
+    return this.translate.instant(classificationLabel(this.classificationPreview()));
+  });
+
+  readonly helpParams = computed(() => {
+    const tier1Min = this.tiers().find((t) => t.level === 1)?.minScore ?? 75;
+    const tier2Min = this.tiers().find((t) => t.level === 2)?.minScore ?? 50;
+    return { tier1Min, tier2Min, tier1Max: tier1Min - 1 };
+  });
 
   constructor() {
     this.entityId = this.route.snapshot.params['id'];
@@ -104,7 +117,7 @@ export class BusinessEntityEdit implements OnInit {
         this.loading.set(false);
       },
       error: () => {
-        this.errorMessage.set('Failed to load business entity.');
+        this.errorMessage.set('errors.entities.loadFailed');
         this.loading.set(false);
       },
     });
@@ -122,21 +135,21 @@ export class BusinessEntityEdit implements OnInit {
         this.entityGroups.set(entity.groups);
         this.selectedGroupId.set('');
       },
-      error: () => this.errorMessage.set('Failed to assign group.'),
+      error: () => this.errorMessage.set('errors.entities.assignGroupFailed'),
     });
   }
 
   unassignGroup(groupId: string): void {
     this.entitiesService.unassignFromGroup(this.entityId, groupId).subscribe({
       next: (entity) => this.entityGroups.set(entity.groups),
-      error: () => this.errorMessage.set('Failed to unassign group.'),
+      error: () => this.errorMessage.set('errors.entities.unassignGroupFailed'),
     });
   }
 
   save(): void {
     if (this.form.invalid) {
       this.form.markAllAsTouched();
-      this.errorMessage.set('Please complete the required fields before saving.');
+      this.errorMessage.set('common.validation.completeRequiredBeforeSaving');
       return;
     }
     this.errorMessage.set(null);
@@ -158,7 +171,7 @@ export class BusinessEntityEdit implements OnInit {
       .subscribe({
         next: () => this.router.navigate(['/business-entities', this.entityId]),
         error: () => {
-          this.errorMessage.set('Failed to save business entity.');
+          this.errorMessage.set('errors.entities.saveFailed');
           this.saving.set(false);
         },
       });

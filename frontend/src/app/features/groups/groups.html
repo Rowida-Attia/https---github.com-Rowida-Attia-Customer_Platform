@@ -1,21 +1,21 @@
 <div class="page">
   <div class="page-header">
     <div>
-      <h1>Business Entity Groups</h1>
-      <p class="page-subtitle">Decide which employees can edit which customers</p>
+      <h1>{{ 'groups.list.title' | translate }}</h1>
+      <p class="page-subtitle">{{ 'groups.list.subtitle' | translate }}</p>
     </div>
     @if (auth.isAdmin()) {
       <div class="header-actions">
         <button type="button" class="btn" (click)="openCreate()">
           <i class="pi pi-plus" aria-hidden="true"></i>
-          Create Group
+          {{ 'groups.list.create' | translate }}
         </button>
       </div>
     }
   </div>
 
-  @if (errorMessage()) {
-    <p class="error-text">{{ errorMessage() }}</p>
+  @if (errorMessage(); as err) {
+    <p class="error-text">{{ err | translate }}</p>
   }
 
   <div class="card groups-card">
@@ -25,37 +25,33 @@
           <i class="pi pi-search" aria-hidden="true"></i>
           <input
             type="text"
-            placeholder="Search by group, member, or customer…"
+            [placeholder]="'groups.list.searchPlaceholder' | translate"
             [ngModel]="searchTerm()"
             (ngModelChange)="setSearchTerm($event)"
-            aria-label="Search groups"
+            [attr.aria-label]="'groups.list.searchAria' | translate"
           />
         </div>
       </div>
     </div>
 
     @if (loading()) {
-      <p class="empty-state">Loading groups…</p>
+      <p class="empty-state">{{ 'groups.list.loading' | translate }}</p>
     } @else if (filteredGroups().length === 0) {
       <div class="empty-panel">
         <span class="empty-panel__icon"><i class="pi pi-users" aria-hidden="true"></i></span>
         @if (searchTerm()) {
-          <p class="empty-panel__title">No groups match “{{ searchTerm() }}”</p>
-          <p class="empty-panel__hint">Try a shorter search term, or search by a member or customer name.</p>
+          <p class="empty-panel__title">{{ 'groups.list.emptySearchTitle' | translate: { term: searchTerm() } }}</p>
+          <p class="empty-panel__hint">{{ 'groups.list.emptySearchHint' | translate }}</p>
         } @else if (auth.isAdmin()) {
-          <p class="empty-panel__title">No groups yet</p>
-          <p class="empty-panel__hint">
-            Create your first group to decide which employees can edit which customers.
-          </p>
+          <p class="empty-panel__title">{{ 'groups.list.emptyAdminTitle' | translate }}</p>
+          <p class="empty-panel__hint">{{ 'groups.list.emptyAdminHint' | translate }}</p>
           <button type="button" class="btn" (click)="openCreate()">
             <i class="pi pi-plus" aria-hidden="true"></i>
-            Create Group
+            {{ 'groups.list.create' | translate }}
           </button>
         } @else {
-          <p class="empty-panel__title">You aren't in a group yet</p>
-          <p class="empty-panel__hint">
-            An administrator adds you to a group to give you access to its business entities.
-          </p>
+          <p class="empty-panel__title">{{ 'groups.list.emptyMemberTitle' | translate }}</p>
+          <p class="empty-panel__hint">{{ 'groups.list.emptyMemberHint' | translate }}</p>
         }
       </div>
     } @else {
@@ -69,10 +65,16 @@
                   class="sort-btn"
                   (click)="toggleSort()"
                   [attr.aria-label]="
-                    'Sort by name, currently ' + (sortDirection() === 'asc' ? 'ascending' : 'descending')
+                    'common.sortByName'
+                      | translate
+                        : {
+                            direction:
+                              (sortDirection() === 'asc' ? 'common.ascending' : 'common.descending')
+                              | translate
+                          }
                   "
                 >
-                  Name
+                  {{ 'groups.list.columns.name' | translate }}
                   <i
                     class="pi"
                     [class.pi-sort-amount-up]="sortDirection() === 'asc'"
@@ -81,11 +83,11 @@
                   ></i>
                 </button>
               </th>
-              <th>Description</th>
-              <th>Members</th>
-              <th>Business Entities</th>
+              <th>{{ 'groups.list.columns.description' | translate }}</th>
+              <th>{{ 'groups.list.columns.members' | translate }}</th>
+              <th>{{ 'groups.list.columns.businessEntities' | translate }}</th>
               @if (auth.isAdmin()) {
-                <th>Actions</th>
+                <th>{{ 'groups.list.columns.actions' | translate }}</th>
               }
             </tr>
           </thead>
@@ -100,7 +102,7 @@
                     <span class="group-name__text">{{ group.name }}</span>
                   </div>
                 </td>
-                <td>{{ group.description || '—' }}</td>
+                <td>{{ group.description || ('common.emDash' | translate) }}</td>
                 <td>
                   <button
                     type="button"
@@ -108,7 +110,7 @@
                     [class.count-pill--clickable]="group.members.length > 0"
                     [disabled]="group.members.length === 0"
                     (click)="showMembers(group)"
-                    aria-label="View members"
+                    [attr.aria-label]="'groups.list.aria.viewMembers' | translate"
                   >
                     <i class="pi pi-users" aria-hidden="true"></i>
                     {{ group.members.length }}
@@ -121,7 +123,7 @@
                     [class.count-pill--clickable]="group.businessEntities.length > 0"
                     [disabled]="group.businessEntities.length === 0"
                     (click)="showBusinessEntities(group)"
-                    aria-label="View business entities"
+                    [attr.aria-label]="'groups.list.aria.viewEntities' | translate"
                   >
                     <i class="pi pi-building" aria-hidden="true"></i>
                     {{ group.businessEntities.length }}
@@ -135,8 +137,8 @@
                         class="btn-circle btn-circle--edit"
                         (click)="openEdit(group)"
                         [disabled]="deleting()"
-                        aria-label="Edit"
-                        title="Edit"
+                        [attr.aria-label]="'groups.list.aria.edit' | translate"
+                        [title]="'common.edit' | translate"
                       >
                         <i class="pi pi-pencil" aria-hidden="true"></i>
                       </button>
@@ -145,8 +147,8 @@
                         class="btn-circle btn-circle--danger"
                         (click)="askDeleteGroup(group)"
                         [disabled]="deleting()"
-                        aria-label="Delete"
-                        title="Delete"
+                        [attr.aria-label]="'groups.list.aria.delete' | translate"
+                        [title]="'common.delete' | translate"
                       >
                         <i class="pi pi-trash" aria-hidden="true"></i>
                       </button>
@@ -161,7 +163,11 @@
 
       <div class="table-footer">
         <p class="table-footer__summary">
-          Showing {{ rangeStart() }} to {{ rangeEnd() }} of {{ filteredGroups().length }} groups
+          {{
+            'groups.list.rangeSummary'
+              | translate
+                : { start: rangeStart(), end: rangeEnd(), total: filteredGroups().length }
+          }}
         </p>
         <div class="pagination">
           <button
@@ -169,7 +175,7 @@
             class="pagination__btn"
             (click)="prevPage()"
             [disabled]="currentPage() === 1"
-            aria-label="Previous page"
+            [attr.aria-label]="'common.aria.previousPage' | translate"
           >
             <i class="pi pi-chevron-left" aria-hidden="true"></i>
           </button>
@@ -188,7 +194,7 @@
             class="pagination__btn"
             (click)="nextPage()"
             [disabled]="currentPage() === totalPages()"
-            aria-label="Next page"
+            [attr.aria-label]="'common.aria.nextPage' | translate"
           >
             <i class="pi pi-chevron-right" aria-hidden="true"></i>
           </button>
@@ -197,10 +203,10 @@
           class="page-size-select"
           [ngModel]="pageSize()"
           (ngModelChange)="setPageSize($event)"
-          aria-label="Groups per page"
+          [attr.aria-label]="'groups.list.aria.perPage' | translate"
         >
           @for (size of pageSizeOptions; track size) {
-            <option [ngValue]="size">{{ size }} / page</option>
+            <option [ngValue]="size">{{ 'groups.list.perPageOption' | translate: { count: size } }}</option>
           }
         </select>
       </div>
@@ -225,31 +231,37 @@
     (closed)="closeListModal()"
   >
     @if (modal.items.length === 0) {
-      <p class="empty-state">Nothing to show.</p>
+      <p class="empty-state">{{ 'groups.list.listModalNothing' | translate }}</p>
     } @else {
       <ul class="list-modal__list">
         @for (item of modal.items; track item.label) {
           <li class="list-modal__row">
             <span class="list-modal__avatar"><i class="pi {{ modal.itemIcon }}" aria-hidden="true"></i></span>
             <span class="list-modal__label">{{ item.label }}</span>
-            <span class="list-modal__badge list-modal__badge--{{ item.tone }}">{{ item.badge }}</span>
+            <span class="list-modal__badge list-modal__badge--{{ item.tone }}">{{ item.badge | translate }}</span>
           </li>
         }
       </ul>
     }
 
-    <button modalFooter type="button" class="btn btn-secondary" (click)="closeListModal()">Close</button>
+    <button modalFooter type="button" class="btn btn-secondary" (click)="closeListModal()">
+      {{ 'common.close' | translate }}
+    </button>
     @if (auth.isAdmin()) {
-      <button modalFooter type="button" class="btn" (click)="openEditFromListModal()">Edit Group</button>
+      <button modalFooter type="button" class="btn" (click)="openEditFromListModal()">
+        {{ 'groups.list.editGroup' | translate }}
+      </button>
     }
   </app-modal>
 }
 
 @if (groupPendingDelete(); as group) {
   <app-confirm-dialog
-    title="Delete group"
+    [title]="'groups.list.deleteTitle' | translate"
     [message]="deleteMessage()"
-    confirmLabel="Delete group"
+    [confirmLabel]="'groups.list.deleteConfirm' | translate"
+    [busyLabel]="'common.deleting' | translate"
+    [note]="'common.confirmCannotUndo' | translate"
     [busy]="deleting()"
     (confirmed)="deleteGroup(group)"
     (cancelled)="cancelDeleteGroup()"

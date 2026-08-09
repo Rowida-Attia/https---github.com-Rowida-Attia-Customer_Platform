@@ -1,14 +1,16 @@
 import { Component, Input, OnChanges, SimpleChanges, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { DatePipe } from '@angular/common';
+import { TranslateModule } from '@ngx-translate/core';
 import { MeetingMessagesService } from '../../../core/services/meeting-messages.service';
 import { AuthService } from '../../../core/services/auth.service';
+import { LocaleService } from '../../../core/services/locale.service';
 import { Communication } from '../../../core/models/communication.model';
 import { MeetingMinute } from '../../../core/models/meeting-message.model';
 
 @Component({
   selector: 'app-meeting-minutes-panel',
-  imports: [FormsModule, DatePipe],
+  imports: [FormsModule, DatePipe, TranslateModule],
   templateUrl: './meeting-minutes-panel.html',
   styleUrl: './meeting-minutes-panel.scss',
 })
@@ -17,6 +19,7 @@ export class MeetingMinutesPanel implements OnChanges {
 
   private readonly messagesService = inject(MeetingMessagesService);
   private readonly auth = inject(AuthService);
+  readonly locale = inject(LocaleService);
 
   readonly loading = signal(true);
   readonly saving = signal(false);
@@ -47,7 +50,7 @@ export class MeetingMinutesPanel implements OnChanges {
         this.loading.set(false);
       },
       error: () => {
-        this.errorMessage.set("Couldn't load meeting minutes.");
+        this.errorMessage.set('errors.communications.minutesLoadFailed');
         this.loading.set(false);
       },
     });
@@ -73,7 +76,7 @@ export class MeetingMinutesPanel implements OnChanges {
 
   save(): void {
     if (!this.summaryDraft.trim()) {
-      this.errorMessage.set('Add a short summary before saving.');
+      this.errorMessage.set('errors.communications.minutesSummaryRequired');
       return;
     }
     this.saving.set(true);
@@ -90,7 +93,7 @@ export class MeetingMinutesPanel implements OnChanges {
           this.editing.set(false);
         },
         error: () => {
-          this.errorMessage.set("Couldn't save minutes — try again.");
+          this.errorMessage.set('errors.communications.minutesSaveFailed');
           this.saving.set(false);
         },
       });

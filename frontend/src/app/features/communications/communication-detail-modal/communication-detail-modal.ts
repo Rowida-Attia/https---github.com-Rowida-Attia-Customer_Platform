@@ -2,6 +2,7 @@ import { DatePipe } from '@angular/common';
 import { Component, EventEmitter, Input, OnChanges, Output, SimpleChanges, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
+import { TranslateModule } from '@ngx-translate/core';
 import {
   Communication,
   CommunicationAttachment,
@@ -15,26 +16,14 @@ import {
   communicationStatusLabel,
   communicationTypeIcon,
   communicationTypeLabel,
+  meetingModeIcon,
+  meetingModeLabel,
 } from '../../../core/utils/communication-presentation.util';
 import { MEMBER_AVATAR_COLORS, type BrandSwatch } from '../../../core/utils/brand-colors.util';
 import { CommunicationsService } from '../../../core/services/communications.service';
 import { MeetingMessagesService } from '../../../core/services/meeting-messages.service';
+import { LocaleService } from '../../../core/services/locale.service';
 import { Modal, ModalFooter } from '../../../shared/components/modal/modal';
-const MEETING_MODE_ICON: Record<MeetingMode, string> = {
-  ONLINE: 'pi-video',
-  OFFLINE: 'pi-map-marker',
-};
-
-const MEETING_MODE_LABEL: Record<MeetingMode, string> = {
-  ONLINE: 'Online',
-  OFFLINE: 'Offline',
-};
-
-const ENTITY_TYPE_LABEL: Record<BusinessEntityType, string> = {
-  PARTNER: 'Partner',
-  CLIENT: 'Client',
-  END_USER: 'End User',
-};
 
 type AttendeeAudience = 'elm' | 'customer';
 
@@ -45,7 +34,7 @@ interface MeetingAttendee {
   phone?: string | null;
   position?: string | null;
   audience: AttendeeAudience;
-  roleLabel?: string;
+  roleLabelKey?: string;
 }
 
 @Component({
@@ -54,6 +43,7 @@ interface MeetingAttendee {
     DatePipe,
     FormsModule,
     RouterLink,
+    TranslateModule,
     Modal,
     ModalFooter,
   ],
@@ -63,6 +53,7 @@ interface MeetingAttendee {
 export class CommunicationDetailModal implements OnChanges {
   private readonly communicationsService = inject(CommunicationsService);
   private readonly meetingMessagesService = inject(MeetingMessagesService);
+  readonly locale = inject(LocaleService);
 
   @Input({ required: true }) communication!: Communication;
   /** Admin edit/delete buttons (Communications page). */
@@ -86,6 +77,7 @@ export class CommunicationDetailModal implements OnChanges {
   @Output() readonly statusChange = new EventEmitter<CommunicationStatus>();
 
   downloadError: string | null = null;
+  downloadErrorParams: Record<string, string> = {};
   readonly agendaLoading = signal(false);
   /** Text saved as Meeting Agenda / minutes summary when the meeting was scheduled. */
   readonly agendaText = signal<string | null>(null);
@@ -117,7 +109,11 @@ export class CommunicationDetailModal implements OnChanges {
   }
 
   eventTitle(): string {
-    return this.communication.businessEntity?.name || this.communication.organization || this.typeLabel(this.communication.type);
+    return (
+      this.communication.businessEntity?.name ||
+      this.communication.organization ||
+      this.typeLabel(this.communication.type)
+    );
   }
 
   detailSubtitle(): string | null {
@@ -142,32 +138,36 @@ export class CommunicationDetailModal implements OnChanges {
   }
 
   entityTypeLabel(type: BusinessEntityType): string {
-    return ENTITY_TYPE_LABEL[type] ?? type;
+    return `presentation.entityType.${type}`;
   }
 
   meetingModeIcon(mode: MeetingMode): string {
-    return MEETING_MODE_ICON[mode] ?? 'pi-map-marker';
+    return meetingModeIcon(mode);
   }
 
   meetingModeLabel(mode: MeetingMode): string {
-    return MEETING_MODE_LABEL[mode] ?? mode;
+    return meetingModeLabel(mode);
   }
 
   endTimeLabel(scheduledAt: string, durationMinutes: number): string {
     const end = new Date(scheduledAt);
     end.setMinutes(end.getMinutes() + durationMinutes);
-    return end.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
+    return end.toLocaleTimeString(this.locale.dateLocale(), { hour: 'numeric', minute: '2-digit' });
   }
 
-  /** Minutes between start and end, shown in the Schedule section. */
-  durationLabel(durationMinutes: number | null | undefined): string {
-    if (durationMinutes == null || durationMinutes <= 0) return 'Not set';
-    if (durationMinutes === 1) return '1 minute';
-    return `${durationMinutes} minutes`;
+  /** Translation key + params for duration in the Schedule section. */
+  durationTranslation(durationMinutes: number | null | undefined): { key: string; params?: { count: number } } {
+    if (durationMinutes == null || durationMinutes <= 0) {
+      return { key: 'presentation.relative.notSet' };
+    }
+    if (durationMinutes === 1) {
+      return { key: 'presentation.relative.oneMinute' };
+    }
+    return { key: 'presentation.relative.minutes', params: { count: durationMinutes } };
   }
 
   roleLabel(role: Role): string {
-    return role === 'ADMIN' ? 'elm admin' : 'elm member';
+    return role === 'ADMIN' ? 'presentation.role.admin' : 'presentation.role.member';
   }
 
   getInitials(name: string): string {
@@ -182,7 +182,7 @@ export class CommunicationDetailModal implements OnChanges {
   }
 
   audienceLabel(audience: AttendeeAudience): string {
-    return audience === 'elm' ? 'elm' : 'Customer';
+    return audience === 'elm' ? 'presentation.audience.elm' : 'presentation.audience.customer';
   }
 
   /** Everyone attending, tagged as `elm` (our side) or `customer` (the business entity's side). */
@@ -192,7 +192,7 @@ export class CommunicationDetailModal implements OnChanges {
       name: p.name,
       email: p.email,
       audience: 'elm',
-      roleLabel: this.roleLabel(p.role),
+      roleLabelKey: this.roleLabel(p.role),
     }));
     const customer: MeetingAttendee[] = (c.entityAttendees ?? []).map((a) => ({
       id: a.id,
@@ -205,14 +205,17 @@ export class CommunicationDetailModal implements OnChanges {
     return [...elm, ...customer];
   }
 
-  formatFileSize(bytes: number): string {
-    if (bytes < 1024) return `${bytes} B`;
-    if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(1)} KB`;
-    return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
+  fileSizeTranslation(bytes: number): { key: string; count: string } {
+    if (bytes < 1024) return { key: 'presentation.fileSize.bytes', count: String(bytes) };
+    if (bytes < 1024 * 1024) {
+      return { key: 'presentation.fileSize.kb', count: (bytes / 1024).toFixed(1) };
+    }
+    return { key: 'presentation.fileSize.mb', count: (bytes / (1024 * 1024)).toFixed(1) };
   }
 
   downloadAttachment(attachment: CommunicationAttachment): void {
     this.downloadError = null;
+    this.downloadErrorParams = {};
     this.communicationsService.downloadAttachment(this.communication.id, attachment.id).subscribe({
       next: (blob) => {
         // Typed blob so the browser opens PDFs in its built-in viewer (new tab).
@@ -232,7 +235,8 @@ export class CommunicationDetailModal implements OnChanges {
         setTimeout(() => URL.revokeObjectURL(url), 60_000);
       },
       error: () => {
-        this.downloadError = `Couldn't open ${attachment.fileName} — try again.`;
+        this.downloadError = 'errors.communications.openAttachmentFailed';
+        this.downloadErrorParams = { fileName: attachment.fileName };
       },
     });
   }

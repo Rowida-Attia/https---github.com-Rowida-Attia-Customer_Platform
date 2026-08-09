@@ -5,12 +5,14 @@
   [tone]="tone"
   (closed)="cancelled.emit()"
 >
-  <p class="confirm-message">{{ message }}</p>
+  <p class="confirm-message">{{ message | translate }}</p>
   @if (note) {
-    <p class="confirm-note">{{ note }}</p>
+    <p class="confirm-note">{{ note | translate }}</p>
   }
 
-  <button modalFooter type="button" class="btn btn-secondary" (click)="cancelled.emit()">Cancel</button>
+  <button modalFooter type="button" class="btn btn-secondary" (click)="cancelled.emit()">
+    {{ 'common.cancel' | translate }}
+  </button>
   <button
     modalFooter
     type="button"
@@ -19,6 +21,6 @@
     [disabled]="busy"
     (click)="confirmed.emit()"
   >
-    {{ busy ? busyLabel : confirmLabel }}
+    {{ (busy ? busyLabel : confirmLabel) | translate }}
   </button>
 </app-modal>

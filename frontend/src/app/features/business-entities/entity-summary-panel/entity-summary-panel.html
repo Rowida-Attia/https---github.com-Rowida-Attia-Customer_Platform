@@ -1,33 +1,33 @@
 <div class="card">
   <div class="summary-panel__header">
-    <h2>Summary Card</h2>
+    <h2>{{ 'entities.summary.title' | translate }}</h2>
     <a class="btn btn-secondary" [routerLink]="['/reports/entity', entityId]" target="_blank">
       <i class="pi pi-print" aria-hidden="true"></i>
-      Print snapshot
+      {{ 'entities.summary.printSnapshot' | translate }}
     </a>
   </div>
 
   @if (errorMessage()) {
-    <p class="error-text">{{ errorMessage() }}</p>
+    <p class="error-text">{{ errorMessage()! | translate }}</p>
   }
 
   @if (loading()) {
-    <p class="empty-state">Loading summary…</p>
+    <p class="empty-state">{{ 'entities.summary.loading' | translate }}</p>
   } @else if (summary(); as s) {
     <div class="summary-panel__grid">
       <div class="summary-panel__block">
-        <h4>Next Meeting</h4>
+        <h4>{{ 'entities.summary.nextMeeting' | translate }}</h4>
         @if (s.upcomingMeeting) {
-          <p class="detail-value">{{ s.upcomingMeeting.scheduledAt | date: 'medium' }}</p>
+          <p class="detail-value">{{ s.upcomingMeeting.scheduledAt | date: 'medium' : undefined : locale.dateLocale() }}</p>
         } @else {
-          <p class="empty-state">Nothing scheduled.</p>
+          <p class="empty-state">{{ 'entities.summary.nothingScheduled' | translate }}</p>
         }
       </div>
 
       <div class="summary-panel__block">
-        <h4>Open Tasks <span class="badge">{{ s.openTasks.length }}</span></h4>
+        <h4>{{ 'entities.summary.openTasks' | translate }} <span class="badge">{{ s.openTasks.length }}</span></h4>
         @if (s.openTasks.length === 0) {
-          <p class="empty-state">No open tasks.</p>
+          <p class="empty-state">{{ 'entities.summary.noOpenTasks' | translate }}</p>
         } @else {
           <ul class="summary-panel__list">
             @for (task of s.openTasks; track task.id) {
@@ -39,16 +39,16 @@
     </div>
 
     <div class="summary-panel__block">
-      <h4>Recent Communications</h4>
+      <h4>{{ 'entities.summary.recentCommunications' | translate }}</h4>
       @if (s.recentCommunications.length === 0) {
-        <p class="empty-state">No communications recorded yet.</p>
+        <p class="empty-state">{{ 'entities.summary.noCommunications' | translate }}</p>
       } @else {
         <ul class="summary-panel__list">
           @for (comm of s.recentCommunications; track comm.id) {
             <li>
-              {{ comm.scheduledAt | date: 'MMM d, y' }} · {{ comm.type }}
+              {{ comm.scheduledAt | date: 'MMM d, y' : undefined : locale.dateLocale() }} · {{ communicationTypeLabel(comm.type) | translate }}
               @if (comm.minute) {
-                <span class="badge badge-success">Minutes recorded</span>
+                <span class="badge badge-success">{{ 'entities.summary.minutesRecorded' | translate }}</span>
               }
             </li>
           }
@@ -57,15 +57,15 @@
     </div>
 
     <div class="summary-panel__block">
-      <h4>Recent History</h4>
+      <h4>{{ 'entities.summary.recentHistory' | translate }}</h4>
       @if (s.recentAudits.length === 0) {
-        <p class="empty-state">No history recorded yet.</p>
+        <p class="empty-state">{{ 'entities.summary.noHistory' | translate }}</p>
       } @else {
         <ul class="summary-panel__list">
           @for (audit of s.recentAudits; track audit.id) {
             <li>
               {{ describeAudit(audit) }}
-              <span class="summary-panel__muted">· {{ audit.changedBy.name }} · {{ audit.timestamp | date: 'short' }}</span>
+              <span class="summary-panel__muted">· {{ audit.changedBy.name }} · {{ audit.timestamp | date: 'short' : undefined : locale.dateLocale() }}</span>
             </li>
           }
         </ul>

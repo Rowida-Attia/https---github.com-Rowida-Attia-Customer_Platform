@@ -14,7 +14,7 @@
   i {
     position: absolute;
     top: 50%;
-    left: 0.65rem;
+    inset-inline-start: 0.65rem;
     transform: translateY(-50%);
     color: var(--color-text-muted);
     font-size: var(--text-sm);
@@ -22,7 +22,7 @@
   }
 
   input {
-    padding-left: 2.1rem;
+    padding-inline-start: 2.1rem;
   }
 }
 
@@ -83,7 +83,7 @@
   i {
     position: absolute;
     top: 50%;
-    left: 0.55rem;
+    inset-inline-start: 0.55rem;
     transform: translateY(-50%);
     color: var(--color-text-muted);
     font-size: var(--text-xs);

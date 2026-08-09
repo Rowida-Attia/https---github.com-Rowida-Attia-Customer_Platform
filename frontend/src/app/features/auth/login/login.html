@@ -1,24 +1,24 @@
 <div class="login-page">
   <form class="card login-card" [formGroup]="form" (ngSubmit)="submit()">
-    <h1>Customer Platform</h1>
-    <p class="subtitle">Sign in to continue</p>
+    <h1>{{ 'app.name' | translate }}</h1>
+    <p class="subtitle">{{ 'auth.login.subtitle' | translate }}</p>
 
     <div class="form-field">
-      <label for="email">Email</label>
+      <label for="email">{{ 'auth.login.email' | translate }}</label>
       <input id="email" type="email" formControlName="email" autocomplete="username" />
     </div>
 
     <div class="form-field">
-      <label for="password">Password</label>
+      <label for="password">{{ 'auth.login.password' | translate }}</label>
       <input id="password" type="password" formControlName="password" autocomplete="current-password" />
     </div>
 
     @if (errorMessage()) {
-      <p class="error-text">{{ errorMessage() }}</p>
+      <p class="error-text">{{ errorMessage()! | translate }}</p>
     }
 
     <button type="submit" class="btn" [disabled]="loading()">
-      {{ loading() ? 'Signing in…' : 'Sign in' }}
+      {{ (loading() ? 'auth.login.signingIn' : 'auth.login.signIn') | translate }}
     </button>
   </form>
 </div>

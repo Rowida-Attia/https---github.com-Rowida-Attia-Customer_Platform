@@ -7,6 +7,7 @@ import {
   ValidationErrors,
   Validators,
 } from '@angular/forms';
+import { TranslateModule } from '@ngx-translate/core';
 import { CommunicationsService } from '../../../core/services/communications.service';
 import { BusinessEntitiesService } from '../../../core/services/business-entities.service';
 import { MeetingMessagesService } from '../../../core/services/meeting-messages.service';
@@ -25,6 +26,11 @@ import {
   toAttendeePayload,
 } from '../../../core/utils/attendee-form.util';
 import { MEMBER_AVATAR_COLORS, type BrandSwatch } from '../../../core/utils/brand-colors.util';
+import {
+  communicationTypeLabel,
+  meetingModeIcon,
+  meetingModeLabel,
+} from '../../../core/utils/communication-presentation.util';
 import { Modal, ModalFooter } from '../../../shared/components/modal/modal';
 
 function toDateInputValue(date: Date): string {
@@ -83,24 +89,8 @@ const TYPE_ICON: Record<CommunicationType, string> = {
   MESSAGE: 'pi-comment',
 };
 
-const MEETING_MODE_ICON: Record<MeetingMode, string> = {
-  ONLINE: 'pi-video',
-  OFFLINE: 'pi-map-marker',
-};
-
-const MEETING_MODE_LABEL: Record<MeetingMode, string> = {
-  ONLINE: 'Online',
-  OFFLINE: 'Offline',
-};
-
 /** Position marking the entity contact we deal with, matched case-insensitively. */
 const BUSINESS_PARTNER_POSITION = 'business partner';
-
-const ENTITY_TYPE_LABEL: Record<BusinessEntityType, string> = {
-  PARTNER: 'Partner',
-  CLIENT: 'Client',
-  END_USER: 'End User',
-};
 
 const MAX_ATTACHMENT_BYTES = 10 * 1024 * 1024;
 
@@ -141,7 +131,7 @@ interface LocalAttachment {
 
 @Component({
   selector: 'app-communication-create-modal',
-  imports: [ReactiveFormsModule, FormsModule, Modal, ModalFooter],
+  imports: [ReactiveFormsModule, FormsModule, TranslateModule, Modal, ModalFooter],
   templateUrl: './communication-create-modal.html',
   styleUrl: './communication-create-modal.scss',
 })
@@ -164,7 +154,13 @@ export class CommunicationCreateModal implements OnInit {
 
   readonly saving = signal(false);
   readonly errorMessage = signal<string | null>(null);
+  /** When set, `errorMessage` is interpolated with a translated `prefix`. */
+  readonly errorPrefixKey = signal<string | null>(null);
   readonly attachmentError = signal<string | null>(null);
+  /** When set, `attachmentError` is interpolated with a translated `prefix`. */
+  readonly attachmentErrorPrefixKey = signal<string | null>(null);
+  readonly attachmentErrorParams = signal<Record<string, string>>({});
+  readonly attendeeErrorParams = signal<Record<string, string>>({});
   /** Files picked here but not yet uploaded — turned into real attachments once the communication is saved. */
   readonly attachments = signal<LocalAttachment[]>([]);
   /** Already-persisted attachments, loaded when editing an existing communication. */
@@ -293,7 +289,7 @@ export class CommunicationCreateModal implements OnInit {
   }
 
   entityTypeLabel(type: BusinessEntityType): string {
-    return ENTITY_TYPE_LABEL[type] ?? type;
+    return `presentation.entityType.${type}`;
   }
 
   selectEntity(entity: BusinessEntity): void {
@@ -394,7 +390,9 @@ export class CommunicationCreateModal implements OnInit {
 
   openNewAttendee(): void {
     this.attendeeError.set(null);
+    this.attendeeErrorParams.set({});
     this.errorMessage.set(null);
+    this.errorPrefixKey.set(null);
     this.newAttendeeForm.reset({ name: '', position: '', email: '', phone: '' });
     this.newAttendeeOpen.set(true);
   }
@@ -402,7 +400,9 @@ export class CommunicationCreateModal implements OnInit {
   cancelNewAttendee(): void {
     this.newAttendeeOpen.set(false);
     this.attendeeError.set(null);
+    this.attendeeErrorParams.set({});
     this.errorMessage.set(null);
+    this.errorPrefixKey.set(null);
   }
 
   /**
@@ -421,6 +421,7 @@ export class CommunicationCreateModal implements OnInit {
     // Cleared up front so a message from the previous attempt cannot linger
     // next to whatever went wrong this time.
     this.attendeeError.set(null);
+    this.attendeeErrorParams.set({});
     if (this.newAttendeeForm.invalid) {
       this.newAttendeeForm.markAllAsTouched();
       return;
@@ -428,7 +429,8 @@ export class CommunicationCreateModal implements OnInit {
 
     const payload = toAttendeePayload(this.newAttendeeForm.getRawValue());
     if (findDuplicateAttendee(this.entityContacts, payload.name, payload.email ?? null)) {
-      this.attendeeError.set(`${payload.name} is already an attendee of ${entity.name}.`);
+      this.attendeeError.set('entities.attendees.alreadyAttendee');
+      this.attendeeErrorParams.set({ name: payload.name });
       return;
     }
 
@@ -454,9 +456,9 @@ export class CommunicationCreateModal implements OnInit {
   }
 
   private attendeeMessageFor(err: { status?: number }): string {
-    if (err.status === 403) return 'You are not allowed to add attendees to this business entity.';
-    if (err.status === 400) return 'Check the details — the email address was rejected.';
-    return 'Failed to add attendee.';
+    if (err.status === 403) return 'errors.communications.addAttendeeForbidden';
+    if (err.status === 400) return 'errors.communications.addAttendeeEmailRejected';
+    return 'errors.communications.addAttendeeFailed';
   }
 
   // --- Participants ---------------------------------------------------------
@@ -507,14 +509,14 @@ export class CommunicationCreateModal implements OnInit {
     return !!this.selectedEntity && this.entityGroupUsers.length === 0;
   }
 
-  get memberPlaceholder(): string {
+  get memberPlaceholderKey(): string {
     if (this.entityGroupUsers.length > 0 && this.availableGroupUsers.length === 0) {
-      return `Everyone in ${this.entityGroupNames} is already added`;
+      return 'communications.form.everyoneInGroupAlreadyAdded';
     }
     if (this.usingAllMembersFallback && this.availableUsers.length === 0) {
-      return 'Everyone is already added';
+      return 'communications.form.everyoneAlreadyAdded';
     }
-    return 'Select a member';
+    return 'communications.form.selectAMember';
   }
 
   /** Who we deal with for this communication — shown so the admin can confirm or change it. */
@@ -551,7 +553,7 @@ export class CommunicationCreateModal implements OnInit {
   }
 
   roleLabel(role: Role): string {
-    return role === 'ADMIN' ? 'elm admin' : 'elm member';
+    return role === 'ADMIN' ? 'presentation.role.admin' : 'presentation.role.member';
   }
 
   setType(type: CommunicationType): void {
@@ -600,11 +602,11 @@ export class CommunicationCreateModal implements OnInit {
   }
 
   meetingModeIcon(mode: MeetingMode): string {
-    return MEETING_MODE_ICON[mode];
+    return meetingModeIcon(mode);
   }
 
   meetingModeLabel(mode: MeetingMode): string {
-    return MEETING_MODE_LABEL[mode];
+    return meetingModeLabel(mode);
   }
 
   /** A meeting needs a mode, and each mode needs its own detail; a message needs its body. */
@@ -630,9 +632,8 @@ export class CommunicationCreateModal implements OnInit {
     return minutesBetween(startTime, endTime) == null ? { endBeforeStart: true } : null;
   };
 
-  formatType(type: string): string {
-    const label = type.replace(/_/g, ' ').toLowerCase();
-    return label.charAt(0).toUpperCase() + label.slice(1);
+  formatType(type: CommunicationType): string {
+    return communicationTypeLabel(type);
   }
 
   getInitials(name: string): string {
@@ -693,7 +694,13 @@ export class CommunicationCreateModal implements OnInit {
 
   removeAttachment(id: string): void {
     this.attachments.update((list) => list.filter((item) => item.id !== id));
+    this.clearAttachmentError();
+  }
+
+  private clearAttachmentError(): void {
     this.attachmentError.set(null);
+    this.attachmentErrorPrefixKey.set(null);
+    this.attachmentErrorParams.set({});
   }
 
   /** Already-uploaded attachment, only shown when editing — removed immediately, no save needed. */
@@ -706,7 +713,9 @@ export class CommunicationCreateModal implements OnInit {
         this.removingAttachmentId.set(null);
       },
       error: () => {
-        this.attachmentError.set(`Couldn't remove ${attachment.fileName} — try again.`);
+        this.attachmentError.set('errors.communications.removeAttachmentFailed');
+        this.attachmentErrorPrefixKey.set(null);
+        this.attachmentErrorParams.set({ fileName: attachment.fileName });
         this.removingAttachmentId.set(null);
       },
     });
@@ -717,7 +726,11 @@ export class CommunicationCreateModal implements OnInit {
     if (!communicationId) return;
     this.communicationsService.downloadAttachment(communicationId, attachment.id).subscribe({
       next: (blob) => this.openBlobInBrowser(blob, attachment.mimeType),
-      error: () => this.attachmentError.set(`Couldn't open ${attachment.fileName} — try again.`),
+      error: () => {
+        this.attachmentError.set('errors.communications.openAttachmentFailed');
+        this.attachmentErrorPrefixKey.set(null);
+        this.attachmentErrorParams.set({ fileName: attachment.fileName });
+      },
     });
   }
 
@@ -737,10 +750,12 @@ export class CommunicationCreateModal implements OnInit {
     setTimeout(() => URL.revokeObjectURL(url), 60_000);
   }
 
-  formatFileSize(bytes: number): string {
-    if (bytes < 1024) return `${bytes} B`;
-    if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(1)} KB`;
-    return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
+  fileSizeTranslation(bytes: number): { key: string; count: string } {
+    if (bytes < 1024) return { key: 'presentation.fileSize.bytes', count: String(bytes) };
+    if (bytes < 1024 * 1024) {
+      return { key: 'presentation.fileSize.kb', count: (bytes / 1024).toFixed(1) };
+    }
+    return { key: 'presentation.fileSize.mb', count: (bytes / (1024 * 1024)).toFixed(1) };
   }
 
   attachmentIcon(item: LocalAttachment): string {
@@ -756,16 +771,16 @@ export class CommunicationCreateModal implements OnInit {
   private addFiles(fileList: FileList | null): void {
     if (!fileList || fileList.length === 0) return;
 
-    const rejected: string[] = [];
+    const rejected: { key: string; fileName: string }[] = [];
     const next = [...this.attachments()];
 
     for (const file of Array.from(fileList)) {
       if (!this.isAcceptedFile(file)) {
-        rejected.push(`${file.name} is not a supported file type.`);
+        rejected.push({ key: 'communications.form.fileTypeNotSupported', fileName: file.name });
         continue;
       }
       if (file.size > MAX_ATTACHMENT_BYTES) {
-        rejected.push(`${file.name} is larger than 10 MB.`);
+        rejected.push({ key: 'communications.form.fileTooLarge', fileName: file.name });
         continue;
       }
       if (next.some((item) => item.name === file.name && item.size === file.size)) {
@@ -781,7 +796,9 @@ export class CommunicationCreateModal implements OnInit {
     }
 
     this.attachments.set(next);
-    this.attachmentError.set(rejected[0] ?? null);
+    this.attachmentError.set(rejected[0]?.key ?? null);
+    this.attachmentErrorPrefixKey.set(null);
+    this.attachmentErrorParams.set(rejected[0] ? { fileName: rejected[0].fileName } : {});
   }
 
   private isAcceptedFile(file: File): boolean {
@@ -805,7 +822,8 @@ export class CommunicationCreateModal implements OnInit {
 
     // An attendee still being typed would be thrown away silently otherwise.
     if (this.newAttendeeOpen()) {
-      this.errorMessage.set('Save or cancel the new attendee first.');
+      this.errorMessage.set('communications.form.saveOrCancelAttendeeFirst');
+      this.errorPrefixKey.set(null);
       return;
     }
     if (this.form.invalid) {
@@ -813,6 +831,7 @@ export class CommunicationCreateModal implements OnInit {
       return;
     }
     this.errorMessage.set(null);
+    this.errorPrefixKey.set(null);
     this.saving.set(true);
     const {
       type,
@@ -866,9 +885,10 @@ export class CommunicationCreateModal implements OnInit {
       error: () => {
         this.errorMessage.set(
           this.editing
-            ? "Couldn't save changes — try again."
-            : "Couldn't schedule this communication — try again.",
+            ? 'errors.communications.saveChangesFailed'
+            : 'errors.communications.scheduleFailed',
         );
+        this.errorPrefixKey.set(null);
         this.saving.set(false);
       },
     });
@@ -891,8 +911,9 @@ export class CommunicationCreateModal implements OnInit {
     this.meetingMessagesService.saveMinute(communication.id, { summary: keyPoints, decisions: null }).subscribe({
       next: () => done(),
       error: () => {
-        this.errorMessage.set(
-          `${this.editing ? 'Changes were saved' : 'Scheduled'}, but key points could not be saved.`,
+        this.errorMessage.set('communications.form.partialKeyPoints');
+        this.errorPrefixKey.set(
+          this.editing ? 'communications.form.changesWereSaved' : 'communications.form.scheduled',
         );
         done();
       },
@@ -914,7 +935,7 @@ export class CommunicationCreateModal implements OnInit {
 
     this.savedCommunication.set(communication);
     this.uploadingAttachments.set(true);
-    this.attachmentError.set(null);
+    this.clearAttachmentError();
     this.communicationsService.uploadAttachments(communication.id, pending.map((item) => item.file)).subscribe({
       next: () => {
         this.uploadingAttachments.set(false);
@@ -923,9 +944,11 @@ export class CommunicationCreateModal implements OnInit {
       },
       error: () => {
         this.uploadingAttachments.set(false);
-        this.attachmentError.set(
-          `${this.editing ? 'Changes were saved' : 'Scheduled'}, but the attached files failed to upload. Retry, or continue without them.`,
+        this.attachmentError.set('communications.form.partialAttachments');
+        this.attachmentErrorPrefixKey.set(
+          this.editing ? 'communications.form.changesWereSaved' : 'communications.form.scheduled',
         );
+        this.attachmentErrorParams.set({});
       },
     });
   }
@@ -935,7 +958,7 @@ export class CommunicationCreateModal implements OnInit {
     const communication = this.savedCommunication();
     if (!communication) return;
     this.attachments.set([]);
-    this.attachmentError.set(null);
+    this.clearAttachmentError();
     this.emitSaved(communication);
   }
 
@@ -950,7 +973,7 @@ export class CommunicationCreateModal implements OnInit {
 
   close(): void {
     this.attachments.set([]);
-    this.attachmentError.set(null);
+    this.clearAttachmentError();
     this.dragOver.set(false);
     this.savedCommunication.set(null);
     this.closed.emit();

@@ -1,12 +1,14 @@
-import { Component, ElementRef, OnInit, ViewChild, signal } from '@angular/core';
+import { Component, ElementRef, OnInit, ViewChild, inject, signal } from '@angular/core';
 import { DatePipe, NgTemplateOutlet } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { DomSanitizer, SafeHtml } from '@angular/platform-browser';
 import { ActivatedRoute, RouterLink } from '@angular/router';
+import { TranslateModule, TranslateService } from '@ngx-translate/core';
 import { forkJoin } from 'rxjs';
 import { BusinessEntitiesService } from '../../../core/services/business-entities.service';
 import { GroupsService } from '../../../core/services/groups.service';
 import { AuthService } from '../../../core/services/auth.service';
+import { LocaleService } from '../../../core/services/locale.service';
 import {
   BusinessEntity,
   BusinessEntityAudit,
@@ -35,20 +37,25 @@ import {
   buildFieldEntries,
   formatHistoryValue,
 } from '../field-history.util';
-import { EntityRowStyle, rowStyleFor, typeLabel } from '../entity-presentation.util';
-import { previousSnapshot, summarizeAudit } from '../../../core/utils/audit-summary.util';
+import { EntityRowStyle, classificationLabel, rowStyleFor, typeLabel } from '../entity-presentation.util';
+import {
+  previousSnapshot,
+  summarizeAudit,
+  translateAuditSummary,
+} from '../../../core/utils/audit-summary.util';
 import {
   formatDeltaDays,
   formatSar,
   healthCopy,
   initialsFor,
+  I18nLabel,
   ProfileMode,
   storeMode,
   tierPresentationFor,
 } from '../profile-briefing.util';
 
 interface FieldHistoryModalState {
-  fieldLabel: string;
+  fieldLabelKey: string;
   entries: FieldHistoryEntry[];
 }
 
@@ -66,6 +73,7 @@ type NarrativeKey =
     RouterLink,
     DatePipe,
     NgTemplateOutlet,
+    TranslateModule,
     BusinessEntityEditModal,
     BusinessEntityAttendees,
     EntityTasksPanel,
@@ -116,13 +124,14 @@ export class BusinessEntityDetail implements OnInit {
   /** Profile is Operator-only for now; Exec/Ops toggle is hidden. */
   readonly mode = signal<ProfileMode>('operator');
 
-  constructor(
-    route: ActivatedRoute,
-    private readonly entitiesService: BusinessEntitiesService,
-    private readonly groupsService: GroupsService,
-    private readonly sanitizer: DomSanitizer,
-    readonly auth: AuthService,
-  ) {
+  private readonly entitiesService = inject(BusinessEntitiesService);
+  private readonly groupsService = inject(GroupsService);
+  private readonly sanitizer = inject(DomSanitizer);
+  private readonly translate = inject(TranslateService);
+  readonly auth = inject(AuthService);
+  readonly locale = inject(LocaleService);
+
+  constructor(route: ActivatedRoute) {
     this.entityId = route.snapshot.params['id'];
     storeMode('operator');
   }
@@ -170,9 +179,7 @@ export class BusinessEntityDetail implements OnInit {
       },
       error: () => {
         this.entity.set(null);
-        this.errorMessage.set(
-          "We couldn't load this business entity. Check your connection and try again.",
-        );
+        this.errorMessage.set('errors.entities.detailLoadFailed');
         this.loading.set(false);
       },
     });
@@ -188,6 +195,10 @@ export class BusinessEntityDetail implements OnInit {
     return typeLabel(type);
   }
 
+  classificationLabel(classification: string): string {
+    return classificationLabel(classification);
+  }
+
   tierPresentation() {
     return tierPresentationFor(this.entity()?.classification ?? null);
   }
@@ -196,7 +207,7 @@ export class BusinessEntityDetail implements OnInit {
     return healthCopy(health);
   }
 
-  formatSar(amount: number | null | undefined): string {
+  formatSar(amount: number | null | undefined): I18nLabel {
     return formatSar(amount);
   }
 
@@ -209,7 +220,7 @@ export class BusinessEntityDetail implements OnInit {
     return this.entity()?.attendees?.[0] ?? null;
   }
 
-  formatDeltaDays(days: number | null): string {
+  formatDeltaDays(days: number | null): I18nLabel {
     return formatDeltaDays(days);
   }
 
@@ -249,7 +260,11 @@ export class BusinessEntityDetail implements OnInit {
   }
 
   describeChange(audit: BusinessEntityAudit): string {
-    return summarizeAudit(audit, previousSnapshot(audit, this.audits()));
+    this.locale.locale();
+    return translateAuditSummary(
+      summarizeAudit(audit, previousSnapshot(audit, this.audits())),
+      this.translate,
+    );
   }
 
   /** Only show the history arrow once the value has actually changed at least once. */
@@ -259,11 +274,11 @@ export class BusinessEntityDetail implements OnInit {
     return buildFieldEntries(entity, field, this.audits()).length > 1;
   }
 
-  openHistory(field: HistoryFieldKey, fieldLabel: string): void {
+  openHistory(field: HistoryFieldKey, fieldLabelKey: string): void {
     const entity = this.entity();
     if (!entity) return;
     const entries = buildFieldEntries(entity, field, this.audits());
-    this.historyModal.set({ fieldLabel, entries });
+    this.historyModal.set({ fieldLabelKey, entries });
   }
 
   closeHistory(): void {
@@ -308,7 +323,7 @@ export class BusinessEntityDetail implements OnInit {
       },
       error: () => {
         this.saving.set(false);
-        this.errorMessage.set('Failed to save the verdict. Your text is still in the box.');
+        this.errorMessage.set('errors.entities.verdictSaveFailed');
       },
     });
   }
@@ -347,7 +362,7 @@ export class BusinessEntityDetail implements OnInit {
       },
       error: () => {
         this.saving.set(false);
-        this.errorMessage.set('Failed to save this section. Your text is still in the box.');
+        this.errorMessage.set('errors.entities.sectionSaveFailed');
       },
     });
   }
@@ -411,7 +426,7 @@ export class BusinessEntityDetail implements OnInit {
       },
       error: () => {
         this.saving.set(false);
-        this.errorMessage.set('Failed to save revenue figures.');
+        this.errorMessage.set('errors.entities.revenueSaveFailed');
       },
     });
   }
@@ -441,7 +456,7 @@ export class BusinessEntityDetail implements OnInit {
       },
       error: () => {
         this.saving.set(false);
-        this.errorMessage.set('Failed to add this product to the basket.');
+        this.errorMessage.set('errors.entities.productAddFailed');
       },
     });
   }
@@ -449,14 +464,14 @@ export class BusinessEntityDetail implements OnInit {
   setProductStatus(productId: string, status: EntityProductStatus): void {
     this.entitiesService.upsertEntityProduct(this.entityId, { productId, status }).subscribe({
       next: () => this.refreshBriefingOnly(),
-      error: () => this.errorMessage.set('Failed to update product status.'),
+      error: () => this.errorMessage.set('errors.entities.productStatusFailed'),
     });
   }
 
   removeProduct(productId: string): void {
     this.entitiesService.removeEntityProduct(this.entityId, productId).subscribe({
       next: () => this.refreshBriefingOnly(),
-      error: () => this.errorMessage.set('Failed to remove this product.'),
+      error: () => this.errorMessage.set('errors.entities.productRemoveFailed'),
     });
   }
 

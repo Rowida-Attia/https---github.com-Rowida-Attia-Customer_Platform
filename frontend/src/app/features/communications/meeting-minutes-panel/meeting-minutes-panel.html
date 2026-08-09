@@ -2,54 +2,73 @@
   <section class="detail-section">
     <h4 class="detail-section__title">
       <i class="pi pi-file-edit" aria-hidden="true"></i>
-      Meeting Minutes &amp; Key Points
+      {{ 'communications.minutes.title' | translate }}
     </h4>
 
     @if (loading()) {
-      <p class="detail-hint">Loading…</p>
-    } @else if (errorMessage() && !editing()) {
-      <p class="error-text">{{ errorMessage() }}</p>
+      <p class="detail-hint">{{ 'common.loading' | translate }}</p>
     } @else if (editing()) {
       <div class="minutes-form">
         <div class="form-field">
-          <label for="minute-summary">Meeting Minutes</label>
-          <textarea id="minute-summary" rows="3" [(ngModel)]="summaryDraft" placeholder="What was discussed…"></textarea>
+          <label for="minute-summary">{{ 'communications.minutes.meetingMinutes' | translate }}</label>
+          <textarea
+            id="minute-summary"
+            rows="3"
+            [(ngModel)]="summaryDraft"
+            [placeholder]="'communications.minutes.summaryPlaceholder' | translate"
+          ></textarea>
         </div>
         <div class="form-field">
-          <label for="minute-decisions">Key Points</label>
-          <textarea id="minute-decisions" rows="2" [(ngModel)]="decisionsDraft" placeholder="Important takeaways…"></textarea>
+          <label for="minute-decisions">{{ 'communications.minutes.keyPoints' | translate }}</label>
+          <textarea
+            id="minute-decisions"
+            rows="2"
+            [(ngModel)]="decisionsDraft"
+            [placeholder]="'communications.minutes.decisionsPlaceholder' | translate"
+          ></textarea>
         </div>
-        @if (errorMessage()) {
-          <p class="error-text">{{ errorMessage() }}</p>
+        @if (errorMessage(); as err) {
+          <p class="error-text">{{ err | translate }}</p>
         }
         <div class="minutes-form__actions">
-          <button type="button" class="btn btn-secondary" (click)="cancelEdit()" [disabled]="saving()">Cancel</button>
+          <button type="button" class="btn btn-secondary" (click)="cancelEdit()" [disabled]="saving()">
+            {{ 'common.cancel' | translate }}
+          </button>
           <button type="button" class="btn" (click)="save()" [disabled]="saving()">
-            {{ saving() ? 'Saving…' : 'Save minutes' }}
+            {{ (saving() ? 'common.saving' : 'communications.minutes.save') | translate }}
           </button>
         </div>
       </div>
+    } @else if (errorMessage(); as err) {
+      <p class="error-text">{{ err | translate }}</p>
     } @else if (minute(); as m) {
       <div class="minutes-view">
         <div class="minutes-card">
-          <span class="minutes-card__label">Meeting Minutes</span>
+          <span class="minutes-card__label">{{ 'communications.minutes.meetingMinutes' | translate }}</span>
           <p class="detail-value">{{ m.summary }}</p>
         </div>
         @if (m.decisions) {
           <div class="minutes-card">
-            <span class="minutes-card__label">Key Points</span>
+            <span class="minutes-card__label">{{ 'communications.minutes.keyPoints' | translate }}</span>
             <p class="detail-value">{{ m.decisions }}</p>
           </div>
         }
-        <p class="detail-hint">By {{ m.createdBy.name }} · {{ m.updatedAt | date: 'short' }}</p>
+        <p class="detail-hint">
+          {{ 'communications.minutes.byAuthor' | translate: { name: m.createdBy.name } }}
+          · {{ m.updatedAt | date: 'short' : undefined : locale.dateLocale() }}
+        </p>
         @if (canEdit) {
-          <button type="button" class="btn-link" (click)="startEdit()">Edit minutes</button>
+          <button type="button" class="btn-link" (click)="startEdit()">
+            {{ 'communications.minutes.edit' | translate }}
+          </button>
         }
       </div>
     } @else {
-      <p class="detail-hint">No minutes recorded yet.</p>
+      <p class="detail-hint">{{ 'communications.minutes.empty' | translate }}</p>
       @if (canEdit) {
-        <button type="button" class="btn-link" (click)="startEdit()">Add minutes</button>
+        <button type="button" class="btn-link" (click)="startEdit()">
+          {{ 'communications.minutes.add' | translate }}
+        </button>
       }
     }
   </section>

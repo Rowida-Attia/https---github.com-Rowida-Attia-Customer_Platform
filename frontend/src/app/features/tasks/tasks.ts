@@ -1,8 +1,10 @@
 import { Component, OnInit, computed, inject, signal } from '@angular/core';
 import { DatePipe } from '@angular/common';
 import { FormsModule } from '@angular/forms';
+import { TranslateModule } from '@ngx-translate/core';
 import { TasksService } from '../../core/services/tasks.service';
 import { AuthService } from '../../core/services/auth.service';
+import { LocaleService } from '../../core/services/locale.service';
 import { Task, TaskStatus, TaskType } from '../../core/models/task.model';
 import { TaskFormModal } from './task-form-modal/task-form-modal';
 import { ConfirmDialog } from '../../shared/components/confirm-dialog/confirm-dialog';
@@ -10,27 +12,16 @@ import { ConfirmDialog } from '../../shared/components/confirm-dialog/confirm-di
 type StatusFilter = 'ALL' | TaskStatus;
 type TypeFilter = 'ALL' | TaskType;
 
-const STATUS_LABELS: Record<TaskStatus, string> = {
-  OPEN: 'Open',
-  IN_PROGRESS: 'In Progress',
-  DONE: 'Done',
-  CANCELLED: 'Cancelled',
-};
-
-const TYPE_LABELS: Record<TaskType, string> = {
-  DATA_UPDATE: 'Data Update',
-  MEETING_ACTION: 'Meeting Action',
-};
-
 @Component({
   selector: 'app-tasks',
-  imports: [FormsModule, DatePipe, TaskFormModal, ConfirmDialog],
+  imports: [FormsModule, DatePipe, TranslateModule, TaskFormModal, ConfirmDialog],
   templateUrl: './tasks.html',
   styleUrl: './tasks.scss',
 })
 export class Tasks implements OnInit {
   private readonly tasksService = inject(TasksService);
   readonly auth = inject(AuthService);
+  readonly locale = inject(LocaleService);
 
   readonly tasks = signal<Task[]>([]);
   readonly loading = signal(true);
@@ -88,7 +79,7 @@ export class Tasks implements OnInit {
         this.loading.set(false);
       },
       error: () => {
-        this.errorMessage.set("Couldn't load tasks. Check your connection and try again.");
+        this.errorMessage.set('errors.tasks.loadFailed');
         this.loading.set(false);
       },
     });
@@ -98,12 +89,12 @@ export class Tasks implements OnInit {
     return { OPEN: 0, IN_PROGRESS: 1, DONE: 2, CANCELLED: 3 }[status];
   }
 
-  statusLabel(status: TaskStatus): string {
-    return STATUS_LABELS[status];
+  statusKey(status: TaskStatus): string {
+    return `presentation.taskStatus.${status}`;
   }
 
-  typeLabel(type: TaskType): string {
-    return TYPE_LABELS[type];
+  typeKey(type: TaskType): string {
+    return `presentation.taskType.${type}`;
   }
 
   setMineOnly(value: boolean): void {
@@ -130,7 +121,7 @@ export class Tasks implements OnInit {
   updateStatus(task: Task, status: TaskStatus): void {
     this.tasksService.updateStatus(task.id, status).subscribe({
       next: (updated) => this.tasks.update((list) => list.map((t) => (t.id === updated.id ? updated : t))),
-      error: () => this.errorMessage.set("Couldn't update that task's status."),
+      error: () => this.errorMessage.set('errors.tasks.statusFailed'),
     });
   }
 
@@ -178,7 +169,7 @@ export class Tasks implements OnInit {
       error: () => {
         this.deleting.set(false);
         this.taskPendingDelete.set(null);
-        this.errorMessage.set("Couldn't delete that task. It may have already been removed.");
+        this.errorMessage.set('errors.tasks.deleteFailed');
       },
     });
   }

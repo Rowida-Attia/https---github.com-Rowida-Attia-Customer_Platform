@@ -17,6 +17,7 @@ export function storeMode(mode: ProfileMode): void {
 /**
  * Tier status treatment (design spec §3): a solid status pill, not a grey tag.
  * Falls back to a neutral "no tier" state when classification hasn't been set.
+ * `label` / `track` are i18n keys — display with `| translate`.
  */
 export interface TierPresentation {
   label: string;
@@ -25,13 +26,24 @@ export interface TierPresentation {
 }
 
 export function tierPresentationFor(classification: string | null): TierPresentation {
-  if (classification === 'Tier 1') return { label: 'Tier 1', track: 'Strategic — CEO track', cssClass: 'tier-1' };
-  if (classification === 'Tier 2') return { label: 'Tier 2', track: 'Advanced', cssClass: 'tier-2' };
-  if (classification === 'Tier 3') return { label: 'Tier 3', track: 'Emerging', cssClass: 'tier-3' };
-  return { label: 'Unclassified', track: 'No tier set', cssClass: 'tier-none' };
+  if (classification === 'Tier 1') {
+    return { label: 'presentation.tier.tier1', track: 'presentation.tierTrack.tier1', cssClass: 'tier-1' };
+  }
+  if (classification === 'Tier 2') {
+    return { label: 'presentation.tier.tier2', track: 'presentation.tierTrack.tier2', cssClass: 'tier-2' };
+  }
+  if (classification === 'Tier 3') {
+    return { label: 'presentation.tier.tier3', track: 'presentation.tierTrack.tier3', cssClass: 'tier-3' };
+  }
+  return {
+    label: 'presentation.tier.unclassified',
+    track: 'presentation.tierTrack.none',
+    cssClass: 'tier-none',
+  };
 }
 
 export interface HealthCopy {
+  /** presentation.health.* key — display with `| translate`. */
   label: string;
   cssClass: 'health-growing' | 'health-stable' | 'health-at-risk';
 }
@@ -39,22 +51,31 @@ export interface HealthCopy {
 export function healthCopy(health: RelationshipHealth): HealthCopy {
   switch (health) {
     case 'GROWING':
-      return { label: 'Growing', cssClass: 'health-growing' };
+      return { label: 'presentation.health.GROWING', cssClass: 'health-growing' };
     case 'AT_RISK':
-      return { label: 'At risk', cssClass: 'health-at-risk' };
+      return { label: 'presentation.health.AT_RISK', cssClass: 'health-at-risk' };
     default:
-      return { label: 'Stable', cssClass: 'health-stable' };
+      return { label: 'presentation.health.STABLE', cssClass: 'health-stable' };
   }
 }
 
-/** Compact SAR formatting: 21,400,000 -> "21.4M SAR". Never a bare number (audit §1.2). */
-export function formatSar(amount: number | null | undefined): string {
-  if (amount === null || amount === undefined) return '—';
-  const formatted = new Intl.NumberFormat('en-US', {
+/** Compact number for presentation.relative.sar `{{value}}`. */
+export function formatSarCompact(amount: number): string {
+  return new Intl.NumberFormat('en-US', {
     notation: 'compact',
     maximumFractionDigits: 1,
   }).format(amount);
-  return `${formatted} SAR`;
+}
+
+export interface I18nLabel {
+  key: string;
+  params?: Record<string, string | number>;
+}
+
+/** SAR amount as i18n key + params (or em dash). Display with `| translate`. */
+export function formatSar(amount: number | null | undefined): I18nLabel {
+  if (amount === null || amount === undefined) return { key: 'common.emDash' };
+  return { key: 'presentation.relative.sar', params: { value: formatSarCompact(amount) } };
 }
 
 export function initialsFor(name: string | null | undefined): string {
@@ -65,9 +86,10 @@ export function initialsFor(name: string | null | undefined): string {
   return `${parts[0][0]}${parts[parts.length - 1][0]}`.toUpperCase();
 }
 
-export function formatDeltaDays(days: number | null): string {
-  if (days === null) return '—';
-  if (days === 0) return 'Today';
-  if (days === 1) return '1 day ago';
-  return `${days} days ago`;
+/** Relative day label as i18n key + params. Display with `| translate`. */
+export function formatDeltaDays(days: number | null): I18nLabel {
+  if (days === null) return { key: 'common.emDash' };
+  if (days === 0) return { key: 'presentation.relative.today' };
+  if (days === 1) return { key: 'presentation.relative.oneDayAgo' };
+  return { key: 'presentation.relative.daysAgo', params: { count: days } };
 }

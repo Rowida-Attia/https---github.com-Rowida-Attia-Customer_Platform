@@ -1,19 +1,22 @@
 import { Component, OnInit, inject, signal } from '@angular/core';
 import { DatePipe } from '@angular/common';
 import { RouterLink } from '@angular/router';
+import { TranslateModule } from '@ngx-translate/core';
 import { TasksService } from '../../../core/services/tasks.service';
 import { AuthService } from '../../../core/services/auth.service';
+import { LocaleService } from '../../../core/services/locale.service';
 import { Task, TaskStatus } from '../../../core/models/task.model';
 
 @Component({
   selector: 'app-my-tasks-widget',
-  imports: [DatePipe, RouterLink],
+  imports: [DatePipe, RouterLink, TranslateModule],
   templateUrl: './my-tasks-widget.html',
   styleUrl: './my-tasks-widget.scss',
 })
 export class MyTasksWidget implements OnInit {
   private readonly tasksService = inject(TasksService);
   private readonly auth = inject(AuthService);
+  readonly locale = inject(LocaleService);
 
   readonly tasks = signal<Task[]>([]);
   readonly loading = signal(true);
@@ -40,7 +43,7 @@ export class MyTasksWidget implements OnInit {
         this.loading.set(false);
       },
       error: () => {
-        this.errorMessage.set("Couldn't load your tasks.");
+        this.errorMessage.set('errors.dashboard.myTasksLoadFailed');
         this.loading.set(false);
       },
     });
@@ -52,6 +55,6 @@ export class MyTasksWidget implements OnInit {
   }
 
   statusLabel(status: TaskStatus): string {
-    return status === 'IN_PROGRESS' ? 'In Progress' : 'Open';
+    return `presentation.taskStatus.${status}`;
   }
 }

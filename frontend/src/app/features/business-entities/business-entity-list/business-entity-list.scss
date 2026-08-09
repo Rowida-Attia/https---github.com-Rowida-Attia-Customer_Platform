@@ -215,7 +215,7 @@
   .pi-search {
     position: absolute;
     top: 50%;
-    left: 0.65rem;
+    inset-inline-start: 0.65rem;
     transform: translateY(-50%);
     color: var(--color-text-muted);
     font-size: var(--text-sm);
@@ -224,7 +224,7 @@
 
   input {
     width: 100%;
-    padding: 0.5rem 0.65rem 0.5rem 2.1rem;
+    padding-block: 0.5rem; padding-inline: 2.1rem 0.65rem;
     border: 1px solid var(--color-border);
     border-radius: var(--radius);
     font-size: var(--text-sm);
@@ -281,11 +281,11 @@
 }
 
 .view-toggle__btn .pi {
-  margin-right: 0.35rem;
+  margin-inline-end: 0.35rem;
 }
 
 .actions {
-  text-align: right;
+  text-align: end;
   white-space: nowrap;
 }
 
@@ -402,8 +402,7 @@
     content: '';
     position: absolute;
     top: 0;
-    left: 0;
-    right: 0;
+    inset-inline: 0;
     height: 3px;
     background: var(--gradient-sky-violet);
   }
@@ -511,15 +510,15 @@
     position: sticky;
     // This container carries 1.25rem of side padding, so right: 0 stops short of
     // the card edge and leaves a strip of the column beneath showing through.
-    right: -1.25rem;
-    padding-right: 2rem;
+    inset-inline-end: -1.25rem;
+    padding-inline-end: 2rem;
     background: var(--color-surface);
     box-shadow: -8px 0 8px -8px color-mix(in srgb, var(--color-text) 18%, transparent);
   }
 }
 
 .cell-value {
-  margin-right: 0.35rem;
+  margin-inline-end: 0.35rem;
 }
 
 .table-footer {

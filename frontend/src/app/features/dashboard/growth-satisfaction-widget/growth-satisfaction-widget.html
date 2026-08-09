@@ -1,24 +1,32 @@
 <section class="card card--growth">
   <div class="section-header">
-    <h2>Growth &amp; Satisfaction</h2>
+    <h2>{{ 'dashboard.growth.title' | translate }}</h2>
   </div>
 
   @if (errorMessage()) {
-    <p class="error-text">{{ errorMessage() }}</p>
+    <p class="error-text">{{ errorMessage()! | translate }}</p>
   } @else if (loading()) {
-    <p class="empty-state">Loading…</p>
+    <p class="empty-state">{{ 'common.loading' | translate }}</p>
   } @else if (data(); as d) {
     <div class="gs-grid">
       <div class="gs-stat">
-        <p class="gs-stat__label">Revenue Growth ({{ d.windowDays }}d)</p>
+        <p class="gs-stat__label">{{ 'dashboard.growth.revenueGrowth' | translate:{ days: d.windowDays } }}</p>
         <p class="gs-stat__value" [class.gs-stat__value--pos]="(d.growth.overall ?? 0) > 0" [class.gs-stat__value--neg]="(d.growth.overall ?? 0) < 0">
-          {{ formatPercent(d.growth.overall) }}
+          @if (formatPercent(d.growth.overall); as pct) {
+            <span dir="ltr">{{ pct }}</span>
+          } @else {
+            {{ 'common.emDash' | translate }}
+          }
         </p>
       </div>
       <div class="gs-stat">
-        <p class="gs-stat__label">Avg. Satisfaction</p>
+        <p class="gs-stat__label">{{ 'dashboard.growth.avgSatisfaction' | translate }}</p>
         <p class="gs-stat__value">
-          {{ d.satisfaction.overall !== null ? d.satisfaction.overall + ' / 100' : '—' }}
+          @if (d.satisfaction.overall !== null) {
+            <span dir="ltr">{{ 'dashboard.growth.outOf100' | translate:{ value: d.satisfaction.overall } }}</span>
+          } @else {
+            {{ 'common.emDash' | translate }}
+          }
         </p>
       </div>
     </div>
@@ -27,17 +35,29 @@
       <table class="gs-table">
         <thead>
           <tr>
-            <th>Tier</th>
-            <th>Growth</th>
-            <th>Satisfaction</th>
+            <th>{{ 'common.tier' | translate }}</th>
+            <th>{{ 'dashboard.growth.growth' | translate }}</th>
+            <th>{{ 'dashboard.growth.satisfaction' | translate }}</th>
           </tr>
         </thead>
         <tbody>
           @for (row of tierRows(); track row.tier) {
             <tr>
-              <td>{{ row.tier }}</td>
-              <td>{{ formatPercent(row.growthPercent) }}</td>
-              <td>{{ row.satisfaction !== null ? row.satisfaction + ' / 100' : '—' }}</td>
+              <td>{{ tierLabel(row.tier) | translate }}</td>
+              <td>
+                @if (formatPercent(row.growthPercent); as pct) {
+                  <span dir="ltr">{{ pct }}</span>
+                } @else {
+                  {{ 'common.emDash' | translate }}
+                }
+              </td>
+              <td>
+                @if (row.satisfaction !== null) {
+                  <span dir="ltr">{{ 'dashboard.growth.outOf100' | translate:{ value: row.satisfaction } }}</span>
+                } @else {
+                  {{ 'common.emDash' | translate }}
+                }
+              </td>
             </tr>
           }
         </tbody>

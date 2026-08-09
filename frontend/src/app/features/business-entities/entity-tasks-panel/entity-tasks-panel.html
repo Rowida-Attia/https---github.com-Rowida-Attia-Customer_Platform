@@ -1,20 +1,20 @@
 <div class="card">
   <div class="entity-tasks__header">
-    <h2>Tasks</h2>
+    <h2>{{ 'entities.tasksPanel.title' | translate }}</h2>
     <button type="button" class="btn btn-secondary" (click)="openCreate()">
       <i class="pi pi-plus" aria-hidden="true"></i>
-      New Task
+      {{ 'entities.tasksPanel.newTask' | translate }}
     </button>
   </div>
 
   @if (errorMessage()) {
-    <p class="error-text">{{ errorMessage() }}</p>
+    <p class="error-text">{{ errorMessage()! | translate }}</p>
   }
 
   @if (loading()) {
-    <p class="empty-state">Loading tasks…</p>
+    <p class="empty-state">{{ 'entities.tasksPanel.loading' | translate }}</p>
   } @else if (tasks().length === 0) {
-    <p class="empty-state">No tasks linked to this business entity yet.</p>
+    <p class="empty-state">{{ 'entities.tasksPanel.empty' | translate }}</p>
   } @else {
     <ul class="entity-tasks__list">
       @for (task of tasks(); track task.id) {
@@ -24,7 +24,7 @@
             <span class="entity-tasks__meta">
               {{ task.assignee.name }}
               @if (task.dueDate) {
-                · Due {{ task.dueDate | date: 'MMM d' }}
+                · {{ 'entities.tasksPanel.due' | translate:{ date: (task.dueDate | date: 'MMM d' : undefined : locale.dateLocale()) } }}
               }
             </span>
           </div>
@@ -36,11 +36,11 @@
               [ngModelOptions]="{ standalone: true }"
             >
               @for (s of statuses; track s) {
-                <option [value]="s">{{ statusLabel(s) }}</option>
+                <option [value]="s">{{ statusLabel(s) | translate }}</option>
               }
             </select>
           } @else {
-            <span class="badge">{{ statusLabel(task.status) }}</span>
+            <span class="badge">{{ statusLabel(task.status) | translate }}</span>
           }
         </li>
       }

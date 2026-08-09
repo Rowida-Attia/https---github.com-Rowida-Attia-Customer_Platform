@@ -1,21 +1,40 @@
+import { TranslateService } from '@ngx-translate/core';
+import { classificationLabel } from '../../features/business-entities/entity-presentation.util';
+
 export interface AuditLike {
   action: string;
   changesJson: string;
   timestamp: string;
 }
 
+/**
+ * i18n result from summarizeAudit.
+ * Pattern: templates/call sites resolve via translateAuditSummary(result, translate)
+ * or `{{ result.key | translate: result.params }}` when there are no nested field/part keys.
+ */
+export interface AuditSummaryI18n {
+  key: string;
+  params?: Record<string, string>;
+  /** presentation.fieldLabels.* keys joined into params.fields after translation */
+  fieldLabelKeys?: string[];
+  /** Nested summaries joined into params.parts after translation */
+  parts?: AuditSummaryI18n[];
+  /** presentation.tier.* keys (or literal em-dash) resolved into params.from/params.to after translation */
+  classificationParams?: { from: string; to: string };
+}
+
 const FIELD_LABELS: Record<string, string> = {
-  name: 'Name',
-  type: 'Type',
-  email: 'Email',
-  phone: 'Phone Number',
-  totalRevenue: 'Total Revenue',
-  successfulOpportunityRate: 'Successful Opportunity Rate',
-  partnershipDurationMonths: 'Partnership Duration',
-  strategicAlignment: 'Strategic Alignment',
-  customerBudgetSize: 'Customer Budget Size',
-  points: 'Points',
-  classification: 'Classification',
+  name: 'presentation.fieldLabels.name',
+  type: 'presentation.fieldLabels.type',
+  email: 'presentation.fieldLabels.email',
+  phone: 'presentation.fieldLabels.phone',
+  totalRevenue: 'presentation.fieldLabels.totalRevenue',
+  successfulOpportunityRate: 'presentation.fieldLabels.successfulOpportunityRate',
+  partnershipDurationMonths: 'presentation.fieldLabels.partnershipDurationMonths',
+  strategicAlignment: 'presentation.fieldLabels.strategicAlignment',
+  customerBudgetSize: 'presentation.fieldLabels.customerBudgetSize',
+  points: 'presentation.fieldLabels.points',
+  classification: 'presentation.fieldLabels.classification',
 };
 
 function parse(changesJson: string): Record<string, unknown> | null {
@@ -27,26 +46,52 @@ function parse(changesJson: string): Record<string, unknown> | null {
   }
 }
 
-function attendeeName(changes: Record<string, unknown>): string {
+function attendeeNameParam(changes: Record<string, unknown>): string {
   const attendee = changes['attendee'] as { name?: string } | undefined;
-  return attendee?.name ? `“${attendee.name}”` : 'an attendee';
+  return attendee?.name ? `“${attendee.name}”` : 'audit.anAttendee';
+}
+
+/** Resolve nested field/part keys, then translate the top-level key. */
+export function translateAuditSummary(
+  summary: AuditSummaryI18n,
+  translate: TranslateService,
+): string {
+  const params: Record<string, string> = { ...(summary.params ?? {}) };
+  if (summary.fieldLabelKeys?.length) {
+    params['fields'] = summary.fieldLabelKeys.map((k) => translate.instant(k)).join(', ');
+  }
+  if (summary.parts?.length) {
+    params['parts'] = summary.parts.map((p) => translateAuditSummary(p, translate)).join('; ');
+  }
+  if (summary.classificationParams) {
+    params['from'] = translate.instant(classificationLabel(summary.classificationParams.from));
+    params['to'] = translate.instant(classificationLabel(summary.classificationParams.to));
+  }
+  if (params['name'] === 'audit.anAttendee') {
+    params['name'] = translate.instant('audit.anAttendee');
+  }
+  return translate.instant(summary.key, params);
 }
 
 /**
  * Audits record the whole field snapshot at each change rather than old/new pairs, so
  * naming the fields that actually moved needs the previous snapshot for the same entity.
  * Callers pass the audit list they already have; when the previous snapshot isn't in it
- * the summary degrades to "Updated details" rather than claiming every field changed.
+ * the summary degrades to audit.updatedDetails rather than claiming every field changed.
  */
-export function summarizeAudit(audit: AuditLike, previous?: AuditLike | null): string {
+export function summarizeAudit(audit: AuditLike, previous?: AuditLike | null): AuditSummaryI18n {
   const changes = parse(audit.changesJson);
-  if (!changes) return audit.action === 'CREATE' ? 'Created this business entity' : 'Updated details';
+  if (!changes) {
+    return {
+      key: audit.action === 'CREATE' ? 'audit.createdEntity' : 'audit.updatedDetails',
+    };
+  }
 
   if ('attendee' in changes) {
-    const name = attendeeName(changes);
-    if (audit.action === 'CREATE') return `Added attendee ${name}`;
-    if (audit.action === 'DELETE') return `Removed attendee ${name}`;
-    return `Updated attendee ${name}`;
+    const name = attendeeNameParam(changes);
+    if (audit.action === 'CREATE') return { key: 'audit.addedAttendee', params: { name } };
+    if (audit.action === 'DELETE') return { key: 'audit.removedAttendee', params: { name } };
+    return { key: 'audit.updatedAttendee', params: { name } };
   }
 
   if ('groups' in changes) {
@@ -54,15 +99,21 @@ export function summarizeAudit(audit: AuditLike, previous?: AuditLike | null): s
       added?: { name?: string }[];
       removed?: { name?: string }[];
     };
-    const added = (groups.added ?? []).map((g) => g.name).filter(Boolean);
-    const removed = (groups.removed ?? []).map((g) => g.name).filter(Boolean);
-    if (added.length && !removed.length) return `Assigned to group ${added.join(', ')}`;
-    if (removed.length && !added.length) return `Unassigned from group ${removed.join(', ')}`;
+    const added = (groups.added ?? []).map((g) => g.name).filter(Boolean) as string[];
+    const removed = (groups.removed ?? []).map((g) => g.name).filter(Boolean) as string[];
+    if (added.length && !removed.length) {
+      return { key: 'audit.assignedToGroup', params: { names: added.join(', ') } };
+    }
+    if (removed.length && !added.length) {
+      return { key: 'audit.unassignedFromGroup', params: { names: removed.join(', ') } };
+    }
     if (added.length || removed.length) {
-      const parts: string[] = [];
-      if (added.length) parts.push(`added ${added.join(', ')}`);
-      if (removed.length) parts.push(`removed ${removed.join(', ')}`);
-      return `Updated groups (${parts.join('; ')})`;
+      const parts: AuditSummaryI18n[] = [];
+      if (added.length) parts.push({ key: 'audit.addedGroupPart', params: { names: added.join(', ') } });
+      if (removed.length) {
+        parts.push({ key: 'audit.removedGroupPart', params: { names: removed.join(', ') } });
+      }
+      return { key: 'audit.updatedGroups', parts };
     }
   }
 
@@ -75,14 +126,14 @@ export function summarizeAudit(audit: AuditLike, previous?: AuditLike | null): s
   ) {
     const from = (classificationChange as { from?: string | null }).from ?? '—';
     const to = (classificationChange as { to?: string | null }).to ?? '—';
-    return `Classification changed from ${from} to ${to}`;
+    return { key: 'audit.classificationChanged', classificationParams: { from, to } };
   }
 
-  if (audit.action === 'CREATE') return 'Created this business entity';
-  if (audit.action === 'DELETE') return 'Deleted this business entity';
+  if (audit.action === 'CREATE') return { key: 'audit.createdEntity' };
+  if (audit.action === 'DELETE') return { key: 'audit.deletedEntity' };
 
   const keys = Object.keys(changes);
-  if (keys.length === 1 && keys[0] === 'data') return 'Updated maintained data';
+  if (keys.length === 1 && keys[0] === 'data') return { key: 'audit.updatedMaintainedData' };
 
   const before = previous ? parse(previous.changesJson) : null;
   if (before) {
@@ -90,10 +141,10 @@ export function summarizeAudit(audit: AuditLike, previous?: AuditLike | null): s
       .filter((key) => key in FIELD_LABELS)
       .filter((key) => JSON.stringify(changes[key]) !== JSON.stringify(before[key]))
       .map((key) => FIELD_LABELS[key]);
-    if (moved.length > 0) return `Updated ${moved.join(', ')}`;
+    if (moved.length > 0) return { key: 'audit.updatedFields', fieldLabelKeys: moved };
   }
 
-  return 'Updated details';
+  return { key: 'audit.updatedDetails' };
 }
 
 /** The newest audit older than `audit` that carries an entity field snapshot to diff against. */

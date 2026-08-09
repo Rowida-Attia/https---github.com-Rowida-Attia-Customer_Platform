@@ -1,22 +1,31 @@
 import { Component, OnInit, inject, signal } from '@angular/core';
 import { DatePipe } from '@angular/common';
 import { RouterLink } from '@angular/router';
+import { TranslateModule, TranslateService } from '@ngx-translate/core';
 import { forkJoin } from 'rxjs';
 import { DashboardService } from '../../../core/services/dashboard.service';
 import { BusinessEntitiesService } from '../../../core/services/business-entities.service';
+import { LocaleService } from '../../../core/services/locale.service';
 import { SummaryCard } from '../../../core/models/summary-card.model';
-import { previousSnapshot, summarizeAudit } from '../../../core/utils/audit-summary.util';
+import {
+  previousSnapshot,
+  summarizeAudit,
+  translateAuditSummary,
+} from '../../../core/utils/audit-summary.util';
 import { BusinessEntityAudit } from '../../../core/models/business-entity.model';
+import { classificationLabel } from '../../business-entities/entity-presentation.util';
 
 @Component({
   selector: 'app-tier1-report',
-  imports: [DatePipe, RouterLink],
+  imports: [DatePipe, RouterLink, TranslateModule],
   templateUrl: './tier1-report.html',
   styleUrl: './tier1-report.scss',
 })
 export class Tier1Report implements OnInit {
   private readonly dashboardService = inject(DashboardService);
   private readonly entitiesService = inject(BusinessEntitiesService);
+  private readonly translate = inject(TranslateService);
+  readonly locale = inject(LocaleService);
 
   readonly cards = signal<SummaryCard[]>([]);
   readonly loading = signal(true);
@@ -37,20 +46,28 @@ export class Tier1Report implements OnInit {
             this.loading.set(false);
           },
           error: () => {
-            this.errorMessage.set("Couldn't load every Tier 1 snapshot.");
+            this.errorMessage.set('errors.reports.tier1PartialFailed');
             this.loading.set(false);
           },
         });
       },
       error: () => {
-        this.errorMessage.set("Couldn't load Tier 1 accounts.");
+        this.errorMessage.set('errors.reports.tier1LoadFailed');
         this.loading.set(false);
       },
     });
   }
 
+  classificationLabel(classification: string): string {
+    return classificationLabel(classification);
+  }
+
   describeAudit(summary: SummaryCard, audit: BusinessEntityAudit): string {
-    return summarizeAudit(audit, previousSnapshot(audit, summary.recentAudits));
+    this.locale.locale();
+    return translateAuditSummary(
+      summarizeAudit(audit, previousSnapshot(audit, summary.recentAudits)),
+      this.translate,
+    );
   }
 
   print(): void {

@@ -2,50 +2,66 @@
   <header class="report__toolbar no-print">
     <a routerLink="/dashboard" class="btn btn-secondary">
       <i class="pi pi-arrow-left" aria-hidden="true"></i>
-      Back to Dashboard
+      {{ 'reports.tier1.backToDashboard' | translate }}
     </a>
     <button type="button" class="btn" (click)="print()">
       <i class="pi pi-print" aria-hidden="true"></i>
-      Print / Save as PDF
+      {{ 'reports.tier1.printSavePdf' | translate }}
     </button>
   </header>
 
   <header class="report__header">
-    <h1>Tier 1 Accounts — Snapshot Report</h1>
-    <p class="report__subtitle">Generated {{ generatedAt | date: 'MMM d, y, h:mm a' }}</p>
+    <h1>{{ 'reports.tier1.title' | translate }}</h1>
+    <p class="report__subtitle">
+      {{
+        'reports.tier1.generated'
+          | translate
+            : { date: (generatedAt | date: 'MMM d, y, h:mm a' : undefined : locale.dateLocale()) }
+      }}
+    </p>
   </header>
 
   @if (loading()) {
-    <p class="empty-state">Loading Tier 1 snapshots…</p>
+    <p class="empty-state">{{ 'reports.tier1.loading' | translate }}</p>
   } @else if (errorMessage()) {
-    <p class="error-text">{{ errorMessage() }}</p>
+    <p class="error-text">{{ errorMessage()! | translate }}</p>
   } @else if (cards().length === 0) {
-    <p class="empty-state">No Tier 1 accounts yet.</p>
+    <p class="empty-state">{{ 'reports.tier1.empty' | translate }}</p>
   } @else {
     @for (s of cards(); track s.entity.id) {
       <article class="entity-block">
         <div class="entity-block__header">
           <h2>{{ s.entity.name }}</h2>
-          <span class="report__tier-badge">{{ s.entity.classification }}</span>
+          <span class="report__tier-badge">
+            @if (s.entity.classification; as classification) {
+              {{ classificationLabel(classification) | translate }}
+            } @else {
+              {{ 'common.emDash' | translate }}
+            }
+          </span>
         </div>
 
         <div class="report__metrics">
           <div class="report__metric">
-            <p class="report__metric-label">Points</p>
-            <p class="report__metric-value">{{ s.entity.points ?? '—' }}</p>
+            <p class="report__metric-label">{{ 'reports.tier1.points' | translate }}</p>
+            <p class="report__metric-value">{{ s.entity.points ?? ('common.emDash' | translate) }}</p>
           </div>
           <div class="report__metric">
-            <p class="report__metric-label">Satisfaction</p>
-            <p class="report__metric-value">{{ s.entity.satisfactionScore ?? '—' }}</p>
+            <p class="report__metric-label">{{ 'reports.tier1.satisfaction' | translate }}</p>
+            <p class="report__metric-value">{{ s.entity.satisfactionScore ?? ('common.emDash' | translate) }}</p>
           </div>
           <div class="report__metric">
-            <p class="report__metric-label">Next Meeting</p>
+            <p class="report__metric-label">{{ 'reports.tier1.nextMeeting' | translate }}</p>
             <p class="report__metric-value report__metric-value--sm">
-              {{ s.upcomingMeeting ? (s.upcomingMeeting.scheduledAt | date: 'MMM d') : 'None' }}
+              {{
+                s.upcomingMeeting
+                  ? (s.upcomingMeeting.scheduledAt | date: 'MMM d' : undefined : locale.dateLocale())
+                  : ('reports.tier1.none' | translate)
+              }}
             </p>
           </div>
           <div class="report__metric">
-            <p class="report__metric-label">Open Tasks</p>
+            <p class="report__metric-label">{{ 'reports.tier1.openTasks' | translate }}</p>
             <p class="report__metric-value">{{ s.openTasks.length }}</p>
           </div>
         </div>
@@ -53,7 +69,10 @@
         @if (s.recentAudits.length > 0) {
           <ul class="entity-block__history">
             @for (audit of s.recentAudits.slice(0, 3); track audit.id) {
-              <li>{{ describeAudit(s, audit) }} · {{ audit.timestamp | date: 'MMM d' }}</li>
+              <li>
+                {{ describeAudit(s, audit) }} ·
+                {{ audit.timestamp | date: 'MMM d' : undefined : locale.dateLocale() }}
+              </li>
             }
           </ul>
         }

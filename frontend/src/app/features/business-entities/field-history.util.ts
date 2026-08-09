@@ -61,7 +61,7 @@ export function buildFieldEntries(
 
     entries.push({
       value,
-      changedBy: audit.changedBy?.name ?? 'Unknown',
+      changedBy: audit.changedBy?.name ?? 'common.unknown',
       timestamp: audit.timestamp,
       isInitial: !hasPrevious,
     });

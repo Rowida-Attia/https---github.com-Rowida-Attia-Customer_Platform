@@ -1,6 +1,7 @@
 import { Component, OnInit, computed, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, RouterLink } from '@angular/router';
+import { TranslateModule } from '@ngx-translate/core';
 import { forkJoin } from 'rxjs';
 import { BusinessEntitiesService } from '../../../core/services/business-entities.service';
 import { AuthService } from '../../../core/services/auth.service';
@@ -15,13 +16,13 @@ import { BusinessEntityCreateModal } from '../business-entity-create-modal/busin
 import { BusinessEntityAssignGroupModal } from '../business-entity-assign-group-modal/business-entity-assign-group-modal';
 import { canEditEntity, myGroupIds } from '../../../core/utils/group-access.util';
 import { ConfirmDialog } from '../../../shared/components/confirm-dialog/confirm-dialog';
-import { typeLabel } from '../entity-presentation.util';
+import { classificationLabel, typeLabel } from '../entity-presentation.util';
 
 type SortDirection = 'asc' | 'desc';
 
 interface TierSummaryCard {
   level: 1 | 2 | 3;
-  label: string;
+  labelKey: string;
   range: string;
   count: number;
   percent: number;
@@ -37,6 +38,7 @@ type TypeFilter = BusinessEntityType | 'ALL';
   imports: [
     FormsModule,
     RouterLink,
+    TranslateModule,
     BusinessEntityViewModal,
     BusinessEntityEditModal,
     BusinessEntityCreateModal,
@@ -146,15 +148,27 @@ export class BusinessEntityList implements OnInit {
     const tier2Min = this.tier2MinScore();
 
     const buckets: Omit<TierSummaryCard, 'percent'>[] = [
-      { level: 1, label: 'Tier 1', range: `≥${tier1Min}`, count: countInRange(tier1Min, Infinity), colorClass: 'tier-1' },
+      {
+        level: 1,
+        labelKey: 'presentation.tier.tier1',
+        range: `≥${tier1Min}`,
+        count: countInRange(tier1Min, Infinity),
+        colorClass: 'tier-1',
+      },
       {
         level: 2,
-        label: 'Tier 2',
+        labelKey: 'presentation.tier.tier2',
         range: `${tier2Min}-${tier1Min - 1}`,
         count: countInRange(tier2Min, tier1Min - 1),
         colorClass: 'tier-2',
       },
-      { level: 3, label: 'Tier 3', range: `<${tier2Min}`, count: countInRange(-Infinity, tier2Min - 1), colorClass: 'tier-3' },
+      {
+        level: 3,
+        labelKey: 'presentation.tier.tier3',
+        range: `<${tier2Min}`,
+        count: countInRange(-Infinity, tier2Min - 1),
+        colorClass: 'tier-3',
+      },
     ];
 
     return buckets.map((bucket) => ({
@@ -198,7 +212,7 @@ export class BusinessEntityList implements OnInit {
         this.loading.set(false);
       },
       error: () => {
-        this.errorMessage.set('Failed to load business entities.');
+        this.errorMessage.set('errors.entities.listLoadFailed');
         this.loading.set(false);
       },
     });
@@ -276,6 +290,10 @@ export class BusinessEntityList implements OnInit {
     return typeLabel(type);
   }
 
+  classificationLabel(classification: string): string {
+    return classificationLabel(classification);
+  }
+
   groupNames(entity: BusinessEntity): string {
     return entity.groups.map((g) => g.name).join(', ');
   }
@@ -306,7 +324,7 @@ export class BusinessEntityList implements OnInit {
       },
       error: () => {
         this.entityPendingDelete.set(null);
-        this.errorMessage.set('Failed to delete business entity.');
+        this.errorMessage.set('errors.entities.deleteFailed');
       },
     });
   }

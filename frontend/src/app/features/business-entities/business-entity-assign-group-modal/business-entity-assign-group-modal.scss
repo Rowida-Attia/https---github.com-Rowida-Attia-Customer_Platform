@@ -72,7 +72,8 @@
   select {
     appearance: none;
     -webkit-appearance: none;
-    padding: 0.85rem 2.5rem 0.85rem 1rem;
+    padding-block: 0.85rem;
+    padding-inline: 1rem 2.5rem;
     border: 2px solid var(--color-primary);
     border-radius: 10px;
     font-size: var(--text-base);
@@ -82,6 +83,11 @@
     background-repeat: no-repeat;
     background-position: right 0.9rem center;
     background-size: 1.1rem;
+
+    // background-position has no logical (start/end) keyword form.
+    html[dir='rtl'] & {
+      background-position: left 0.9rem center;
+    }
 
     &:focus {
       outline: none;

@@ -7,10 +7,11 @@ export interface EntityRowStyle {
   icon: string;
 }
 
+/** i18n keys under presentation.entityType — display with `| translate`. */
 const TYPE_LABELS: Record<BusinessEntityType, string> = {
-  PARTNER: 'Partner',
-  CLIENT: 'Client',
-  END_USER: 'End User',
+  PARTNER: 'presentation.entityType.PARTNER',
+  CLIENT: 'presentation.entityType.CLIENT',
+  END_USER: 'presentation.entityType.END_USER',
 };
 
 /** Avatar look per business entity type, shared by the list rows and the detail header. */
@@ -24,6 +25,33 @@ export function typeLabel(type: BusinessEntityType): string {
   return TYPE_LABELS[type] ?? type;
 }
 
+/** i18n keys under presentation.tier — display with `| translate`. Unknown/em-dash values pass through unchanged. */
+const TIER_LABELS: Record<string, string> = {
+  'Tier 1': 'presentation.tier.tier1',
+  'Tier 2': 'presentation.tier.tier2',
+  'Tier 3': 'presentation.tier.tier3',
+};
+
+/** Callers are responsible for handling the null/unset case (e.g. `common.emDash`). */
+export function classificationLabel(classification: string): string {
+  return TIER_LABELS[classification] ?? classification;
+}
+
 export function rowStyleFor(type: BusinessEntityType): EntityRowStyle {
   return TYPE_ROW_STYLES[type] ?? TYPE_ROW_STYLES.END_USER;
+}
+
+/** Maps the English metric labels the backend sends (dashboard "missing fields" list) to `presentation.fieldLabels.*` i18n keys. */
+const BACKEND_FIELD_LABEL_KEYS: Record<string, string> = {
+  'Total Revenue': 'presentation.fieldLabels.totalRevenue',
+  'Successful Opportunity Rate': 'presentation.fieldLabels.successfulOpportunityRate',
+  'Partnership Duration': 'presentation.fieldLabels.partnershipDurationMonths',
+  'Strategic Alignment': 'presentation.fieldLabels.strategicAlignment',
+  'Customer Budget Size': 'presentation.fieldLabels.customerBudgetSize',
+  Points: 'presentation.fieldLabels.points',
+};
+
+/** Unknown labels pass through unchanged so a backend/frontend drift never hides data. */
+export function fieldLabelKeyFor(backendLabel: string): string {
+  return BACKEND_FIELD_LABEL_KEYS[backendLabel] ?? backendLabel;
 }

@@ -1,15 +1,17 @@
 import { Component, EventEmitter, Input, OnInit, Output, computed, inject, signal } from '@angular/core';
 import { DatePipe } from '@angular/common';
 import { RouterLink } from '@angular/router';
+import { TranslateModule } from '@ngx-translate/core';
 import { forkJoin } from 'rxjs';
 import { BusinessEntitiesService } from '../../../core/services/business-entities.service';
+import { LocaleService } from '../../../core/services/locale.service';
 import {
   BusinessEntity,
   BusinessEntityAttendee,
   BusinessEntityAudit,
 } from '../../../core/models/business-entity.model';
 import { Modal, ModalFooter } from '../../../shared/components/modal/modal';
-import { rowStyleFor, typeLabel } from '../entity-presentation.util';
+import { classificationLabel, rowStyleFor, typeLabel } from '../entity-presentation.util';
 import {
   FieldHistoryEntry,
   HistoryFieldKey,
@@ -21,7 +23,7 @@ import {
 type FieldTone = 'indigo' | 'blue' | 'green' | 'purple' | 'teal' | 'amber';
 
 interface ViewField {
-  label: string;
+  labelKey: string;
   value: string;
   icon: string;
   tone: FieldTone;
@@ -29,16 +31,20 @@ interface ViewField {
   historyField: HistoryFieldKey | null;
   /** Number of recorded values; 1 means the value has never changed. */
   historyCount: number;
+  /** `value` is an i18n key (e.g. classification) rather than literal display text. */
+  translateValue?: boolean;
+  /** Forces LTR rendering — for values like phone numbers whose grouped digits reorder under RTL bidi. */
+  valueDir?: 'ltr';
 }
 
 interface OpenHistory {
-  label: string;
+  labelKey: string;
   entries: FieldHistoryEntry[];
 }
 
 @Component({
   selector: 'app-business-entity-view-modal',
-  imports: [DatePipe, RouterLink, Modal, ModalFooter],
+  imports: [DatePipe, RouterLink, Modal, ModalFooter, TranslateModule],
   templateUrl: './business-entity-view-modal.html',
   styleUrl: './business-entity-view-modal.scss',
 })
@@ -47,6 +53,7 @@ export class BusinessEntityViewModal implements OnInit {
   @Output() closed = new EventEmitter<void>();
 
   private readonly entitiesService = inject(BusinessEntitiesService);
+  readonly locale = inject(LocaleService);
 
   readonly entity = signal<BusinessEntity | null>(null);
   readonly audits = signal<BusinessEntityAudit[]>([]);
@@ -54,7 +61,8 @@ export class BusinessEntityViewModal implements OnInit {
   readonly errorMessage = signal<string | null>(null);
   readonly activeHistoryField = signal<HistoryFieldKey | null>(null);
 
-  readonly title = computed(() => this.entity()?.name ?? 'Business Entity');
+  readonly title = computed(() => this.entity()?.name ?? '');
+  readonly titleFallbackKey = 'entities.view.fallbackTitle';
 
   readonly headerIcon = computed(() => {
     const entity = this.entity();
@@ -74,13 +82,13 @@ export class BusinessEntityViewModal implements OnInit {
     const audits = this.audits();
 
     const metric = (
-      label: string,
+      labelKey: string,
       value: number | null | undefined,
       icon: string,
       tone: FieldTone,
       field: HistoryFieldKey,
     ): ViewField => ({
-      label,
+      labelKey,
       value: value === null || value === undefined ? '—' : `${value}`,
       icon,
       tone,
@@ -88,39 +96,65 @@ export class BusinessEntityViewModal implements OnInit {
       historyCount: fieldHistoryCount(entity, field, audits),
     });
 
-    const plain = (label: string, value: string, icon: string, tone: FieldTone): ViewField => ({
-      label,
+    const plain = (
+      labelKey: string,
+      value: string,
+      icon: string,
+      tone: FieldTone,
+      opts?: { translateValue?: boolean; valueDir?: 'ltr' },
+    ): ViewField => ({
+      labelKey,
       value,
       icon,
       tone,
       historyField: null,
       historyCount: 0,
+      translateValue: opts?.translateValue,
+      valueDir: opts?.valueDir,
     });
 
     return [
-      plain('Email', entity.email || '—', 'pi-envelope', 'indigo'),
-      plain('Phone Number', entity.phone || '—', 'pi-phone', 'blue'),
-      metric('Total Revenue', entity.totalRevenue, 'pi-dollar', 'green', 'totalRevenue'),
+      plain('presentation.fieldLabels.email', entity.email || '—', 'pi-envelope', 'indigo'),
+      plain('presentation.fieldLabels.phone', entity.phone || '—', 'pi-phone', 'blue', { valueDir: 'ltr' }),
+      metric('presentation.fieldLabels.totalRevenue', entity.totalRevenue, 'pi-dollar', 'green', 'totalRevenue'),
       metric(
-        'Successful Opportunity Rate',
+        'presentation.fieldLabels.successfulOpportunityRate',
         entity.successfulOpportunityRate,
         'pi-chart-line',
         'blue',
         'successfulOpportunityRate',
       ),
       metric(
-        'Partnership Duration',
+        'presentation.fieldLabels.partnershipDurationMonths',
         entity.partnershipDurationMonths,
         'pi-calendar',
         'purple',
         'partnershipDurationMonths',
       ),
-      metric('Strategic Alignment', entity.strategicAlignment, 'pi-compass', 'teal', 'strategicAlignment'),
-      metric('Customer Budget Size', entity.customerBudgetSize, 'pi-briefcase', 'amber', 'customerBudgetSize'),
-      metric('Points', entity.points, 'pi-star', 'amber', 'points'),
-      plain('Classification', entity.classification || '—', 'pi-tag', 'indigo'),
+      metric(
+        'presentation.fieldLabels.strategicAlignment',
+        entity.strategicAlignment,
+        'pi-compass',
+        'teal',
+        'strategicAlignment',
+      ),
+      metric(
+        'presentation.fieldLabels.customerBudgetSize',
+        entity.customerBudgetSize,
+        'pi-briefcase',
+        'amber',
+        'customerBudgetSize',
+      ),
+      metric('presentation.fieldLabels.points', entity.points, 'pi-star', 'amber', 'points'),
       plain(
-        'Groups',
+        'presentation.fieldLabels.classification',
+        entity.classification ? classificationLabel(entity.classification) : '—',
+        'pi-tag',
+        'indigo',
+        { translateValue: true },
+      ),
+      plain(
+        'common.groups',
         entity.groups.length > 0 ? entity.groups.map((g) => g.name).join(', ') : '—',
         'pi-users',
         'green',
@@ -133,7 +167,7 @@ export class BusinessEntityViewModal implements OnInit {
     const field = this.activeHistoryField();
     if (!entity || !field) return null;
     return {
-      label: this.fields().find((f) => f.historyField === field)?.label ?? '',
+      labelKey: this.fields().find((f) => f.historyField === field)?.labelKey ?? '',
       entries: buildFieldEntries(entity, field, this.audits()),
     };
   });
@@ -149,7 +183,7 @@ export class BusinessEntityViewModal implements OnInit {
         this.loading.set(false);
       },
       error: () => {
-        this.errorMessage.set('Failed to load business entity.');
+        this.errorMessage.set('errors.entities.loadFailed');
         this.loading.set(false);
       },
     });

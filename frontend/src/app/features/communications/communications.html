@@ -1,11 +1,11 @@
 <div class="page">
   <div class="page-header">
-    <h1>Communications</h1>
+    <h1>{{ 'communications.list.title' | translate }}</h1>
     @if (auth.isAdmin()) {
       <div class="header-actions">
         <button type="button" class="btn" (click)="openCreate()">
           <i class="pi pi-plus" aria-hidden="true"></i>
-          Schedule
+          {{ 'communications.list.schedule' | translate }}
         </button>
       </div>
     }
@@ -35,12 +35,12 @@
     />
   }
 
-  @if (errorMessage()) {
-    <p class="error-text">{{ errorMessage() }}</p>
+  @if (errorMessage(); as err) {
+    <p class="error-text">{{ err | translate }}</p>
   }
 
   <div class="toolbar">
-    <div class="view-toggle" role="group" aria-label="View mode">
+    <div class="view-toggle" role="group" [attr.aria-label]="'common.aria.viewMode' | translate">
       <button
         type="button"
         class="view-toggle__btn"
@@ -48,7 +48,7 @@
         (click)="setViewMode('calendar')"
       >
         <i class="pi pi-calendar" aria-hidden="true"></i>
-        Calendar
+        {{ 'communications.list.calendar' | translate }}
       </button>
       <button
         type="button"
@@ -57,7 +57,7 @@
         (click)="setViewMode('list')"
       >
         <i class="pi pi-list" aria-hidden="true"></i>
-        List
+        {{ 'communications.list.list' | translate }}
       </button>
     </div>
 
@@ -66,7 +66,7 @@
         <i class="pi pi-search" aria-hidden="true"></i>
         <input
           type="search"
-          placeholder="Search entity, person, notes…"
+          [placeholder]="'communications.list.searchPlaceholder' | translate"
           [ngModel]="searchTerm()"
           (ngModelChange)="searchTerm.set($event)"
         />
@@ -75,31 +75,31 @@
         class="filters__select"
         [ngModel]="typeFilter()"
         (ngModelChange)="typeFilter.set($event)"
-        aria-label="Filter by type"
+        [attr.aria-label]="'common.aria.filterByType' | translate"
       >
-        <option value="">All types</option>
+        <option value="">{{ 'communications.list.allTypes' | translate }}</option>
         @for (t of types; track t) {
-          <option [value]="t">{{ typeLabel(t) }}</option>
+          <option [value]="t">{{ typeLabel(t) | translate }}</option>
         }
       </select>
       <select
         class="filters__select"
         [ngModel]="statusFilter()"
         (ngModelChange)="statusFilter.set($event)"
-        aria-label="Filter by status"
+        [attr.aria-label]="'common.aria.filterByStatus' | translate"
       >
-        <option value="">All statuses</option>
+        <option value="">{{ 'communications.list.allStatuses' | translate }}</option>
         @for (s of statuses; track s) {
-          <option [value]="s">{{ statusLabel(s) }}</option>
+          <option [value]="s">{{ statusLabel(s) | translate }}</option>
         }
       </select>
       <select
         class="filters__select"
         [ngModel]="entityFilter()"
         (ngModelChange)="entityFilter.set($event)"
-        aria-label="Filter by business entity"
+        [attr.aria-label]="'common.aria.filterByBusinessEntity' | translate"
       >
-        <option value="">All entities</option>
+        <option value="">{{ 'communications.list.allEntities' | translate }}</option>
         @for (entity of businessEntities(); track entity.id) {
           <option [value]="entity.id">{{ entity.name }}</option>
         }
@@ -110,32 +110,60 @@
   @if (filterEntityName(); as entityName) {
     <div class="filter-chip-row">
       <span class="filter-chip">
-        Showing {{ entityName }}
-        <button type="button" class="filter-chip__clear" (click)="clearEntityFilter()" aria-label="Clear entity filter">
+        {{ 'communications.list.showingEntity' | translate: { name: entityName } }}
+        <button
+          type="button"
+          class="filter-chip__clear"
+          (click)="clearEntityFilter()"
+          [attr.aria-label]="'common.aria.clearEntityFilter' | translate"
+        >
           <i class="pi pi-times" aria-hidden="true"></i>
         </button>
       </span>
       @if (entityFilter()) {
-        <a class="btn-link" [routerLink]="['/business-entities', entityFilter()]">Open entity</a>
+        <a class="btn-link" [routerLink]="['/business-entities', entityFilter()]">
+          {{ 'communications.list.openEntity' | translate }}
+        </a>
       }
     </div>
   }
 
   <div class="card calendar-card">
     @if (loading()) {
-      <p class="empty-state">Loading communications…</p>
+      <p class="empty-state">{{ 'communications.list.loading' | translate }}</p>
     } @else if (viewMode() === 'calendar') {
       <div class="calendar-nav">
         <div class="nav-buttons">
-          <button type="button" class="btn btn-secondary" (click)="prevMonth()" aria-label="Previous month">‹</button>
-          <button type="button" class="btn btn-secondary" (click)="goToday()" [attr.aria-label]="'Go to ' + monthLabel()">{{ monthLabel() }}</button>
-          <button type="button" class="btn btn-secondary" (click)="nextMonth()" aria-label="Next month">›</button>
+          <button
+            type="button"
+            class="btn btn-secondary"
+            (click)="prevMonth()"
+            [attr.aria-label]="'communications.list.previousMonth' | translate"
+          >
+            ‹
+          </button>
+          <button
+            type="button"
+            class="btn btn-secondary"
+            (click)="goToday()"
+            [attr.aria-label]="'communications.list.goToMonth' | translate: { month: monthLabel() }"
+          >
+            {{ monthLabel() }}
+          </button>
+          <button
+            type="button"
+            class="btn btn-secondary"
+            (click)="nextMonth()"
+            [attr.aria-label]="'communications.list.nextMonth' | translate"
+          >
+            ›
+          </button>
         </div>
       </div>
 
       <div class="calendar-grid">
         @for (label of weekDayLabels; track label) {
-          <div class="calendar-weekday">{{ label }}</div>
+          <div class="calendar-weekday">{{ label | translate }}</div>
         }
         @for (day of calendarDays(); track day.date.getTime()) {
           <div class="calendar-cell" [class.out-of-month]="!day.inCurrentMonth" [class.is-today]="day.isToday">
@@ -146,7 +174,11 @@
                   type="button"
                   class="day-add-btn"
                   (click)="openCreateForDay(day.date)"
-                  [attr.aria-label]="'Schedule communication on ' + (day.date | date: 'mediumDate')"
+                  [attr.aria-label]="
+                    'communications.list.scheduleOnDay'
+                      | translate
+                        : { date: (day.date | date: 'mediumDate' : undefined : locale.dateLocale()) }
+                  "
                 >
                   +
                 </button>
@@ -162,9 +194,11 @@
                     [class.status-cancelled]="c.status === 'CANCELLED'"
                     (click)="selectCommunication(c)"
                   >
-                    <span class="calendar-event__time">{{ c.scheduledAt | date: 'shortTime' }}</span>
+                    <span class="calendar-event__time">{{
+                      c.scheduledAt | date: 'shortTime' : undefined : locale.dateLocale()
+                    }}</span>
                     <i [class]="'pi ' + typeIcon(c.type)" aria-hidden="true"></i>
-                    <span class="calendar-event__title">{{ eventTitle(c) }}</span>
+                    <span class="calendar-event__title">{{ eventTitle(c) | translate }}</span>
                   </button>
                 }
               </div>
@@ -176,21 +210,19 @@
       @if (communications().length === 0) {
         <div class="empty-panel">
           <span class="empty-panel__icon"><i class="pi pi-calendar" aria-hidden="true"></i></span>
-          <p class="empty-panel__title">Nothing scheduled yet</p>
-          <p class="empty-panel__hint">
-            Meetings, calls and messages you schedule appear on this calendar with everyone attending.
-          </p>
+          <p class="empty-panel__title">{{ 'communications.list.emptyTitle' | translate }}</p>
+          <p class="empty-panel__hint">{{ 'communications.list.emptyHintCalendar' | translate }}</p>
           @if (auth.isAdmin()) {
             <button type="button" class="btn" (click)="openCreate()">
               <i class="pi pi-plus" aria-hidden="true"></i>
-              Schedule a communication
+              {{ 'communications.list.scheduleCta' | translate }}
             </button>
           }
         </div>
       } @else if (filteredCommunications().length === 0) {
         <div class="empty-panel empty-panel--inline">
-          <p class="empty-panel__title">No communications match these filters</p>
-          <p class="empty-panel__hint">Clear search or filters to see the full calendar.</p>
+          <p class="empty-panel__title">{{ 'communications.list.filteredEmptyTitle' | translate }}</p>
+          <p class="empty-panel__hint">{{ 'communications.list.filteredEmptyHintCalendar' | translate }}</p>
         </div>
       }
     } @else {
@@ -198,19 +230,25 @@
         <div class="empty-panel">
           <span class="empty-panel__icon"><i class="pi pi-list" aria-hidden="true"></i></span>
           <p class="empty-panel__title">
-            {{ communications().length === 0 ? 'Nothing scheduled yet' : 'No communications match these filters' }}
+            {{
+              (communications().length === 0
+                ? 'communications.list.emptyTitle'
+                : 'communications.list.filteredEmptyTitle'
+              ) | translate
+            }}
           </p>
           <p class="empty-panel__hint">
             {{
-              communications().length === 0
-                ? 'Meetings, calls and messages you schedule appear here with everyone attending.'
-                : 'Try a different search or clear the filters.'
+              (communications().length === 0
+                ? 'communications.list.emptyHintList'
+                : 'communications.list.filteredEmptyHintList'
+              ) | translate
             }}
           </p>
           @if (auth.isAdmin() && communications().length === 0) {
             <button type="button" class="btn" (click)="openCreate()">
               <i class="pi pi-plus" aria-hidden="true"></i>
-              Schedule a communication
+              {{ 'communications.list.scheduleCta' | translate }}
             </button>
           }
         </div>
@@ -219,11 +257,11 @@
           <table class="list-table">
             <thead>
               <tr>
-                <th>When</th>
-                <th>Type</th>
-                <th>Entity</th>
-                <th>Status</th>
-                <th>Members</th>
+                <th>{{ 'communications.list.columns.when' | translate }}</th>
+                <th>{{ 'communications.list.columns.type' | translate }}</th>
+                <th>{{ 'communications.list.columns.entity' | translate }}</th>
+                <th>{{ 'communications.list.columns.status' | translate }}</th>
+                <th>{{ 'communications.list.columns.members' | translate }}</th>
               </tr>
             </thead>
             <tbody>
@@ -231,26 +269,32 @@
                 <tr (click)="selectCommunication(c)" tabindex="0" (keydown.enter)="selectCommunication(c)">
                   <td>
                     <div class="list-when">
-                      <span class="list-when__date">{{ c.scheduledAt | date: 'MMM d, y' }}</span>
-                      <span class="list-when__time">{{ c.scheduledAt | date: 'shortTime' }}</span>
+                      <span class="list-when__date">{{
+                        c.scheduledAt | date: 'MMM d, y' : undefined : locale.dateLocale()
+                      }}</span>
+                      <span class="list-when__time">{{
+                        c.scheduledAt | date: 'shortTime' : undefined : locale.dateLocale()
+                      }}</span>
                     </div>
                   </td>
                   <td>
                     <span class="type-badge" [class]="'type-' + c.type.toLowerCase()">
                       <i [class]="'pi ' + typeIcon(c.type)" aria-hidden="true"></i>
-                      {{ typeLabel(c.type) }}
+                      {{ typeLabel(c.type) | translate }}
                     </span>
                   </td>
                   <td>
                     <div class="list-entity">
-                      <span class="list-entity__name">{{ eventTitle(c) }}</span>
+                      <span class="list-entity__name">{{ eventTitle(c) | translate }}</span>
                       @if (c.contactPerson) {
                         <span class="list-entity__contact">{{ c.contactPerson }}</span>
                       }
                     </div>
                   </td>
                   <td>
-                    <span class="status-badge" [class]="'status-' + c.status.toLowerCase()">{{ statusLabel(c.status) }}</span>
+                    <span class="status-badge" [class]="'status-' + c.status.toLowerCase()">{{
+                      statusLabel(c.status) | translate
+                    }}</span>
                   </td>
                   <td>{{ c.participants.length }}</td>
                 </tr>
@@ -278,14 +322,16 @@
 
 @if (communicationPendingDelete(); as c) {
   <app-confirm-dialog
-    title="Delete communication"
+    [title]="'communications.list.deleteTitle' | translate"
     [message]="
-      eventTitle(c) +
-      ' on ' +
-      (c.scheduledAt | date: 'MMM d, y, h:mm a') +
-      ' will be deleted, along with its attendee list.'
+      'communications.list.deleteMessage'
+        | translate
+          : {
+              title: (eventTitle(c) | translate),
+              when: (c.scheduledAt | date: 'MMM d, y, h:mm a' : undefined : locale.dateLocale()),
+            }
     "
-    confirmLabel="Delete communication"
+    confirmLabel="communications.list.deleteConfirm"
     (confirmed)="deleteCommunication(c)"
     (cancelled)="cancelDeleteCommunication()"
   />

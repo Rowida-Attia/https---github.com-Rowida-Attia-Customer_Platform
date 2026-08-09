@@ -2,12 +2,14 @@ import { Component, EventEmitter, Input, OnInit, Output, computed, inject, signa
 import { DatePipe } from '@angular/common';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { HttpErrorResponse } from '@angular/common/http';
+import { TranslateModule } from '@ngx-translate/core';
 import { forkJoin } from 'rxjs';
 import { TasksService } from '../../../core/services/tasks.service';
 import { UsersService } from '../../../core/services/users.service';
 import { BusinessEntitiesService } from '../../../core/services/business-entities.service';
 import { CommunicationsService } from '../../../core/services/communications.service';
 import { AuthService } from '../../../core/services/auth.service';
+import { LocaleService } from '../../../core/services/locale.service';
 import { Task, TaskType } from '../../../core/models/task.model';
 import { User } from '../../../core/models/user.model';
 import { BusinessEntity } from '../../../core/models/business-entity.model';
@@ -16,7 +18,7 @@ import { Modal, ModalFooter } from '../../../shared/components/modal/modal';
 
 @Component({
   selector: 'app-task-form-modal',
-  imports: [ReactiveFormsModule, DatePipe, Modal, ModalFooter],
+  imports: [ReactiveFormsModule, DatePipe, TranslateModule, Modal, ModalFooter],
   templateUrl: './task-form-modal.html',
   styleUrl: './task-form-modal.scss',
 })
@@ -37,6 +39,7 @@ export class TaskFormModal implements OnInit {
   private readonly entitiesService = inject(BusinessEntitiesService);
   private readonly communicationsService = inject(CommunicationsService);
   readonly auth = inject(AuthService);
+  readonly locale = inject(LocaleService);
 
   readonly saving = signal(false);
   readonly errorMessage = signal<string | null>(null);
@@ -106,7 +109,7 @@ export class TaskFormModal implements OnInit {
         this.loadingOptions.set(false);
       },
       error: () => {
-        this.errorMessage.set("Couldn't load task options. Close and try again.");
+        this.errorMessage.set('errors.tasks.optionsLoadFailed');
         this.loadingOptions.set(false);
       },
     });
@@ -135,7 +138,7 @@ export class TaskFormModal implements OnInit {
   save(): void {
     if (this.form.invalid) {
       this.form.markAllAsTouched();
-      this.errorMessage.set('Please complete the required fields.');
+      this.errorMessage.set('common.validation.completeRequiredFields');
       return;
     }
     this.errorMessage.set(null);
@@ -167,7 +170,7 @@ export class TaskFormModal implements OnInit {
       },
       error: (err: HttpErrorResponse) => {
         const serverMessage = typeof err.error?.message === 'string' ? err.error.message : null;
-        this.errorMessage.set(serverMessage ?? "Couldn't save the task. Please try again.");
+        this.errorMessage.set(serverMessage ?? 'errors.tasks.saveFailed');
         this.saving.set(false);
       },
     });

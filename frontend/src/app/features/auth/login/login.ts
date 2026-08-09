@@ -1,11 +1,12 @@
 import { Component, inject, signal } from '@angular/core';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { Router } from '@angular/router';
+import { TranslateModule } from '@ngx-translate/core';
 import { AuthService } from '../../../core/services/auth.service';
 
 @Component({
   selector: 'app-login',
-  imports: [ReactiveFormsModule],
+  imports: [ReactiveFormsModule, TranslateModule],
   templateUrl: './login.html',
   styleUrl: './login.scss',
 })
@@ -39,7 +40,7 @@ export class Login {
       },
       error: () => {
         this.loading.set(false);
-        this.errorMessage.set('Invalid email or password.');
+        this.errorMessage.set('auth.login.invalidCredentials');
       },
     });
   }

@@ -38,12 +38,12 @@
 // that the fields stack and the vertical rule would cut the single column in half.
 @media (min-width: 560px) {
   .view-grid__item:nth-child(odd) {
-    padding-right: 1rem;
-    border-right: 1px solid var(--color-border);
+    padding-inline-end: 1rem;
+    border-inline-end: 1px solid var(--color-border);
   }
 
   .view-grid__item:nth-child(even) {
-    padding-left: 1rem;
+    padding-inline-start: 1rem;
   }
 }
 
@@ -137,7 +137,7 @@
 }
 
 .view-section__cell-icon {
-  margin-right: 0.3rem;
+  margin-inline-end: 0.3rem;
   color: var(--color-text-muted);
   font-size: var(--text-xs);
 }

@@ -19,13 +19,13 @@
           </span>
         }
         <div>
-          <h3 [id]="titleId">{{ title }}</h3>
+          <h3 [id]="titleId">{{ title | translate }}</h3>
           @if (subtitle) {
-            <p class="modal-subtitle">{{ subtitle }}</p>
+            <p class="modal-subtitle">{{ subtitle | translate }}</p>
           }
         </div>
       </div>
-      <button type="button" class="btn-close" (click)="close()" aria-label="Close">
+      <button type="button" class="btn-close" (click)="close()" [attr.aria-label]="'common.aria.close' | translate">
         <i class="pi pi-times" aria-hidden="true"></i>
       </button>
     </header>

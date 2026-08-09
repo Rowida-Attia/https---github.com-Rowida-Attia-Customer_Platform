@@ -1,14 +1,16 @@
 import { Component, Input, OnChanges, SimpleChanges, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { DatePipe } from '@angular/common';
+import { TranslateModule } from '@ngx-translate/core';
 import { MeetingMessagesService } from '../../../core/services/meeting-messages.service';
 import { AuthService } from '../../../core/services/auth.service';
+import { LocaleService } from '../../../core/services/locale.service';
 import { Communication } from '../../../core/models/communication.model';
 import { MeetingMessage, MilestoneKind } from '../../../core/models/meeting-message.model';
 
 @Component({
   selector: 'app-meeting-messages-panel',
-  imports: [FormsModule, DatePipe],
+  imports: [FormsModule, DatePipe, TranslateModule],
   templateUrl: './meeting-messages-panel.html',
   styleUrl: './meeting-messages-panel.scss',
 })
@@ -17,6 +19,7 @@ export class MeetingMessagesPanel implements OnChanges {
 
   private readonly messagesService = inject(MeetingMessagesService);
   private readonly auth = inject(AuthService);
+  readonly locale = inject(LocaleService);
 
   readonly loading = signal(true);
   readonly saving = signal(false);
@@ -27,11 +30,7 @@ export class MeetingMessagesPanel implements OnChanges {
   milestoneKindDraft: MilestoneKind = 'ACHIEVEMENT';
   bodyDraft = '';
 
-  readonly milestoneKinds: { value: MilestoneKind; label: string }[] = [
-    { value: 'ACHIEVEMENT', label: 'Achievement' },
-    { value: 'OPPORTUNITY', label: 'Opportunity' },
-    { value: 'OTHER', label: 'Other' },
-  ];
+  readonly milestoneKinds: MilestoneKind[] = ['ACHIEVEMENT', 'OPPORTUNITY', 'OTHER'];
 
   ngOnChanges(changes: SimpleChanges): void {
     if (changes['communication']) {
@@ -49,7 +48,7 @@ export class MeetingMessagesPanel implements OnChanges {
         this.loading.set(false);
       },
       error: () => {
-        this.errorMessage.set("Couldn't load messages.");
+        this.errorMessage.set('errors.communications.messagesLoadFailed');
         this.loading.set(false);
       },
     });
@@ -59,12 +58,20 @@ export class MeetingMessagesPanel implements OnChanges {
     return this.auth.isAdmin();
   }
 
-  triggerLabel(trigger: MeetingMessage['trigger'], milestoneKind?: MilestoneKind | null): string {
+  /** ngx-translate key for the message trigger / milestone kind badge. */
+  triggerLabelKey(trigger: MeetingMessage['trigger'], milestoneKind?: MilestoneKind | null): string {
     if (trigger === 'MILESTONE') {
-      const kind = this.milestoneKinds.find((k) => k.value === milestoneKind);
-      return kind ? `Milestone · ${kind.label}` : 'Milestone';
+      return milestoneKind
+        ? `presentation.milestoneKind.${milestoneKind}`
+        : 'presentation.milestoneKind.OTHER';
     }
-    return trigger === 'BEFORE' ? 'Before meeting' : 'After meeting';
+    return trigger === 'BEFORE'
+      ? 'communications.messages.beforeMeeting'
+      : 'communications.messages.afterMeeting';
+  }
+
+  milestoneKindLabelKey(kind: MilestoneKind): string {
+    return `presentation.milestoneKind.${kind}`;
   }
 
   isVisible(message: MeetingMessage): boolean {
@@ -84,7 +91,7 @@ export class MeetingMessagesPanel implements OnChanges {
 
   saveMilestone(): void {
     if (!this.bodyDraft.trim()) {
-      this.errorMessage.set('Add a message before saving.');
+      this.errorMessage.set('errors.communications.messagesBodyRequired');
       return;
     }
     this.saving.set(true);
@@ -98,7 +105,7 @@ export class MeetingMessagesPanel implements OnChanges {
           this.addingMilestone.set(false);
         },
         error: () => {
-          this.errorMessage.set("Couldn't save the milestone message — try again.");
+          this.errorMessage.set('errors.communications.messagesSaveFailed');
           this.saving.set(false);
         },
       });
@@ -107,7 +114,7 @@ export class MeetingMessagesPanel implements OnChanges {
   deleteMessage(message: MeetingMessage): void {
     this.messagesService.deleteMessage(this.communication.id, message.id).subscribe({
       next: () => this.messages.update((list) => list.filter((m) => m.id !== message.id)),
-      error: () => this.errorMessage.set("Couldn't delete that message."),
+      error: () => this.errorMessage.set('errors.communications.messagesDeleteFailed'),
     });
   }
 }

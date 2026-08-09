@@ -1,85 +1,102 @@
 <div class="report">
   @if (loading()) {
-    <p class="empty-state">Loading snapshot…</p>
+    <p class="empty-state">{{ 'reports.entity.loading' | translate }}</p>
   } @else if (errorMessage()) {
-    <p class="error-text">{{ errorMessage() }}</p>
+    <p class="error-text">{{ errorMessage()! | translate }}</p>
   } @else if (summary(); as s) {
     <header class="report__toolbar no-print">
       <a routerLink="/business-entities/{{ s.entity.id }}" class="btn btn-secondary">
         <i class="pi pi-arrow-left" aria-hidden="true"></i>
-        Back to Profile
+        {{ 'reports.entity.backToProfile' | translate }}
       </a>
       <button type="button" class="btn" (click)="print()">
         <i class="pi pi-print" aria-hidden="true"></i>
-        Print / Save as PDF
+        {{ 'reports.entity.printSavePdf' | translate }}
       </button>
     </header>
 
     <header class="report__header">
       <div>
         <h1>{{ s.entity.name }}</h1>
-        <p class="report__subtitle">{{ s.entity.type }} · Customer Snapshot Report</p>
+        <p class="report__subtitle">
+          {{
+            'reports.entity.subtitle'
+              | translate:{ type: (entityTypeLabel(s.entity.type) | translate) }
+          }}
+        </p>
       </div>
-      @if (s.entity.classification) {
-        <span class="report__tier-badge">{{ s.entity.classification }}</span>
+      @if (s.entity.classification; as classification) {
+        <span class="report__tier-badge">{{ classificationLabel(classification) | translate }}</span>
       }
     </header>
 
     <section class="report__metrics">
       <div class="report__metric">
-        <p class="report__metric-label">Points</p>
-        <p class="report__metric-value">{{ s.entity.points ?? '—' }}</p>
+        <p class="report__metric-label">{{ 'reports.entity.points' | translate }}</p>
+        <p class="report__metric-value">{{ s.entity.points ?? ('common.emDash' | translate) }}</p>
       </div>
       <div class="report__metric">
-        <p class="report__metric-label">Satisfaction</p>
-        <p class="report__metric-value">{{ s.entity.satisfactionScore ?? '—' }}</p>
+        <p class="report__metric-label">{{ 'reports.entity.satisfaction' | translate }}</p>
+        <p class="report__metric-value">{{ s.entity.satisfactionScore ?? ('common.emDash' | translate) }}</p>
       </div>
       <div class="report__metric">
-        <p class="report__metric-label">Total Revenue</p>
-        <p class="report__metric-value">{{ s.entity.totalRevenue ?? '—' }}</p>
+        <p class="report__metric-label">{{ 'reports.entity.totalRevenue' | translate }}</p>
+        <p class="report__metric-value">{{ s.entity.totalRevenue ?? ('common.emDash' | translate) }}</p>
       </div>
       <div class="report__metric">
-        <p class="report__metric-label">Opportunity Rate</p>
-        <p class="report__metric-value">{{ s.entity.successfulOpportunityRate ?? '—' }}%</p>
+        <p class="report__metric-label">{{ 'reports.entity.opportunityRate' | translate }}</p>
+        <p class="report__metric-value">
+          @if (s.entity.successfulOpportunityRate !== null && s.entity.successfulOpportunityRate !== undefined) {
+            {{ s.entity.successfulOpportunityRate }}%
+          } @else {
+            {{ 'common.emDash' | translate }}
+          }
+        </p>
       </div>
       <div class="report__metric">
-        <p class="report__metric-label">Partnership Duration</p>
-        <p class="report__metric-value">{{ s.entity.partnershipDurationMonths ?? '—' }} mo</p>
+        <p class="report__metric-label">{{ 'reports.entity.partnershipDuration' | translate }}</p>
+        <p class="report__metric-value">
+          @if (s.entity.partnershipDurationMonths !== null && s.entity.partnershipDurationMonths !== undefined) {
+            {{ 'reports.entity.monthsShort' | translate:{ count: s.entity.partnershipDurationMonths } }}
+          } @else {
+            {{ 'common.emDash' | translate }}
+          }
+        </p>
       </div>
       <div class="report__metric">
-        <p class="report__metric-label">Strategic Alignment</p>
-        <p class="report__metric-value">{{ s.entity.strategicAlignment ?? '—' }}</p>
+        <p class="report__metric-label">{{ 'reports.entity.strategicAlignment' | translate }}</p>
+        <p class="report__metric-value">{{ s.entity.strategicAlignment ?? ('common.emDash' | translate) }}</p>
       </div>
     </section>
 
     <section class="report__section">
-      <h2>Next Meeting</h2>
+      <h2>{{ 'reports.entity.nextMeeting' | translate }}</h2>
       @if (s.upcomingMeeting) {
-        <p>{{ s.upcomingMeeting.scheduledAt | date: 'EEEE, MMMM d, y · h:mm a' }}</p>
+        <p>{{ s.upcomingMeeting.scheduledAt | date: 'EEEE, MMMM d, y · h:mm a' : undefined : locale.dateLocale() }}</p>
       } @else {
-        <p class="empty-state">Nothing scheduled.</p>
+        <p class="empty-state">{{ 'reports.entity.nothingScheduled' | translate }}</p>
       }
     </section>
 
     <section class="report__section">
-      <h2>Recent Communications</h2>
+      <h2>{{ 'reports.entity.recentCommunications' | translate }}</h2>
       @if (s.recentCommunications.length === 0) {
-        <p class="empty-state">No communications recorded yet.</p>
+        <p class="empty-state">{{ 'reports.entity.noCommunications' | translate }}</p>
       } @else {
         <table>
           <thead>
             <tr>
-              <th>Date</th>
-              <th>Type</th>
-              <th>Minutes</th>
+              <th>{{ 'reports.entity.columns.date' | translate }}</th>
+              <th>{{ 'reports.entity.columns.type' | translate }}</th>
+              <th>{{ 'reports.entity.columns.minutes' | translate }}</th>
             </tr>
           </thead>
           <tbody>
             @for (comm of s.recentCommunications; track comm.id) {
               <tr>
-                <td>{{ comm.scheduledAt | date: 'MMM d, y' }}</td>
-                <td>{{ comm.type }}</td>
-                <td>{{ comm.minute ? comm.minute.summary : '—' }}</td>
+                <td>{{ comm.scheduledAt | date: 'MMM d, y' : undefined : locale.dateLocale() }}</td>
+                <td>{{ communicationTypeLabel(comm.type) | translate }}</td>
+                <td>{{ comm.minute ? comm.minute.summary : ('common.emDash' | translate) }}</td>
               </tr>
             }
           </tbody>
@@ -88,16 +105,16 @@
     </section>
 
     <section class="report__section">
-      <h2>Open Tasks</h2>
+      <h2>{{ 'reports.entity.openTasks' | translate }}</h2>
       @if (s.openTasks.length === 0) {
-        <p class="empty-state">No open tasks.</p>
+        <p class="empty-state">{{ 'reports.entity.noOpenTasks' | translate }}</p>
       } @else {
         <table>
           <thead>
             <tr>
-              <th>Task</th>
-              <th>Assignee</th>
-              <th>Due</th>
+              <th>{{ 'reports.entity.task' | translate }}</th>
+              <th>{{ 'reports.entity.assignee' | translate }}</th>
+              <th>{{ 'reports.entity.due' | translate }}</th>
             </tr>
           </thead>
           <tbody>
@@ -105,7 +122,13 @@
               <tr>
                 <td>{{ task.title }}</td>
                 <td>{{ task.assignee.name }}</td>
-                <td>{{ task.dueDate ? (task.dueDate | date: 'MMM d, y') : '—' }}</td>
+                <td>
+                  {{
+                    task.dueDate
+                      ? (task.dueDate | date: 'MMM d, y' : undefined : locale.dateLocale())
+                      : ('common.emDash' | translate)
+                  }}
+                </td>
               </tr>
             }
           </tbody>
@@ -114,16 +137,16 @@
     </section>
 
     <section class="report__section">
-      <h2>Recent History</h2>
+      <h2>{{ 'reports.entity.recentHistory' | translate }}</h2>
       @if (s.recentAudits.length === 0) {
-        <p class="empty-state">No history recorded yet.</p>
+        <p class="empty-state">{{ 'reports.entity.noHistory' | translate }}</p>
       } @else {
         <table>
           <thead>
             <tr>
-              <th>Change</th>
-              <th>By</th>
-              <th>When</th>
+              <th>{{ 'entities.detail.audit.change' | translate }}</th>
+              <th>{{ 'common.by' | translate }}</th>
+              <th>{{ 'common.when' | translate }}</th>
             </tr>
           </thead>
           <tbody>
@@ -131,7 +154,7 @@
               <tr>
                 <td>{{ describeAudit(audit) }}</td>
                 <td>{{ audit.changedBy.name }}</td>
-                <td>{{ audit.timestamp | date: 'MMM d, y, h:mm a' }}</td>
+                <td>{{ audit.timestamp | date: 'MMM d, y, h:mm a' : undefined : locale.dateLocale() }}</td>
               </tr>
             }
           </tbody>
@@ -140,7 +163,11 @@
     </section>
 
     <footer class="report__footer">
-      Generated {{ generatedAt | date: 'MMM d, y, h:mm a' }}
+      {{
+        'reports.tier1.generated'
+          | translate
+            : { date: (generatedAt | date: 'MMM d, y, h:mm a' : undefined : locale.dateLocale()) }
+      }}
     </footer>
   }
 </div>

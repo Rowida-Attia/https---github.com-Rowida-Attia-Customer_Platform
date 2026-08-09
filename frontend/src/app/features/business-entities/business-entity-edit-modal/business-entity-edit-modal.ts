@@ -1,6 +1,7 @@
 import { Component, EventEmitter, Input, OnInit, Output, computed, inject, signal } from '@angular/core';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { toSignal } from '@angular/core/rxjs-interop';
+import { TranslateModule } from '@ngx-translate/core';
 import { forkJoin } from 'rxjs';
 import { BusinessEntitiesService } from '../../../core/services/business-entities.service';
 import { TiersService } from '../../../core/services/tiers.service';
@@ -8,15 +9,14 @@ import {
   BusinessEntity,
   BusinessEntityType,
   calculateClassification,
-  classificationHint,
 } from '../../../core/models/business-entity.model';
 import { Tier } from '../../../core/models/tier.model';
 import { Modal, ModalFooter } from '../../../shared/components/modal/modal';
-import { typeLabel } from '../entity-presentation.util';
+import { classificationLabel, typeLabel } from '../entity-presentation.util';
 
 @Component({
   selector: 'app-business-entity-edit-modal',
-  imports: [ReactiveFormsModule, Modal, ModalFooter],
+  imports: [ReactiveFormsModule, Modal, ModalFooter, TranslateModule],
   templateUrl: './business-entity-edit-modal.html',
   styleUrl: './business-entity-edit-modal.scss',
 })
@@ -57,7 +57,12 @@ export class BusinessEntityEditModal implements OnInit {
   readonly classificationPreview = computed(
     () => calculateClassification(this.pointsValue(), this.tiers()) ?? '—',
   );
-  readonly classificationHintText = computed(() => classificationHint(this.tiers()));
+
+  readonly helpParams = computed(() => {
+    const tier1Min = this.tiers().find((t) => t.level === 1)?.minScore ?? 75;
+    const tier2Min = this.tiers().find((t) => t.level === 2)?.minScore ?? 50;
+    return { tier1Min, tier2Min, tier1Max: tier1Min - 1 };
+  });
 
   readonly classificationBadgeClass = computed(() => {
     switch (this.classificationPreview()) {
@@ -74,6 +79,10 @@ export class BusinessEntityEditModal implements OnInit {
 
   ngOnInit(): void {
     this.refresh();
+  }
+
+  classificationLabel(classification: string): string {
+    return classificationLabel(classification);
   }
 
   typeLabel(type: BusinessEntityType): string {
@@ -105,7 +114,7 @@ export class BusinessEntityEditModal implements OnInit {
         this.loading.set(false);
       },
       error: () => {
-        this.errorMessage.set('Failed to load business entity.');
+        this.errorMessage.set('errors.entities.loadFailed');
         this.loading.set(false);
       },
     });
@@ -114,7 +123,7 @@ export class BusinessEntityEditModal implements OnInit {
   save(): void {
     if (this.form.invalid) {
       this.form.markAllAsTouched();
-      this.errorMessage.set('Please complete the required fields before saving.');
+      this.errorMessage.set('common.validation.completeRequiredBeforeSaving');
       return;
     }
     this.errorMessage.set(null);
@@ -140,7 +149,7 @@ export class BusinessEntityEditModal implements OnInit {
           this.saved.emit(entity);
         },
         error: () => {
-          this.errorMessage.set('Failed to save business entity.');
+          this.errorMessage.set('errors.entities.saveFailed');
           this.saving.set(false);
         },
       });

@@ -1,5 +1,6 @@
 import { Component, Input, OnInit, inject, signal } from '@angular/core';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
+import { TranslateModule } from '@ngx-translate/core';
 import { BusinessEntitiesService } from '../../../core/services/business-entities.service';
 import { BusinessEntityAttendee } from '../../../core/models/business-entity.model';
 import {
@@ -12,7 +13,7 @@ import { Modal, ModalFooter } from '../../../shared/components/modal/modal';
 
 @Component({
   selector: 'app-business-entity-attendees',
-  imports: [ReactiveFormsModule, ConfirmDialog, Modal, ModalFooter],
+  imports: [ReactiveFormsModule, ConfirmDialog, Modal, ModalFooter, TranslateModule],
   templateUrl: './business-entity-attendees.html',
   styleUrl: './business-entity-attendees.scss',
 })
@@ -27,6 +28,7 @@ export class BusinessEntityAttendees implements OnInit {
   readonly loading = signal(true);
   readonly saving = signal(false);
   readonly errorMessage = signal<string | null>(null);
+  readonly errorParams = signal<Record<string, string>>({});
 
   /** Null while adding a new attendee; holds the attendee id while editing an existing one. */
   readonly editingId = signal<string | null>(null);
@@ -52,21 +54,21 @@ export class BusinessEntityAttendees implements OnInit {
         this.loading.set(false);
       },
       error: () => {
-        this.errorMessage.set('Failed to load attendees.');
+        this.setError('errors.entities.attendeesLoadFailed');
         this.loading.set(false);
       },
     });
   }
 
   startAdd(): void {
-    this.errorMessage.set(null);
+    this.setError(null);
     this.editingId.set(null);
     this.form.reset({ name: '', position: '', email: '', phone: '' });
     this.formOpen.set(true);
   }
 
   startEdit(attendee: BusinessEntityAttendee): void {
-    this.errorMessage.set(null);
+    this.setError(null);
     this.editingId.set(attendee.id);
     this.form.reset({
       name: attendee.name,
@@ -80,7 +82,7 @@ export class BusinessEntityAttendees implements OnInit {
   cancel(): void {
     this.formOpen.set(false);
     this.editingId.set(null);
-    this.errorMessage.set(null);
+    this.setError(null);
   }
 
   save(): void {
@@ -88,13 +90,13 @@ export class BusinessEntityAttendees implements OnInit {
       this.form.markAllAsTouched();
       return;
     }
-    this.errorMessage.set(null);
+    this.setError(null);
 
     const payload = toAttendeePayload(this.form.getRawValue());
     const editingId = this.editingId();
     const duplicate = findDuplicateAttendee(this.attendees(), payload.name, payload.email ?? null, editingId ?? undefined);
     if (duplicate) {
-      this.errorMessage.set(`${payload.name} is already an attendee of this business entity.`);
+      this.setError('entities.attendees.alreadyAttendee', { name: payload.name });
       return;
     }
 
@@ -111,7 +113,7 @@ export class BusinessEntityAttendees implements OnInit {
       },
       error: (err) => {
         this.saving.set(false);
-        this.errorMessage.set(this.messageFor(err, 'Failed to save attendee.'));
+        this.setError(this.keyFor(err, 'errors.entities.attendeeSaveFailed'));
       },
     });
   }
@@ -125,7 +127,7 @@ export class BusinessEntityAttendees implements OnInit {
   }
 
   remove(attendee: BusinessEntityAttendee): void {
-    this.errorMessage.set(null);
+    this.setError(null);
     this.entitiesService.deleteAttendee(this.entityId, attendee.id).subscribe({
       next: () => {
         this.attendeePendingDelete.set(null);
@@ -134,14 +136,17 @@ export class BusinessEntityAttendees implements OnInit {
       },
       error: (err) => {
         this.attendeePendingDelete.set(null);
-        this.errorMessage.set(this.messageFor(err, 'Failed to delete attendee.'));
+        this.setError(this.keyFor(err, 'errors.entities.attendeeDeleteFailed'));
       },
     });
   }
 
-  private messageFor(err: { status?: number }, fallback: string): string {
-    return err.status === 403
-      ? 'You are not a member of a group assigned to this business entity.'
-      : fallback;
+  private setError(key: string | null, params: Record<string, string> = {}): void {
+    this.errorMessage.set(key);
+    this.errorParams.set(params);
+  }
+
+  private keyFor(err: { status?: number }, fallback: string): string {
+    return err.status === 403 ? 'entities.attendees.forbidden' : fallback;
   }
 }

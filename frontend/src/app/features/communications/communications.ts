@@ -2,12 +2,14 @@ import { Component, OnInit, computed, inject, signal } from '@angular/core';
 import { DatePipe } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, RouterLink } from '@angular/router';
+import { TranslateModule } from '@ngx-translate/core';
 import { forkJoin } from 'rxjs';
 import { CommunicationsService } from '../../core/services/communications.service';
 import { UsersService } from '../../core/services/users.service';
 import { BusinessEntitiesService } from '../../core/services/business-entities.service';
 import { GroupsService } from '../../core/services/groups.service';
 import { AuthService } from '../../core/services/auth.service';
+import { LocaleService } from '../../core/services/locale.service';
 import {
   Communication,
   CommunicationStatus,
@@ -34,7 +36,15 @@ interface CalendarDay {
 
 type ViewMode = 'calendar' | 'list';
 
-const WEEKDAY_LABELS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
+const WEEKDAY_LABEL_KEYS = [
+  'presentation.weekdayShort.sun',
+  'presentation.weekdayShort.mon',
+  'presentation.weekdayShort.tue',
+  'presentation.weekdayShort.wed',
+  'presentation.weekdayShort.thu',
+  'presentation.weekdayShort.fri',
+  'presentation.weekdayShort.sat',
+];
 
 function dateKey(date: Date): string {
   return `${date.getFullYear()}-${date.getMonth()}-${date.getDate()}`;
@@ -53,6 +63,7 @@ function toDateInputValue(date: Date): string {
     FormsModule,
     DatePipe,
     RouterLink,
+    TranslateModule,
     CommunicationCreateModal,
     CommunicationDetailModal,
     ConfirmDialog,
@@ -67,6 +78,7 @@ export class Communications implements OnInit {
   private readonly groupsService = inject(GroupsService);
   private readonly route = inject(ActivatedRoute);
   readonly auth = inject(AuthService);
+  readonly locale = inject(LocaleService);
 
   readonly communications = signal<Communication[]>([]);
   readonly users = signal<User[]>([]);
@@ -81,7 +93,7 @@ export class Communications implements OnInit {
   readonly communicationPendingDelete = signal<Communication | null>(null);
   readonly statuses: CommunicationStatus[] = ['SCHEDULED', 'COMPLETED', 'CANCELLED'];
   readonly types: CommunicationType[] = ['MEETING', 'CALL', 'MESSAGE'];
-  readonly weekDayLabels = WEEKDAY_LABELS;
+  readonly weekDayLabels = WEEKDAY_LABEL_KEYS;
 
   readonly viewMode = signal<ViewMode>('calendar');
   readonly searchTerm = signal('');
@@ -93,7 +105,7 @@ export class Communications implements OnInit {
   readonly viewDate = signal(new Date(this.now.getFullYear(), this.now.getMonth(), 1));
 
   readonly monthLabel = computed(() =>
-    this.viewDate().toLocaleDateString(undefined, { month: 'long', year: 'numeric' }),
+    this.viewDate().toLocaleDateString(this.locale.dateLocale(), { month: 'long', year: 'numeric' }),
   );
 
   readonly filteredCommunications = computed(() => {
@@ -196,7 +208,7 @@ export class Communications implements OnInit {
         this.syncSelected(communications);
       },
       error: () => {
-        this.errorMessage.set("Couldn't load the calendar. Try again.");
+        this.errorMessage.set('errors.communications.calendarLoadFailed');
         this.loading.set(false);
       },
     });
@@ -316,8 +328,13 @@ export class Communications implements OnInit {
     return communicationStatusLabel(status);
   }
 
+  /** Entity/org name, or a type label key when neither is set. */
   eventTitle(communication: Communication): string {
-    return communication.businessEntity?.name || communication.organization || this.typeLabel(communication.type);
+    return (
+      communication.businessEntity?.name ||
+      communication.organization ||
+      this.typeLabel(communication.type)
+    );
   }
 
   canUpdateStatus(communication: Communication): boolean {
@@ -329,7 +346,7 @@ export class Communications implements OnInit {
   updateStatus(communication: Communication, status: CommunicationStatus): void {
     this.communicationsService.updateStatus(communication.id, status).subscribe({
       next: (updated) => this.upsertCommunication(updated),
-      error: () => this.errorMessage.set("Couldn't update the status — try again."),
+      error: () => this.errorMessage.set('errors.communications.statusUpdateFailed'),
     });
   }
 
@@ -349,7 +366,7 @@ export class Communications implements OnInit {
       },
       error: () => {
         this.communicationPendingDelete.set(null);
-        this.errorMessage.set("Couldn't delete this communication — try again.");
+        this.errorMessage.set('errors.communications.deleteFailed');
       },
     });
   }
