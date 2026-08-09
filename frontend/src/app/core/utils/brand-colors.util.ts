@@ -29,12 +29,12 @@ export const ELME = {
   softMuted: '#ECEEF2',
 } as const;
 
-/** Rotating avatar pairs — navy, orange, purple, cyan, green. */
+/** Rotating avatar pairs — navy, sky blue, purple, cyan, green. */
 export const MEMBER_AVATAR_COLORS: BrandSwatch[] = [
   { bg: ELME.softNavy, color: ELME.navy },
-  { bg: ELME.softOrange, color: ELME.orangeDark },
+  { bg: ELME.softCyan, color: ELME.cyan },
   { bg: ELME.softPurple, color: ELME.purple },
-  { bg: ELME.softCyan, color: ELME.navy },
+  { bg: ELME.softBlue, color: ELME.navy },
   { bg: ELME.softGreen, color: ELME.green },
 ];
 
@@ -42,7 +42,7 @@ export const MEMBER_AVATAR_COLORS: BrandSwatch[] = [
 export const ENTITY_TYPE_SWATCH: Record<BusinessEntityType, BrandSwatch> = {
   PARTNER: { bg: ELME.softPurple, color: ELME.purple },
   CLIENT: { bg: ELME.softGreen, color: ELME.green },
-  END_USER: { bg: ELME.softOrange, color: ELME.orangeDark },
+  END_USER: { bg: ELME.softCyan, color: ELME.cyan },
 };
 
 export const ENTITY_TYPE_FALLBACK: BrandSwatch = {

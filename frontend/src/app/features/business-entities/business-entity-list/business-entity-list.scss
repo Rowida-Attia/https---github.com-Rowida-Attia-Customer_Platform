@@ -368,7 +368,7 @@
 .entity-cards {
   display: grid;
   grid-template-columns: repeat(3, 1fr);
-  gap: 1rem;
+  gap: 1.15rem;
 
   @media (max-width: 960px) {
     grid-template-columns: repeat(2, 1fr);
@@ -380,28 +380,58 @@
 }
 
 .entity-card {
+  position: relative;
+  overflow: hidden;
   display: flex;
   flex-direction: column;
-  background: var(--color-surface);
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius);
-  box-shadow: var(--shadow);
-  padding: 1.1rem;
+  background: linear-gradient(
+    160deg,
+    color-mix(in srgb, #00b8ff 10%, #fff) 0%,
+    color-mix(in srgb, #b9c8fc 16%, #fff) 55%,
+    color-mix(in srgb, #00b8ff 6%, #fff) 100%
+  );
+  border: 1px solid color-mix(in srgb, var(--color-primary) 18%, transparent);
+  border-radius: 12px;
+  box-shadow:
+    0 1px 2px color-mix(in srgb, #041043 4%, transparent),
+    0 8px 22px color-mix(in srgb, #00b8ff 8%, transparent);
+  padding: 1.2rem 1.25rem 1.05rem;
+  transition: box-shadow 0.2s ease, transform 0.2s ease, border-color 0.2s ease;
+
+  &::before {
+    content: '';
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    height: 3px;
+    background: var(--gradient-sky-violet);
+  }
+
+  &:hover {
+    border-color: color-mix(in srgb, var(--color-primary) 34%, transparent);
+    box-shadow:
+      0 2px 4px color-mix(in srgb, #041043 5%, transparent),
+      0 14px 28px color-mix(in srgb, #00b8ff 14%, transparent);
+    transform: translateY(-2px);
+  }
 
   &__header {
     display: flex;
     align-items: flex-start;
     justify-content: space-between;
     gap: 0.75rem;
-    margin-bottom: 0.85rem;
-    padding-bottom: 0.75rem;
-    border-bottom: 1px solid var(--color-border);
+    margin-bottom: 0.95rem;
+    padding-bottom: 0.8rem;
+    border-bottom: 1px solid color-mix(in srgb, var(--color-primary) 12%, transparent);
   }
 
   &__title {
     margin: 0;
-    font-size: var(--text-base);
-    font-weight: 600;
+    font-size: 0.9375rem;
+    font-weight: 700;
+    letter-spacing: -0.025em;
+    line-height: 1.25;
     color: var(--color-text);
   }
 
@@ -410,38 +440,56 @@
     flex-wrap: wrap;
     gap: 0.35rem;
     justify-content: flex-end;
+
+    .badge {
+      background: color-mix(in srgb, #fff 70%, var(--color-primary-soft));
+      border: 1px solid color-mix(in srgb, var(--color-primary) 16%, transparent);
+      color: var(--color-primary-dark);
+      box-shadow: 0 1px 2px color-mix(in srgb, #00b8ff 8%, transparent);
+    }
   }
 
   &__fields {
     display: grid;
     grid-template-columns: repeat(2, 1fr);
-    gap: 0.75rem 1rem;
-    margin: 0 0 1rem 0;
+    gap: 0.85rem 1.1rem;
+    margin: 0 0 1.05rem 0;
     flex: 1;
   }
 
   &__field {
+    min-width: 0;
+
     dt {
       font-size: var(--text-xs);
       text-transform: uppercase;
-      letter-spacing: 0.03em;
+      letter-spacing: 0.04em;
       color: var(--color-text-muted);
-      margin-bottom: 0.15rem;
+      margin-bottom: 0.2rem;
     }
 
     dd {
       margin: 0;
       font-size: var(--text-base);
-      font-weight: 500;
+      font-weight: 600;
+      font-variant-numeric: tabular-nums;
       color: var(--color-text);
+      line-height: 1.2;
+    }
+
+    // Points is the last metric — give it a quiet emphasis.
+    &:last-child dd {
+      color: var(--color-primary-dark);
+      font-weight: 700;
     }
   }
 
   &__actions {
     display: flex;
-    gap: 0.85rem;
-    padding-top: 0.75rem;
-    border-top: 1px solid var(--color-border);
+    gap: 0.7rem;
+    margin-top: auto;
+    padding-top: 0.85rem;
+    border-top: 1px solid color-mix(in srgb, var(--color-primary) 12%, transparent);
   }
 }
 

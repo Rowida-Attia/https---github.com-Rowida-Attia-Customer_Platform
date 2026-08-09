@@ -1,6 +1,7 @@
-import { Component, OnInit, signal } from '@angular/core';
-import { DatePipe } from '@angular/common';
+import { Component, ElementRef, OnInit, ViewChild, signal } from '@angular/core';
+import { DatePipe, NgTemplateOutlet } from '@angular/common';
 import { FormsModule } from '@angular/forms';
+import { DomSanitizer, SafeHtml } from '@angular/platform-browser';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { forkJoin } from 'rxjs';
 import { BusinessEntitiesService } from '../../../core/services/business-entities.service';
@@ -17,6 +18,12 @@ import {
 } from '../../../core/models/business-entity.model';
 import { Group } from '../../../core/models/group.model';
 import { canEditEntity, myGroupIds } from '../../../core/utils/group-access.util';
+import {
+  NARRATIVE_COLOR_HEX,
+  NarrativeColor,
+  formatNarrativeToHtml,
+  htmlToNarrativeMarkup,
+} from '../../../core/utils/narrative-rich-text.util';
 import { BusinessEntityEditModal } from '../business-entity-edit-modal/business-entity-edit-modal';
 import { BusinessEntityAssignGroupModal } from '../business-entity-assign-group-modal/business-entity-assign-group-modal';
 import { Modal, ModalFooter } from '../../../shared/components/modal/modal';
@@ -58,6 +65,7 @@ type NarrativeKey =
     FormsModule,
     RouterLink,
     DatePipe,
+    NgTemplateOutlet,
     BusinessEntityEditModal,
     BusinessEntityAttendees,
     EntityTasksPanel,
@@ -69,6 +77,8 @@ type NarrativeKey =
   styleUrl: './business-entity-detail.scss',
 })
 export class BusinessEntityDetail implements OnInit {
+  @ViewChild('narrativeEditorEl') narrativeEditorEl?: ElementRef<HTMLDivElement>;
+
   readonly entity = signal<BusinessEntity | null>(null);
   readonly briefing = signal<BusinessEntityBriefing | null>(null);
   readonly audits = signal<BusinessEntityAudit[]>([]);
@@ -89,7 +99,7 @@ export class BusinessEntityDetail implements OnInit {
 
   // --- Narrative section editing ---
   readonly narrativeEditing = signal<NarrativeKey | null>(null);
-  readonly narrativeDraft = signal('');
+  readonly narrativeColorOptions: NarrativeColor[] = ['blue', 'navy', 'green', 'orange', 'danger'];
 
   // --- Revenue editing ---
   readonly revenueEditing = signal(false);
@@ -110,6 +120,7 @@ export class BusinessEntityDetail implements OnInit {
     route: ActivatedRoute,
     private readonly entitiesService: BusinessEntitiesService,
     private readonly groupsService: GroupsService,
+    private readonly sanitizer: DomSanitizer,
     readonly auth: AuthService,
   ) {
     this.entityId = route.snapshot.params['id'];
@@ -308,18 +319,27 @@ export class BusinessEntityDetail implements OnInit {
     return (this.briefing()?.brief?.[key] as string | null | undefined) ?? '';
   }
 
+  /** Safe HTML for narrative cards (bold, bullets, named colors). */
+  narrativeHtml(key: NarrativeKey): SafeHtml {
+    return this.sanitizer.bypassSecurityTrustHtml(formatNarrativeToHtml(this.narrativeValue(key)));
+  }
+
   startNarrativeEdit(key: NarrativeKey): void {
-    this.narrativeDraft.set(this.narrativeValue(key));
     this.narrativeEditing.set(key);
+    // Wait for the contenteditable view to mount inside the ng-template outlet.
+    setTimeout(() => this.hydrateNarrativeEditor(key));
   }
 
   cancelNarrativeEdit(): void {
     this.narrativeEditing.set(null);
   }
 
-  saveNarrative(key: NarrativeKey): void {
+  saveNarrative(key: NarrativeKey | string): void {
+    const narrativeKey = key as NarrativeKey;
+    const html = this.narrativeEditorEl?.nativeElement.innerHTML ?? '';
+    const markup = htmlToNarrativeMarkup(html);
     this.saving.set(true);
-    this.entitiesService.saveBrief(this.entityId, { [key]: this.narrativeDraft().trim() || null }).subscribe({
+    this.entitiesService.saveBrief(this.entityId, { [narrativeKey]: markup || null }).subscribe({
       next: () => {
         this.saving.set(false);
         this.narrativeEditing.set(null);
@@ -330,6 +350,37 @@ export class BusinessEntityDetail implements OnInit {
         this.errorMessage.set('Failed to save this section. Your text is still in the box.');
       },
     });
+  }
+
+  formatBold(): void {
+    this.runEditorCommand('bold');
+  }
+
+  formatBullet(): void {
+    this.runEditorCommand('insertUnorderedList');
+  }
+
+  formatColor(color: NarrativeColor): void {
+    this.focusNarrativeEditor();
+    document.execCommand('styleWithCSS', false, 'true');
+    document.execCommand('foreColor', false, NARRATIVE_COLOR_HEX[color]);
+  }
+
+  private hydrateNarrativeEditor(key: NarrativeKey): void {
+    const el = this.narrativeEditorEl?.nativeElement;
+    if (!el) return;
+    const html = formatNarrativeToHtml(this.narrativeValue(key));
+    el.innerHTML = html || '<p><br></p>';
+    el.focus();
+  }
+
+  private focusNarrativeEditor(): void {
+    this.narrativeEditorEl?.nativeElement.focus();
+  }
+
+  private runEditorCommand(command: string): void {
+    this.focusNarrativeEditor();
+    document.execCommand(command);
   }
 
   // --- Revenue ---

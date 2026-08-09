@@ -176,7 +176,268 @@
             </div>
           </section>
 
-          <!-- Zone 1: CEO Brief (restyled verdict) -->
+          <!-- Zone 3: Narrative sections -->
+          <section class="bd-narratives">
+            <article class="bd-narrative">
+              <div class="bd-narrative__head">
+                <div class="bd-narrative__title">
+                  <span class="bd-narrative__icon"><i class="pi pi-briefcase" aria-hidden="true"></i></span>
+                  <h3>Current engagement</h3>
+                </div>
+                @if (canEdit() && !addProductOpen()) {
+                  <button type="button" class="btn-link bd-edit-link bd-no-print" (click)="startAddProduct()">
+                    <i class="pi pi-plus" aria-hidden="true"></i>Add product
+                  </button>
+                }
+              </div>
+              <div class="bd-narrative__content">
+                @if (b.basket.products.length === 0) {
+                  <p class="bd-narrative__empty">No products linked. Assign active services so the basket count is real.</p>
+                } @else {
+                  <ul class="bd-product-list">
+                    @for (item of b.basket.products; track item.id) {
+                      <li
+                        class="bd-product-text"
+                        [class.bd-product-text--blocked]="item.status === 'BLOCKED'"
+                        [class.bd-product-text--planned]="item.status === 'PLANNED'"
+                      >
+                        <span class="bd-product-text__name">{{ item.product.nameEn }}</span>
+                        @if (canEdit() && addProductOpen()) {
+                          <button type="button" class="bd-chip-remove bd-no-print" (click)="removeProduct(item.productId)" aria-label="Remove product">×</button>
+                        }
+                      </li>
+                    }
+                  </ul>
+                }
+                @if (canEdit() && addProductOpen()) {
+                  <div class="bd-add-product bd-no-print">
+                    <select
+                      [ngModel]="addProductForm().productId"
+                      (ngModelChange)="addProductForm.set({ ...addProductForm(), productId: $event })"
+                    >
+                      <option value="">Select a product…</option>
+                      @for (p of availableCatalogProducts(); track p.id) {
+                        <option [value]="p.id">{{ p.nameEn }}</option>
+                      }
+                    </select>
+                    <select
+                      [ngModel]="addProductForm().status"
+                      (ngModelChange)="addProductForm.set({ ...addProductForm(), status: $event })"
+                    >
+                      <option value="ACTIVE">Active</option>
+                      <option value="BLOCKED">Blocked</option>
+                      <option value="PLANNED">Planned</option>
+                    </select>
+                    <button type="button" class="btn-link" (click)="submitAddProduct()" [disabled]="saving()">Add</button>
+                    <button type="button" class="btn-link" (click)="cancelAddProduct()">Done</button>
+                  </div>
+                }
+              </div>
+              <footer class="bd-narrative__foot">
+                <span class="bd-narrative__status">
+                  <i class="pi pi-info-circle" aria-hidden="true"></i>
+                  {{ b.basket.active }} active product{{ b.basket.active === 1 ? '' : 's' }}
+                </span>
+              </footer>
+            </article>
+
+            <article class="bd-narrative">
+              <div class="bd-narrative__head">
+                <div class="bd-narrative__title">
+                  <span class="bd-narrative__icon"><i class="pi pi-trophy" aria-hidden="true"></i></span>
+                  <h3>Key achievements</h3>
+                </div>
+                @if (canEdit() && narrativeEditing() !== 'achievementsEn') {
+                  <button type="button" class="btn-link bd-edit-link bd-no-print" (click)="startNarrativeEdit('achievementsEn')">
+                    <i class="pi pi-pencil" aria-hidden="true"></i>Edit
+                  </button>
+                }
+              </div>
+              <div class="bd-narrative__content">
+                @if (narrativeEditing() === 'achievementsEn') {
+                  <ng-container *ngTemplateOutlet="narrativeEditor; context: { key: 'achievementsEn' }" />
+                } @else if (narrativeValue('achievementsEn')) {
+                  <div class="bd-narrative__body" [innerHTML]="narrativeHtml('achievementsEn')"></div>
+                } @else {
+                  <p class="bd-narrative__body bd-narrative__body--empty">
+                    Capture the win leadership should remember (e.g. "21.4M SAR in 2025").
+                  </p>
+                }
+              </div>
+              <footer class="bd-narrative__foot">
+                <span class="bd-narrative__status" [class.bd-narrative__status--pos]="!!narrativeValue('achievementsEn')">
+                  <i class="pi" [class.pi-arrow-up-right]="!!narrativeValue('achievementsEn')" [class.pi-minus-circle]="!narrativeValue('achievementsEn')" aria-hidden="true"></i>
+                  {{ narrativeValue('achievementsEn') ? 'Strong progress' : 'Needs update' }}
+                </span>
+              </footer>
+            </article>
+
+            <article class="bd-narrative">
+              <div class="bd-narrative__head">
+                <div class="bd-narrative__title">
+                  <span class="bd-narrative__icon"><i class="pi pi-exclamation-triangle" aria-hidden="true"></i></span>
+                  <h3>Challenges &amp; support needed</h3>
+                </div>
+                @if (canEdit() && narrativeEditing() !== 'challengesEn') {
+                  <button type="button" class="btn-link bd-edit-link bd-no-print" (click)="startNarrativeEdit('challengesEn')">
+                    <i class="pi pi-pencil" aria-hidden="true"></i>Edit
+                  </button>
+                }
+              </div>
+              <div class="bd-narrative__content">
+                @if (narrativeEditing() === 'challengesEn') {
+                  <ng-container *ngTemplateOutlet="narrativeEditor; context: { key: 'challengesEn' }" />
+                } @else if (narrativeValue('challengesEn')) {
+                  <div class="bd-narrative__body" [innerHTML]="narrativeHtml('challengesEn')"></div>
+                } @else {
+                  <p class="bd-narrative__body bd-narrative__body--empty">
+                    What is blocked, and what support do you need?
+                  </p>
+                }
+              </div>
+              <footer class="bd-narrative__foot">
+                <span class="bd-narrative__status" [class.bd-narrative__status--alert]="!!narrativeValue('challengesEn')">
+                  <i class="pi" [class.pi-exclamation-triangle]="!!narrativeValue('challengesEn')" [class.pi-check-circle]="!narrativeValue('challengesEn')" aria-hidden="true"></i>
+                  {{ narrativeValue('challengesEn') ? 'Needs attention' : 'Clear' }}
+                </span>
+              </footer>
+            </article>
+
+            <article class="bd-narrative">
+              <div class="bd-narrative__head">
+                <div class="bd-narrative__title">
+                  <span class="bd-narrative__icon"><i class="pi pi-chart-line" aria-hidden="true"></i></span>
+                  <h3>Growth opportunities</h3>
+                </div>
+                @if (canEdit() && narrativeEditing() !== 'growthEn') {
+                  <button type="button" class="btn-link bd-edit-link bd-no-print" (click)="startNarrativeEdit('growthEn')">
+                    <i class="pi pi-pencil" aria-hidden="true"></i>Edit
+                  </button>
+                }
+              </div>
+              <div class="bd-narrative__content">
+                @if (narrativeEditing() === 'growthEn') {
+                  <ng-container *ngTemplateOutlet="narrativeEditor; context: { key: 'growthEn' }" />
+                } @else if (narrativeValue('growthEn')) {
+                  <div class="bd-narrative__body" [innerHTML]="narrativeHtml('growthEn')"></div>
+                } @else {
+                  <p class="bd-narrative__body bd-narrative__body--empty">
+                    List up to three growth moves for the next quarter.
+                  </p>
+                }
+              </div>
+              <footer class="bd-narrative__foot">
+                <span class="bd-narrative__status">
+                  <i class="pi pi-star" aria-hidden="true"></i>
+                  {{ narrativeValue('growthEn') ? 'High potential' : 'Open opportunities' }}
+                </span>
+              </footer>
+            </article>
+
+            <article class="bd-narrative">
+              <div class="bd-narrative__head">
+                <div class="bd-narrative__title">
+                  <span class="bd-narrative__icon"><i class="pi pi-heart" aria-hidden="true"></i></span>
+                  <h3>Experience indicators</h3>
+                </div>
+                @if (canEdit() && narrativeEditing() !== 'experienceEn') {
+                  <button type="button" class="btn-link bd-edit-link bd-no-print" (click)="startNarrativeEdit('experienceEn')">
+                    <i class="pi pi-pencil" aria-hidden="true"></i>Edit
+                  </button>
+                }
+              </div>
+              <div class="bd-narrative__content">
+                <p class="bd-narrative__metric">
+                  <span class="bd-narrative__metric-label">Satisfaction score</span>
+                  <strong>{{ e.satisfactionScore ?? 'Not reported' }}</strong>{{ e.satisfactionScore !== null && e.satisfactionScore !== undefined ? ' / 100' : '' }}
+                </p>
+                @if (narrativeEditing() === 'experienceEn') {
+                  <ng-container *ngTemplateOutlet="narrativeEditor; context: { key: 'experienceEn' }" />
+                } @else if (narrativeValue('experienceEn')) {
+                  <div class="bd-narrative__body" [innerHTML]="narrativeHtml('experienceEn')"></div>
+                } @else {
+                  <p class="bd-narrative__body bd-narrative__body--empty">
+                    Add context on how this customer experiences the relationship.
+                  </p>
+                }
+              </div>
+              <footer class="bd-narrative__foot">
+                <span class="bd-narrative__status">
+                  <i class="pi pi-chart-bar" aria-hidden="true"></i>
+                  {{ e.satisfactionScore !== null && e.satisfactionScore !== undefined ? 'Score captured' : 'Data needed' }}
+                </span>
+              </footer>
+            </article>
+
+            <article class="bd-narrative">
+              <div class="bd-narrative__head">
+                <div class="bd-narrative__title">
+                  <span class="bd-narrative__icon"><i class="pi pi-calendar" aria-hidden="true"></i></span>
+                  <h3>Communication cadence</h3>
+                </div>
+                @if (canEdit() && narrativeEditing() !== 'cadenceEn') {
+                  <button type="button" class="btn-link bd-edit-link bd-no-print" (click)="startNarrativeEdit('cadenceEn')">
+                    <i class="pi pi-pencil" aria-hidden="true"></i>Edit
+                  </button>
+                }
+              </div>
+              <div class="bd-narrative__content">
+                @if (narrativeEditing() === 'cadenceEn') {
+                  <ng-container *ngTemplateOutlet="narrativeEditor; context: { key: 'cadenceEn' }" />
+                } @else if (narrativeValue('cadenceEn')) {
+                  <div class="bd-narrative__body" [innerHTML]="narrativeHtml('cadenceEn')"></div>
+                } @else {
+                  <p class="bd-narrative__body bd-narrative__body--empty">
+                    Describe the expected meeting/call rhythm for this account.
+                  </p>
+                }
+              </div>
+              <footer class="bd-narrative__foot">
+                <span class="bd-narrative__status" [class.bd-narrative__status--pos]="!!narrativeValue('cadenceEn')">
+                  <i class="pi pi-clock" aria-hidden="true"></i>
+                  {{ narrativeValue('cadenceEn') ? 'On track' : 'Set cadence' }}
+                </span>
+              </footer>
+            </article>
+          </section>
+
+          <ng-template #narrativeEditor let-key="key">
+            <div class="bd-rt-toolbar bd-no-print" role="toolbar" aria-label="Text formatting">
+              <button type="button" class="bd-rt-toolbar__btn" (mousedown)="$event.preventDefault()" (click)="formatBold()" title="Bold" aria-label="Bold">
+                <strong>B</strong>
+              </button>
+              <button type="button" class="bd-rt-toolbar__btn" (mousedown)="$event.preventDefault()" (click)="formatBullet()" title="Bullet list" aria-label="Bullet list">
+                <i class="pi pi-list" aria-hidden="true"></i>
+              </button>
+              <span class="bd-rt-toolbar__sep" aria-hidden="true"></span>
+              @for (color of narrativeColorOptions; track color) {
+                <button
+                  type="button"
+                  class="bd-rt-toolbar__swatch bd-rt-toolbar__swatch--{{ color }}"
+                  (mousedown)="$event.preventDefault()"
+                  (click)="formatColor(color)"
+                  [title]="'Color: ' + color"
+                  [attr.aria-label]="'Apply ' + color + ' text color'"
+                ></button>
+              }
+            </div>
+            <div
+              #narrativeEditorEl
+              class="bd-rt-editor bd-no-print bd-narrative__body"
+              contenteditable="true"
+              role="textbox"
+              aria-multiline="true"
+              [attr.aria-label]="'Edit ' + key"
+              data-placeholder="Write here. Select text, then use Bold, bullets, or a color."
+            ></div>
+            <p class="bd-rt-hint bd-no-print">Select text, then apply bold, bullets, or a color from the toolbar.</p>
+            <div class="bd-inline-actions bd-no-print">
+              <button type="button" class="btn-link" (click)="saveNarrative(key)" [disabled]="saving()">Save</button>
+              <button type="button" class="btn-link" (click)="cancelNarrativeEdit()">Cancel</button>
+            </div>
+          </ng-template>
+
+          <!-- Zone 1: CEO Brief (restyled verdict) — sits above Entity Details -->
           <section class="bd-verdict bd-verdict--{{ healthCopy(b.health).cssClass }}">
             <div class="bd-verdict__head">
               <div class="bd-verdict__brand">
@@ -211,183 +472,6 @@
                 </p>
               }
             }
-          </section>
-
-          <!-- Zone 3: Narrative sections -->
-          <section class="bd-narratives">
-            <article class="bd-narrative">
-              <div class="bd-narrative__head">
-                <h3>Current engagement</h3>
-                @if (canEdit() && !addProductOpen()) {
-                  <button type="button" class="btn-link bd-edit-link bd-no-print" (click)="startAddProduct()">Add product</button>
-                }
-              </div>
-              @if (b.basket.products.length === 0) {
-                <p class="bd-narrative__empty">No products linked. Assign active services so the basket count is real.</p>
-              } @else if (addProductOpen()) {
-                <ul class="bd-chip-list">
-                  @for (item of b.basket.products; track item.id) {
-                    <li>
-                      <span
-                        class="bd-product-chip"
-                        [class.bd-product-chip--blocked]="item.status === 'BLOCKED'"
-                        [class.bd-product-chip--planned]="item.status === 'PLANNED'"
-                      >
-                        {{ item.product.nameEn }}
-                        @if (canEdit()) {
-                          <button type="button" class="bd-chip-remove bd-no-print" (click)="removeProduct(item.productId)" aria-label="Remove product">×</button>
-                        }
-                      </span>
-                    </li>
-                  }
-                </ul>
-              } @else {
-                <p class="bd-engagement-text">
-                  @for (item of b.basket.products; track item.id; let last = $last) {
-                    <span
-                      [class.bd-engagement-text__blocked]="item.status === 'BLOCKED'"
-                      [class.bd-engagement-text__planned]="item.status === 'PLANNED'"
-                    >{{ item.product.nameEn }}</span>@if (!last){<span class="bd-engagement-text__sep">, </span>}
-                  }
-                </p>
-              }
-              @if (canEdit() && addProductOpen()) {
-                <div class="bd-add-product bd-no-print">
-                  <select
-                    [ngModel]="addProductForm().productId"
-                    (ngModelChange)="addProductForm.set({ ...addProductForm(), productId: $event })"
-                  >
-                    <option value="">Select a product…</option>
-                    @for (p of availableCatalogProducts(); track p.id) {
-                      <option [value]="p.id">{{ p.nameEn }}</option>
-                    }
-                  </select>
-                  <select
-                    [ngModel]="addProductForm().status"
-                    (ngModelChange)="addProductForm.set({ ...addProductForm(), status: $event })"
-                  >
-                    <option value="ACTIVE">Active</option>
-                    <option value="BLOCKED">Blocked</option>
-                    <option value="PLANNED">Planned</option>
-                  </select>
-                  <button type="button" class="btn-link" (click)="submitAddProduct()" [disabled]="saving()">Add</button>
-                  <button type="button" class="btn-link" (click)="cancelAddProduct()">Done</button>
-                </div>
-              }
-            </article>
-
-            <article class="bd-narrative">
-              <div class="bd-narrative__head">
-                <h3>Key achievements</h3>
-                @if (canEdit() && narrativeEditing() !== 'achievementsEn') {
-                  <button type="button" class="btn-link bd-edit-link bd-no-print" (click)="startNarrativeEdit('achievementsEn')">Edit</button>
-                }
-              </div>
-              @if (narrativeEditing() === 'achievementsEn') {
-                <textarea rows="4" [ngModel]="narrativeDraft()" (ngModelChange)="narrativeDraft.set($event)" name="achievementsDraft" class="bd-no-print"></textarea>
-                <div class="bd-inline-actions bd-no-print">
-                  <button type="button" class="btn-link" (click)="saveNarrative('achievementsEn')" [disabled]="saving()">Save</button>
-                  <button type="button" class="btn-link" (click)="cancelNarrativeEdit()">Cancel</button>
-                </div>
-              } @else if (narrativeValue('achievementsEn')) {
-                <p class="bd-narrative__body">{{ narrativeValue('achievementsEn') }}</p>
-              } @else {
-                <p class="bd-narrative__body bd-narrative__body--empty">
-                  Capture the win leadership should remember (e.g. "21.4M SAR in 2025").
-                </p>
-              }
-            </article>
-
-            <article class="bd-narrative">
-              <div class="bd-narrative__head">
-                <h3>Challenges &amp; support needed</h3>
-                @if (canEdit() && narrativeEditing() !== 'challengesEn') {
-                  <button type="button" class="btn-link bd-edit-link bd-no-print" (click)="startNarrativeEdit('challengesEn')">Edit</button>
-                }
-              </div>
-              @if (narrativeEditing() === 'challengesEn') {
-                <textarea rows="4" [ngModel]="narrativeDraft()" (ngModelChange)="narrativeDraft.set($event)" name="challengesDraft" class="bd-no-print"></textarea>
-                <div class="bd-inline-actions bd-no-print">
-                  <button type="button" class="btn-link" (click)="saveNarrative('challengesEn')" [disabled]="saving()">Save</button>
-                  <button type="button" class="btn-link" (click)="cancelNarrativeEdit()">Cancel</button>
-                </div>
-              } @else if (narrativeValue('challengesEn')) {
-                <p class="bd-narrative__body">{{ narrativeValue('challengesEn') }}</p>
-              } @else {
-                <p class="bd-narrative__body bd-narrative__body--empty">
-                  What is blocked, and what support do you need?
-                </p>
-              }
-            </article>
-
-            <article class="bd-narrative">
-              <div class="bd-narrative__head">
-                <h3>Growth opportunities</h3>
-                @if (canEdit() && narrativeEditing() !== 'growthEn') {
-                  <button type="button" class="btn-link bd-edit-link bd-no-print" (click)="startNarrativeEdit('growthEn')">Edit</button>
-                }
-              </div>
-              @if (narrativeEditing() === 'growthEn') {
-                <textarea rows="4" [ngModel]="narrativeDraft()" (ngModelChange)="narrativeDraft.set($event)" name="growthDraft" class="bd-no-print"></textarea>
-                <div class="bd-inline-actions bd-no-print">
-                  <button type="button" class="btn-link" (click)="saveNarrative('growthEn')" [disabled]="saving()">Save</button>
-                  <button type="button" class="btn-link" (click)="cancelNarrativeEdit()">Cancel</button>
-                </div>
-              } @else if (narrativeValue('growthEn')) {
-                <p class="bd-narrative__body bd-narrative__body--pre">{{ narrativeValue('growthEn') }}</p>
-              } @else {
-                <p class="bd-narrative__body bd-narrative__body--empty">
-                  List up to three growth moves for the next quarter.
-                </p>
-              }
-            </article>
-
-            <article class="bd-narrative">
-              <div class="bd-narrative__head">
-                <h3>Experience indicators</h3>
-                @if (canEdit() && narrativeEditing() !== 'experienceEn') {
-                  <button type="button" class="btn-link bd-edit-link bd-no-print" (click)="startNarrativeEdit('experienceEn')">Edit</button>
-                }
-              </div>
-              <p class="bd-narrative__metric">
-                Satisfaction score: <strong>{{ e.satisfactionScore ?? 'Not reported' }}</strong>{{ e.satisfactionScore !== null && e.satisfactionScore !== undefined ? ' / 100' : '' }}
-              </p>
-              @if (narrativeEditing() === 'experienceEn') {
-                <textarea rows="3" [ngModel]="narrativeDraft()" (ngModelChange)="narrativeDraft.set($event)" name="experienceDraft" class="bd-no-print"></textarea>
-                <div class="bd-inline-actions bd-no-print">
-                  <button type="button" class="btn-link" (click)="saveNarrative('experienceEn')" [disabled]="saving()">Save</button>
-                  <button type="button" class="btn-link" (click)="cancelNarrativeEdit()">Cancel</button>
-                </div>
-              } @else if (narrativeValue('experienceEn')) {
-                <p class="bd-narrative__body">{{ narrativeValue('experienceEn') }}</p>
-              } @else {
-                <p class="bd-narrative__body bd-narrative__body--empty">
-                  Add context on how this customer experiences the relationship.
-                </p>
-              }
-            </article>
-
-            <article class="bd-narrative">
-              <div class="bd-narrative__head">
-                <h3>Communication cadence</h3>
-                @if (canEdit() && narrativeEditing() !== 'cadenceEn') {
-                  <button type="button" class="btn-link bd-edit-link bd-no-print" (click)="startNarrativeEdit('cadenceEn')">Edit</button>
-                }
-              </div>
-              @if (narrativeEditing() === 'cadenceEn') {
-                <textarea rows="4" [ngModel]="narrativeDraft()" (ngModelChange)="narrativeDraft.set($event)" name="cadenceDraft" class="bd-no-print"></textarea>
-                <div class="bd-inline-actions bd-no-print">
-                  <button type="button" class="btn-link" (click)="saveNarrative('cadenceEn')" [disabled]="saving()">Save</button>
-                  <button type="button" class="btn-link" (click)="cancelNarrativeEdit()">Cancel</button>
-                </div>
-              } @else if (narrativeValue('cadenceEn')) {
-                <p class="bd-narrative__body">{{ narrativeValue('cadenceEn') }}</p>
-              } @else {
-                <p class="bd-narrative__body bd-narrative__body--empty">
-                  Describe the expected meeting/call rhythm for this account.
-                </p>
-              }
-            </article>
           </section>
 
           <div class="card bd-entity-details bd-no-print">
