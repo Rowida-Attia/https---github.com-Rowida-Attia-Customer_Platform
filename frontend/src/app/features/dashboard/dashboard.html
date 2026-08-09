@@ -71,89 +71,87 @@
       }
     </div>
 
-    <div class="panel-grid">
-      <section class="card panel-card">
-        <div class="section-header">
-          <h2>Upcoming communications</h2>
-          <a class="btn-link" routerLink="/communications">Calendar</a>
+    <section class="card panel-card panel-card--upcoming">
+      <div class="section-header">
+        <h2>Upcoming communications</h2>
+        <a class="btn-link" routerLink="/communications">Calendar</a>
+      </div>
+
+      @if (upcoming().length === 0) {
+        <div class="empty-panel empty-panel--compact">
+          <span class="empty-panel__icon"><i class="pi pi-calendar" aria-hidden="true"></i></span>
+          <p class="empty-panel__title">Nothing is scheduled yet</p>
+          <p class="empty-panel__hint">Schedule a meeting, call, or message to see it here.</p>
+          <a class="btn" routerLink="/communications">Schedule a meeting</a>
         </div>
-
-        @if (upcoming().length === 0) {
-          <div class="empty-panel empty-panel--compact">
-            <span class="empty-panel__icon"><i class="pi pi-calendar" aria-hidden="true"></i></span>
-            <p class="empty-panel__title">Nothing is scheduled yet</p>
-            <p class="empty-panel__hint">Schedule a meeting, call, or message to see it here.</p>
-            <a class="btn" routerLink="/communications">Schedule a meeting</a>
-          </div>
-        } @else {
-          <ul class="upcoming-list">
-            @for (c of upcoming(); track c.id) {
-              <li class="upcoming-item">
-                <button
-                  type="button"
-                  class="upcoming-item__button"
-                  (click)="openCommunicationDetail(c)"
-                >
-                  <span class="upcoming-item__icon"><i class="pi {{ typeIcon(c) }}" aria-hidden="true"></i></span>
-                  <div class="upcoming-item__text">
-                    <p class="upcoming-item__title">{{ typeLabel(c) }} with {{ counterpart(c) }}</p>
-                    <p class="upcoming-item__meta">{{ participantNames(c) }}</p>
-                  </div>
-                  <time class="upcoming-item__when" [attr.datetime]="c.scheduledAt">
-                    {{ c.scheduledAt | date: 'MMM d' }}
-                    <span>{{ c.scheduledAt | date: 'h:mm a' }}</span>
-                  </time>
-                </button>
-              </li>
-            }
-          </ul>
-        }
-      </section>
-
-      <section class="card panel-card">
-        <div class="section-header">
-          <h2>Recent activity</h2>
-        </div>
-
-        @if (activity().length === 0) {
-          <div class="empty-panel empty-panel--compact">
-            <span class="empty-panel__icon"><i class="pi pi-history" aria-hidden="true"></i></span>
-            <p class="empty-panel__title">No changes yet</p>
-            <p class="empty-panel__hint">
-              Updates your team makes to business entities and their metrics will show up here.
-            </p>
-          </div>
-        } @else {
-          <ul class="activity-list">
-            @for (item of activity(); track item.id) {
-              <li class="activity-item">
-                <div class="activity-item__text">
-                  <p class="activity-item__title">{{ item.summary }}</p>
-                  <p class="activity-item__meta">
-                    <a [routerLink]="['/business-entities', item.entityId]">{{ item.entityName }}</a>
-                    · {{ item.changedBy }}
-                  </p>
+      } @else {
+        <ul class="upcoming-list">
+          @for (c of upcoming(); track c.id) {
+            <li class="upcoming-item">
+              <button
+                type="button"
+                class="upcoming-item__button"
+                (click)="openCommunicationDetail(c)"
+              >
+                <span class="upcoming-item__icon"><i class="pi {{ typeIcon(c) }}" aria-hidden="true"></i></span>
+                <div class="upcoming-item__text">
+                  <p class="upcoming-item__title">{{ typeLabel(c) }} with {{ counterpart(c) }}</p>
+                  <p class="upcoming-item__meta">{{ participantNames(c) }}</p>
                 </div>
-                <time class="activity-item__when" [attr.datetime]="item.timestamp">
-                  <span class="activity-item__day">{{ item.timestamp | date: 'MMM d' }}</span>
-                  <span class="activity-item__time">{{ item.timestamp | date: 'h:mm a' }}</span>
+                <time class="upcoming-item__when" [attr.datetime]="c.scheduledAt">
+                  {{ c.scheduledAt | date: 'MMM d' }}
+                  <span>{{ c.scheduledAt | date: 'h:mm a' }}</span>
                 </time>
-              </li>
-            }
-          </ul>
-          @if (activityHasMore()) {
-            <button
-              type="button"
-              class="btn btn-secondary activity-more"
-              (click)="loadMoreActivity()"
-              [disabled]="loadingMoreActivity()"
-            >
-              {{ loadingMoreActivity() ? 'Loading…' : 'Show more' }}
-            </button>
+              </button>
+            </li>
           }
+        </ul>
+      }
+    </section>
+
+    <section class="card panel-card panel-card--activity">
+      <div class="section-header">
+        <h2>Recent activity</h2>
+      </div>
+
+      @if (activity().length === 0) {
+        <div class="empty-panel empty-panel--compact">
+          <span class="empty-panel__icon"><i class="pi pi-history" aria-hidden="true"></i></span>
+          <p class="empty-panel__title">No changes yet</p>
+          <p class="empty-panel__hint">
+            Updates your team makes to business entities and their metrics will show up here.
+          </p>
+        </div>
+      } @else {
+        <ul class="activity-list">
+          @for (item of activity(); track item.id) {
+            <li class="activity-item">
+              <div class="activity-item__text">
+                <p class="activity-item__title">{{ item.summary }}</p>
+                <p class="activity-item__meta">
+                  <a [routerLink]="['/business-entities', item.entityId]">{{ item.entityName }}</a>
+                  · {{ item.changedBy }}
+                </p>
+              </div>
+              <time class="activity-item__when" [attr.datetime]="item.timestamp">
+                <span class="activity-item__day">{{ item.timestamp | date: 'MMM d' }}</span>
+                <span class="activity-item__time">{{ item.timestamp | date: 'h:mm a' }}</span>
+              </time>
+            </li>
+          }
+        </ul>
+        @if (activityHasMore()) {
+          <button
+            type="button"
+            class="btn btn-secondary activity-more"
+            (click)="loadMoreActivity()"
+            [disabled]="loadingMoreActivity()"
+          >
+            {{ loadingMoreActivity() ? 'Loading…' : 'Show more' }}
+          </button>
         }
-      </section>
-    </div>
+      }
+    </section>
 
     <section
       class="card attention"
@@ -252,6 +250,7 @@
   <app-communication-detail-modal
     [communication]="c"
     [showCalendarLink]="true"
+    [simplifiedMeeting]="true"
     (closed)="closeCommunicationDetail()"
   />
 }

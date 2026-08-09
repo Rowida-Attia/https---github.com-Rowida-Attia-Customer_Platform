@@ -277,7 +277,6 @@ router.get(
         },
         include: communicationInclude,
         orderBy: { scheduledAt: "asc" },
-        take: 5,
       }),
       prisma.communication.findMany({
         where: {

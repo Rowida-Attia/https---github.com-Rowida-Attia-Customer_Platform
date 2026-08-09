@@ -82,6 +82,7 @@ describe('CommunicationCreateModal', () => {
     component.setType('CALL');
     component.form.controls.scheduledDate.setValue('2026-08-10');
     component.form.controls.scheduledTime.setValue('10:00');
+    component.form.controls.endTime.setValue('11:00');
     component.form.controls.participantIds.setValue([MEMBER.id]);
   }
 

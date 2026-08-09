@@ -1,3 +1,25 @@
+// Subtle gradient treatment matching the rest of the dashboard — a thin top
+// accent bar plus a barely-visible wash, text stays fully readable.
+.card--tasks {
+  position: relative;
+  overflow: hidden;
+  background: linear-gradient(
+    135deg,
+    var(--color-surface) 0%,
+    color-mix(in srgb, #f8914f 5%, var(--color-surface)) 100%
+  );
+
+  &::before {
+    content: '';
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    height: 3px;
+    background: var(--gradient-sunset);
+  }
+}
+
 .section-header {
   display: flex;
   align-items: center;

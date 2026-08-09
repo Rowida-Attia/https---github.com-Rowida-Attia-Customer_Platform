@@ -1,7 +1,9 @@
 import { Component, OnInit, computed, inject, signal } from '@angular/core';
 import { DatePipe } from '@angular/common';
 import { RouterLink } from '@angular/router';
+import { forkJoin } from 'rxjs';
 import { DashboardService } from '../../core/services/dashboard.service';
+import { CommunicationsService } from '../../core/services/communications.service';
 import { DashboardSummary, IncompleteEntitySummary } from '../../core/models/dashboard.model';
 import { Communication } from '../../core/models/communication.model';
 import { AuthService } from '../../core/services/auth.service';
@@ -43,16 +45,31 @@ const ACTIVITY_EXPANDED_TAKE = 40;
 })
 export class Dashboard implements OnInit {
   private readonly dashboardService = inject(DashboardService);
+  private readonly communicationsService = inject(CommunicationsService);
   readonly auth = inject(AuthService);
 
   readonly summary = signal<DashboardSummary | null>(null);
+  /** Same records as the Communications page — Upcoming/Overdue are derived from this. */
+  readonly communications = signal<Communication[]>([]);
   readonly loading = signal(true);
   readonly errorMessage = signal<string | null>(null);
   readonly loadingMoreActivity = signal(false);
   readonly selectedCommunication = signal<Communication | null>(null);
 
-  readonly upcoming = computed(() => this.summary()?.upcomingCommunications ?? []);
-  readonly overdue = computed(() => this.summary()?.overdueCommunications ?? []);
+  readonly upcoming = computed(() => {
+    const now = Date.now();
+    return this.communications()
+      .filter((c) => c.status === 'SCHEDULED' && new Date(c.scheduledAt).getTime() >= now)
+      .slice()
+      .sort((a, b) => new Date(a.scheduledAt).getTime() - new Date(b.scheduledAt).getTime());
+  });
+  readonly overdue = computed(() => {
+    const now = Date.now();
+    return this.communications()
+      .filter((c) => c.status === 'SCHEDULED' && new Date(c.scheduledAt).getTime() < now)
+      .slice()
+      .sort((a, b) => new Date(a.scheduledAt).getTime() - new Date(b.scheduledAt).getTime());
+  });
   readonly incomplete = computed(() => this.summary()?.incompleteEntities ?? []);
   readonly attentionCount = computed(() => this.overdue().length + this.incomplete().length);
 
@@ -86,9 +103,13 @@ export class Dashboard implements OnInit {
   refresh(): void {
     this.loading.set(true);
     this.errorMessage.set(null);
-    this.dashboardService.getSummary({ activityTake: ACTIVITY_PAGE_SIZE }).subscribe({
-      next: (summary) => {
+    forkJoin({
+      summary: this.dashboardService.getSummary({ activityTake: ACTIVITY_PAGE_SIZE }),
+      communications: this.communicationsService.list(),
+    }).subscribe({
+      next: ({ summary, communications }) => {
         this.summary.set(summary);
+        this.communications.set(communications);
         this.loading.set(false);
       },
       error: () => {

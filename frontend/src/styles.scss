@@ -28,6 +28,18 @@
   --radius: 8px;
   --shadow: 0 1px 3px color-mix(in srgb, #041043 8%, transparent);
 
+  // Gradient system — mix-and-match combinations of the ELME palette above.
+  // Used on the dashboard: bold on hero/metric cards, subtle (as a top accent
+  // bar + faint wash) on content-heavy panels where readability comes first.
+  --gradient-sunset: linear-gradient(135deg, #f8914f, #f45233);
+  --gradient-violet-ink: linear-gradient(135deg, #642a91, #041043);
+  --gradient-ocean-dusk: linear-gradient(135deg, #00b8ff, #642a91);
+  --gradient-ember-violet: linear-gradient(135deg, #f8914f, #642a91);
+  --gradient-violet-ember: linear-gradient(135deg, #642a91, #f45233);
+  --gradient-sky-violet: linear-gradient(135deg, #00b8ff, #642a91);
+  --gradient-alert: linear-gradient(135deg, #a32011, #f45233);
+  --gradient-clear: linear-gradient(135deg, #459606, #00b8ff);
+
   // Type scale. --text-xs is the 12px floor and is reserved for column headers,
   // badges and captions; --text-base is the 16px floor for anything read as prose,
   // including form labels, inputs and buttons.

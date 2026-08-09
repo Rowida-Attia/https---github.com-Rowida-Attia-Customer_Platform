@@ -1,5 +1,12 @@
 import { Component, EventEmitter, Input, OnInit, Output, inject, signal } from '@angular/core';
-import { FormBuilder, FormsModule, ReactiveFormsModule, Validators } from '@angular/forms';
+import {
+  AbstractControl,
+  FormBuilder,
+  FormsModule,
+  ReactiveFormsModule,
+  ValidationErrors,
+  Validators,
+} from '@angular/forms';
 import { CommunicationsService } from '../../../core/services/communications.service';
 import { BusinessEntitiesService } from '../../../core/services/business-entities.service';
 import { MeetingMessagesService } from '../../../core/services/meeting-messages.service';
@@ -31,6 +38,29 @@ function toTimeInputValue(date: Date): string {
   const hours = String(date.getHours()).padStart(2, '0');
   const minutes = String(date.getMinutes()).padStart(2, '0');
   return `${hours}:${minutes}`;
+}
+
+/** Minutes between two same-day `HH:mm` values, or null when end is not after start. */
+function minutesBetween(startTime: string, endTime: string): number | null {
+  const [startHours, startMinutes] = startTime.split(':').map(Number);
+  const [endHours, endMinutes] = endTime.split(':').map(Number);
+  if (
+    !Number.isFinite(startHours) ||
+    !Number.isFinite(startMinutes) ||
+    !Number.isFinite(endHours) ||
+    !Number.isFinite(endMinutes)
+  ) {
+    return null;
+  }
+  const minutes = endHours * 60 + endMinutes - (startHours * 60 + startMinutes);
+  return minutes > 0 ? minutes : null;
+}
+
+function endTimeFromStart(scheduledAt: Date, durationMinutes: number | null | undefined): string {
+  if (!durationMinutes || durationMinutes <= 0) return '';
+  const end = new Date(scheduledAt);
+  end.setMinutes(end.getMinutes() + durationMinutes);
+  return toTimeInputValue(end);
 }
 
 interface ContactDetails {
@@ -182,12 +212,12 @@ export class CommunicationCreateModal implements OnInit {
     meetingMode: this.fb.control<MeetingMode | null>(null),
     meetingLink: [''],
     location: [''],
-    durationMinutes: this.fb.control<number | null>(null),
     keyPoints: [''],
     notes: [''],
     businessEntityId: ['', [Validators.required]],
     scheduledDate: ['', [Validators.required]],
     scheduledTime: ['', [Validators.required]],
+    endTime: ['', [Validators.required]],
     participantIds: this.fb.control<string[]>([], [Validators.required]),
     entityAttendeeIds: this.fb.control<string[]>([]),
   });
@@ -200,12 +230,12 @@ export class CommunicationCreateModal implements OnInit {
         meetingMode: this.editing.meetingMode ?? null,
         meetingLink: this.editing.meetingLink ?? '',
         location: this.editing.location ?? '',
-        durationMinutes: this.editing.durationMinutes ?? null,
         keyPoints: '',
         notes: this.editing.notes ?? '',
         businessEntityId: this.editing.businessEntity?.id ?? this.editing.businessEntityId ?? '',
         scheduledDate: toDateInputValue(scheduledAt),
         scheduledTime: toTimeInputValue(scheduledAt),
+        endTime: endTimeFromStart(scheduledAt, this.editing.durationMinutes),
         participantIds: this.editing.participants.map((p) => p.id),
         entityAttendeeIds: (this.editing.entityAttendees ?? []).map((a) => a.id),
       });
@@ -236,6 +266,9 @@ export class CommunicationCreateModal implements OnInit {
     } else if (this.defaultDate) {
       this.form.controls.scheduledDate.setValue(this.defaultDate);
     }
+    this.form.controls.scheduledTime.valueChanges.subscribe(() => {
+      this.form.controls.endTime.updateValueAndValidity({ emitEvent: false });
+    });
     this.syncMeetingValidators();
   }
 
@@ -528,7 +561,6 @@ export class CommunicationCreateModal implements OnInit {
       this.form.controls.meetingMode.setValue(null);
       this.form.controls.meetingLink.setValue('');
       this.form.controls.location.setValue('');
-      this.form.controls.durationMinutes.setValue(null);
       this.form.controls.keyPoints.setValue('');
     }
     if (type !== 'MESSAGE') {
@@ -577,19 +609,26 @@ export class CommunicationCreateModal implements OnInit {
 
   /** A meeting needs a mode, and each mode needs its own detail; a message needs its body. */
   private syncMeetingValidators(): void {
-    const { meetingMode, meetingLink, location, durationMinutes, notes } = this.form.controls;
+    const { meetingMode, meetingLink, location, notes, endTime } = this.form.controls;
     const isMeeting = this.isMeeting;
     meetingMode.setValidators(isMeeting ? [Validators.required] : []);
     meetingLink.setValidators(isMeeting && meetingMode.value === 'ONLINE' ? [Validators.required] : []);
     location.setValidators(isMeeting && meetingMode.value === 'OFFLINE' ? [Validators.required] : []);
-    durationMinutes.setValidators(isMeeting ? [Validators.min(1), Validators.max(1440)] : []);
+    endTime.setValidators([Validators.required, this.endAfterStartValidator]);
     notes.setValidators(this.isMessage ? [Validators.required] : []);
     meetingMode.updateValueAndValidity({ emitEvent: false });
     meetingLink.updateValueAndValidity({ emitEvent: false });
     location.updateValueAndValidity({ emitEvent: false });
-    durationMinutes.updateValueAndValidity({ emitEvent: false });
+    endTime.updateValueAndValidity({ emitEvent: false });
     notes.updateValueAndValidity({ emitEvent: false });
   }
+
+  private readonly endAfterStartValidator = (control: AbstractControl): ValidationErrors | null => {
+    const endTime = typeof control.value === 'string' ? control.value : '';
+    const startTime = this.form?.controls.scheduledTime.value ?? '';
+    if (!endTime || !startTime) return null;
+    return minutesBetween(startTime, endTime) == null ? { endBeforeStart: true } : null;
+  };
 
   formatType(type: string): string {
     const label = type.replace(/_/g, ' ').toLowerCase();
@@ -677,18 +716,25 @@ export class CommunicationCreateModal implements OnInit {
     const communicationId = this.editing?.id ?? this.savedCommunication()?.id;
     if (!communicationId) return;
     this.communicationsService.downloadAttachment(communicationId, attachment.id).subscribe({
-      next: (blob) => this.saveBlob(blob, attachment.fileName),
-      error: () => this.attachmentError.set(`Couldn't download ${attachment.fileName} — try again.`),
+      next: (blob) => this.openBlobInBrowser(blob, attachment.mimeType),
+      error: () => this.attachmentError.set(`Couldn't open ${attachment.fileName} — try again.`),
     });
   }
 
-  private saveBlob(blob: Blob, fileName: string): void {
-    const url = URL.createObjectURL(blob);
-    const link = document.createElement('a');
-    link.href = url;
-    link.download = fileName;
-    link.click();
-    URL.revokeObjectURL(url);
+  /** Open the file in a new tab (PDF viewer for PDFs; browser preview for images/text). */
+  private openBlobInBrowser(blob: Blob, mimeType: string): void {
+    const mime = mimeType || blob.type || 'application/octet-stream';
+    const typed = blob.type === mime ? blob : new Blob([blob], { type: mime });
+    const url = URL.createObjectURL(typed);
+    const opened = window.open(url, '_blank', 'noopener,noreferrer');
+    if (!opened) {
+      const link = document.createElement('a');
+      link.href = url;
+      link.target = '_blank';
+      link.rel = 'noopener noreferrer';
+      link.click();
+    }
+    setTimeout(() => URL.revokeObjectURL(url), 60_000);
   }
 
   formatFileSize(bytes: number): string {
@@ -773,17 +819,17 @@ export class CommunicationCreateModal implements OnInit {
       meetingMode,
       meetingLink,
       location,
-      durationMinutes,
       notes,
       businessEntityId,
       scheduledDate,
       scheduledTime,
+      endTime,
       participantIds,
     } = this.form.getRawValue();
     const { contactPerson, position, contactEmail, contactPhone } = this.contactDetails;
     const isMeeting = type === 'MEETING';
     const isMessage = type === 'MESSAGE';
-    const parsedDuration = Number(durationMinutes);
+    const durationMinutes = minutesBetween(scheduledTime!, endTime!);
     const payload = {
       type: type!,
       businessEntityId: businessEntityId!,
@@ -791,7 +837,8 @@ export class CommunicationCreateModal implements OnInit {
       meetingMode: isMeeting ? meetingMode : null,
       meetingLink: isMeeting && meetingMode === 'ONLINE' ? meetingLink!.trim() : null,
       location: isMeeting && meetingMode === 'OFFLINE' ? location!.trim() : null,
-      durationMinutes: isMeeting && Number.isFinite(parsedDuration) && parsedDuration > 0 ? parsedDuration : null,
+      // Persist length so end time can be restored on edit.
+      durationMinutes,
       notes: isMessage ? notes!.trim() : null,
       // Snapshot of the entity name and type so past communications keep their labels if the entity changes.
       organization: this.selectedEntity?.name ?? null,

@@ -231,8 +231,8 @@ router.post(
       data: {
         ...rest,
         ...meetingFields,
-        // Duration only applies to meetings — drop it for calls/messages.
-        durationMinutes: rest.type === CommunicationType.MEETING ? (rest.durationMinutes ?? null) : null,
+        // Derived from start/end times on the client for any scheduled communication.
+        durationMinutes: rest.durationMinutes ?? null,
         participants: { connect: participantIds.map((id) => ({ id })) },
         entityAttendees: { connect: attendeeIds.map((id) => ({ id })) },
       },
@@ -290,12 +290,7 @@ router.put(
         data: {
           ...rest,
           ...resolveMeetingFields(rest.type ?? existing.type, rest, existing),
-          durationMinutes:
-            (rest.type ?? existing.type) === CommunicationType.MEETING
-              ? rest.durationMinutes === undefined
-                ? undefined
-                : rest.durationMinutes
-              : null,
+          durationMinutes: rest.durationMinutes === undefined ? undefined : rest.durationMinutes,
           ...(participantIds ? { participants: { set: participantIds.map((id) => ({ id })) } } : {}),
           ...(entityAttendeeIds
             ? { entityAttendees: { set: unique(entityAttendeeIds).map((id) => ({ id })) } }
@@ -429,7 +424,14 @@ router.get(
     });
     if (!attachment) throw new HttpError(404, "Attachment not found");
 
-    res.download(attachmentPath(attachment.storedName), attachment.fileName, (err) => {
+    // Inline so PDFs/images open in the browser viewer instead of forcing a download.
+    const safeName = attachment.fileName.replace(/["\r\n]/g, "_");
+    res.sendFile(attachmentPath(attachment.storedName), {
+      headers: {
+        "Content-Type": attachment.mimeType || "application/octet-stream",
+        "Content-Disposition": `inline; filename="${safeName}"`,
+      },
+    }, (err) => {
       if (err && !res.headersSent) res.status(404).json({ message: "File is missing from storage" });
     });
   })

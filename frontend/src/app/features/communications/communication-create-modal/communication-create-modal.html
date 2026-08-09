@@ -93,26 +93,7 @@
         }
 
         <div class="form-field">
-          <label for="durationMinutes">Duration (minutes)</label>
-          <div class="input-icon">
-            <i class="pi pi-hourglass" aria-hidden="true"></i>
-            <input
-              id="durationMinutes"
-              type="number"
-              formControlName="durationMinutes"
-              min="1"
-              max="1440"
-              step="1"
-              placeholder="e.g. 60"
-            />
-          </div>
-          @if (form.controls.durationMinutes.touched && form.controls.durationMinutes.invalid) {
-            <p class="field-error field-error--tight">Enter a duration between 1 and 1440 minutes.</p>
-          }
-        </div>
-
-        <div class="form-field">
-          <label for="keyPoints">Key Points</label>
+          <label for="keyPoints">Meeting Agenda</label>
           <textarea
             id="keyPoints"
             formControlName="keyPoints"
@@ -146,11 +127,23 @@
           </div>
         </div>
         <div class="form-field">
-          <label for="scheduledTime">Scheduled Time <span class="required">*</span></label>
+          <label for="scheduledTime">Start Time <span class="required">*</span></label>
           <div class="input-icon">
             <i class="pi pi-clock" aria-hidden="true"></i>
             <input id="scheduledTime" type="time" formControlName="scheduledTime" />
           </div>
+        </div>
+        <div class="form-field">
+          <label for="endTime">End Time <span class="required">*</span></label>
+          <div class="input-icon">
+            <i class="pi pi-clock" aria-hidden="true"></i>
+            <input id="endTime" type="time" formControlName="endTime" />
+          </div>
+          @if (form.controls.endTime.touched && form.controls.endTime.errors?.['required']) {
+            <p class="field-error field-error--tight">Add an end time.</p>
+          } @else if (form.controls.endTime.touched && form.controls.endTime.errors?.['endBeforeStart']) {
+            <p class="field-error field-error--tight">End time must be after start time.</p>
+          }
         </div>
       </div>
     </section>
@@ -599,7 +592,7 @@
                 type="button"
                 class="attachment-row__body attachment-row__body--link"
                 (click)="downloadAttachment(item)"
-                [attr.aria-label]="'Download ' + item.fileName"
+                [attr.aria-label]="'Open ' + item.fileName"
               >
                 <span class="attachment-row__name">{{ item.fileName }}</span>
                 <span class="attachment-row__meta">{{ formatFileSize(item.sizeBytes) }}</span>

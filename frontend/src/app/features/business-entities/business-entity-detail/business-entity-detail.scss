@@ -258,32 +258,89 @@
   min-width: 0;
 }
 
-// --- Zone 1: Verdict ---------------------------------------------------------
+// --- Zone 1: CEO Brief (restyled verdict) ------------------------------------
+// Same "one editable read for leadership" data as before (verdictEn), just
+// framed as a brief with a health-colored icon + heading instead of a plain
+// uppercase label, and tinted to the entity's relationship health rather than
+// always the primary orange.
 
 .bd-verdict {
   position: relative;
-  background: var(--bd-surface);
+  background: var(--verdict-wash, var(--bd-surface));
   border: 1px solid var(--bd-line);
-  border-inline-start: 4px solid var(--color-primary);
+  border-inline-start: 4px solid var(--verdict-accent, var(--color-primary));
   border-radius: var(--bd-r-md);
   box-shadow: var(--bd-shadow);
   padding: 1.35rem 1.5rem;
 
+  &--health-growing {
+    --verdict-accent: var(--color-success);
+    --verdict-wash: linear-gradient(
+      135deg,
+      var(--bd-surface) 0%,
+      color-mix(in srgb, var(--color-success) 6%, var(--bd-surface)) 100%
+    );
+  }
+
+  &--health-stable {
+    --verdict-accent: var(--color-text-muted);
+  }
+
+  &--health-at-risk {
+    --verdict-accent: var(--color-danger);
+    --verdict-wash: linear-gradient(
+      135deg,
+      var(--bd-surface) 0%,
+      color-mix(in srgb, var(--color-danger) 6%, var(--bd-surface)) 100%
+    );
+  }
+
   &__head {
     display: flex;
-    align-items: center;
+    align-items: flex-start;
     justify-content: space-between;
     gap: 0.75rem;
-    margin-bottom: 0.55rem;
+    margin-bottom: 0.75rem;
+  }
+
+  &__brand {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+  }
+
+  &__icon {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 2.75rem;
+    height: 2.75rem;
+    flex-shrink: 0;
+    border-radius: 50%;
+    background: var(--verdict-accent, var(--color-primary));
+    color: #fff;
+    font-size: 1.15rem;
+  }
+
+  &__brand-text {
+    min-width: 0;
   }
 
   &__label {
     font-size: 0.6875rem;
     text-transform: uppercase;
     letter-spacing: 0.06em;
-    color: var(--color-primary);
+    color: var(--bd-neutral);
     font-weight: 700;
     margin: 0;
+  }
+
+  &__health {
+    margin: 0.1rem 0 0;
+    font-size: 1.0625rem;
+    font-weight: 700;
+    color: var(--verdict-accent, var(--color-primary));
+    letter-spacing: -0.01em;
   }
 
   &__text {
@@ -331,10 +388,14 @@
 }
 
 // --- Zone 2: Signal strip ----------------------------------------------------
+// Three explicit rows instead of one mixed grid: a 4-col headline KPI row, a
+// 4-col secondary row, and a smaller 2-col follow-up row — matches the
+// reference layout instead of interleaving all ten cards at equal weight.
 
-.bd-signals {
+.bd-signals-hero,
+.bd-signals-secondary {
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
+  grid-template-columns: repeat(4, minmax(0, 1fr));
   gap: 0.85rem;
   align-items: stretch;
 
@@ -344,6 +405,13 @@
   @media (max-width: 480px) {
     grid-template-columns: minmax(0, 1fr);
   }
+}
+
+.bd-signals-followup {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 0.85rem;
+  align-items: stretch;
 }
 
 .bd-signal {
@@ -451,15 +519,6 @@
     }
   }
 
-  &--contact {
-    border: 1.5px solid color-mix(in srgb, var(--color-primary) 55%, var(--bd-line));
-    justify-content: center;
-
-    &:hover {
-      border-color: var(--color-primary);
-    }
-  }
-
   &--next-step {
     background: color-mix(in srgb, var(--color-primary) 5%, var(--bd-surface));
     border-color: color-mix(in srgb, var(--color-primary) 18%, var(--bd-line));
@@ -484,6 +543,137 @@
       flex: 1;
     }
   }
+
+  // Bold gradient treatment for the four headline KPI cards — same recipe as
+  // .metric-card on the dashboard (mix-and-match ELME gradients, white text,
+  // glow shadow) so the profile's hero row reads as one visual family with
+  // the rest of the app instead of inventing a one-off style.
+  &--hero {
+    border-color: transparent;
+    background: var(--card-gradient, var(--color-primary));
+    box-shadow: 0 6px 16px color-mix(in srgb, var(--card-glow, var(--color-primary)) 32%, transparent);
+
+    &:hover {
+      border-color: transparent;
+      transform: translateY(-2px);
+      filter: brightness(1.05);
+      box-shadow: 0 10px 22px color-mix(in srgb, var(--card-glow, var(--color-primary)) 42%, transparent);
+    }
+
+    .bd-signal__label {
+      color: rgba(255, 255, 255, 0.85);
+      text-shadow: 0 1px 2px rgba(0, 0, 0, 0.12);
+    }
+
+    .bd-signal__value {
+      color: #fff;
+      text-shadow: 0 1px 3px rgba(0, 0, 0, 0.18);
+    }
+
+    .bd-signal__delta {
+      color: rgba(255, 255, 255, 0.82);
+
+      &--empty {
+        color: rgba(255, 255, 255, 0.65);
+      }
+    }
+
+    .bd-edit-link,
+    .history-toggle {
+      color: rgba(255, 255, 255, 0.85);
+
+      &:hover:not(:disabled) {
+        color: #fff;
+        background: rgba(255, 255, 255, 0.18);
+      }
+    }
+
+    .bd-progress {
+      background: rgba(255, 255, 255, 0.28);
+
+      &__bar {
+        background: #fff;
+      }
+    }
+
+    .bd-signal__icon {
+      background: rgba(255, 255, 255, 0.22);
+      color: #fff;
+    }
+  }
+
+  &--hero-revenue {
+    --card-gradient: var(--gradient-ocean-dusk);
+    --card-glow: #00b8ff;
+  }
+
+  &--hero-progress {
+    --card-gradient: var(--gradient-sunset);
+    --card-glow: #f45233;
+  }
+
+  &--hero-budget {
+    --card-gradient: var(--gradient-violet-ink);
+    --card-glow: #642a91;
+  }
+
+  &--hero-health {
+    &--health-growing {
+      --card-gradient: var(--gradient-clear);
+      --card-glow: #459606;
+    }
+    &--health-stable {
+      --card-gradient: linear-gradient(135deg, #3c4b75, #041043);
+      --card-glow: #3c4b75;
+    }
+    &--health-at-risk {
+      --card-gradient: var(--gradient-alert);
+      --card-glow: #a32011;
+    }
+  }
+}
+
+.bd-signal__hero-head {
+  display: flex;
+  align-items: center;
+  gap: 0.55rem;
+  margin-bottom: 0.15rem;
+
+  .bd-signal__label {
+    margin: 0;
+    padding-inline-end: 0;
+  }
+}
+
+// Base is the light, neutral badge used on the plain secondary-row cards;
+// .bd-signal--hero overrides this to a translucent white badge that reads
+// against the gradient background instead.
+.bd-signal__icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 2.15rem;
+  height: 2.15rem;
+  flex-shrink: 0;
+  border-radius: calc(var(--bd-r-md) - 2px);
+  background: var(--color-bg);
+  color: var(--color-primary);
+  font-size: 1rem;
+
+  &--info {
+    background: var(--color-info-soft);
+    color: var(--color-info);
+  }
+
+  &--success {
+    background: var(--color-success-soft);
+    color: var(--color-success);
+  }
+
+  &--accent {
+    background: var(--color-accent-soft);
+    color: var(--color-accent);
+  }
 }
 
 .bd-progress {
@@ -500,26 +690,17 @@
   }
 }
 
-.bd-health-text {
-  &--health-growing {
-    color: var(--bd-pos);
-  }
-  &--health-stable {
-    color: var(--bd-neutral);
-  }
-  &--health-at-risk {
-    color: var(--bd-neg);
-  }
-}
-
 // --- Zone 3: Narrative sections ----------------------------------------------
 
 .bd-narratives {
   display: grid;
-  grid-template-columns: repeat(2, 1fr);
+  grid-template-columns: repeat(3, 1fr);
   gap: 0.85rem;
 
   @media (max-width: 900px) {
+    grid-template-columns: repeat(2, 1fr);
+  }
+  @media (max-width: 600px) {
     grid-template-columns: 1fr;
   }
 }
@@ -714,7 +895,7 @@
   background: none;
   border: none;
   padding: 0.2rem;
-  color: var(--color-text-muted);
+  color: var(--color-primary);
   font-size: 0.8rem;
   cursor: pointer;
   border-radius: 4px;
@@ -722,7 +903,7 @@
   line-height: 1;
 
   &:hover {
-    color: var(--color-primary);
+    color: var(--color-primary-dark);
     background: color-mix(in srgb, var(--color-primary) 8%, #fff);
   }
 }
@@ -744,7 +925,9 @@
     gap: 1.15rem;
   }
 
-  .bd-signals,
+  .bd-signals-hero,
+  .bd-signals-secondary,
+  .bd-signals-followup,
   .bd-narratives {
     gap: 0.75rem;
   }
@@ -769,8 +952,57 @@
       break-inside: avoid;
     }
 
-    .bd-signals {
-      grid-template-columns: repeat(3, minmax(0, 1fr));
+    // Printers commonly drop backgrounds by default, which would leave the
+    // hero cards' white text unreadable on paper — force a plain, high
+    // contrast card for print regardless of the on-screen gradient.
+    .bd-signal--hero {
+      background: var(--bd-surface) !important;
+      border: 1px solid var(--bd-line) !important;
+      color: var(--bd-ink) !important;
+
+      .bd-signal__label {
+        color: var(--bd-neutral) !important;
+        text-shadow: none !important;
+      }
+
+      .bd-signal__value {
+        color: var(--bd-ink) !important;
+        text-shadow: none !important;
+      }
+
+      .bd-signal__delta {
+        color: var(--bd-ink-soft) !important;
+      }
+
+      .bd-signal__icon {
+        background: var(--color-bg) !important;
+        color: var(--color-primary) !important;
+      }
+
+      .bd-progress {
+        background: var(--color-bg) !important;
+
+        &__bar {
+          background: var(--color-primary) !important;
+        }
+      }
+    }
+
+    // Same backgrounds-get-dropped concern applies to the CEO Brief's solid
+    // icon circle — fall back to an outlined, colored-glyph badge.
+    .bd-verdict__icon {
+      background: var(--color-bg) !important;
+      color: var(--verdict-accent, var(--color-primary)) !important;
+      border: 1.5px solid var(--verdict-accent, var(--color-primary));
+    }
+
+    .bd-signals-hero,
+    .bd-signals-secondary {
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+    }
+
+    .bd-signals-followup {
+      grid-template-columns: minmax(0, 1fr);
     }
 
     .bd-narratives {
