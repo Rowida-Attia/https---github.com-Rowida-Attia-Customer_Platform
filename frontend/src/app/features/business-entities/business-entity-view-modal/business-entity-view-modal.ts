@@ -87,14 +87,23 @@ export class BusinessEntityViewModal implements OnInit {
       icon: string,
       tone: FieldTone,
       field: HistoryFieldKey,
-    ): ViewField => ({
-      labelKey,
-      value: value === null || value === undefined ? '—' : `${value}`,
-      icon,
-      tone,
-      historyField: field,
-      historyCount: fieldHistoryCount(entity, field, audits),
-    });
+      format?: 'percent' | 'alignment',
+    ): ViewField => {
+      let display = '—';
+      if (value !== null && value !== undefined) {
+        if (format === 'percent') display = `${value}%`;
+        else if (format === 'alignment') display = `${value} / 10`;
+        else display = `${value}`;
+      }
+      return {
+        labelKey,
+        value: display,
+        icon,
+        tone,
+        historyField: field,
+        historyCount: fieldHistoryCount(entity, field, audits),
+      };
+    };
 
     const plain = (
       labelKey: string,
@@ -123,6 +132,7 @@ export class BusinessEntityViewModal implements OnInit {
         'pi-chart-line',
         'blue',
         'successfulOpportunityRate',
+        'percent',
       ),
       metric(
         'presentation.fieldLabels.partnershipDurationMonths',
@@ -137,6 +147,7 @@ export class BusinessEntityViewModal implements OnInit {
         'pi-compass',
         'teal',
         'strategicAlignment',
+        'alignment',
       ),
       metric(
         'presentation.fieldLabels.customerBudgetSize',

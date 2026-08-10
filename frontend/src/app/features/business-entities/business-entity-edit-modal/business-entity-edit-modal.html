@@ -96,12 +96,12 @@
             id="modal-strategicAlignment"
             type="number"
             min="0"
-            max="100"
+            max="10"
             formControlName="strategicAlignment"
-            [placeholder]="'common.placeholders.zeroToHundredEnDash' | translate"
+            [placeholder]="'entities.create.strategicAlignmentPlaceholder' | translate"
           />
           @if (form.controls.strategicAlignment.touched && form.controls.strategicAlignment.invalid) {
-            <p class="field-error">{{ 'common.validation.range0to100' | translate }}</p>
+            <p class="field-error">{{ 'common.validation.range0to10' | translate }}</p>
           }
         </div>
         <div class="form-field">

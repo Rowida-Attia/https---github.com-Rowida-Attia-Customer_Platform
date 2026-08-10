@@ -87,7 +87,7 @@
               <th>{{ 'groups.list.columns.members' | translate }}</th>
               <th>{{ 'groups.list.columns.businessEntities' | translate }}</th>
               @if (auth.isAdmin()) {
-                <th>{{ 'groups.list.columns.actions' | translate }}</th>
+                <th class="actions">{{ 'groups.list.columns.actions' | translate }}</th>
               }
             </tr>
           </thead>
@@ -247,11 +247,6 @@
     <button modalFooter type="button" class="btn btn-secondary" (click)="closeListModal()">
       {{ 'common.close' | translate }}
     </button>
-    @if (auth.isAdmin()) {
-      <button modalFooter type="button" class="btn" (click)="openEditFromListModal()">
-        {{ 'groups.list.editGroup' | translate }}
-      </button>
-    }
   </app-modal>
 }
 

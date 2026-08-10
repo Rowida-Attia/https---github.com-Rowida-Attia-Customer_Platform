@@ -308,6 +308,16 @@ export class BusinessEntityList implements OnInit {
     return `${value}`;
   }
 
+  formatPercent(value: number | null | undefined): string {
+    if (value === null || value === undefined) return '—';
+    return `${value}%`;
+  }
+
+  formatAlignment(value: number | null | undefined): string {
+    if (value === null || value === undefined) return '—';
+    return `${value} / 10`;
+  }
+
   askDeleteEntity(entity: BusinessEntity): void {
     this.entityPendingDelete.set(entity);
   }

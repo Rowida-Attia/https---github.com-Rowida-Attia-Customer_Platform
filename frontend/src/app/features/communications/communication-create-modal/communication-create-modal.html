@@ -149,42 +149,46 @@
             {{ 'communications.form.scheduledDate' | translate }}
             <span class="required">{{ 'common.required' | translate }}</span>
           </label>
-          <div class="input-icon">
-            <i class="pi pi-calendar" aria-hidden="true"></i>
-            <input id="scheduledDate" type="date" formControlName="scheduledDate" />
-          </div>
+          <app-date-picker id="scheduledDate" formControlName="scheduledDate" />
           @if (form.controls.scheduledDate.touched && form.controls.scheduledDate.invalid) {
             <p class="field-error field-error--tight">{{ 'communications.form.dateRequired' | translate }}</p>
           }
         </div>
-        <div class="form-field">
-          <label for="scheduledTime">
-            {{ 'communications.form.startTime' | translate }}
-            <span class="required">{{ 'common.required' | translate }}</span>
-          </label>
-          <div class="input-icon">
-            <i class="pi pi-clock" aria-hidden="true"></i>
-            <input id="scheduledTime" type="time" formControlName="scheduledTime" />
+        @if (isMessage) {
+          <div class="form-field">
+            <label for="scheduledTime">
+              {{ 'communications.form.messageTime' | translate }}
+              <span class="required">{{ 'common.required' | translate }}</span>
+            </label>
+            <app-time-picker id="scheduledTime" formControlName="scheduledTime" />
+            @if (form.controls.scheduledTime.touched && form.controls.scheduledTime.invalid) {
+              <p class="field-error field-error--tight">{{ 'communications.form.messageTimeRequired' | translate }}</p>
+            }
           </div>
-          @if (form.controls.scheduledTime.touched && form.controls.scheduledTime.invalid) {
-            <p class="field-error field-error--tight">{{ 'communications.form.startTimeRequired' | translate }}</p>
-          }
-        </div>
-        <div class="form-field">
-          <label for="endTime">
-            {{ 'communications.form.endTime' | translate }}
-            <span class="required">{{ 'common.required' | translate }}</span>
-          </label>
-          <div class="input-icon">
-            <i class="pi pi-clock" aria-hidden="true"></i>
-            <input id="endTime" type="time" formControlName="endTime" />
+        } @else {
+          <div class="form-field">
+            <label for="scheduledTime">
+              {{ 'communications.form.startTime' | translate }}
+              <span class="required">{{ 'common.required' | translate }}</span>
+            </label>
+            <app-time-picker id="scheduledTime" formControlName="scheduledTime" />
+            @if (form.controls.scheduledTime.touched && form.controls.scheduledTime.invalid) {
+              <p class="field-error field-error--tight">{{ 'communications.form.startTimeRequired' | translate }}</p>
+            }
           </div>
-          @if (form.controls.endTime.touched && form.controls.endTime.errors?.['required']) {
-            <p class="field-error field-error--tight">{{ 'communications.form.endTimeRequired' | translate }}</p>
-          } @else if (form.controls.endTime.touched && form.controls.endTime.errors?.['endBeforeStart']) {
-            <p class="field-error field-error--tight">{{ 'communications.form.endTimeAfterStart' | translate }}</p>
-          }
-        </div>
+          <div class="form-field">
+            <label for="endTime">
+              {{ 'communications.form.endTime' | translate }}
+              <span class="required">{{ 'common.required' | translate }}</span>
+            </label>
+            <app-time-picker id="endTime" formControlName="endTime" />
+            @if (form.controls.endTime.touched && form.controls.endTime.errors?.['required']) {
+              <p class="field-error field-error--tight">{{ 'communications.form.endTimeRequired' | translate }}</p>
+            } @else if (form.controls.endTime.touched && form.controls.endTime.errors?.['endBeforeStart']) {
+              <p class="field-error field-error--tight">{{ 'communications.form.endTimeAfterStart' | translate }}</p>
+            }
+          </div>
+        }
       </div>
     </section>
 

@@ -182,7 +182,7 @@ const createSchema = z.object({
   totalRevenue: z.coerce.number().min(0).optional().nullable(),
   successfulOpportunityRate: z.coerce.number().min(0).max(100).optional().nullable(),
   partnershipDurationMonths: z.coerce.number().int().min(0).optional().nullable(),
-  strategicAlignment: z.coerce.number().min(0).max(100).optional().nullable(),
+  strategicAlignment: z.coerce.number().min(0).max(10).optional().nullable(),
   customerBudgetSize: z.coerce.number().min(0).optional().nullable(),
   points: z.coerce.number().int().min(0).max(100).optional().nullable(),
   satisfactionScore: z.coerce.number().min(0).max(100).optional().nullable(),

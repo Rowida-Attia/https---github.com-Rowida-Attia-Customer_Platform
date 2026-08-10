@@ -32,6 +32,8 @@ import {
   meetingModeLabel,
 } from '../../../core/utils/communication-presentation.util';
 import { Modal, ModalFooter } from '../../../shared/components/modal/modal';
+import { DatePicker } from '../../../shared/components/date-picker/date-picker';
+import { TimePicker } from '../../../shared/components/time-picker/time-picker';
 
 function toDateInputValue(date: Date): string {
   const year = date.getFullYear();
@@ -131,7 +133,7 @@ interface LocalAttachment {
 
 @Component({
   selector: 'app-communication-create-modal',
-  imports: [ReactiveFormsModule, FormsModule, TranslateModule, Modal, ModalFooter],
+  imports: [ReactiveFormsModule, FormsModule, TranslateModule, Modal, ModalFooter, DatePicker, TimePicker],
   templateUrl: './communication-create-modal.html',
   styleUrl: './communication-create-modal.scss',
 })
@@ -568,6 +570,9 @@ export class CommunicationCreateModal implements OnInit {
     if (type !== 'MESSAGE') {
       // Message body only applies to messages.
       this.form.controls.notes.setValue('');
+    } else {
+      // Messages are a single point in time — no end time / duration.
+      this.form.controls.endTime.setValue('');
     }
     this.syncMeetingValidators();
   }
@@ -613,11 +618,13 @@ export class CommunicationCreateModal implements OnInit {
   private syncMeetingValidators(): void {
     const { meetingMode, meetingLink, location, notes, endTime } = this.form.controls;
     const isMeeting = this.isMeeting;
+    const isMessage = this.isMessage;
     meetingMode.setValidators(isMeeting ? [Validators.required] : []);
     meetingLink.setValidators(isMeeting && meetingMode.value === 'ONLINE' ? [Validators.required] : []);
     location.setValidators(isMeeting && meetingMode.value === 'OFFLINE' ? [Validators.required] : []);
-    endTime.setValidators([Validators.required, this.endAfterStartValidator]);
-    notes.setValidators(this.isMessage ? [Validators.required] : []);
+    // Messages use a single "Message Time"; meetings/calls keep start + end.
+    endTime.setValidators(isMessage ? [] : [Validators.required, this.endAfterStartValidator]);
+    notes.setValidators(isMessage ? [Validators.required] : []);
     meetingMode.updateValueAndValidity({ emitEvent: false });
     meetingLink.updateValueAndValidity({ emitEvent: false });
     location.updateValueAndValidity({ emitEvent: false });
@@ -848,7 +855,7 @@ export class CommunicationCreateModal implements OnInit {
     const { contactPerson, position, contactEmail, contactPhone } = this.contactDetails;
     const isMeeting = type === 'MEETING';
     const isMessage = type === 'MESSAGE';
-    const durationMinutes = minutesBetween(scheduledTime!, endTime!);
+    const durationMinutes = isMessage ? null : minutesBetween(scheduledTime!, endTime!);
     const payload = {
       type: type!,
       businessEntityId: businessEntityId!,
@@ -856,7 +863,7 @@ export class CommunicationCreateModal implements OnInit {
       meetingMode: isMeeting ? meetingMode : null,
       meetingLink: isMeeting && meetingMode === 'ONLINE' ? meetingLink!.trim() : null,
       location: isMeeting && meetingMode === 'OFFLINE' ? location!.trim() : null,
-      // Persist length so end time can be restored on edit.
+      // Persist length so end time can be restored on edit (not used for messages).
       durationMinutes,
       notes: isMessage ? notes!.trim() : null,
       // Snapshot of the entity name and type so past communications keep their labels if the entity changes.

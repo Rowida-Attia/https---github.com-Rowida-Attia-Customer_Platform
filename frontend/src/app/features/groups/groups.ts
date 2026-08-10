@@ -19,7 +19,6 @@ interface GroupListModalItem {
 }
 
 interface GroupListModalState {
-  groupId: string;
   title: string;
   subtitle: string;
   icon: string;
@@ -200,13 +199,6 @@ export class Groups implements OnInit {
     this.editGroupId.set(group.id);
   }
 
-  openEditFromListModal(): void {
-    const modal = this.listModal();
-    if (!modal) return;
-    this.listModal.set(null);
-    this.editGroupId.set(modal.groupId);
-  }
-
   closeEdit(): void {
     this.editGroupId.set(null);
   }
@@ -221,7 +213,6 @@ export class Groups implements OnInit {
     this.locale.locale();
     const count = group.members.length;
     this.listModal.set({
-      groupId: group.id,
       title: this.translate.instant('groups.list.membersOf', { name: group.name }),
       subtitle: this.translate.instant(
         count === 1 ? 'groups.list.memberCount_one' : 'groups.list.memberCount_other',
@@ -242,7 +233,6 @@ export class Groups implements OnInit {
     this.locale.locale();
     const count = group.businessEntities.length;
     this.listModal.set({
-      groupId: group.id,
       title: this.translate.instant('groups.list.entitiesIn', { name: group.name }),
       subtitle: this.translate.instant(
         count === 1 ? 'groups.list.entityCount_one' : 'groups.list.entityCount_other',

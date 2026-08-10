@@ -1,0 +1,72 @@
+<div class="picker-field">
+  <button
+    type="button"
+    class="picker-field__trigger"
+    [class.picker-field__trigger--open]="open()"
+    [id]="id"
+    cdkOverlayOrigin
+    #origin="cdkOverlayOrigin"
+    [disabled]="disabled()"
+    [attr.aria-expanded]="open()"
+    aria-haspopup="dialog"
+    (click)="toggle()"
+  >
+    <span class="picker-field__value" [class.picker-field__value--placeholder]="!displayValue">
+      {{ displayValue || placeholder || ('common.datePlaceholder' | translate) }}
+    </span>
+    <i class="pi pi-calendar" aria-hidden="true"></i>
+  </button>
+
+  <ng-template
+    cdkConnectedOverlay
+    [cdkConnectedOverlayOrigin]="origin"
+    [cdkConnectedOverlayOpen]="open()"
+    [cdkConnectedOverlayHasBackdrop]="true"
+    cdkConnectedOverlayBackdropClass="picker-backdrop"
+    [cdkConnectedOverlayPush]="true"
+    [cdkConnectedOverlayViewportMargin]="8"
+    (backdropClick)="close()"
+  >
+    <div class="picker-panel date-picker" role="dialog" [attr.aria-label]="'common.pickDate' | translate">
+      <div class="date-picker__nav">
+        <button type="button" class="date-picker__nav-btn" (click)="prevMonth($event)" [attr.aria-label]="'common.prevMonth' | translate">
+          <i class="pi pi-chevron-left" aria-hidden="true"></i>
+        </button>
+        <span class="date-picker__month">{{ monthLabel }}</span>
+        <button type="button" class="date-picker__nav-btn" (click)="nextMonth($event)" [attr.aria-label]="'common.nextMonth' | translate">
+          <i class="pi pi-chevron-right" aria-hidden="true"></i>
+        </button>
+      </div>
+
+      <div class="date-picker__weekdays" aria-hidden="true">
+        @for (label of weekdayLabels; track label) {
+          <span>{{ label }}</span>
+        }
+      </div>
+
+      <div class="date-picker__grid">
+        @for (cell of cells; track $index) {
+          <button
+            type="button"
+            class="date-picker__day"
+            [class.date-picker__day--outside]="!cell.inMonth"
+            [class.date-picker__day--today]="cell.isToday"
+            [class.date-picker__day--selected]="cell.isSelected"
+            (click)="selectDay(cell, $event)"
+          >
+            {{ cell.day }}
+          </button>
+        }
+      </div>
+
+      <div class="date-picker__footer">
+        <button type="button" class="btn-link" (click)="clear($event)">
+          {{ 'common.clear' | translate }}
+        </button>
+        <button type="button" class="btn-link" (click)="selectToday($event)">
+          {{ 'common.today' | translate }}
+        </button>
+      </div>
+    </div>
+  </ng-template>
+</div>

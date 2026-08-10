@@ -203,7 +203,7 @@
                         [class.bd-product-text--blocked]="item.status === 'BLOCKED'"
                         [class.bd-product-text--planned]="item.status === 'PLANNED'"
                       >
-                        <span class="bd-product-text__name">{{ item.product.nameEn }}</span>
+                        <span class="bd-product-text__name">{{ productName(item.product) }}</span>
                         @if (canEdit() && addProductOpen()) {
                           <button type="button" class="bd-chip-remove bd-no-print" (click)="removeProduct(item.productId)" [attr.aria-label]="'entities.detail.engagement.removeProduct' | translate">×</button>
                         }
@@ -219,7 +219,7 @@
                     >
                       <option value="">{{ 'entities.detail.engagement.selectProduct' | translate }}</option>
                       @for (p of availableCatalogProducts(); track p.id) {
-                        <option [value]="p.id">{{ p.nameEn }}</option>
+                        <option [value]="p.id">{{ productName(p) }}</option>
                       }
                     </select>
                     <select
@@ -249,17 +249,17 @@
                   <span class="bd-narrative__icon"><i class="pi pi-trophy" aria-hidden="true"></i></span>
                   <h3>{{ 'entities.detail.narrative.keyAchievements' | translate }}</h3>
                 </div>
-                @if (canEdit() && narrativeEditing() !== 'achievementsEn') {
-                  <button type="button" class="btn-link bd-edit-link bd-no-print" (click)="startNarrativeEdit('achievementsEn')">
+                @if (canEdit() && narrativeEditing() !== narrativeKey('achievements')) {
+                  <button type="button" class="btn-link bd-edit-link bd-no-print" (click)="startNarrativeEdit('achievements')">
                     <i class="pi pi-pencil" aria-hidden="true"></i>{{ 'common.edit' | translate }}
                   </button>
                 }
               </div>
               <div class="bd-narrative__content">
-                @if (narrativeEditing() === 'achievementsEn') {
-                  <ng-container *ngTemplateOutlet="narrativeEditor; context: { key: 'achievementsEn' }" />
-                } @else if (narrativeValue('achievementsEn')) {
-                  <div class="bd-narrative__body" [innerHTML]="narrativeHtml('achievementsEn')"></div>
+                @if (narrativeEditing() === narrativeKey('achievements')) {
+                  <ng-container *ngTemplateOutlet="narrativeEditor; context: { key: narrativeKey('achievements') }" />
+                } @else if (narrativeValue('achievements')) {
+                  <div class="bd-narrative__body" [innerHTML]="narrativeHtml('achievements')"></div>
                 } @else {
                   <p class="bd-narrative__body bd-narrative__body--empty">
                     {{ 'entities.detail.narrative.emptyAchievements' | translate }}
@@ -267,9 +267,9 @@
                 }
               </div>
               <footer class="bd-narrative__foot">
-                <span class="bd-narrative__status" [class.bd-narrative__status--pos]="!!narrativeValue('achievementsEn')">
-                  <i class="pi" [class.pi-arrow-up-right]="!!narrativeValue('achievementsEn')" [class.pi-minus-circle]="!narrativeValue('achievementsEn')" aria-hidden="true"></i>
-                  {{ (narrativeValue('achievementsEn') ? 'entities.detail.narrative.statusStrongProgress' : 'entities.detail.narrative.statusNeedsUpdate') | translate }}
+                <span class="bd-narrative__status" [class.bd-narrative__status--pos]="!!narrativeValue('achievements')">
+                  <i class="pi" [class.pi-arrow-up-right]="!!narrativeValue('achievements')" [class.pi-minus-circle]="!narrativeValue('achievements')" aria-hidden="true"></i>
+                  {{ (narrativeValue('achievements') ? 'entities.detail.narrative.statusStrongProgress' : 'entities.detail.narrative.statusNeedsUpdate') | translate }}
                 </span>
               </footer>
             </article>
@@ -280,17 +280,17 @@
                   <span class="bd-narrative__icon"><i class="pi pi-exclamation-triangle" aria-hidden="true"></i></span>
                   <h3>{{ 'entities.detail.narrative.challenges' | translate }}</h3>
                 </div>
-                @if (canEdit() && narrativeEditing() !== 'challengesEn') {
-                  <button type="button" class="btn-link bd-edit-link bd-no-print" (click)="startNarrativeEdit('challengesEn')">
+                @if (canEdit() && narrativeEditing() !== narrativeKey('challenges')) {
+                  <button type="button" class="btn-link bd-edit-link bd-no-print" (click)="startNarrativeEdit('challenges')">
                     <i class="pi pi-pencil" aria-hidden="true"></i>{{ 'common.edit' | translate }}
                   </button>
                 }
               </div>
               <div class="bd-narrative__content">
-                @if (narrativeEditing() === 'challengesEn') {
-                  <ng-container *ngTemplateOutlet="narrativeEditor; context: { key: 'challengesEn' }" />
-                } @else if (narrativeValue('challengesEn')) {
-                  <div class="bd-narrative__body" [innerHTML]="narrativeHtml('challengesEn')"></div>
+                @if (narrativeEditing() === narrativeKey('challenges')) {
+                  <ng-container *ngTemplateOutlet="narrativeEditor; context: { key: narrativeKey('challenges') }" />
+                } @else if (narrativeValue('challenges')) {
+                  <div class="bd-narrative__body" [innerHTML]="narrativeHtml('challenges')"></div>
                 } @else {
                   <p class="bd-narrative__body bd-narrative__body--empty">
                     {{ 'entities.detail.narrative.emptyChallenges' | translate }}
@@ -298,9 +298,9 @@
                 }
               </div>
               <footer class="bd-narrative__foot">
-                <span class="bd-narrative__status" [class.bd-narrative__status--alert]="!!narrativeValue('challengesEn')">
-                  <i class="pi" [class.pi-exclamation-triangle]="!!narrativeValue('challengesEn')" [class.pi-check-circle]="!narrativeValue('challengesEn')" aria-hidden="true"></i>
-                  {{ (narrativeValue('challengesEn') ? 'entities.detail.narrative.statusNeedsAttention' : 'entities.detail.narrative.statusClear') | translate }}
+                <span class="bd-narrative__status" [class.bd-narrative__status--alert]="!!narrativeValue('challenges')">
+                  <i class="pi" [class.pi-exclamation-triangle]="!!narrativeValue('challenges')" [class.pi-check-circle]="!narrativeValue('challenges')" aria-hidden="true"></i>
+                  {{ (narrativeValue('challenges') ? 'entities.detail.narrative.statusNeedsAttention' : 'entities.detail.narrative.statusClear') | translate }}
                 </span>
               </footer>
             </article>
@@ -311,17 +311,17 @@
                   <span class="bd-narrative__icon"><i class="pi pi-chart-line" aria-hidden="true"></i></span>
                   <h3>{{ 'entities.detail.narrative.growth' | translate }}</h3>
                 </div>
-                @if (canEdit() && narrativeEditing() !== 'growthEn') {
-                  <button type="button" class="btn-link bd-edit-link bd-no-print" (click)="startNarrativeEdit('growthEn')">
+                @if (canEdit() && narrativeEditing() !== narrativeKey('growth')) {
+                  <button type="button" class="btn-link bd-edit-link bd-no-print" (click)="startNarrativeEdit('growth')">
                     <i class="pi pi-pencil" aria-hidden="true"></i>{{ 'common.edit' | translate }}
                   </button>
                 }
               </div>
               <div class="bd-narrative__content">
-                @if (narrativeEditing() === 'growthEn') {
-                  <ng-container *ngTemplateOutlet="narrativeEditor; context: { key: 'growthEn' }" />
-                } @else if (narrativeValue('growthEn')) {
-                  <div class="bd-narrative__body" [innerHTML]="narrativeHtml('growthEn')"></div>
+                @if (narrativeEditing() === narrativeKey('growth')) {
+                  <ng-container *ngTemplateOutlet="narrativeEditor; context: { key: narrativeKey('growth') }" />
+                } @else if (narrativeValue('growth')) {
+                  <div class="bd-narrative__body" [innerHTML]="narrativeHtml('growth')"></div>
                 } @else {
                   <p class="bd-narrative__body bd-narrative__body--empty">
                     {{ 'entities.detail.narrative.emptyGrowth' | translate }}
@@ -331,7 +331,7 @@
               <footer class="bd-narrative__foot">
                 <span class="bd-narrative__status">
                   <i class="pi pi-star" aria-hidden="true"></i>
-                  {{ (narrativeValue('growthEn') ? 'entities.detail.narrative.statusHighPotential' : 'entities.detail.narrative.statusOpenOpportunities') | translate }}
+                  {{ (narrativeValue('growth') ? 'entities.detail.narrative.statusHighPotential' : 'entities.detail.narrative.statusOpenOpportunities') | translate }}
                 </span>
               </footer>
             </article>
@@ -342,8 +342,8 @@
                   <span class="bd-narrative__icon"><i class="pi pi-heart" aria-hidden="true"></i></span>
                   <h3>{{ 'entities.detail.narrative.experience' | translate }}</h3>
                 </div>
-                @if (canEdit() && narrativeEditing() !== 'experienceEn') {
-                  <button type="button" class="btn-link bd-edit-link bd-no-print" (click)="startNarrativeEdit('experienceEn')">
+                @if (canEdit() && narrativeEditing() !== narrativeKey('experience')) {
+                  <button type="button" class="btn-link bd-edit-link bd-no-print" (click)="startNarrativeEdit('experience')">
                     <i class="pi pi-pencil" aria-hidden="true"></i>{{ 'common.edit' | translate }}
                   </button>
                 }
@@ -351,13 +351,19 @@
               <div class="bd-narrative__content">
                 <p class="bd-narrative__metric">
                   <span class="bd-narrative__metric-label">{{ 'entities.detail.narrative.satisfactionScore' | translate }}</span>
-                  <strong>{{ e.satisfactionScore ?? ('entities.detail.narrative.notReported' | translate) }}</strong>{{ e.satisfactionScore !== null && e.satisfactionScore !== undefined ? ('entities.detail.narrative.outOf100' | translate) : '' }}
+                  @if (e.satisfactionScore !== null && e.satisfactionScore !== undefined) {
+                    <strong>{{ e.satisfactionScore }}</strong>{{ 'entities.detail.narrative.outOf100' | translate }}
+                  } @else if (narrativeValue('experience') && narrativeEditing() !== narrativeKey('experience')) {
+                    <span class="bd-narrative__metric-value" [innerHTML]="narrativeHtml('experience')"></span>
+                  } @else if (narrativeEditing() !== narrativeKey('experience')) {
+                    <strong>{{ 'entities.detail.narrative.notReported' | translate }}</strong>
+                  }
                 </p>
-                @if (narrativeEditing() === 'experienceEn') {
-                  <ng-container *ngTemplateOutlet="narrativeEditor; context: { key: 'experienceEn' }" />
-                } @else if (narrativeValue('experienceEn')) {
-                  <div class="bd-narrative__body" [innerHTML]="narrativeHtml('experienceEn')"></div>
-                } @else {
+                @if (narrativeEditing() === narrativeKey('experience')) {
+                  <ng-container *ngTemplateOutlet="narrativeEditor; context: { key: narrativeKey('experience') }" />
+                } @else if (e.satisfactionScore !== null && e.satisfactionScore !== undefined && narrativeValue('experience')) {
+                  <div class="bd-narrative__body" [innerHTML]="narrativeHtml('experience')"></div>
+                } @else if (!narrativeValue('experience') && (e.satisfactionScore === null || e.satisfactionScore === undefined)) {
                   <p class="bd-narrative__body bd-narrative__body--empty">
                     {{ 'entities.detail.narrative.emptyExperience' | translate }}
                   </p>
@@ -366,7 +372,7 @@
               <footer class="bd-narrative__foot">
                 <span class="bd-narrative__status">
                   <i class="pi pi-chart-bar" aria-hidden="true"></i>
-                  {{ (e.satisfactionScore !== null && e.satisfactionScore !== undefined ? 'entities.detail.narrative.statusScoreCaptured' : 'entities.detail.narrative.statusDataNeeded') | translate }}
+                  {{ ((e.satisfactionScore !== null && e.satisfactionScore !== undefined) || narrativeValue('experience') ? 'entities.detail.narrative.statusScoreCaptured' : 'entities.detail.narrative.statusDataNeeded') | translate }}
                 </span>
               </footer>
             </article>
@@ -377,17 +383,17 @@
                   <span class="bd-narrative__icon"><i class="pi pi-calendar" aria-hidden="true"></i></span>
                   <h3>{{ 'entities.detail.narrative.cadence' | translate }}</h3>
                 </div>
-                @if (canEdit() && narrativeEditing() !== 'cadenceEn') {
-                  <button type="button" class="btn-link bd-edit-link bd-no-print" (click)="startNarrativeEdit('cadenceEn')">
+                @if (canEdit() && narrativeEditing() !== narrativeKey('cadence')) {
+                  <button type="button" class="btn-link bd-edit-link bd-no-print" (click)="startNarrativeEdit('cadence')">
                     <i class="pi pi-pencil" aria-hidden="true"></i>{{ 'common.edit' | translate }}
                   </button>
                 }
               </div>
               <div class="bd-narrative__content">
-                @if (narrativeEditing() === 'cadenceEn') {
-                  <ng-container *ngTemplateOutlet="narrativeEditor; context: { key: 'cadenceEn' }" />
-                } @else if (narrativeValue('cadenceEn')) {
-                  <div class="bd-narrative__body" [innerHTML]="narrativeHtml('cadenceEn')"></div>
+                @if (narrativeEditing() === narrativeKey('cadence')) {
+                  <ng-container *ngTemplateOutlet="narrativeEditor; context: { key: narrativeKey('cadence') }" />
+                } @else if (narrativeValue('cadence')) {
+                  <div class="bd-narrative__body" [innerHTML]="narrativeHtml('cadence')"></div>
                 } @else {
                   <p class="bd-narrative__body bd-narrative__body--empty">
                     {{ 'entities.detail.narrative.emptyCadence' | translate }}
@@ -395,9 +401,9 @@
                 }
               </div>
               <footer class="bd-narrative__foot">
-                <span class="bd-narrative__status" [class.bd-narrative__status--pos]="!!narrativeValue('cadenceEn')">
+                <span class="bd-narrative__status" [class.bd-narrative__status--pos]="!!narrativeValue('cadence')">
                   <i class="pi pi-clock" aria-hidden="true"></i>
-                  {{ (narrativeValue('cadenceEn') ? 'entities.detail.narrative.statusOnTrack' : 'entities.detail.narrative.statusSetCadence') | translate }}
+                  {{ (narrativeValue('cadence') ? 'entities.detail.narrative.statusOnTrack' : 'entities.detail.narrative.statusSetCadence') | translate }}
                 </span>
               </footer>
             </article>
@@ -460,8 +466,8 @@
                 <button type="button" class="btn-link" (click)="cancelVerdictEdit()">{{ 'entities.detail.verdict.cancel' | translate }}</button>
               </div>
             } @else {
-              @if (b.brief?.verdictEn) {
-                <p class="bd-verdict__text">{{ b.brief?.verdictEn }}</p>
+              @if (verdictText()) {
+                <p class="bd-verdict__text">{{ verdictText() }}</p>
                 <p class="bd-verdict__meta">
                   @if (b.brief?.updatedBy) {
                     {{ 'common.by' | translate }} {{ b.brief?.updatedBy?.name }}
@@ -482,7 +488,7 @@
             <h2 class="bd-section-title">{{ 'entities.detail.details.title' | translate }}</h2>
             <dl class="detail-grid">
               <div><dt>{{ 'entities.detail.details.email' | translate }}</dt><dd>{{ e.email || ('common.emDash' | translate) }}</dd></div>
-              <div><dt>{{ 'entities.detail.details.phoneNumber' | translate }}</dt><dd dir="ltr">{{ e.phone || ('common.emDash' | translate) }}</dd></div>
+              <div><dt>{{ 'entities.detail.details.phoneNumber' | translate }}</dt><dd><span class="cell-value cell-value--ltr">{{ e.phone || ('common.emDash' | translate) }}</span></dd></div>
               <div>
                 <dt>{{ 'entities.detail.details.totalRevenueLegacy' | translate }}</dt>
                 <dd>
@@ -504,7 +510,14 @@
               <div>
                 <dt>{{ 'entities.detail.details.partnershipDuration' | translate }}</dt>
                 <dd>
-                  <span class="cell-value">{{ e.partnershipDurationMonths !== null && e.partnershipDurationMonths !== undefined ? e.partnershipDurationMonths + ' ' + ('presentation.metricUnits.months' | translate) : ('common.emDash' | translate) }}</span>
+                  @if (e.partnershipDurationMonths !== null && e.partnershipDurationMonths !== undefined) {
+                    <span class="cell-value cell-value--metric">
+                      <span class="cell-value__number">{{ e.partnershipDurationMonths }}</span>
+                      <span>{{ 'presentation.metricUnits.months' | translate }}</span>
+                    </span>
+                  } @else {
+                    <span class="cell-value">{{ 'common.emDash' | translate }}</span>
+                  }
                   @if (hasFieldHistory('partnershipDurationMonths')) {
                     <button type="button" class="history-toggle" (click)="openHistory('partnershipDurationMonths', 'presentation.fieldLabels.partnershipDurationMonths')" [attr.aria-label]="'entities.detail.details.viewHistory' | translate"><i class="pi pi-history" aria-hidden="true"></i></button>
                   }
@@ -513,7 +526,7 @@
               <div>
                 <dt>{{ 'entities.detail.details.strategicAlignment' | translate }}</dt>
                 <dd>
-                  <span class="cell-value" dir="ltr">{{ e.strategicAlignment !== null && e.strategicAlignment !== undefined ? ('presentation.metricUnits.outOfTen' | translate:{ value: e.strategicAlignment }) : ('common.emDash' | translate) }}</span>
+                  <span class="cell-value cell-value--ltr">{{ e.strategicAlignment !== null && e.strategicAlignment !== undefined ? ('presentation.metricUnits.outOfTen' | translate:{ value: e.strategicAlignment }) : ('common.emDash' | translate) }}</span>
                   @if (hasFieldHistory('strategicAlignment')) {
                     <button type="button" class="history-toggle" (click)="openHistory('strategicAlignment', 'presentation.fieldLabels.strategicAlignment')" [attr.aria-label]="'entities.detail.details.viewHistory' | translate"><i class="pi pi-history" aria-hidden="true"></i></button>
                   }

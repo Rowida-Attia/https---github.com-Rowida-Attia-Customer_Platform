@@ -181,13 +181,13 @@
                   <span class="cell-value">{{ formatNumber(entity.totalRevenue) }}</span>
                 </td>
                 <td>
-                  <span class="cell-value">{{ formatNumber(entity.successfulOpportunityRate) }}</span>
+                  <span class="cell-value">{{ formatPercent(entity.successfulOpportunityRate) }}</span>
                 </td>
                 <td>
                   <span class="cell-value">{{ formatNumber(entity.partnershipDurationMonths) }}</span>
                 </td>
                 <td>
-                  <span class="cell-value">{{ formatNumber(entity.strategicAlignment) }}</span>
+                  <span class="cell-value">{{ formatAlignment(entity.strategicAlignment) }}</span>
                 </td>
                 <td>
                   <span class="cell-value">{{ formatNumber(entity.customerBudgetSize) }}</span>
@@ -304,7 +304,7 @@
               </div>
               <div class="entity-card__field">
                 <dt>{{ 'entities.list.cardFields.successfulOpportunityRate' | translate }}</dt>
-                <dd>{{ formatNumber(entity.successfulOpportunityRate) }}</dd>
+                <dd>{{ formatPercent(entity.successfulOpportunityRate) }}</dd>
               </div>
               <div class="entity-card__field">
                 <dt>{{ 'entities.list.cardFields.partnershipDuration' | translate }}</dt>
@@ -312,7 +312,7 @@
               </div>
               <div class="entity-card__field">
                 <dt>{{ 'entities.list.cardFields.strategicAlignment' | translate }}</dt>
-                <dd>{{ formatNumber(entity.strategicAlignment) }}</dd>
+                <dd>{{ formatAlignment(entity.strategicAlignment) }}</dd>
               </div>
               <div class="entity-card__field">
                 <dt>{{ 'entities.list.cardFields.customerBudgetSize' | translate }}</dt>

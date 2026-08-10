@@ -1,0 +1,97 @@
+<div class="picker-field">
+  <button
+    #triggerBtn
+    type="button"
+    class="picker-field__trigger"
+    [class.picker-field__trigger--open]="open()"
+    [id]="id"
+    cdkOverlayOrigin
+    #origin="cdkOverlayOrigin"
+    [disabled]="disabled()"
+    [attr.aria-expanded]="open()"
+    aria-haspopup="dialog"
+    (click)="toggle()"
+  >
+    <span class="picker-field__value" [class.picker-field__value--placeholder]="!displayValue">
+      @if (displayValue) {
+        <span dir="ltr">{{ displayValue }}</span>
+      } @else {
+        {{ placeholder || ('common.timePlaceholder' | translate) }}
+      }
+    </span>
+    <i class="pi pi-clock" aria-hidden="true"></i>
+  </button>
+
+  <ng-template
+    cdkConnectedOverlay
+    [cdkConnectedOverlayOrigin]="origin"
+    [cdkConnectedOverlayOpen]="open()"
+    [cdkConnectedOverlayHasBackdrop]="true"
+    cdkConnectedOverlayBackdropClass="picker-backdrop"
+    [cdkConnectedOverlayPositions]="positions"
+    [cdkConnectedOverlayPush]="true"
+    [cdkConnectedOverlayViewportMargin]="8"
+    [cdkConnectedOverlayWidth]="panelWidth() ?? 'auto'"
+    (backdropClick)="close()"
+  >
+    <div class="picker-panel time-picker" role="dialog" [attr.aria-label]="'common.pickTime' | translate">
+      <div class="time-picker__preview" dir="ltr">{{ previewLabel }}</div>
+
+      <div class="time-picker__cols">
+        <div class="time-picker__col" #hoursCol role="listbox" [attr.aria-label]="'common.hours' | translate">
+          @for (hour of hours; track hour) {
+            <button
+              type="button"
+              class="time-picker__option"
+              role="option"
+              [attr.aria-selected]="draft().hour12 === hour"
+              [class.time-picker__option--selected]="draft().hour12 === hour"
+              (click)="setHour(hour)"
+            >
+              {{ hour.toString().padStart(2, '0') }}
+            </button>
+          }
+        </div>
+
+        <div class="time-picker__col" #minutesCol role="listbox" [attr.aria-label]="'common.minutes' | translate">
+          @for (minute of minutes; track minute) {
+            <button
+              type="button"
+              class="time-picker__option"
+              role="option"
+              [attr.aria-selected]="draft().minute === minute"
+              [class.time-picker__option--selected]="draft().minute === minute"
+              (click)="setMinute(minute)"
+            >
+              {{ minute.toString().padStart(2, '0') }}
+            </button>
+          }
+        </div>
+
+        <div class="time-picker__col time-picker__col--meridiem" role="listbox" [attr.aria-label]="'common.meridiem' | translate">
+          @for (meridiem of meridiems; track meridiem) {
+            <button
+              type="button"
+              class="time-picker__option"
+              role="option"
+              [attr.aria-selected]="draft().meridiem === meridiem"
+              [class.time-picker__option--selected]="draft().meridiem === meridiem"
+              (click)="setMeridiem(meridiem)"
+            >
+              {{ (meridiem === 'AM' ? 'common.am' : 'common.pm') | translate }}
+            </button>
+          }
+        </div>
+      </div>
+
+      <div class="time-picker__footer">
+        <button type="button" class="btn-link" (click)="clear($event)">
+          {{ 'common.clear' | translate }}
+        </button>
+        <button type="button" class="btn-link" (click)="confirm($event)">
+          {{ 'common.done' | translate }}
+        </button>
+      </div>
+    </div>
+  </ng-template>
+</div>

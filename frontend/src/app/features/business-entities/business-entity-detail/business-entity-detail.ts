@@ -59,12 +59,19 @@ interface FieldHistoryModalState {
   entries: FieldHistoryEntry[];
 }
 
+type NarrativeSection = 'achievements' | 'challenges' | 'growth' | 'experience' | 'cadence';
+
 type NarrativeKey =
   | 'achievementsEn'
+  | 'achievementsAr'
   | 'challengesEn'
+  | 'challengesAr'
   | 'growthEn'
+  | 'growthAr'
   | 'experienceEn'
-  | 'cadenceEn';
+  | 'experienceAr'
+  | 'cadenceEn'
+  | 'cadenceAr';
 
 @Component({
   selector: 'app-business-entity-detail',
@@ -304,8 +311,23 @@ export class BusinessEntityDetail implements OnInit {
 
   // --- Verdict ---
 
+  /** Active-locale CEO brief text (falls back to the other language if empty). */
+  verdictText(): string {
+    this.locale.locale();
+    const brief = this.briefing()?.brief;
+    if (!brief) return '';
+    if (this.locale.locale() === 'ar') {
+      return brief.verdictAr?.trim() || brief.verdictEn?.trim() || '';
+    }
+    return brief.verdictEn?.trim() || brief.verdictAr?.trim() || '';
+  }
+
+  private verdictField(): 'verdictEn' | 'verdictAr' {
+    return this.locale.locale() === 'ar' ? 'verdictAr' : 'verdictEn';
+  }
+
   startVerdictEdit(): void {
-    this.verdictDraft.set(this.briefing()?.brief?.verdictEn ?? '');
+    this.verdictDraft.set(this.verdictText());
     this.verdictEditing.set(true);
   }
 
@@ -315,7 +337,7 @@ export class BusinessEntityDetail implements OnInit {
 
   saveVerdict(): void {
     this.saving.set(true);
-    this.entitiesService.saveBrief(this.entityId, { verdictEn: this.verdictDraft().trim() || null }).subscribe({
+    this.entitiesService.saveBrief(this.entityId, { [this.verdictField()]: this.verdictDraft().trim() || null }).subscribe({
       next: () => {
         this.saving.set(false);
         this.verdictEditing.set(false);
@@ -330,19 +352,32 @@ export class BusinessEntityDetail implements OnInit {
 
   // --- Narrative sections ---
 
-  narrativeValue(key: NarrativeKey): string {
-    return (this.briefing()?.brief?.[key] as string | null | undefined) ?? '';
+  /** Resolve achievements/challenges/… to the En or Ar brief field for the active UI language. */
+  narrativeKey(section: NarrativeSection): NarrativeKey {
+    this.locale.locale();
+    const suffix = this.locale.locale() === 'ar' ? 'Ar' : 'En';
+    return `${section}${suffix}` as NarrativeKey;
+  }
+
+  narrativeValue(section: NarrativeSection): string {
+    this.locale.locale();
+    const brief = this.briefing()?.brief;
+    if (!brief) return '';
+    const primary = brief[this.narrativeKey(section)] as string | null | undefined;
+    if (primary?.trim()) return primary;
+    const fallbackKey = `${section}${this.locale.locale() === 'ar' ? 'En' : 'Ar'}` as NarrativeKey;
+    return (brief[fallbackKey] as string | null | undefined)?.trim() || '';
   }
 
   /** Safe HTML for narrative cards (bold, bullets, named colors). */
-  narrativeHtml(key: NarrativeKey): SafeHtml {
-    return this.sanitizer.bypassSecurityTrustHtml(formatNarrativeToHtml(this.narrativeValue(key)));
+  narrativeHtml(section: NarrativeSection): SafeHtml {
+    return this.sanitizer.bypassSecurityTrustHtml(formatNarrativeToHtml(this.narrativeValue(section)));
   }
 
-  startNarrativeEdit(key: NarrativeKey): void {
-    this.narrativeEditing.set(key);
+  startNarrativeEdit(section: NarrativeSection): void {
+    this.narrativeEditing.set(this.narrativeKey(section));
     // Wait for the contenteditable view to mount inside the ng-template outlet.
-    setTimeout(() => this.hydrateNarrativeEditor(key));
+    setTimeout(() => this.hydrateNarrativeEditor(section));
   }
 
   cancelNarrativeEdit(): void {
@@ -352,7 +387,18 @@ export class BusinessEntityDetail implements OnInit {
   saveNarrative(key: NarrativeKey | string): void {
     const narrativeKey = key as NarrativeKey;
     const html = this.narrativeEditorEl?.nativeElement.innerHTML ?? '';
-    const markup = htmlToNarrativeMarkup(html);
+    let markup = htmlToNarrativeMarkup(html);
+    // Experience text replaces "Not reported" — keep it bold by default when plain.
+    if (narrativeKey.startsWith('experience') && markup && !/\*\*[^*]+\*\*/.test(markup)) {
+      markup = markup
+        .split('\n')
+        .map((line) => {
+          const trimmed = line.trim();
+          if (!trimmed || trimmed.startsWith('- ')) return line;
+          return `**${trimmed}**`;
+        })
+        .join('\n');
+    }
     this.saving.set(true);
     this.entitiesService.saveBrief(this.entityId, { [narrativeKey]: markup || null }).subscribe({
       next: () => {
@@ -381,10 +427,19 @@ export class BusinessEntityDetail implements OnInit {
     document.execCommand('foreColor', false, NARRATIVE_COLOR_HEX[color]);
   }
 
-  private hydrateNarrativeEditor(key: NarrativeKey): void {
+  /** Localized product catalog label (Arabic name when UI is Arabic). */
+  productName(product: Product): string {
+    this.locale.locale();
+    if (this.locale.locale() === 'ar') {
+      return product.nameAr?.trim() || product.nameEn;
+    }
+    return product.nameEn;
+  }
+
+  private hydrateNarrativeEditor(section: NarrativeSection): void {
     const el = this.narrativeEditorEl?.nativeElement;
     if (!el) return;
-    const html = formatNarrativeToHtml(this.narrativeValue(key));
+    const html = formatNarrativeToHtml(this.narrativeValue(section));
     el.innerHTML = html || '<p><br></p>';
     el.focus();
   }

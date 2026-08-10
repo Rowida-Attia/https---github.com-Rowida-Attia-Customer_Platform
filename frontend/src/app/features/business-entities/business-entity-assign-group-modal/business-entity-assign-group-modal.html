@@ -42,12 +42,15 @@
     } @else {
       <div class="form-field">
         <label for="assign-group-select">{{ 'common.group' | translate }} <span class="required">*</span></label>
-        <select id="assign-group-select" [(ngModel)]="selectedGroupId">
-          <option value="">{{ 'entities.assignGroup.selectGroup' | translate }}</option>
-          @for (g of availableGroupsForSingle(); track g.id) {
-            <option [value]="g.id">{{ g.name }}</option>
-          }
-        </select>
+        <div class="select-field">
+          <select id="assign-group-select" [(ngModel)]="selectedGroupId">
+            <option value="">{{ 'entities.assignGroup.selectGroup' | translate }}</option>
+            @for (g of availableGroupsForSingle(); track g.id) {
+              <option [value]="g.id">{{ g.name }}</option>
+            }
+          </select>
+          <i class="pi pi-chevron-down" aria-hidden="true"></i>
+        </div>
         <p class="field-help">{{ 'entities.assignGroup.chooseGroupSingle' | translate }}</p>
       </div>
     }
@@ -59,12 +62,15 @@
     } @else {
       <div class="form-field">
         <label for="assign-group-select">{{ 'common.group' | translate }} <span class="required">*</span></label>
-        <select id="assign-group-select" [(ngModel)]="selectedGroupId" (ngModelChange)="onGroupChange()">
-          <option value="">{{ 'entities.assignGroup.selectGroup' | translate }}</option>
-          @for (g of allGroups(); track g.id) {
-            <option [value]="g.id">{{ g.name }}</option>
-          }
-        </select>
+        <div class="select-field">
+          <select id="assign-group-select" [(ngModel)]="selectedGroupId" (ngModelChange)="onGroupChange()">
+            <option value="">{{ 'entities.assignGroup.selectGroup' | translate }}</option>
+            @for (g of allGroups(); track g.id) {
+              <option [value]="g.id">{{ g.name }}</option>
+            }
+          </select>
+          <i class="pi pi-chevron-down" aria-hidden="true"></i>
+        </div>
         <p class="field-help">{{ 'entities.assignGroup.chooseGroupBulk' | translate }}</p>
       </div>
 

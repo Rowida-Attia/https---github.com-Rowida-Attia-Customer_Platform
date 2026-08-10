@@ -68,8 +68,23 @@
     color: var(--color-text);
     margin-bottom: 0.5rem;
   }
+}
+
+.select-field {
+  position: relative;
+
+  i {
+    position: absolute;
+    top: 50%;
+    inset-inline-end: 0.9rem;
+    transform: translateY(-50%);
+    color: var(--color-text-muted);
+    font-size: var(--text-sm);
+    pointer-events: none;
+  }
 
   select {
+    width: 100%;
     appearance: none;
     -webkit-appearance: none;
     padding-block: 0.85rem;
@@ -79,15 +94,7 @@
     font-size: var(--text-base);
     color: var(--color-text);
     background-color: var(--color-surface);
-    background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%233c4b75' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'><polyline points='6 9 12 15 18 9'></polyline></svg>");
-    background-repeat: no-repeat;
-    background-position: right 0.9rem center;
-    background-size: 1.1rem;
-
-    // background-position has no logical (start/end) keyword form.
-    html[dir='rtl'] & {
-      background-position: left 0.9rem center;
-    }
+    background-image: none;
 
     &:focus {
       outline: none;

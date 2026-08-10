@@ -9,6 +9,18 @@ h4 {
   }
 }
 
+// Keep long metric labels (e.g. Successful Opportunity Rate) readable in a
+// 3-column row without dropping fields — smaller type, not fewer labels.
+.form-field label {
+  font-size: var(--text-xs);
+  line-height: 1.3;
+  min-height: 2.6em;
+}
+
+.form-row .form-field {
+  min-width: 0;
+}
+
 .classification-preview {
   display: flex;
   align-items: center;

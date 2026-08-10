@@ -40,7 +40,7 @@ export class BusinessEntityCreateModal implements OnInit {
     totalRevenue: [null as number | null, [Validators.min(0)]],
     successfulOpportunityRate: [null as number | null, [Validators.min(0), Validators.max(100)]],
     partnershipDurationMonths: [null as number | null, [Validators.min(0)]],
-    strategicAlignment: [null as number | null, [Validators.min(0), Validators.max(100)]],
+    strategicAlignment: [null as number | null, [Validators.min(0), Validators.max(10)]],
     customerBudgetSize: [null as number | null, [Validators.min(0)]],
     points: [null as number | null, [Validators.min(0), Validators.max(100)]],
     satisfactionScore: [null as number | null, [Validators.min(0), Validators.max(100)]],

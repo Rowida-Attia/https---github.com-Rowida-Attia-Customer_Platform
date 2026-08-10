@@ -883,6 +883,34 @@
     line-height: 1.2;
   }
 
+  // Experience notes shown in place of "Not reported" — same weight as the score.
+  &__metric-value {
+    display: block;
+    font-size: 1.125rem;
+    font-weight: 700;
+    letter-spacing: -0.03em;
+    color: #041043;
+    line-height: 1.35;
+
+    :deep(p) {
+      margin: 0;
+      font-weight: 700;
+      color: #041043;
+    }
+
+    :deep(strong),
+    :deep(li),
+    :deep(span) {
+      font-weight: 700;
+      color: #041043;
+    }
+
+    :deep(ul) {
+      margin: 0;
+      padding-inline-start: 1.1rem;
+    }
+  }
+
   &__foot {
     margin-top: 0.95rem;
     padding-top: 0.7rem;
@@ -1165,6 +1193,27 @@
 
 .cell-value {
   margin-inline-end: 0.35rem;
+}
+
+.cell-value--metric {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 0.35em;
+}
+
+.cell-value--ltr {
+  display: inline-block;
+  direction: ltr;
+  unicode-bidi: isolate;
+}
+
+// Arabic: keep values on the reading side. Phone/ratios keep LTR digit order
+// via .cell-value--ltr, but still sit under the right-aligned labels.
+:host-context(html[dir='rtl']) {
+  .detail-grid dd,
+  .cell-value--ltr {
+    text-align: right;
+  }
 }
 
 .history-toggle {

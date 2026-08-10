@@ -84,7 +84,7 @@
       <div class="form-row">
         <div class="form-field">
           <label for="strategicAlignment">{{ 'entities.create.strategicAlignment' | translate }}</label>
-          <input id="strategicAlignment" type="number" formControlName="strategicAlignment" [placeholder]="'entities.create.strategicAlignmentPlaceholder' | translate" />
+          <input id="strategicAlignment" type="number" min="0" max="10" formControlName="strategicAlignment" [placeholder]="'entities.create.strategicAlignmentPlaceholder' | translate" />
         </div>
         <div class="form-field">
           <label for="customerBudgetSize">{{ 'entities.create.customerBudgetSize' | translate }}</label>

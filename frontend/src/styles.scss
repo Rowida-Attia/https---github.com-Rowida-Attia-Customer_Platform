@@ -78,6 +78,29 @@ body {
 html[dir='rtl'] {
   font-family: 'IBM Plex Sans Arabic', 'IBM Plex Sans Variable', 'IBM Plex Sans', 'Segoe UI',
     Roboto, Helvetica, Arial, sans-serif;
+
+  // Keep placeholders and typed values on the reading side. Phone/email fields may
+  // still use dir="ltr" so digits/ASCII keep LTR order; text-align pins them right.
+  .form-field input,
+  .form-field select,
+  .form-field textarea,
+  input[type='text'],
+  input[type='email'],
+  input[type='tel'],
+  input[type='search'],
+  input[type='url'],
+  input[type='password'],
+  input[type='number'],
+  input:not([type]),
+  textarea,
+  select {
+    text-align: right;
+  }
+
+  input[dir='ltr'],
+  textarea[dir='ltr'] {
+    text-align: right;
+  }
 }
 
 // Wayfinding chevrons/arrows point the wrong way once mirrored under RTL — flip
@@ -273,8 +296,9 @@ th {
   margin-bottom: 0.85rem;
 
   label {
-    font-size: var(--text-base);
+    font-size: var(--text-sm);
     font-weight: 500;
+    line-height: 1.35;
     color: var(--color-text-muted);
   }
 
@@ -324,7 +348,7 @@ th {
 
   .form-field {
     flex: 1;
-    min-width: 180px;
+    min-width: min(100%, 9.5rem);
   }
 }
 

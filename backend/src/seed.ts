@@ -658,7 +658,11 @@ async function main() {
   ];
   const products = await Promise.all(
     productDefs.map((p) =>
-      prisma.product.upsert({ where: { code: p.code }, update: {}, create: p }),
+      prisma.product.upsert({
+        where: { code: p.code },
+        update: { nameEn: p.nameEn, nameAr: p.nameAr },
+        create: p,
+      }),
     ),
   );
   const productByCode = new Map(products.map((p) => [p.code, p]));
@@ -709,19 +713,50 @@ async function main() {
 
     await prisma.entityBrief.upsert({
       where: { businessEntityId: atlas.id },
-      update: {},
+      update: {
+        verdictEn:
+          "Growing — revenue is at 57% of 2025 by mid-year, but two service activations (Digital Document, Absher Business) are blocked and need executive cover.",
+        verdictAr:
+          "نامٍ — الإيرادات عند 57% من إجمالي 2025 بحلول منتصف العام، لكن تفعيل خدمتين (الوثيقة الرقمية، أبشر أعمال) متوقف ويحتاج غطاءً تنفيذيًا.",
+        achievementsEn:
+          "Closed 21.4M SAR in 2025 and kept the 2026 run-rate ahead of plan. Expanded from 4 to 7 active services without a relationship reset.",
+        achievementsAr:
+          "أُغلقت صفقات بقيمة 21.4 مليون ريال في 2025، واستمر معدل 2026 أعلى من الخطة. توسّع من 4 إلى 7 خدمات نشطة دون إعادة ضبط العلاقة.",
+        challengesEn:
+          "Digital Document and Absher Business activations are stuck in compliance review. Needs an executive escalation to unblock before Q3.",
+        challengesAr:
+          "تفعيل الوثيقة الرقمية وأبشر أعمال عالق في مراجعة الامتثال. يحتاج تصعيدًا تنفيذيًا لإزالة العائق قبل الربع الثالث.",
+        growthEn:
+          "Qiwa onboarding planned for Q3.\nExpansion conversation for two additional branches once Digital Document unblocks.",
+        growthAr:
+          "تخطيط ضم قوى في الربع الثالث.\nمحادثة توسع لفرعين إضافيين بعد فتح الوثيقة الرقمية.",
+        cadenceEn: "Monthly business review, quarterly executive touchpoint.",
+        cadenceAr: "مراجعة أعمال شهرية، ونقطة تواصل تنفيذية ربع سنوية.",
+        nextStepEn: "Unblock Digital Document + Absher Business activation; confirm Q3 expansion review date.",
+        nextStepAr: "إلغاء حظر تفعيل الوثيقة الرقمية + أبشر أعمال؛ تأكيد موعد مراجعة التوسع في الربع الثالث.",
+      },
       create: {
         businessEntityId: atlas.id,
         verdictEn:
           "Growing — revenue is at 57% of 2025 by mid-year, but two service activations (Digital Document, Absher Business) are blocked and need executive cover.",
+        verdictAr:
+          "نامٍ — الإيرادات عند 57% من إجمالي 2025 بحلول منتصف العام، لكن تفعيل خدمتين (الوثيقة الرقمية، أبشر أعمال) متوقف ويحتاج غطاءً تنفيذيًا.",
         achievementsEn:
           "Closed 21.4M SAR in 2025 and kept the 2026 run-rate ahead of plan. Expanded from 4 to 7 active services without a relationship reset.",
+        achievementsAr:
+          "أُغلقت صفقات بقيمة 21.4 مليون ريال في 2025، واستمر معدل 2026 أعلى من الخطة. توسّع من 4 إلى 7 خدمات نشطة دون إعادة ضبط العلاقة.",
         challengesEn:
           "Digital Document and Absher Business activations are stuck in compliance review. Needs an executive escalation to unblock before Q3.",
+        challengesAr:
+          "تفعيل الوثيقة الرقمية وأبشر أعمال عالق في مراجعة الامتثال. يحتاج تصعيدًا تنفيذيًا لإزالة العائق قبل الربع الثالث.",
         growthEn:
           "Qiwa onboarding planned for Q3.\nExpansion conversation for two additional branches once Digital Document unblocks.",
+        growthAr:
+          "تخطيط ضم قوى في الربع الثالث.\nمحادثة توسع لفرعين إضافيين بعد فتح الوثيقة الرقمية.",
         cadenceEn: "Monthly business review, quarterly executive touchpoint.",
+        cadenceAr: "مراجعة أعمال شهرية، ونقطة تواصل تنفيذية ربع سنوية.",
         nextStepEn: "Unblock Digital Document + Absher Business activation; confirm Q3 expansion review date.",
+        nextStepAr: "إلغاء حظر تفعيل الوثيقة الرقمية + أبشر أعمال؛ تأكيد موعد مراجعة التوسع في الربع الثالث.",
         updatedById: admin.id,
         reviewedAt: atHour(-3, 9, 0),
       },

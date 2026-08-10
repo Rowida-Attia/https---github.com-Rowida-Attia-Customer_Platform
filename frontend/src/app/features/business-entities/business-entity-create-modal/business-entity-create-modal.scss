@@ -2,6 +2,17 @@
   color: var(--color-danger);
 }
 
+// Keep long metric labels readable in a 3-column row without dropping fields.
+.form-field label {
+  font-size: var(--text-xs);
+  line-height: 1.3;
+  min-height: 2.6em;
+}
+
+.form-row .form-field {
+  min-width: 0;
+}
+
 h4 {
   display: flex;
   align-items: center;
