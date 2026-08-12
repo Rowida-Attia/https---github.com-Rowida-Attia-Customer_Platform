@@ -70,6 +70,9 @@ export function translateAuditSummary(
   if (params['name'] === 'audit.anAttendee') {
     params['name'] = translate.instant('audit.anAttendee');
   }
+  if (params['name'] === 'audit.aProduct') {
+    params['name'] = translate.instant('audit.aProduct');
+  }
   return translate.instant(summary.key, params);
 }
 
@@ -92,6 +95,27 @@ export function summarizeAudit(audit: AuditLike, previous?: AuditLike | null): A
     if (audit.action === 'CREATE') return { key: 'audit.addedAttendee', params: { name } };
     if (audit.action === 'DELETE') return { key: 'audit.removedAttendee', params: { name } };
     return { key: 'audit.updatedAttendee', params: { name } };
+  }
+
+  if ('brief' in changes) {
+    const brief = changes['brief'] as { fields?: Record<string, unknown> };
+    const keys = Object.keys(brief.fields ?? {});
+    if (keys.some((k) => k.startsWith('health'))) {
+      return { key: 'audit.updatedHealth' };
+    }
+    return { key: 'audit.updatedBrief' };
+  }
+
+  if ('revenue' in changes) {
+    return { key: 'audit.updatedRevenue' };
+  }
+
+  if ('product' in changes) {
+    const product = changes['product'] as { name?: string };
+    const name = product.name ? `“${product.name}”` : 'audit.aProduct';
+    if (audit.action === 'CREATE') return { key: 'audit.addedProduct', params: { name } };
+    if (audit.action === 'DELETE') return { key: 'audit.removedProduct', params: { name } };
+    return { key: 'audit.updatedProduct', params: { name } };
   }
 
   if ('groups' in changes) {
@@ -139,9 +163,29 @@ export function summarizeAudit(audit: AuditLike, previous?: AuditLike | null): A
   if (before) {
     const moved = keys
       .filter((key) => key in FIELD_LABELS)
-      .filter((key) => JSON.stringify(changes[key]) !== JSON.stringify(before[key]))
+      .filter((key) => {
+        const afterVal = changes[key];
+        // Skip nested before/after wrappers and the `fields` meta key
+        if (key === 'fields') return false;
+        if (
+          afterVal &&
+          typeof afterVal === 'object' &&
+          (('before' in afterVal && 'after' in afterVal) || ('from' in afterVal && 'to' in afterVal))
+        ) {
+          return true;
+        }
+        return JSON.stringify(afterVal) !== JSON.stringify(before[key]);
+      })
       .map((key) => FIELD_LABELS[key]);
     if (moved.length > 0) return { key: 'audit.updatedFields', fieldLabelKeys: moved };
+  }
+
+  // New explicit fields map
+  if (changes['fields'] && typeof changes['fields'] === 'object') {
+    const fieldKeys = Object.keys(changes['fields'] as object)
+      .filter((key) => key in FIELD_LABELS)
+      .map((key) => FIELD_LABELS[key]);
+    if (fieldKeys.length > 0) return { key: 'audit.updatedFields', fieldLabelKeys: fieldKeys };
   }
 
   return { key: 'audit.updatedDetails' };

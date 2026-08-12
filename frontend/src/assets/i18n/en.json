@@ -256,7 +256,30 @@
       "strategicAlignment": "Strategic Alignment",
       "customerBudgetSize": "Customer Budget Size",
       "points": "Points",
-      "classification": "Classification"
+      "classification": "Classification",
+      "satisfactionScore": "Satisfaction Score",
+      "maintainedData": "Maintained data",
+      "position": "Position",
+      "attendee": "Attendee",
+      "group": "Group",
+      "product": "Product",
+      "productStatus": "Product status",
+      "productNotes": "Product notes",
+      "verdict": "CEO Brief",
+      "achievements": "Key achievements",
+      "challenges": "Challenges",
+      "growth": "Growth opportunities",
+      "experience": "Experience",
+      "cadence": "Cadence",
+      "engagement": "Product engagement",
+      "nextStep": "Next step",
+      "healthOverride": "Relationship Health",
+      "healthOverrideReason": "Health override reason",
+      "yoyProgressOverride": "YoY Progress",
+      "ytdYear": "YTD year",
+      "ytdAmount": "Revenue (YTD)",
+      "priorYear": "Prior year",
+      "priorYearAmount": "Prior year revenue"
     },
     "taskStatus": {
       "OPEN": "Open",
@@ -362,7 +385,14 @@
     "classificationChanged": "changed classification from {{from}} to {{to}}",
     "deletedEntity": "deleted this record",
     "updatedMaintainedData": "updated the maintained data",
-    "updatedFields": "updated {{fields}}"
+    "updatedFields": "updated {{fields}}",
+    "aProduct": "a product",
+    "updatedBrief": "updated the briefing narrative",
+    "updatedHealth": "updated relationship health",
+    "updatedRevenue": "updated revenue",
+    "addedProduct": "added product {{name}}",
+    "removedProduct": "removed product {{name}}",
+    "updatedProduct": "updated product {{name}}"
   },
   "entities": {
     "list": {
@@ -431,6 +461,7 @@
         "priorYearNotReported": "Prior year not reported",
         "yoyProgress": "YoY Progress",
         "targetMidYear": "On track for mid-year target",
+        "yoyEmpty": "Set YoY progress for this account",
         "addYtdAndPrior": "Add YTD and prior-year revenue to see progress",
         "customerBudget": "Customer Budget",
         "productBreadth": "Product Breadth",
@@ -445,11 +476,7 @@
       },
       "engagement": {
         "title": "Product Engagement",
-        "add": "Add",
-        "emptyProducts": "No products linked yet.",
-        "removeProduct": "Remove product",
-        "selectProduct": "Select a product…",
-        "done": "Done",
+        "emptyProducts": "No product engagement notes yet.",
         "activeCount": "{{count}} active",
         "blockedCount": "{{count}} blocked"
       },
@@ -513,18 +540,39 @@
         "action": "Action",
         "change": "Change",
         "changedBy": "Changed By",
-        "when": "When"
+        "when": "When",
+        "previous": "Previous version",
+        "updated": "Updated version"
       },
       "briefing": {
         "loading": "Loading briefing…"
+      },
+      "healthModal": {
+        "title": "Edit Relationship Health",
+        "status": "Status",
+        "save": "Save"
       },
       "revenueModal": {
         "title": "Edit Revenue",
         "priorYear": "Prior Year",
         "priorYearTotal": "Prior Year Total",
         "ytdYear": "YTD Year",
-        "ytdTotal": "YTD Total",
+        "ytdTotal": "{{year}} Total (YTD)",
         "save": "Save"
+      },
+      "yoyModal": {
+        "title": "Edit YoY Progress",
+        "percent": "Progress",
+        "save": "Save"
+      },
+      "revenueHistoryModal": {
+        "title": "Revenue History",
+        "editTitle": "Edit {{year}} Revenue",
+        "empty": "No revenue history recorded.",
+        "year": "Year",
+        "amount": "Amount",
+        "ytdBadge": "YTD",
+        "close": "Close"
       },
       "historyModal": {
         "empty": "No history recorded.",
@@ -849,6 +897,7 @@
       "time": "Time",
       "duration": "Duration",
       "format": "Format",
+      "meetingDetails": "Meeting Details",
       "meetingAgenda": "Meeting Agenda",
       "loadingAgenda": "Loading agenda...",
       "noAgendaYet": "No agenda added yet.",
@@ -1080,6 +1129,8 @@
       "verdictSaveFailed": "Failed to save the CEO brief. Please try again.",
       "sectionSaveFailed": "Failed to save this section. Please try again.",
       "revenueSaveFailed": "Failed to save revenue. Please try again.",
+      "yoySaveFailed": "Failed to save YoY progress. Please try again.",
+      "healthSaveFailed": "Failed to save relationship health. Please try again.",
       "productAddFailed": "Failed to add the product. Please try again.",
       "productStatusFailed": "Failed to update the product status. Please try again.",
       "productRemoveFailed": "Failed to remove the product. Please try again.",

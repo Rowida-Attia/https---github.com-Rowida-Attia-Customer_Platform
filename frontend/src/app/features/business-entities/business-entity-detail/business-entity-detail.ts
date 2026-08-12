@@ -14,9 +14,9 @@ import {
   BusinessEntityAudit,
   BusinessEntityBriefing,
   BusinessEntityType,
-  EntityProductStatus,
   Product,
   RelationshipHealth,
+  RevenuePeriod,
 } from '../../../core/models/business-entity.model';
 import { Group } from '../../../core/models/group.model';
 import { canEditEntity, myGroupIds } from '../../../core/utils/group-access.util';
@@ -37,6 +37,12 @@ import {
   buildFieldEntries,
   formatHistoryValue,
 } from '../field-history.util';
+import {
+  AuditDiffRow,
+  ComponentHistoryKey,
+  buildAuditDiffRows,
+  buildComponentHistoryEntries,
+} from '../audit-diff.util';
 import { EntityRowStyle, classificationLabel, rowStyleFor, typeLabel } from '../entity-presentation.util';
 import {
   previousSnapshot,
@@ -59,7 +65,7 @@ interface FieldHistoryModalState {
   entries: FieldHistoryEntry[];
 }
 
-type NarrativeSection = 'achievements' | 'challenges' | 'growth' | 'experience' | 'cadence';
+type NarrativeSection = 'achievements' | 'challenges' | 'growth' | 'experience' | 'cadence' | 'engagement';
 
 type NarrativeKey =
   | 'achievementsEn'
@@ -71,7 +77,9 @@ type NarrativeKey =
   | 'experienceEn'
   | 'experienceAr'
   | 'cadenceEn'
-  | 'cadenceAr';
+  | 'cadenceAr'
+  | 'engagementEn'
+  | 'engagementAr';
 
 @Component({
   selector: 'app-business-entity-detail',
@@ -98,7 +106,6 @@ export class BusinessEntityDetail implements OnInit {
   readonly briefing = signal<BusinessEntityBriefing | null>(null);
   readonly audits = signal<BusinessEntityAudit[]>([]);
   readonly allGroups = signal<Group[]>([]);
-  readonly catalog = signal<Product[]>([]);
   readonly loading = signal(true);
   readonly errorMessage = signal<string | null>(null);
   readonly successMessage = signal<string | null>(null);
@@ -120,12 +127,21 @@ export class BusinessEntityDetail implements OnInit {
   readonly revenueEditing = signal(false);
   readonly revenueDraft = signal({ ytdYear: 0, ytdAmount: 0, priorYear: 0, priorYearAmount: 0 });
 
-  // --- Product basket editing ---
-  readonly addProductOpen = signal(false);
-  readonly addProductForm = signal<{ productId: string; status: EntityProductStatus }>({
-    productId: '',
-    status: 'ACTIVE',
-  });
+  // --- YoY progress editing (percentage input; bar is display-only) ---
+  readonly yoyEditing = signal(false);
+  readonly yoyDraft = signal<number>(0);
+  readonly yoySaveError = signal<string | null>(null);
+
+  // --- Revenue history (all last years) ---
+  readonly revenueHistoryOpen = signal(false);
+  readonly revenueHistory = signal<RevenuePeriod[]>([]);
+  readonly revenuePeriodEditing = signal<RevenuePeriod | null>(null);
+  readonly revenuePeriodAmountDraft = signal(0);
+
+  // --- Relationship health editing ---
+  readonly healthEditing = signal(false);
+  readonly healthDraft = signal<RelationshipHealth>('STABLE');
+  readonly healthOptions: RelationshipHealth[] = ['GROWING', 'STABLE', 'AT_RISK'];
 
   readonly saving = signal(false);
   /** Profile is Operator-only for now; Exec/Ops toggle is hidden. */
@@ -174,14 +190,12 @@ export class BusinessEntityDetail implements OnInit {
       audits: this.entitiesService.getAudit(this.entityId),
       groups: this.groupsService.list(),
       briefing: this.entitiesService.getBriefing(this.entityId),
-      catalog: this.entitiesService.listProductCatalog(),
     }).subscribe({
-      next: ({ entity, audits, groups, briefing, catalog }) => {
+      next: ({ entity, audits, groups, briefing }) => {
         this.entity.set(entity);
         this.audits.set(audits);
         this.allGroups.set(groups);
         this.briefing.set(briefing);
-        this.catalog.set(catalog);
         this.loading.set(false);
       },
       error: () => {
@@ -248,11 +262,6 @@ export class BusinessEntityDetail implements OnInit {
     return canEditEntity(entity, this.auth.isAdmin(), memberGroupIds);
   }
 
-  availableCatalogProducts(): Product[] {
-    const usedIds = new Set(this.briefing()?.basket.products.map((p) => p.productId) ?? []);
-    return this.catalog().filter((p) => !usedIds.has(p.id));
-  }
-
   openAssignGroupModal(): void {
     this.assignGroupModalOpen.set(true);
   }
@@ -274,6 +283,12 @@ export class BusinessEntityDetail implements OnInit {
     );
   }
 
+  /** Flattened audit rows with Previous / Updated columns (locale-aware). */
+  auditDiffRows(): AuditDiffRow[] {
+    this.locale.locale();
+    return buildAuditDiffRows(this.audits(), this.translate);
+  }
+
   /** Only show the history arrow once the value has actually changed at least once. */
   hasFieldHistory(field: HistoryFieldKey): boolean {
     const entity = this.entity();
@@ -281,11 +296,50 @@ export class BusinessEntityDetail implements OnInit {
     return buildFieldEntries(entity, field, this.audits()).length > 1;
   }
 
+  hasComponentHistory(key: ComponentHistoryKey): boolean {
+    return buildComponentHistoryEntries(key, this.audits()).length > 1;
+  }
+
+  /** History for the active-locale narrative/verdict field. */
+  hasNarrativeHistory(section: NarrativeSection | 'verdict'): boolean {
+    if (section === 'verdict') {
+      return this.hasComponentHistory(this.verdictField());
+    }
+    return this.hasComponentHistory(this.narrativeKey(section) as ComponentHistoryKey);
+  }
+
   openHistory(field: HistoryFieldKey, fieldLabelKey: string): void {
     const entity = this.entity();
     if (!entity) return;
     const entries = buildFieldEntries(entity, field, this.audits());
     this.historyModal.set({ fieldLabelKey, entries });
+  }
+
+  openComponentHistory(key: ComponentHistoryKey, fieldLabelKey: string): void {
+    const entries = buildComponentHistoryEntries(key, this.audits()).map((entry) => ({
+      value: entry.value,
+      changedBy: entry.changedBy,
+      timestamp: entry.timestamp,
+      isInitial: entry.isInitial,
+    }));
+    this.historyModal.set({ fieldLabelKey, entries });
+  }
+
+  openNarrativeHistory(section: NarrativeSection | 'verdict'): void {
+    if (section === 'verdict') {
+      this.openComponentHistory(this.verdictField(), 'presentation.fieldLabels.verdict');
+      return;
+    }
+    const key = this.narrativeKey(section) as ComponentHistoryKey;
+    const labelMap: Record<NarrativeSection, string> = {
+      achievements: 'presentation.fieldLabels.achievements',
+      challenges: 'presentation.fieldLabels.challenges',
+      growth: 'presentation.fieldLabels.growth',
+      experience: 'presentation.fieldLabels.experience',
+      cadence: 'presentation.fieldLabels.cadence',
+      engagement: 'presentation.fieldLabels.engagement',
+    };
+    this.openComponentHistory(key, labelMap[section]);
   }
 
   closeHistory(): void {
@@ -374,6 +428,20 @@ export class BusinessEntityDetail implements OnInit {
     return this.sanitizer.bypassSecurityTrustHtml(formatNarrativeToHtml(this.narrativeValue(section)));
   }
 
+  /**
+   * Product Engagement falls back to the linked basket as bullet markup when the
+   * freeform engagement narrative has not been written yet.
+   */
+  engagementMarkup(): string {
+    const saved = this.narrativeValue('engagement');
+    if (saved) return saved;
+    return this.productBasketMarkup();
+  }
+
+  engagementHtml(): SafeHtml {
+    return this.sanitizer.bypassSecurityTrustHtml(formatNarrativeToHtml(this.engagementMarkup()));
+  }
+
   startNarrativeEdit(section: NarrativeSection): void {
     this.narrativeEditing.set(this.narrativeKey(section));
     // Wait for the contenteditable view to mount inside the ng-template outlet.
@@ -436,10 +504,25 @@ export class BusinessEntityDetail implements OnInit {
     return product.nameEn;
   }
 
+  private productBasketMarkup(): string {
+    const products = this.briefing()?.basket.products ?? [];
+    if (products.length === 0) return '';
+    return products
+      .map((item) => {
+        const name = this.productName(item.product);
+        if (item.status === 'BLOCKED') return `- {navy}**${name}**{/}`;
+        if (item.status === 'PLANNED') return `- {muted}${name}{/}`;
+        return `- ${name}`;
+      })
+      .join('\n');
+  }
+
   private hydrateNarrativeEditor(section: NarrativeSection): void {
     const el = this.narrativeEditorEl?.nativeElement;
     if (!el) return;
-    const html = formatNarrativeToHtml(this.narrativeValue(section));
+    const source =
+      section === 'engagement' ? this.engagementMarkup() : this.narrativeValue(section);
+    const html = formatNarrativeToHtml(source);
     el.innerHTML = html || '<p><br></p>';
     el.focus();
   }
@@ -453,14 +536,41 @@ export class BusinessEntityDetail implements OnInit {
     document.execCommand(command);
   }
 
+  // --- Relationship health ---
+
+  startHealthEdit(): void {
+    this.healthDraft.set(this.briefing()?.health ?? 'STABLE');
+    this.healthEditing.set(true);
+  }
+
+  cancelHealthEdit(): void {
+    this.healthEditing.set(false);
+  }
+
+  saveHealth(): void {
+    this.saving.set(true);
+    this.entitiesService.saveBrief(this.entityId, { healthOverride: this.healthDraft() }).subscribe({
+      next: () => {
+        this.saving.set(false);
+        this.healthEditing.set(false);
+        this.refreshBriefingOnly();
+      },
+      error: () => {
+        this.saving.set(false);
+        this.errorMessage.set('errors.entities.healthSaveFailed');
+      },
+    });
+  }
+
   // --- Revenue ---
 
   startRevenueEdit(): void {
     const revenue = this.briefing()?.revenue;
     const currentYear = new Date().getFullYear();
+    // Edit current year (YTD) only; prior year is preserved unchanged for YoY.
     this.revenueDraft.set({
-      ytdYear: revenue?.ytdYear ?? currentYear,
-      ytdAmount: revenue?.ytdAmount ?? 0,
+      ytdYear: currentYear,
+      ytdAmount: revenue?.ytdYear === currentYear ? (revenue?.ytdAmount ?? 0) : 0,
       priorYear: revenue?.priorYear ?? currentYear - 1,
       priorYearAmount: revenue?.priorYearAmount ?? 0,
     });
@@ -471,12 +581,112 @@ export class BusinessEntityDetail implements OnInit {
     this.revenueEditing.set(false);
   }
 
-  saveRevenue(): void {
+  /** Progress bar fill (0–100); values above 100% still show a full bar. */
+  yoyBarWidth(): number {
+    const percent = this.briefing()?.yoyProgress ?? 0;
+    return Math.min(100, Math.max(0, percent));
+  }
+
+  /** Live preview while the YoY modal is open. */
+  yoyModalBarWidth(): number {
+    return Math.min(100, Math.max(0, this.yoyDraft()));
+  }
+
+  canEditYoy(): boolean {
+    return this.canEdit();
+  }
+
+  startYoyEdit(): void {
+    const yoy = this.briefing()?.yoyProgress ?? 0;
+    this.yoyDraft.set(yoy);
+    this.yoySaveError.set(null);
+    if (this.errorMessage() === 'errors.entities.yoySaveFailed') {
+      this.errorMessage.set(null);
+    }
+    this.yoyEditing.set(true);
+  }
+
+  cancelYoyEdit(): void {
+    this.yoyEditing.set(false);
+    this.yoySaveError.set(null);
+  }
+
+  saveYoy(): void {
+    const yoy = this.yoyDraft();
+    if (yoy < 0) return;
+
     this.saving.set(true);
-    this.entitiesService.saveRevenue(this.entityId, this.revenueDraft()).subscribe({
+    this.yoySaveError.set(null);
+    this.entitiesService.saveBrief(this.entityId, { yoyProgressOverride: yoy }).subscribe({
       next: () => {
         this.saving.set(false);
-        this.revenueEditing.set(false);
+        this.yoyEditing.set(false);
+        this.yoySaveError.set(null);
+        this.refreshBriefingOnly();
+      },
+      error: () => {
+        this.saving.set(false);
+        this.yoySaveError.set('errors.entities.yoySaveFailed');
+      },
+    });
+  }
+
+  saveRevenue(): void {
+    const currentYear = new Date().getFullYear();
+    const draft = this.revenueDraft();
+    this.saving.set(true);
+    this.entitiesService
+      .saveRevenue(this.entityId, {
+        ...draft,
+        ytdYear: currentYear,
+        priorYear: draft.priorYear || currentYear - 1,
+      })
+      .subscribe({
+        next: () => {
+          this.saving.set(false);
+          this.revenueEditing.set(false);
+          this.refreshBriefingOnly();
+        },
+        error: () => {
+          this.saving.set(false);
+          this.errorMessage.set('errors.entities.revenueSaveFailed');
+        },
+      });
+  }
+
+  openRevenueHistory(): void {
+    this.revenueHistoryOpen.set(true);
+    this.entitiesService.getRevenueHistory(this.entityId).subscribe({
+      next: (periods) => {
+        const sorted = [...periods].sort((a, b) => b.year - a.year || (b.isYtd ? 1 : -1));
+        this.revenueHistory.set(sorted);
+      },
+    });
+  }
+
+  closeRevenueHistory(): void {
+    this.revenueHistoryOpen.set(false);
+    this.revenuePeriodEditing.set(null);
+  }
+
+  startRevenuePeriodEdit(period: RevenuePeriod): void {
+    this.revenuePeriodEditing.set(period);
+    this.revenuePeriodAmountDraft.set(period.amountSar);
+  }
+
+  cancelRevenuePeriodEdit(): void {
+    this.revenuePeriodEditing.set(null);
+  }
+
+  saveRevenuePeriodEdit(): void {
+    const period = this.revenuePeriodEditing();
+    if (!period) return;
+    this.saving.set(true);
+    this.entitiesService.updateRevenuePeriod(this.entityId, period.id, this.revenuePeriodAmountDraft()).subscribe({
+      next: (updated) => {
+        this.saving.set(false);
+        this.revenuePeriodEditing.set(null);
+        this.revenueHistory.set(this.revenueHistory().map((p) => (p.id === updated.id ? updated : p)));
         this.refreshBriefingOnly();
       },
       error: () => {
@@ -486,53 +696,21 @@ export class BusinessEntityDetail implements OnInit {
     });
   }
 
-  // --- Product basket ---
-
-  startAddProduct(): void {
-    const firstAvailable = this.availableCatalogProducts()[0];
-    this.addProductForm.set({ productId: firstAvailable?.id ?? '', status: 'ACTIVE' });
-    this.addProductOpen.set(true);
-  }
-
-  cancelAddProduct(): void {
-    this.addProductOpen.set(false);
-  }
-
-  submitAddProduct(): void {
-    const form = this.addProductForm();
-    if (!form.productId) return;
-    this.saving.set(true);
-    this.entitiesService.upsertEntityProduct(this.entityId, form).subscribe({
-      next: () => {
-        this.saving.set(false);
-        const firstAvailable = this.availableCatalogProducts().find((p) => p.id !== form.productId);
-        this.addProductForm.set({ productId: firstAvailable?.id ?? '', status: 'ACTIVE' });
-        this.refreshBriefingOnly();
-      },
-      error: () => {
-        this.saving.set(false);
-        this.errorMessage.set('errors.entities.productAddFailed');
-      },
-    });
-  }
-
-  setProductStatus(productId: string, status: EntityProductStatus): void {
-    this.entitiesService.upsertEntityProduct(this.entityId, { productId, status }).subscribe({
-      next: () => this.refreshBriefingOnly(),
-      error: () => this.errorMessage.set('errors.entities.productStatusFailed'),
-    });
-  }
-
-  removeProduct(productId: string): void {
-    this.entitiesService.removeEntityProduct(this.entityId, productId).subscribe({
-      next: () => this.refreshBriefingOnly(),
-      error: () => this.errorMessage.set('errors.entities.productRemoveFailed'),
-    });
+  revenuePeriodEditTitle(): string {
+    const period = this.revenuePeriodEditing();
+    if (!period) return '';
+    return this.translate.instant('entities.detail.revenueHistoryModal.editTitle', { year: period.year });
   }
 
   private refreshBriefingOnly(): void {
-    this.entitiesService.getBriefing(this.entityId).subscribe({
-      next: (briefing) => this.briefing.set(briefing),
+    forkJoin({
+      briefing: this.entitiesService.getBriefing(this.entityId),
+      audits: this.entitiesService.getAudit(this.entityId),
+    }).subscribe({
+      next: ({ briefing, audits }) => {
+        this.briefing.set(briefing);
+        this.audits.set(audits);
+      },
     });
   }
 }

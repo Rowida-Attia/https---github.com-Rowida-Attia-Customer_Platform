@@ -34,6 +34,7 @@ import {
 import { Modal, ModalFooter } from '../../../shared/components/modal/modal';
 import { DatePicker } from '../../../shared/components/date-picker/date-picker';
 import { TimePicker } from '../../../shared/components/time-picker/time-picker';
+import { RichTextEditor } from '../../../shared/components/rich-text-editor/rich-text-editor';
 
 function toDateInputValue(date: Date): string {
   const year = date.getFullYear();
@@ -133,7 +134,16 @@ interface LocalAttachment {
 
 @Component({
   selector: 'app-communication-create-modal',
-  imports: [ReactiveFormsModule, FormsModule, TranslateModule, Modal, ModalFooter, DatePicker, TimePicker],
+  imports: [
+    ReactiveFormsModule,
+    FormsModule,
+    TranslateModule,
+    Modal,
+    ModalFooter,
+    DatePicker,
+    TimePicker,
+    RichTextEditor,
+  ],
   templateUrl: './communication-create-modal.html',
   styleUrl: './communication-create-modal.scss',
 })

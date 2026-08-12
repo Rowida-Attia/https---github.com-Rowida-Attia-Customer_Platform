@@ -461,10 +461,15 @@ model EntityBrief {
   experienceAr         String?
   cadenceEn            String?
   cadenceAr            String?
+  /** Freeform Product Engagement card body (bold / colors / bullets). */
+  engagementEn         String?
+  engagementAr         String?
   nextStepEn           String?
   nextStepAr           String?
   healthOverride       RelationshipHealth?
   healthOverrideReason String?
+  /** Owner-entered YoY progress % — independent of revenue YTD / prior-year math. */
+  yoyProgressOverride  Float?
   reviewedAt           DateTime?
   updatedAt            DateTime            @updatedAt
   updatedById          String?

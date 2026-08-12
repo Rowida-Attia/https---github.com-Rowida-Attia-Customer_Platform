@@ -19,9 +19,50 @@
           </span>
         }
         <div>
-          <h3 [id]="titleId">{{ title | translate }}</h3>
-          @if (subtitle) {
-            <p class="modal-subtitle">{{ subtitle | translate }}</p>
+          <h3 [id]="titleId">
+            @if (titleLink) {
+              <a class="modal-title-link" [routerLink]="titleLink" (click)="close()">{{ title | translate }}</a>
+            } @else {
+              {{ title | translate }}
+            }
+          </h3>
+          @if (subtitle || subtitleMeta) {
+            <div class="modal-subtitle-row">
+              @if (subtitle) {
+                <p class="modal-subtitle">{{ subtitle | translate }}</p>
+              }
+              @if (subtitleMeta; as meta) {
+                @for (item of meta; track item.icon + item.text) {
+                  @let itemTitle = item.titleKey ? (item.titleKey | translate) : item.title;
+                  @if (item.href) {
+                    <a
+                      class="modal-subtitle-meta__item modal-subtitle-meta__item--action"
+                      [href]="item.href"
+                      [attr.title]="itemTitle || null"
+                      [attr.dir]="item.dir ?? null"
+                    >
+                      <i class="pi {{ item.icon }}" aria-hidden="true"></i>
+                      <span>{{ item.text }}</span>
+                    </a>
+                  } @else if (item.action === 'copy') {
+                    <button
+                      type="button"
+                      class="modal-subtitle-meta__item modal-subtitle-meta__item--action"
+                      [attr.title]="itemTitle || null"
+                      (click)="copyMeta(item.text)"
+                    >
+                      <i class="pi {{ item.icon }}" aria-hidden="true"></i>
+                      <span [attr.dir]="item.dir ?? null">{{ item.text }}</span>
+                    </button>
+                  } @else {
+                    <span class="modal-subtitle-meta__item" [attr.title]="itemTitle || null">
+                      <i class="pi {{ item.icon }}" aria-hidden="true"></i>
+                      <span [attr.dir]="item.dir ?? null">{{ item.text }}</span>
+                    </span>
+                  }
+                }
+              }
+            </div>
           }
         </div>
       </div>

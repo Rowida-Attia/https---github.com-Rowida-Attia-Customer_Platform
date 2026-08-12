@@ -152,10 +152,13 @@ export interface EntityBrief {
   experienceAr?: string | null;
   cadenceEn?: string | null;
   cadenceAr?: string | null;
+  engagementEn?: string | null;
+  engagementAr?: string | null;
   nextStepEn?: string | null;
   nextStepAr?: string | null;
   healthOverride?: RelationshipHealth | null;
   healthOverrideReason?: string | null;
+  yoyProgressOverride?: number | null;
   reviewedAt?: string | null;
   updatedAt?: string | null;
   updatedBy?: { id: string; name: string } | null;
@@ -186,6 +189,8 @@ export interface BusinessEntityBriefing {
   health: RelationshipHealth;
   healthIsOverride: boolean;
   derivedHealth: RelationshipHealth;
+  /** Owner-entered YoY progress %; not derived from revenue. */
+  yoyProgress: number | null;
   revenue: {
     ytdAmount: number | null;
     ytdYear: number | null;

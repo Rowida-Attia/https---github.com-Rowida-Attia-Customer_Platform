@@ -711,6 +711,27 @@ async function main() {
       },
     });
 
+    // Nine more full years (2016–2024) so the "Revenue history" popup has a
+    // decade of trend data to show, not just the current + prior year pair.
+    const historicalRevenue: { year: number; amountSar: number }[] = [
+      { year: 2016, amountSar: 6_100_000 },
+      { year: 2017, amountSar: 7_300_000 },
+      { year: 2018, amountSar: 8_600_000 },
+      { year: 2019, amountSar: 9_900_000 },
+      { year: 2020, amountSar: 9_150_000 }, // pandemic-year dip
+      { year: 2021, amountSar: 11_400_000 },
+      { year: 2022, amountSar: 14_050_000 },
+      { year: 2023, amountSar: 16_800_000 },
+      { year: 2024, amountSar: 19_200_000 },
+    ];
+    for (const { year, amountSar } of historicalRevenue) {
+      await prisma.revenuePeriod.upsert({
+        where: { businessEntityId_year_isYtd: { businessEntityId: atlas.id, year, isYtd: false } },
+        update: {},
+        create: { businessEntityId: atlas.id, year, amountSar, isYtd: false },
+      });
+    }
+
     await prisma.entityBrief.upsert({
       where: { businessEntityId: atlas.id },
       update: {

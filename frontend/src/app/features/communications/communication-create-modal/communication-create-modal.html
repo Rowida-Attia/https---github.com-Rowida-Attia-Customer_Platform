@@ -116,12 +116,12 @@
 
         <div class="form-field">
           <label for="keyPoints">{{ 'communications.form.meetingAgenda' | translate }}</label>
-          <textarea
+          <app-rich-text-editor
             id="keyPoints"
             formControlName="keyPoints"
-            rows="3"
             [placeholder]="'communications.form.agendaPlaceholder' | translate"
-          ></textarea>
+            [hint]="'communications.form.agendaEditorHint' | translate"
+          />
         </div>
       }
 

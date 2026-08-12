@@ -1,0 +1,53 @@
+<div class="rte" [class.rte--disabled]="disabled">
+  <div class="rte__toolbar" role="toolbar" [attr.aria-label]="'common.aria.textFormatting' | translate">
+    <button
+      type="button"
+      class="rte__btn"
+      [disabled]="disabled"
+      (mousedown)="$event.preventDefault()"
+      (click)="formatBold()"
+      [title]="'common.aria.bold' | translate"
+      [attr.aria-label]="'common.aria.bold' | translate"
+    >
+      <strong>B</strong>
+    </button>
+    <button
+      type="button"
+      class="rte__btn"
+      [disabled]="disabled"
+      (mousedown)="$event.preventDefault()"
+      (click)="formatBullet()"
+      [title]="'common.aria.bulletList' | translate"
+      [attr.aria-label]="'common.aria.bulletList' | translate"
+    >
+      <i class="pi pi-list" aria-hidden="true"></i>
+    </button>
+    <span class="rte__sep" aria-hidden="true"></span>
+    @for (color of colorOptions; track color) {
+      <button
+        type="button"
+        class="rte__swatch rte__swatch--{{ color }}"
+        [disabled]="disabled"
+        (mousedown)="$event.preventDefault()"
+        (click)="formatColor(color)"
+        [title]="'common.aria.color' | translate: { color: color }"
+        [attr.aria-label]="'common.aria.applyColor' | translate: { color: color }"
+      ></button>
+    }
+  </div>
+  <div
+    #editorEl
+    class="rte__editor rich-text-content"
+    [attr.id]="id || null"
+    [attr.contenteditable]="!disabled"
+    role="textbox"
+    aria-multiline="true"
+    [attr.aria-label]="ariaLabel || placeholder"
+    [attr.data-placeholder]="placeholder"
+    (input)="onInput()"
+    (blur)="onBlur()"
+  ></div>
+  @if (hint) {
+    <p class="rte__hint">{{ hint }}</p>
+  }
+</div>

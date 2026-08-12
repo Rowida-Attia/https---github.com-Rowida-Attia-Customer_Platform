@@ -54,9 +54,30 @@ export function buildFieldEntries(
     } catch {
       continue;
     }
-    if (!(field in changes)) continue;
 
-    const value = changes[field];
+    // Prefer explicit before/after under `fields` when present; fall back to
+    // top-level snapshot keys used by older audits.
+    let value: unknown;
+    const nested = changes['fields'];
+    if (nested && typeof nested === 'object' && field in (nested as object)) {
+      const pair = (nested as Record<string, { after?: unknown; to?: unknown }>)[field];
+      value = pair?.after !== undefined ? pair.after : pair?.to;
+    } else if (field in changes) {
+      const raw = changes[field];
+      if (
+        raw &&
+        typeof raw === 'object' &&
+        (('after' in raw && 'before' in raw) || ('from' in raw && 'to' in raw))
+      ) {
+        const pair = raw as { after?: unknown; to?: unknown };
+        value = pair.after !== undefined ? pair.after : pair.to;
+      } else {
+        value = raw;
+      }
+    } else {
+      continue;
+    }
+
     if (hasPrevious && JSON.stringify(value) === JSON.stringify(previousValue)) continue;
 
     entries.push({
@@ -95,5 +116,14 @@ export function fieldHistoryCount(
 
 export function formatHistoryValue(value: unknown): string {
   if (value === null || value === undefined || value === '') return '—';
+  if (typeof value === 'string') {
+    const plain = value
+      .replace(/\[(\/?)(b|color(?:=[^\]]+)?)\]/gi, '')
+      .replace(/<[^>]+>/g, '')
+      .replace(/\s+/g, ' ')
+      .trim();
+    if (!plain) return '—';
+    return plain.length > 160 ? `${plain.slice(0, 159)}…` : plain;
+  }
   return `${value}`;
 }

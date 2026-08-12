@@ -14,10 +14,27 @@ import {
   ViewChild,
   inject,
 } from '@angular/core';
+import { RouterLink } from '@angular/router';
 import { TranslateModule } from '@ngx-translate/core';
 
 export type ModalSize = 'sm' | 'md' | 'lg';
 export type ModalTone = 'default' | 'danger';
+
+/** A small icon + text row shown under the subtitle, e.g. contact email/phone. */
+export interface ModalSubtitleMetaItem {
+  icon: string;
+  text: string;
+  /** Set to `ltr` for values like phone numbers that must not mirror in RTL locales. */
+  dir?: 'ltr' | 'rtl';
+  /** Native tooltip (`title`). Prefer `titleKey` when the label is translated. */
+  title?: string;
+  /** i18n key for the native tooltip; rendered via the translate pipe. */
+  titleKey?: string;
+  /** When set, the item is rendered as a link (e.g. `mailto:…`). */
+  href?: string;
+  /** When `copy`, clicking the item copies `text` to the clipboard. */
+  action?: 'copy';
+}
 
 /**
  * Marks the controls the shell docks in the footer. Put it on the buttons
@@ -30,13 +47,17 @@ let nextTitleId = 0;
 
 @Component({
   selector: 'app-modal',
-  imports: [CdkTrapFocus, TranslateModule],
+  imports: [CdkTrapFocus, RouterLink, TranslateModule],
   templateUrl: './modal.html',
   styleUrl: './modal.scss',
 })
 export class Modal implements OnInit, AfterViewInit, OnDestroy {
   @Input({ required: true }) title!: string;
+  /** When set, the title is rendered as a link to this route (e.g. a business entity profile). */
+  @Input() titleLink: string[] | null = null;
   @Input() subtitle: string | null = null;
+  /** Optional icon + text rows shown under the subtitle, e.g. contact email/phone. */
+  @Input() subtitleMeta: ModalSubtitleMetaItem[] | null = null;
   /** PrimeIcons class for the header ornament, e.g. `pi-users`. Omit for none. */
   @Input() icon: string | null = null;
   @Input() size: ModalSize = 'md';
@@ -80,5 +101,22 @@ export class Modal implements OnInit, AfterViewInit, OnDestroy {
 
   close(): void {
     this.closed.emit();
+  }
+
+  protected async copyMeta(text: string): Promise<void> {
+    try {
+      await navigator.clipboard.writeText(text);
+    } catch {
+      // Fallback for environments where the Clipboard API is blocked.
+      const input = this.document.createElement('textarea');
+      input.value = text;
+      input.setAttribute('readonly', '');
+      input.style.position = 'fixed';
+      input.style.opacity = '0';
+      this.document.body.appendChild(input);
+      input.select();
+      this.document.execCommand('copy');
+      this.document.body.removeChild(input);
+    }
   }
 }

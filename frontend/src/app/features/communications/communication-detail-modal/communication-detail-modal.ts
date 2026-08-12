@@ -10,7 +10,6 @@ import {
   CommunicationType,
   MeetingMode,
 } from '../../../core/models/communication.model';
-import { BusinessEntityType } from '../../../core/models/business-entity.model';
 import { Role } from '../../../core/models/user.model';
 import {
   communicationStatusLabel,
@@ -23,19 +22,7 @@ import { MEMBER_AVATAR_COLORS, type BrandSwatch } from '../../../core/utils/bran
 import { CommunicationsService } from '../../../core/services/communications.service';
 import { MeetingMessagesService } from '../../../core/services/meeting-messages.service';
 import { LocaleService } from '../../../core/services/locale.service';
-import { Modal, ModalFooter } from '../../../shared/components/modal/modal';
-
-type AttendeeAudience = 'elm' | 'customer';
-
-interface MeetingAttendee {
-  id: string;
-  name: string;
-  email?: string | null;
-  phone?: string | null;
-  position?: string | null;
-  audience: AttendeeAudience;
-  roleLabelKey?: string;
-}
+import { Modal, ModalFooter, ModalSubtitleMetaItem } from '../../../shared/components/modal/modal';
 
 @Component({
   selector: 'app-communication-detail-modal',
@@ -66,8 +53,7 @@ export class CommunicationDetailModal implements OnChanges {
   /**
    * Simplified layout used by the Dashboard's "Upcoming communications" popup
    * for meetings: drops the business entity and status sections (status stays
-   * as the badge already shown at the top) and merges elm + customer
-   * attendees into a single list at the end.
+   * as the badge already shown at the top).
    */
   @Input() simplifiedMeeting = false;
 
@@ -116,9 +102,37 @@ export class CommunicationDetailModal implements OnChanges {
     );
   }
 
+  /** Links the title to the business entity's profile when the event is tied to one. */
+  titleLink(): string[] | null {
+    const entityId = this.communication.businessEntity?.id;
+    return entityId ? ['/business-entities', entityId] : null;
+  }
+
   detailSubtitle(): string | null {
     const parts = [this.communication.contactPerson, this.communication.position].filter(Boolean);
     return parts.length > 0 ? parts.join(' — ') : null;
+  }
+
+  /** Primary contact's email/phone, shown under their name in the header. */
+  subtitleMeta(): ModalSubtitleMetaItem[] | null {
+    const items: ModalSubtitleMetaItem[] = [];
+    if (this.communication.contactEmail) {
+      items.push({
+        icon: 'pi-envelope',
+        text: this.communication.contactEmail,
+        href: `mailto:${this.communication.contactEmail}`,
+      });
+    }
+    if (this.communication.contactPhone) {
+      items.push({
+        icon: 'pi-phone',
+        text: this.communication.contactPhone,
+        dir: 'ltr',
+        action: 'copy',
+        titleKey: 'communications.form.primaryContact',
+      });
+    }
+    return items.length > 0 ? items : null;
   }
 
   calendarQueryParams(): { date: string; highlight: string } {
@@ -135,10 +149,6 @@ export class CommunicationDetailModal implements OnChanges {
 
   statusLabel(status: CommunicationStatus): string {
     return communicationStatusLabel(status);
-  }
-
-  entityTypeLabel(type: BusinessEntityType): string {
-    return `presentation.entityType.${type}`;
   }
 
   meetingModeIcon(mode: MeetingMode): string {
@@ -179,30 +189,6 @@ export class CommunicationDetailModal implements OnChanges {
 
   memberAvatar(userId: string): BrandSwatch {
     return MEMBER_AVATAR_COLORS[this.hashCode(userId) % MEMBER_AVATAR_COLORS.length];
-  }
-
-  audienceLabel(audience: AttendeeAudience): string {
-    return audience === 'elm' ? 'presentation.audience.elm' : 'presentation.audience.customer';
-  }
-
-  /** Everyone attending, tagged as `elm` (our side) or `customer` (the business entity's side). */
-  combinedAttendees(c: Communication): MeetingAttendee[] {
-    const elm: MeetingAttendee[] = c.participants.map((p) => ({
-      id: p.id,
-      name: p.name,
-      email: p.email,
-      audience: 'elm',
-      roleLabelKey: this.roleLabel(p.role),
-    }));
-    const customer: MeetingAttendee[] = (c.entityAttendees ?? []).map((a) => ({
-      id: a.id,
-      name: a.name,
-      email: a.email,
-      phone: a.phone,
-      position: a.position,
-      audience: 'customer',
-    }));
-    return [...elm, ...customer];
   }
 
   fileSizeTranslation(bytes: number): { key: string; count: string } {

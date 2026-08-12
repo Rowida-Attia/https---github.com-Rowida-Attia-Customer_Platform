@@ -505,3 +505,70 @@ th {
     }
   }
 }
+
+// Shared read-only rendering for text saved via <app-rich-text-editor> (bold,
+// bullet lists, and named brand colors). Keep in sync with the color set in
+// core/utils/narrative-rich-text.util.ts and the editor's own toolbar swatches.
+.rich-text-content {
+  p {
+    margin: 0 0 0.55rem;
+
+    &:last-child {
+      margin-bottom: 0;
+    }
+  }
+
+  ul {
+    margin: 0 0 0.55rem;
+    padding-inline-start: 1.15rem;
+    list-style: disc;
+
+    &:last-child {
+      margin-bottom: 0;
+    }
+  }
+
+  li {
+    margin: 0.15rem 0;
+    padding-inline-start: 0.15rem;
+  }
+
+  strong {
+    font-weight: 700;
+    color: var(--color-text);
+  }
+
+  .rt-c-blue,
+  .rt-c-cyan {
+    color: #00b8ff;
+  }
+
+  .rt-c-navy {
+    color: #041043;
+    font-weight: 600;
+  }
+
+  .rt-c-purple {
+    color: #642a91;
+    font-weight: 600;
+  }
+
+  .rt-c-green {
+    color: #459606;
+    font-weight: 600;
+  }
+
+  .rt-c-orange {
+    color: #f8914f;
+    font-weight: 600;
+  }
+
+  .rt-c-danger {
+    color: #a32011;
+    font-weight: 600;
+  }
+
+  .rt-c-muted {
+    color: #3c4b75;
+  }
+}

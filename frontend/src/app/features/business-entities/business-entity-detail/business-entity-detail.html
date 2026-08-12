@@ -65,7 +65,13 @@
               </p>
               <p class="bd-signal__delta">
                 {{ (b.healthIsOverride ? 'entities.detail.signals.ownerOverride' : 'entities.detail.signals.healthDerived') | translate }}
+                @if (hasComponentHistory('healthOverride')) {
+                  <button type="button" class="history-toggle bd-no-print" (click)="openComponentHistory('healthOverride', 'presentation.fieldLabels.healthOverride')" [attr.aria-label]="'entities.detail.details.viewHistory' | translate"><i class="pi pi-history" aria-hidden="true"></i></button>
+                }
               </p>
+              @if (canEdit()) {
+                <button type="button" class="btn-link bd-edit-link bd-signal__edit bd-no-print" (click)="startHealthEdit()">{{ 'common.edit' | translate }}</button>
+              }
             </div>
 
             <div class="bd-signal bd-signal--hero bd-signal--hero-revenue">
@@ -80,6 +86,7 @@
                   @if (b.revenue.priorYear) {
                     {{ 'entities.detail.signals.vsPriorYear' | translate:{ year: b.revenue.priorYear } }}
                   }
+                  <button type="button" class="history-toggle bd-no-print" (click)="openRevenueHistory()" [attr.aria-label]="'entities.detail.revenueHistoryModal.title' | translate"><i class="pi pi-history" aria-hidden="true"></i></button>
                 </p>
               } @else {
                 <p class="bd-signal__delta bd-signal__delta--empty">{{ 'entities.detail.signals.priorYearNotReported' | translate }}</p>
@@ -94,13 +101,28 @@
                 <span class="bd-signal__icon" aria-hidden="true"><i class="pi pi-bullseye"></i></span>
                 <p class="bd-signal__label">{{ 'entities.detail.signals.yoyProgress' | translate }}</p>
               </div>
-              @if (b.revenue.yoyPercent !== null) {
-                <p class="bd-signal__value"><span dir="ltr">{{ b.revenue.yoyPercent }}%</span></p>
-                <div class="bd-progress"><div class="bd-progress__bar" [style.width.%]="b.revenue.yoyPercent"></div></div>
+              @if (b.yoyProgress !== null) {
+                <p class="bd-signal__value"><span dir="ltr">{{ b.yoyProgress }}%</span></p>
+                <div class="bd-progress bd-progress--readonly" aria-hidden="true">
+                  <div class="bd-progress__bar" [style.width.%]="yoyBarWidth()"></div>
+                </div>
                 <p class="bd-signal__delta">{{ 'entities.detail.signals.targetMidYear' | translate }}</p>
+                @if (canEditYoy()) {
+                  <button type="button" class="btn-link bd-edit-link bd-signal__edit bd-no-print" (click)="startYoyEdit()">
+                    {{ 'common.edit' | translate }}
+                  </button>
+                }
               } @else {
                 <p class="bd-signal__value bd-signal__value--empty">{{ 'common.emDash' | translate }}</p>
-                <p class="bd-signal__delta bd-signal__delta--empty">{{ 'entities.detail.signals.addYtdAndPrior' | translate }}</p>
+                <div class="bd-progress bd-progress--readonly" aria-hidden="true">
+                  <div class="bd-progress__bar" [style.width.%]="0"></div>
+                </div>
+                <p class="bd-signal__delta bd-signal__delta--empty">{{ 'entities.detail.signals.yoyEmpty' | translate }}</p>
+                @if (canEditYoy()) {
+                  <button type="button" class="btn-link bd-edit-link bd-signal__edit bd-no-print" (click)="startYoyEdit()">
+                    {{ 'common.edit' | translate }}
+                  </button>
+                }
               }
             </div>
 
@@ -130,6 +152,9 @@
               <p class="bd-signal__delta" [class.bd-signal__delta--neg]="b.basket.blocked > 0">
                 {{ 'entities.detail.engagement.blockedCount' | translate:{ count: b.basket.blocked } }}
                 · {{ 'presentation.productStatus.PLANNED' | translate }} {{ b.basket.planned }}
+                @if (hasComponentHistory('product')) {
+                  <button type="button" class="history-toggle bd-no-print" (click)="openComponentHistory('product', 'presentation.fieldLabels.product')" [attr.aria-label]="'entities.detail.details.viewHistory' | translate"><i class="pi pi-history" aria-hidden="true"></i></button>
+                }
               </p>
             </div>
 
@@ -185,54 +210,23 @@
                 <div class="bd-narrative__title">
                   <span class="bd-narrative__icon"><i class="pi pi-briefcase" aria-hidden="true"></i></span>
                   <h3>{{ 'entities.detail.engagement.title' | translate }}</h3>
+                  @if (hasNarrativeHistory('engagement')) {
+                    <button type="button" class="history-toggle bd-no-print" (click)="openNarrativeHistory('engagement')" [attr.aria-label]="'entities.detail.details.viewHistory' | translate"><i class="pi pi-history" aria-hidden="true"></i></button>
+                  }
                 </div>
-                @if (canEdit() && !addProductOpen()) {
-                  <button type="button" class="btn-link bd-edit-link bd-no-print" (click)="startAddProduct()">
-                    <i class="pi pi-plus" aria-hidden="true"></i>{{ 'entities.detail.engagement.add' | translate }}
+                @if (canEdit() && narrativeEditing() !== narrativeKey('engagement')) {
+                  <button type="button" class="btn-link bd-edit-link bd-no-print" (click)="startNarrativeEdit('engagement')">
+                    <i class="pi pi-pencil" aria-hidden="true"></i>{{ 'common.edit' | translate }}
                   </button>
                 }
               </div>
               <div class="bd-narrative__content">
-                @if (b.basket.products.length === 0) {
-                  <p class="bd-narrative__empty">{{ 'entities.detail.engagement.emptyProducts' | translate }}</p>
+                @if (narrativeEditing() === narrativeKey('engagement')) {
+                  <ng-container *ngTemplateOutlet="narrativeEditor; context: { key: narrativeKey('engagement') }" />
+                } @else if (engagementMarkup()) {
+                  <div class="bd-narrative__body" [innerHTML]="engagementHtml()"></div>
                 } @else {
-                  <ul class="bd-product-list">
-                    @for (item of b.basket.products; track item.id) {
-                      <li
-                        class="bd-product-text"
-                        [class.bd-product-text--blocked]="item.status === 'BLOCKED'"
-                        [class.bd-product-text--planned]="item.status === 'PLANNED'"
-                      >
-                        <span class="bd-product-text__name">{{ productName(item.product) }}</span>
-                        @if (canEdit() && addProductOpen()) {
-                          <button type="button" class="bd-chip-remove bd-no-print" (click)="removeProduct(item.productId)" [attr.aria-label]="'entities.detail.engagement.removeProduct' | translate">×</button>
-                        }
-                      </li>
-                    }
-                  </ul>
-                }
-                @if (canEdit() && addProductOpen()) {
-                  <div class="bd-add-product bd-no-print">
-                    <select
-                      [ngModel]="addProductForm().productId"
-                      (ngModelChange)="addProductForm.set({ ...addProductForm(), productId: $event })"
-                    >
-                      <option value="">{{ 'entities.detail.engagement.selectProduct' | translate }}</option>
-                      @for (p of availableCatalogProducts(); track p.id) {
-                        <option [value]="p.id">{{ productName(p) }}</option>
-                      }
-                    </select>
-                    <select
-                      [ngModel]="addProductForm().status"
-                      (ngModelChange)="addProductForm.set({ ...addProductForm(), status: $event })"
-                    >
-                      <option value="ACTIVE">{{ 'presentation.productStatus.ACTIVE' | translate }}</option>
-                      <option value="BLOCKED">{{ 'presentation.productStatus.BLOCKED' | translate }}</option>
-                      <option value="PLANNED">{{ 'presentation.productStatus.PLANNED' | translate }}</option>
-                    </select>
-                    <button type="button" class="btn-link" (click)="submitAddProduct()" [disabled]="saving()">{{ 'entities.detail.engagement.add' | translate }}</button>
-                    <button type="button" class="btn-link" (click)="cancelAddProduct()">{{ 'entities.detail.engagement.done' | translate }}</button>
-                  </div>
+                  <p class="bd-narrative__empty">{{ 'entities.detail.engagement.emptyProducts' | translate }}</p>
                 }
               </div>
               <footer class="bd-narrative__foot">
@@ -248,6 +242,9 @@
                 <div class="bd-narrative__title">
                   <span class="bd-narrative__icon"><i class="pi pi-trophy" aria-hidden="true"></i></span>
                   <h3>{{ 'entities.detail.narrative.keyAchievements' | translate }}</h3>
+                  @if (hasNarrativeHistory('achievements')) {
+                    <button type="button" class="history-toggle bd-no-print" (click)="openNarrativeHistory('achievements')" [attr.aria-label]="'entities.detail.details.viewHistory' | translate"><i class="pi pi-history" aria-hidden="true"></i></button>
+                  }
                 </div>
                 @if (canEdit() && narrativeEditing() !== narrativeKey('achievements')) {
                   <button type="button" class="btn-link bd-edit-link bd-no-print" (click)="startNarrativeEdit('achievements')">
@@ -279,6 +276,9 @@
                 <div class="bd-narrative__title">
                   <span class="bd-narrative__icon"><i class="pi pi-exclamation-triangle" aria-hidden="true"></i></span>
                   <h3>{{ 'entities.detail.narrative.challenges' | translate }}</h3>
+                  @if (hasNarrativeHistory('challenges')) {
+                    <button type="button" class="history-toggle bd-no-print" (click)="openNarrativeHistory('challenges')" [attr.aria-label]="'entities.detail.details.viewHistory' | translate"><i class="pi pi-history" aria-hidden="true"></i></button>
+                  }
                 </div>
                 @if (canEdit() && narrativeEditing() !== narrativeKey('challenges')) {
                   <button type="button" class="btn-link bd-edit-link bd-no-print" (click)="startNarrativeEdit('challenges')">
@@ -310,6 +310,9 @@
                 <div class="bd-narrative__title">
                   <span class="bd-narrative__icon"><i class="pi pi-chart-line" aria-hidden="true"></i></span>
                   <h3>{{ 'entities.detail.narrative.growth' | translate }}</h3>
+                  @if (hasNarrativeHistory('growth')) {
+                    <button type="button" class="history-toggle bd-no-print" (click)="openNarrativeHistory('growth')" [attr.aria-label]="'entities.detail.details.viewHistory' | translate"><i class="pi pi-history" aria-hidden="true"></i></button>
+                  }
                 </div>
                 @if (canEdit() && narrativeEditing() !== narrativeKey('growth')) {
                   <button type="button" class="btn-link bd-edit-link bd-no-print" (click)="startNarrativeEdit('growth')">
@@ -341,6 +344,9 @@
                 <div class="bd-narrative__title">
                   <span class="bd-narrative__icon"><i class="pi pi-heart" aria-hidden="true"></i></span>
                   <h3>{{ 'entities.detail.narrative.experience' | translate }}</h3>
+                  @if (hasNarrativeHistory('experience')) {
+                    <button type="button" class="history-toggle bd-no-print" (click)="openNarrativeHistory('experience')" [attr.aria-label]="'entities.detail.details.viewHistory' | translate"><i class="pi pi-history" aria-hidden="true"></i></button>
+                  }
                 </div>
                 @if (canEdit() && narrativeEditing() !== narrativeKey('experience')) {
                   <button type="button" class="btn-link bd-edit-link bd-no-print" (click)="startNarrativeEdit('experience')">
@@ -382,6 +388,9 @@
                 <div class="bd-narrative__title">
                   <span class="bd-narrative__icon"><i class="pi pi-calendar" aria-hidden="true"></i></span>
                   <h3>{{ 'entities.detail.narrative.cadence' | translate }}</h3>
+                  @if (hasNarrativeHistory('cadence')) {
+                    <button type="button" class="history-toggle bd-no-print" (click)="openNarrativeHistory('cadence')" [attr.aria-label]="'entities.detail.details.viewHistory' | translate"><i class="pi pi-history" aria-hidden="true"></i></button>
+                  }
                 </div>
                 @if (canEdit() && narrativeEditing() !== narrativeKey('cadence')) {
                   <button type="button" class="btn-link bd-edit-link bd-no-print" (click)="startNarrativeEdit('cadence')">
@@ -451,7 +460,12 @@
               <div class="bd-verdict__brand">
                 <span class="bd-verdict__icon" aria-hidden="true"><i class="pi pi-heart-fill"></i></span>
                 <div class="bd-verdict__brand-text">
-                  <p class="bd-verdict__label">{{ 'entities.detail.verdict.ceoBrief' | translate }}</p>
+                  <p class="bd-verdict__label">
+                    {{ 'entities.detail.verdict.ceoBrief' | translate }}
+                    @if (hasNarrativeHistory('verdict')) {
+                      <button type="button" class="history-toggle bd-no-print" (click)="openNarrativeHistory('verdict')" [attr.aria-label]="'entities.detail.details.viewHistory' | translate"><i class="pi pi-history" aria-hidden="true"></i></button>
+                    }
+                  </p>
                   <p class="bd-verdict__health">{{ healthCopy(b.health).label | translate }}</p>
                 </div>
               </div>
@@ -578,29 +592,40 @@
 
               <div class="card">
                 <h2>{{ 'entities.detail.audit.title' | translate }}</h2>
-                @if (audits().length === 0) {
+                @if (auditDiffRows().length === 0) {
                   <p class="empty-state">{{ 'entities.detail.audit.empty' | translate }}</p>
                 } @else {
-                  <table>
-                    <thead>
-                      <tr>
-                        <th>{{ 'entities.detail.audit.action' | translate }}</th>
-                        <th>{{ 'entities.detail.audit.change' | translate }}</th>
-                        <th>{{ 'entities.detail.audit.changedBy' | translate }}</th>
-                        <th>{{ 'entities.detail.audit.when' | translate }}</th>
-                      </tr>
-                    </thead>
-                    <tbody>
-                      @for (audit of audits(); track audit.id) {
+                  <div class="bd-audit-table-wrap">
+                    <table class="bd-audit-table">
+                      <thead>
                         <tr>
-                          <td><span class="badge">{{ audit.action }}</span></td>
-                          <td>{{ describeChange(audit) }}</td>
-                          <td>{{ audit.changedBy.name }}</td>
-                          <td>{{ audit.timestamp | date: 'short' : undefined : locale.dateLocale() }}</td>
+                          <th>{{ 'entities.detail.audit.action' | translate }}</th>
+                          <th>{{ 'entities.detail.audit.change' | translate }}</th>
+                          <th>{{ 'entities.detail.audit.previous' | translate }}</th>
+                          <th>{{ 'entities.detail.audit.updated' | translate }}</th>
+                          <th>{{ 'entities.detail.audit.changedBy' | translate }}</th>
+                          <th>{{ 'entities.detail.audit.when' | translate }}</th>
                         </tr>
-                      }
-                    </tbody>
-                  </table>
+                      </thead>
+                      <tbody>
+                        @for (row of auditDiffRows(); track row.id) {
+                          <tr>
+                            <td><span class="badge">{{ row.action }}</span></td>
+                            <td>
+                              {{
+                                row.fieldLabelKey
+                                  | translate: (row.fieldLabelParams ?? {})
+                              }}
+                            </td>
+                            <td class="bd-audit-table__value">{{ row.previousDisplay }}</td>
+                            <td class="bd-audit-table__value">{{ row.updatedDisplay }}</td>
+                            <td>{{ row.changedBy }}</td>
+                            <td>{{ row.when | date: 'short' : undefined : locale.dateLocale() }}</td>
+                          </tr>
+                        }
+                      </tbody>
+                    </table>
+                  </div>
                 }
               </div>
             </div>
@@ -626,59 +651,177 @@
   />
 }
 
+@if (healthEditing()) {
+  <app-modal
+    [title]="'entities.detail.healthModal.title' | translate"
+    [subtitle]="entity()?.name ?? null"
+    icon="pi-heart"
+    size="sm"
+    (closed)="cancelHealthEdit()"
+  >
+    <div class="form-field">
+      <label for="health-status">{{ 'entities.detail.healthModal.status' | translate }}</label>
+      <select
+        id="health-status"
+        [ngModel]="healthDraft()"
+        (ngModelChange)="healthDraft.set($event)"
+      >
+        @for (option of healthOptions; track option) {
+          <option [ngValue]="option">{{ ('presentation.health.' + option) | translate }}</option>
+        }
+      </select>
+    </div>
+
+    <button modalFooter type="button" class="btn btn-secondary" (click)="cancelHealthEdit()" [disabled]="saving()">
+      {{ 'common.cancel' | translate }}
+    </button>
+    <button modalFooter type="button" class="btn" (click)="saveHealth()" [disabled]="saving()">
+      {{ (saving() ? 'common.saving' : 'entities.detail.healthModal.save') | translate }}
+    </button>
+  </app-modal>
+}
+
 @if (revenueEditing()) {
   <app-modal
     [title]="'entities.detail.revenueModal.title' | translate"
     [subtitle]="entity()?.name ?? null"
     icon="pi-chart-line"
-    size="md"
+    size="sm"
     (closed)="cancelRevenueEdit()"
   >
-    <div class="form-row">
-      <div class="form-field">
-        <label for="rev-prior-year">{{ 'entities.detail.revenueModal.priorYear' | translate }}</label>
-        <input
-          id="rev-prior-year"
-          type="number"
-          [ngModel]="revenueDraft().priorYear"
-          (ngModelChange)="revenueDraft.set({ ...revenueDraft(), priorYear: $event })"
-        />
-      </div>
-      <div class="form-field">
-        <label for="rev-prior-amount">{{ 'entities.detail.revenueModal.priorYearTotal' | translate }}</label>
-        <input
-          id="rev-prior-amount"
-          type="number"
-          [ngModel]="revenueDraft().priorYearAmount"
-          (ngModelChange)="revenueDraft.set({ ...revenueDraft(), priorYearAmount: $event })"
-        />
-      </div>
-    </div>
-    <div class="form-row">
-      <div class="form-field">
-        <label for="rev-ytd-year">{{ 'entities.detail.revenueModal.ytdYear' | translate }}</label>
-        <input
-          id="rev-ytd-year"
-          type="number"
-          [ngModel]="revenueDraft().ytdYear"
-          (ngModelChange)="revenueDraft.set({ ...revenueDraft(), ytdYear: $event })"
-        />
-      </div>
-      <div class="form-field">
-        <label for="rev-ytd-amount">{{ 'entities.detail.revenueModal.ytdTotal' | translate }}</label>
-        <input
-          id="rev-ytd-amount"
-          type="number"
-          [ngModel]="revenueDraft().ytdAmount"
-          (ngModelChange)="revenueDraft.set({ ...revenueDraft(), ytdAmount: $event })"
-        />
-      </div>
+    <div class="form-field">
+      <label for="rev-ytd-amount">{{ 'entities.detail.revenueModal.ytdTotal' | translate:{ year: revenueDraft().ytdYear } }}</label>
+      <input
+        id="rev-ytd-amount"
+        type="number"
+        min="0"
+        [ngModel]="revenueDraft().ytdAmount"
+        (ngModelChange)="revenueDraft.set({ ...revenueDraft(), ytdAmount: $event })"
+      />
     </div>
 
     <button modalFooter type="button" class="btn btn-secondary" (click)="cancelRevenueEdit()" [disabled]="saving()">
       {{ 'common.cancel' | translate }}
     </button>
     <button modalFooter type="button" class="btn" (click)="saveRevenue()" [disabled]="saving()">
+      {{ (saving() ? 'common.saving' : 'entities.detail.revenueModal.save') | translate }}
+    </button>
+  </app-modal>
+}
+
+@if (yoyEditing()) {
+  <app-modal
+    [title]="'entities.detail.yoyModal.title' | translate"
+    [subtitle]="entity()?.name ?? null"
+    icon="pi-bullseye"
+    size="sm"
+    (closed)="cancelYoyEdit()"
+  >
+    <div class="form-field">
+      <label for="yoy-percent">{{ 'entities.detail.yoyModal.percent' | translate }}</label>
+      <div class="bd-yoy-modal-input">
+        <input
+          id="yoy-percent"
+          type="number"
+          min="0"
+          step="0.1"
+          dir="ltr"
+          [ngModel]="yoyDraft()"
+          (ngModelChange)="yoyDraft.set($event ?? 0); yoySaveError.set(null)"
+          (keydown.enter)="saveYoy()"
+        />
+        <span class="bd-yoy-modal-suffix" aria-hidden="true">%</span>
+      </div>
+      @if (yoySaveError()) {
+        <p class="error-text">{{ yoySaveError()! | translate }}</p>
+      }
+    </div>
+    <div class="bd-yoy-modal-preview" aria-hidden="true">
+      <div class="bd-progress bd-progress--readonly">
+        <div class="bd-progress__bar" [style.width.%]="yoyModalBarWidth()"></div>
+      </div>
+    </div>
+
+    <button modalFooter type="button" class="btn btn-secondary" (click)="cancelYoyEdit()" [disabled]="saving()">
+      {{ 'common.cancel' | translate }}
+    </button>
+    <button modalFooter type="button" class="btn" (click)="saveYoy()" [disabled]="saving()">
+      {{ (saving() ? 'common.saving' : 'entities.detail.yoyModal.save') | translate }}
+    </button>
+  </app-modal>
+}
+
+@if (revenueHistoryOpen()) {
+  <app-modal
+    [title]="'entities.detail.revenueHistoryModal.title' | translate"
+    [subtitle]="entity()?.name ?? null"
+    icon="pi-history"
+    size="sm"
+    (closed)="closeRevenueHistory()"
+  >
+    @if (revenueHistory().length === 0) {
+      <p class="empty-state">{{ 'entities.detail.revenueHistoryModal.empty' | translate }}</p>
+    } @else {
+      <table>
+        <thead>
+          <tr>
+            <th>{{ 'entities.detail.revenueHistoryModal.year' | translate }}</th>
+            <th>{{ 'entities.detail.revenueHistoryModal.amount' | translate }}</th>
+            @if (auth.isAdmin()) {
+              <th></th>
+            }
+          </tr>
+        </thead>
+        <tbody>
+          @for (period of revenueHistory(); track period.year + '-' + period.isYtd) {
+            <tr>
+              <td>
+                {{ period.year }}
+                @if (period.isYtd) {
+                  <span class="badge badge-success">{{ 'entities.detail.revenueHistoryModal.ytdBadge' | translate }}</span>
+                }
+              </td>
+              <td>{{ formatSar(period.amountSar).key | translate: formatSar(period.amountSar).params }}</td>
+              @if (auth.isAdmin()) {
+                <td>
+                  @if (!period.isYtd) {
+                    <button type="button" class="history-toggle" (click)="startRevenuePeriodEdit(period)" [attr.aria-label]="'common.edit' | translate"><i class="pi pi-pencil" aria-hidden="true"></i></button>
+                  }
+                </td>
+              }
+            </tr>
+          }
+        </tbody>
+      </table>
+    }
+
+    <button modalFooter type="button" class="btn btn-secondary" (click)="closeRevenueHistory()">{{ 'entities.detail.revenueHistoryModal.close' | translate }}</button>
+  </app-modal>
+}
+
+@if (revenuePeriodEditing(); as period) {
+  <app-modal
+    [title]="revenuePeriodEditTitle()"
+    [subtitle]="entity()?.name ?? null"
+    icon="pi-pencil"
+    size="sm"
+    (closed)="cancelRevenuePeriodEdit()"
+  >
+    <div class="form-field">
+      <label for="rev-period-amount">{{ 'entities.detail.revenueHistoryModal.amount' | translate }}</label>
+      <input
+        id="rev-period-amount"
+        type="number"
+        min="0"
+        [ngModel]="revenuePeriodAmountDraft()"
+        (ngModelChange)="revenuePeriodAmountDraft.set($event)"
+      />
+    </div>
+
+    <button modalFooter type="button" class="btn btn-secondary" (click)="cancelRevenuePeriodEdit()" [disabled]="saving()">
+      {{ 'common.cancel' | translate }}
+    </button>
+    <button modalFooter type="button" class="btn" (click)="saveRevenuePeriodEdit()" [disabled]="saving()">
       {{ (saving() ? 'common.saving' : 'entities.detail.revenueModal.save') | translate }}
     </button>
   </app-modal>

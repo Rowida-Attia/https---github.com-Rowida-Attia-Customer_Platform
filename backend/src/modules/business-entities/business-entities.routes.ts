@@ -7,6 +7,25 @@ import { authenticate, requireRole } from "../../middleware/auth";
 import { HttpError } from "../../middleware/errorHandler";
 import { param } from "../../utils/params";
 import { assertCanEditBusinessEntity } from "../../utils/businessEntityAccess";
+import { afterSnapshot, fieldDiffs } from "../../utils/auditDiff";
+
+const ENTITY_AUDIT_KEYS = [
+  "name",
+  "type",
+  "data",
+  "email",
+  "phone",
+  "totalRevenue",
+  "successfulOpportunityRate",
+  "partnershipDurationMonths",
+  "strategicAlignment",
+  "customerBudgetSize",
+  "points",
+  "classification",
+  "satisfactionScore",
+] as const;
+
+const ATTENDEE_AUDIT_KEYS = ["name", "position", "email", "phone"] as const;
 
 const router = Router();
 
@@ -238,14 +257,27 @@ router.put(
       .catch(() => null);
     if (!entity) throw new HttpError(404, "Business entity not found");
 
-    await prisma.businessEntityAudit.create({
-      data: {
-        businessEntityId: entity.id,
-        action: AuditAction.UPDATE,
-        changesJson: JSON.stringify({ ...parsed, points: nextPoints, classification }),
-        changedById: req.user!.id,
-      },
-    });
+    const afterValues = { ...parsed, points: nextPoints, classification };
+    const fields = fieldDiffs(
+      existing as Record<string, unknown>,
+      afterValues as Record<string, unknown>,
+      ENTITY_AUDIT_KEYS,
+    );
+    // Dual-write top-level after values so dashboard / field-history still
+    // see snapshots, plus explicit before/after under `fields`.
+    if (Object.keys(fields).length > 0) {
+      await prisma.businessEntityAudit.create({
+        data: {
+          businessEntityId: entity.id,
+          action: AuditAction.UPDATE,
+          changesJson: JSON.stringify({
+            ...afterSnapshot(fields),
+            fields,
+          }),
+          changedById: req.user!.id,
+        },
+      });
+    }
     res.json(entity);
   })
 );
@@ -452,11 +484,24 @@ router.put(
       data: parsed,
     });
 
+    const attendeeFields = fieldDiffs(
+      existing as unknown as Record<string, unknown>,
+      parsed as Record<string, unknown>,
+      ATTENDEE_AUDIT_KEYS,
+    );
     await prisma.businessEntityAudit.create({
       data: {
         businessEntityId: entityId,
         action: AuditAction.UPDATE,
-        changesJson: JSON.stringify({ attendee: { id: attendee.id, ...parsed } }),
+        changesJson: JSON.stringify({
+          attendee: {
+            id: attendee.id,
+            name: attendee.name,
+            ...(Object.keys(attendeeFields).length > 0
+              ? { fields: attendeeFields }
+              : { ...parsed }),
+          },
+        }),
         changedById: req.user!.id,
       },
     });

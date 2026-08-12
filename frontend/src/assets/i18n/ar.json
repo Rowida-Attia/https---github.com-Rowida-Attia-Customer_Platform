@@ -256,7 +256,30 @@
       "strategicAlignment": "التوافق الاستراتيجي",
       "customerBudgetSize": "حجم ميزانية العميل",
       "points": "النقاط",
-      "classification": "التصنيف"
+      "classification": "التصنيف",
+      "satisfactionScore": "درجة الرضا",
+      "maintainedData": "البيانات المُدارة",
+      "position": "المنصب",
+      "attendee": "حاضر",
+      "group": "مجموعة",
+      "product": "منتج",
+      "productStatus": "حالة المنتج",
+      "productNotes": "ملاحظات المنتج",
+      "verdict": "ملخص الرئيس التنفيذي",
+      "achievements": "أبرز الإنجازات",
+      "challenges": "التحديات",
+      "growth": "فرص النمو",
+      "experience": "التجربة",
+      "cadence": "وتيرة التواصل",
+      "engagement": "تفاعل المنتجات",
+      "nextStep": "الخطوة التالية",
+      "healthOverride": "صحة العلاقة",
+      "healthOverrideReason": "سبب تجاوز صحة العلاقة",
+      "yoyProgressOverride": "التقدم السنوي",
+      "ytdYear": "سنة حتى تاريخه",
+      "ytdAmount": "الإيرادات (حتى تاريخه)",
+      "priorYear": "السنة السابقة",
+      "priorYearAmount": "إيرادات السنة السابقة"
     },
     "taskStatus": {
       "OPEN": "مفتوحة",
@@ -362,7 +385,14 @@
     "classificationChanged": "تغيير التصنيف من {{from}} إلى {{to}}",
     "deletedEntity": "حذف هذا السجل",
     "updatedMaintainedData": "تحديث البيانات المُدارة",
-    "updatedFields": "تحديث {{fields}}"
+    "updatedFields": "تحديث {{fields}}",
+    "aProduct": "منتج",
+    "updatedBrief": "تحديث نص الملخص",
+    "updatedHealth": "تحديث صحة العلاقة",
+    "updatedRevenue": "تحديث الإيرادات",
+    "addedProduct": "إضافة المنتج {{name}}",
+    "removedProduct": "إزالة المنتج {{name}}",
+    "updatedProduct": "تحديث المنتج {{name}}"
   },
   "entities": {
     "list": {
@@ -431,6 +461,7 @@
         "priorYearNotReported": "لم يتم تسجيل السنة السابقة",
         "yoyProgress": "التقدم السنوي",
         "targetMidYear": "على المسار نحو هدف منتصف العام",
+        "yoyEmpty": "حدّد التقدم السنوي لهذا الحساب",
         "addYtdAndPrior": "أضف إيرادات السنة الحالية والسابقة لعرض التقدم",
         "customerBudget": "ميزانية العميل",
         "productBreadth": "تنوع المنتجات",
@@ -445,11 +476,7 @@
       },
       "engagement": {
         "title": "تفاعل المنتجات",
-        "add": "إضافة",
-        "emptyProducts": "لا توجد منتجات مرتبطة بعد.",
-        "removeProduct": "إزالة المنتج",
-        "selectProduct": "اختر منتجًا...",
-        "done": "تم",
+        "emptyProducts": "لا توجد ملاحظات تفاعل منتجات بعد.",
         "activeCount": "{{count}} نشط",
         "blockedCount": "{{count}} محظور"
       },
@@ -513,18 +540,39 @@
         "action": "الإجراء",
         "change": "التغيير",
         "changedBy": "تم التغيير بواسطة",
-        "when": "التاريخ"
+        "when": "التاريخ",
+        "previous": "الإصدار السابق",
+        "updated": "الإصدار المحدّث"
       },
       "briefing": {
         "loading": "جارٍ تحميل الملخص..."
+      },
+      "healthModal": {
+        "title": "تعديل صحة العلاقة",
+        "status": "الحالة",
+        "save": "حفظ"
       },
       "revenueModal": {
         "title": "تعديل الإيرادات",
         "priorYear": "السنة السابقة",
         "priorYearTotal": "إجمالي السنة السابقة",
         "ytdYear": "سنة حتى تاريخه",
-        "ytdTotal": "إجمالي حتى تاريخه",
+        "ytdTotal": "إجمالي {{year}} (منذ بداية العام)",
         "save": "حفظ"
+      },
+      "yoyModal": {
+        "title": "تعديل التقدم السنوي",
+        "percent": "التقدم",
+        "save": "حفظ"
+      },
+      "revenueHistoryModal": {
+        "title": "سجل الإيرادات",
+        "editTitle": "تعديل إيرادات {{year}}",
+        "empty": "لا يوجد سجل إيرادات مسجل.",
+        "year": "السنة",
+        "amount": "المبلغ",
+        "ytdBadge": "منذ بداية العام",
+        "close": "إغلاق"
       },
       "historyModal": {
         "empty": "لا يوجد سجل مسجل.",
@@ -849,6 +897,7 @@
       "time": "الوقت",
       "duration": "المدة",
       "format": "آلية الاجتماع",
+      "meetingDetails": "تفاصيل الاجتماع",
       "meetingAgenda": "أجندة الاجتماع",
       "loadingAgenda": "جارٍ تحميل الأجندة...",
       "noAgendaYet": "لم تتم إضافة أجندة بعد.",
@@ -1080,6 +1129,8 @@
       "verdictSaveFailed": "فشل حفظ الملخص التنفيذي. يرجى المحاولة مرة أخرى.",
       "sectionSaveFailed": "فشل حفظ هذا القسم. يرجى المحاولة مرة أخرى.",
       "revenueSaveFailed": "فشل حفظ الإيرادات. يرجى المحاولة مرة أخرى.",
+      "yoySaveFailed": "فشل حفظ التقدم السنوي. يرجى المحاولة مرة أخرى.",
+      "healthSaveFailed": "فشل حفظ صحة العلاقة. يرجى المحاولة مرة أخرى.",
       "productAddFailed": "فشل إضافة المنتج. يرجى المحاولة مرة أخرى.",
       "productStatusFailed": "فشل تحديث حالة المنتج. يرجى المحاولة مرة أخرى.",
       "productRemoveFailed": "فشل إزالة المنتج. يرجى المحاولة مرة أخرى.",

@@ -96,6 +96,14 @@ export class BusinessEntitiesService {
     return this.http.put<RevenuePeriod[]>(`${this.baseUrl}/${id}/revenue`, payload);
   }
 
+  getRevenueHistory(id: string): Observable<RevenuePeriod[]> {
+    return this.http.get<RevenuePeriod[]>(`${this.baseUrl}/${id}/revenue`);
+  }
+
+  updateRevenuePeriod(id: string, periodId: string, amountSar: number): Observable<RevenuePeriod> {
+    return this.http.put<RevenuePeriod>(`${this.baseUrl}/${id}/revenue/${periodId}`, { amountSar });
+  }
+
   listProductCatalog(): Observable<Product[]> {
     return this.http.get<Product[]>(`${this.baseUrl}/catalog/products`);
   }
