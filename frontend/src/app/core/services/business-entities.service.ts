@@ -100,6 +100,10 @@ export class BusinessEntitiesService {
     return this.http.get<RevenuePeriod[]>(`${this.baseUrl}/${id}/revenue`);
   }
 
+  createRevenuePeriod(id: string, year: number, amountSar: number): Observable<RevenuePeriod> {
+    return this.http.post<RevenuePeriod>(`${this.baseUrl}/${id}/revenue`, { year, amountSar });
+  }
+
   updateRevenuePeriod(id: string, periodId: string, amountSar: number): Observable<RevenuePeriod> {
     return this.http.put<RevenuePeriod>(`${this.baseUrl}/${id}/revenue/${periodId}`, { amountSar });
   }

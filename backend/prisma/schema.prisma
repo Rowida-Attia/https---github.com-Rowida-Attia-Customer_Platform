@@ -16,6 +16,7 @@ datasource db {
 enum Role {
   ADMIN
   MEMBER
+  CEO
 }
 
 enum BusinessEntityType {
@@ -67,6 +68,17 @@ enum MilestoneKind {
 enum TaskType {
   DATA_UPDATE
   MEETING_ACTION
+  UPDATE_MEETING_DETAILS
+}
+
+/// Subtype for MEETING_ACTION follow-ups created after a meeting ends.
+enum TaskActionType {
+  CALL
+  MESSAGE
+  EMAIL
+  FOLLOW_UP
+  MEETING
+  OTHER
 }
 
 enum TaskStatus {
@@ -111,6 +123,7 @@ model User {
   tasksCreated           Task[]                  @relation("TaskCreatedBy")
   accountOwnerOf         BusinessEntity[]        @relation("EntityAccountOwner")
   briefsUpdated          EntityBrief[]
+  taskAttachmentsUploaded TaskAttachment[]
 }
 
 model Group {
@@ -199,6 +212,8 @@ model Tier {
   minScore    Int?
   // Maximum points (inclusive) for this tier, purely informational (top tier has no cap).
   maxScore    Int?
+  // When true, entities in this tier are shown to users with the CEO role.
+  visibleToCeo Boolean @default(false)
   createdAt   DateTime @default(now())
   updatedAt   DateTime @updatedAt
 
@@ -331,11 +346,13 @@ model MeetingMessage {
   @@index([communicationId])
 }
 
-// One model covers both the data-update assignment workflow (notes §4) and
-// meeting action items (notes §3) — they're the same shape, just a different type.
+// One model covers data-update assignments, meeting action items, and the CEO
+// "Update Meeting Details" follow-up — same shape, different type.
 model Task {
   id          String     @id @default(uuid())
   type        TaskType
+  /// Required when type is MEETING_ACTION (call, email, schedule meeting, …).
+  actionType  TaskActionType?
   title       String
   description String?
   status      TaskStatus @default(OPEN)
@@ -343,6 +360,8 @@ model Task {
   createdAt   DateTime   @default(now())
   updatedAt   DateTime   @updatedAt
   completedAt DateTime?
+  /// Filled when a MEETING_ACTION is marked DONE (resolution write-up).
+  resolutionDescription String?
 
   assigneeId       String
   assignee         User            @relation("TaskAssignee", fields: [assigneeId], references: [id])
@@ -352,9 +371,29 @@ model Task {
   businessEntity   BusinessEntity? @relation(fields: [businessEntityId], references: [id], onDelete: SetNull)
   communicationId  String?
   communication    Communication?  @relation(fields: [communicationId], references: [id], onDelete: SetNull)
+  attachments      TaskAttachment[]
 
   @@index([assigneeId])
   @@index([businessEntityId])
+  @@index([communicationId])
+  @@index([type, status])
+}
+
+// Proof-of-evidence file on a task (used when completing MEETING_ACTION items).
+model TaskAttachment {
+  id         String   @id @default(uuid())
+  fileName   String
+  storedName String
+  mimeType   String
+  sizeBytes  Int
+  createdAt  DateTime @default(now())
+
+  taskId      String
+  task        Task @relation(fields: [taskId], references: [id], onDelete: Cascade)
+  uploadedById String
+  uploadedBy   User @relation(fields: [uploadedById], references: [id])
+
+  @@index([taskId])
 }
 
 // Configurable weight/threshold used to auto-compute BusinessEntity.points from

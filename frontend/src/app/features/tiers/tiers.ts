@@ -127,6 +127,8 @@ export class Tiers implements OnInit {
   private tier2: Tier | null = null;
   private tier3: Tier | null = null;
   private entities: BusinessEntity[] = [];
+  readonly ceoVisibleTiers = signal<Tier[]>([]);
+  readonly savingCeoVisibility = signal(false);
   private pendingTier1Min = DEFAULT_TIER1_MIN;
   private pendingTier2Min = DEFAULT_TIER2_MIN;
   /** Which reset confirm is open: criteria | tiers | all */
@@ -167,6 +169,7 @@ export class Tiers implements OnInit {
         this.tier1 = tiers.find((t) => t.level === 1) ?? null;
         this.tier2 = tiers.find((t) => t.level === 2) ?? null;
         this.tier3 = tiers.find((t) => t.level === 3) ?? null;
+        this.ceoVisibleTiers.set([...tiers].sort((a, b) => a.level - b.level));
         this.entities = entities;
         this.form.setValue({
           tier1Min: this.tier1?.minScore ?? DEFAULT_TIER1_MIN,
@@ -256,6 +259,42 @@ export class Tiers implements OnInit {
 
   tier1Ready(): boolean {
     return !!this.tier1 && !!this.tier2;
+  }
+
+  tierLabelKey(tier: Tier): string {
+    if (tier.level === 1) return 'presentation.tier.tier1';
+    if (tier.level === 2) return 'presentation.tier.tier2';
+    if (tier.level === 3) return 'presentation.tier.tier3';
+    return tier.name;
+  }
+
+  setCeoVisible(tier: Tier, visible: boolean): void {
+    if (this.savingCeoVisibility()) return;
+    const previous = this.ceoVisibleTiers();
+    this.ceoVisibleTiers.set(
+      previous.map((t) => (t.id === tier.id ? { ...t, visibleToCeo: visible } : t)),
+    );
+    this.savingCeoVisibility.set(true);
+    this.errorMessage.set(null);
+    this.tiersService
+      .update(tier.id, { visibleToCeo: visible, skipRecalculation: true })
+      .subscribe({
+        next: (updated) => {
+          this.ceoVisibleTiers.set(
+            this.ceoVisibleTiers().map((t) => (t.id === updated.id ? { ...t, ...updated } : t)),
+          );
+          if (updated.level === 1) this.tier1 = { ...this.tier1!, ...updated };
+          if (updated.level === 2) this.tier2 = { ...this.tier2!, ...updated };
+          if (updated.level === 3) this.tier3 = this.tier3 ? { ...this.tier3, ...updated } : updated;
+          this.savingCeoVisibility.set(false);
+          this.successMessage.set('tiers.success.ceoVisibilityUpdated');
+        },
+        error: () => {
+          this.ceoVisibleTiers.set(previous);
+          this.savingCeoVisibility.set(false);
+          this.errorMessage.set('errors.tiers.saveCeoVisibilityFailed');
+        },
+      });
   }
 
   // --- Criteria CRUD ---

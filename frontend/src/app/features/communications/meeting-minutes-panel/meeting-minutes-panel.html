@@ -11,21 +11,23 @@
       <div class="minutes-form">
         <div class="form-field">
           <label for="minute-summary">{{ 'communications.minutes.meetingMinutes' | translate }}</label>
-          <textarea
+          <app-rich-text-editor
             id="minute-summary"
-            rows="3"
             [(ngModel)]="summaryDraft"
             [placeholder]="'communications.minutes.summaryPlaceholder' | translate"
-          ></textarea>
+            [hint]="'communications.minutes.editorHint' | translate"
+            [ariaLabel]="'communications.minutes.meetingMinutes' | translate"
+          />
         </div>
         <div class="form-field">
           <label for="minute-decisions">{{ 'communications.minutes.keyPoints' | translate }}</label>
-          <textarea
+          <app-rich-text-editor
             id="minute-decisions"
-            rows="2"
             [(ngModel)]="decisionsDraft"
             [placeholder]="'communications.minutes.decisionsPlaceholder' | translate"
-          ></textarea>
+            [hint]="'communications.minutes.editorHint' | translate"
+            [ariaLabel]="'communications.minutes.keyPoints' | translate"
+          />
         </div>
         @if (errorMessage(); as err) {
           <p class="error-text">{{ err | translate }}</p>
@@ -45,12 +47,12 @@
       <div class="minutes-view">
         <div class="minutes-card">
           <span class="minutes-card__label">{{ 'communications.minutes.meetingMinutes' | translate }}</span>
-          <p class="detail-value">{{ m.summary }}</p>
+          <div class="detail-value rich-text-content" [innerHTML]="richHtml(m.summary)"></div>
         </div>
         @if (m.decisions) {
           <div class="minutes-card">
             <span class="minutes-card__label">{{ 'communications.minutes.keyPoints' | translate }}</span>
-            <p class="detail-value">{{ m.decisions }}</p>
+            <div class="detail-value rich-text-content" [innerHTML]="richHtml(m.decisions)"></div>
           </div>
         }
         <p class="detail-hint">

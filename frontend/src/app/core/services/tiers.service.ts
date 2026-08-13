@@ -20,6 +20,7 @@ export class TiersService {
     description?: string | null;
     minScore?: number | null;
     maxScore?: number | null;
+    visibleToCeo?: boolean;
   }): Observable<Tier> {
     return this.http.post<Tier>(this.baseUrl, payload);
   }
@@ -32,6 +33,7 @@ export class TiersService {
       description?: string | null;
       minScore?: number | null;
       maxScore?: number | null;
+      visibleToCeo?: boolean;
       /** When true, skip entity reclassification (use on all but the last batch update). */
       skipRecalculation?: boolean;
     }

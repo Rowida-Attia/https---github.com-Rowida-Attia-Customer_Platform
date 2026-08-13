@@ -11,6 +11,7 @@
     "engagement": "التواصل",
     "communications": "التواصل",
     "tasks": "المهام",
+    "ceoOffice": "مكتب الرئيس التنفيذي",
     "administration": "الإدارة",
     "classificationSettings": "إعدادات التصنيف",
     "switchToArabic": "العربية",
@@ -78,7 +79,8 @@
     "myTasks": {
       "title": "مهامي",
       "emptyTitle": "لا توجد مهام مفتوحة",
-      "emptyHint": "ستظهر هنا المهام المسندة إليك."
+      "emptyHint": "ستظهر هنا المهام المسندة إليك.",
+      "viewTask": "عرض المهمة {{title}}"
     },
     "tier1": {
       "title": "حسابات الفئة 1",
@@ -289,7 +291,16 @@
     },
     "taskType": {
       "DATA_UPDATE": "تحديث بيانات",
-      "MEETING_ACTION": "إجراء اجتماع"
+      "MEETING_ACTION": "إجراءات الاجتماع",
+      "UPDATE_MEETING_DETAILS": "تحديث تفاصيل الاجتماع"
+    },
+    "taskActionType": {
+      "CALL": "اتصال",
+      "MESSAGE": "رسالة",
+      "EMAIL": "بريد إلكتروني",
+      "FOLLOW_UP": "متابعة",
+      "MEETING": "اجتماع",
+      "OTHER": "أخرى"
     },
     "metricLabels": {
       "totalRevenue": "الإيرادات المالية",
@@ -344,7 +355,8 @@
     },
     "role": {
       "admin": "مسؤول",
-      "member": "عضو"
+      "member": "عضو",
+      "ceo": "الرئيس التنفيذي"
     },
     "weekdayShort": {
       "sun": "أحد",
@@ -568,11 +580,16 @@
       "revenueHistoryModal": {
         "title": "سجل الإيرادات",
         "editTitle": "تعديل إيرادات {{year}}",
+        "addTitle": "إضافة سجل إيرادات",
+        "add": "إضافة سجل",
         "empty": "لا يوجد سجل إيرادات مسجل.",
         "year": "السنة",
         "amount": "المبلغ",
         "ytdBadge": "منذ بداية العام",
-        "close": "إغلاق"
+        "close": "إغلاق",
+        "yearExists": "يوجد بالفعل سجل إيرادات لهذه السنة.",
+        "yearRequired": "أدخل سنة صالحة.",
+        "saveAdd": "إضافة"
       },
       "historyModal": {
         "empty": "لا يوجد سجل مسجل.",
@@ -697,7 +714,10 @@
       "newTask": "مهمة جديدة",
       "loading": "جارٍ تحميل المهام...",
       "empty": "لا توجد مهام بعد.",
-      "due": "الاستحقاق {{date}}"
+      "due": "الاستحقاق {{date}}",
+      "meetingFallback": "اجتماع",
+      "otherTasks": "مهام أخرى",
+      "entityFallback": "الجهة"
     }
   },
   "groups": {
@@ -910,7 +930,21 @@
       "noAttendeesAdded": "لم تتم إضافة أي حاضرين.",
       "close": "إغلاق",
       "delete": "حذف",
-      "edit": "تعديل"
+      "edit": "تعديل",
+      "copyMeeting": "نسخ من اجتماع قائم"
+    },
+    "copy": {
+      "title": "نسخ الاجتماع",
+      "subtitle": "إنشاء اجتماع جديد من اجتماع قائم. اختر تاريخًا ووقتًا جديدين.",
+      "prefillSubtitle": "تم نسخ التفاصيل من اجتماع قائم. راجعها وعدّلها قبل الحفظ.",
+      "pickerLabel": "نسخ من اجتماع قائم",
+      "pickerPlaceholder": "اختر اجتماعًا للنسخ…",
+      "pickerHint": "اختيار اجتماع يعبئ هذا النموذج مسبقًا. لن يُحفظ شيء حتى تنشئ التواصل.",
+      "sourceLabel": "نسخ من: {{name}}",
+      "meetingFallback": "اجتماع",
+      "scheduledAt": "التاريخ والوقت الجديدان",
+      "scheduleRequired": "يُرجى اختيار تاريخ ووقت للاجتماع الجديد.",
+      "confirm": "إنشاء النسخة"
     },
     "minutes": {
       "title": "محضر الاجتماع",
@@ -918,6 +952,7 @@
       "summaryPlaceholder": "لخّص ما تمت مناقشته...",
       "keyPoints": "النقاط الرئيسية",
       "decisionsPlaceholder": "اذكر القرارات الرئيسية المتخذة...",
+      "editorHint": "استخدم الخط العريض والقوائم النقطية والألوان لتنسيق المحضر.",
       "save": "حفظ المحضر",
       "byAuthor": "سجّله {{name}}",
       "edit": "تعديل المحضر",
@@ -951,6 +986,7 @@
       "columns": {
         "task": "المهمة",
         "type": "النوع",
+        "actionType": "الإجراء",
         "linkedTo": "مرتبطة بـ",
         "assignee": "المسؤول",
         "due": "تاريخ الاستحقاق",
@@ -971,28 +1007,116 @@
       "editTitle": "تعديل المهمة",
       "createTitle": "مهمة جديدة",
       "editSubtitle": "تحديث تفاصيل المهمة.",
-      "createSubtitle": "إنشاء مهمة تحديث بيانات أو إجراء اجتماع.",
+      "createSubtitle": "إنشاء مهمة تحديث بيانات أو إجراء اجتماع أو تحديث تفاصيل الاجتماع.",
+      "meetingActionSubtitle": "اربط اجتماعًا وعيّن حضور Elm واختر مكالمة أو رسالة.",
+      "followUpSubtitle": "أنشئ إجراء متابعة من هذا الاجتماع وعيّنه لحضور Elm.",
+      "updateMeetingDetailsSubtitle": "افتح مساحة عمل الاجتماع لتحديث الحالة والمحضر والإجراءات والمرفقات.",
       "dataUpdate": "تحديث بيانات",
-      "meetingActionItem": "إجراء اجتماع",
+      "meetingActionItem": "إجراءات الاجتماع",
+      "updateMeetingDetails": "تحديث تفاصيل الاجتماع",
+      "updateMeetingDetailsHint": "اختر اجتماعًا لتحديث حالته ومحضره، وإنشاء مهام متابعة معيّنة، وإضافة مرفقات.",
+      "updateMeetingDetailsAssigneeHint": "تُسند هذه المتابعة إلى الرئيس التنفيذي. يمكنك إنشاء إجراءات وتعيينها في الخطوة التالية.",
       "adminOnlyDataUpdate": "يمكن للمسؤولين فقط إنشاء مهام تحديث البيانات.",
-      "title": "العنوان",
-      "titlePlaceholder": "مثال: تحديث أرقام إيرادات الشراكة",
-      "titleRequired": "يُرجى إدخال العنوان.",
+      "title": "اسم المهمة",
+      "titlePlaceholder": "مثال: الاتصال بالعميل بشأن موعد التجديد",
+      "titleRequired": "يُرجى إدخال اسم المهمة.",
       "description": "الوصف",
       "descriptionPlaceholder": "أضف أي تفاصيل إضافية...",
+      "message": "الرسالة",
+      "messagePlaceholder": "أدخل نص الرسالة…",
+      "messageRequired": "يُرجى إدخال رسالة لمهمة المراسلة.",
+      "channel": "نوع المهمة",
+      "channelCallHint": "أسند متابعة هاتفية لهذا الاجتماع.",
+      "channelMessageHint": "اكتب رسالة لحضور Elm المعيّن.",
+      "actionType": "نوع الإجراء",
+      "selectActionType": "اختر نوع الإجراء",
+      "actionTypeRequired": "يُرجى اختيار نوع الإجراء.",
       "dueDate": "تاريخ الاستحقاق",
       "businessEntity": "الجهة",
+      "relatedEntity": "الجهة المرتبطة",
+      "relatedMeeting": "الاجتماع المرتبط",
       "none": "بلا",
       "communication": "اجتماع / مكالمة",
+      "meeting": "اجتماع",
       "selectMeetingOrCall": "اختر اجتماعًا أو مكالمة",
+      "selectMeeting": "اختر اجتماعًا",
+      "meetingRequired": "يُرجى اختيار اجتماع.",
       "communicationRequired": "يُرجى اختيار اجتماع أو مكالمة.",
       "communicationFallback": "اجتماع",
+      "elmAttendee": "حضور Elm",
+      "selectElmAttendee": "اختر حضور Elm",
+      "elmAttendeeRequired": "يُرجى اختيار حضور Elm من هذا الاجتماع.",
+      "chooseMeetingFirst": "اختر اجتماعًا أولًا لعرض حضور Elm.",
+      "noElmAttendeesOnMeeting": "لا يوجد حضور Elm على هذا الاجتماع بعد.",
       "assignee": "المسؤول",
       "selectAssignee": "اختر المسؤول",
       "assigneeRequired": "يُرجى اختيار المسؤول.",
       "chooseCommunicationFirst": "اختر اجتماعًا أو مكالمة أولًا لعرض المشاركين فيها.",
+      "lockedMeetingAction": "النوع هو إجراءات الاجتماع. يتم ربط الاجتماع والجهة تلقائيًا.",
+      "attachments": "المرفقات",
+      "attachmentsHint": "ملفات اختيارية تُرفق عند إسناد إجراء المتابعة.",
+      "attachmentsProofHint": "ملفات أو إثبات اختياري لإرفاقه بهذه المهمة.",
+      "addAttachments": "إضافة مرفقات",
       "save": "حفظ",
-      "create": "إنشاء"
+      "create": "إنشاء",
+      "openWorkspace": "فتح مساحة العمل"
+    },
+    "complete": {
+      "title": "إكمال إجراء الاجتماع",
+      "subtitle": "علّم \"{{title}}\" كمكتملة مع إثبات ود وصف الحل.",
+      "resolution": "وصف الحل",
+      "resolutionPlaceholder": "صف كيف تم حل هذا الإجراء…",
+      "resolutionRequired": "يُرجى إدخال وصف الحل.",
+      "proof": "إثبات التنفيذ",
+      "proofRequired": "يُرجى إرفاق ملف إثبات واحد على الأقل.",
+      "addFiles": "إضافة ملفات",
+      "existingProof": "{{count}} ملف/ملفات مرفقة مسبقًا",
+      "uploadFailed": "فشل رفع إثبات التنفيذ. يُرجى المحاولة مرة أخرى.",
+      "markDone": "تعليم كمكتملة"
+    },
+    "detail": {
+      "subtitle": "تفاصيل المهمة",
+      "summary": "المهمة",
+      "description": "الوصف",
+      "noDescription": "لا يوجد وصف.",
+      "details": "التفاصيل",
+      "createdBy": "أنشأها",
+      "createdAt": "تاريخ الإنشاء",
+      "completedAt": "تاريخ الإكمال",
+      "taskStatus": "حالة المهمة",
+      "loadingMeeting": "جاري تحميل تفاصيل الاجتماع…"
+    },
+    "linked": {
+      "entity": "الجهة",
+      "meeting": "الاجتماع",
+      "task": "المهمة"
+    }
+  },
+  "ceoOffice": {
+    "title": "مكتب الرئيس التنفيذي",
+    "subtitle": "بعد انتهاء الاجتماع: حدّث الحالة والمحضر، ثم أنشئ إجراءات متابعة وعيّنها للمستخدمين.",
+    "inbox": {
+      "loading": "جارٍ تحميل البريد الوارد…",
+      "emptyTitle": "البريد الوارد فارغ",
+      "emptyHint": "عندما يمر وقت انتهاء الاجتماع وما زال مجدولًا، تظهر هنا متابعة لإغلاق الاجتماع وإنشاء الإجراءات.",
+      "meetingFallback": "اجتماع"
+    },
+    "detail": {
+      "title": "متابعة الاجتماع",
+      "statusSection": "حالة الاجتماع",
+      "updateStatus": "تحديث الحالة",
+      "rescheduleSection": "إعادة جدولة الاجتماع",
+      "scheduledAt": "التاريخ والوقت",
+      "durationMinutes": "المدة (دقائق)",
+      "reschedule": "حفظ الجدولة",
+      "minutesSection": "محضر الاجتماع",
+      "actionsSection": "إجراءات المتابعة",
+      "addAction": "إنشاء إجراء",
+      "noActions": "لا توجد إجراءات متابعة بعد. أنشئ مهامًا مثل اتصال أو بريد أو جدولة اجتماع آخر.",
+      "attachmentsSection": "المرفقات",
+      "addAttachments": "إضافة مرفقات",
+      "uploading": "جارٍ الرفع…",
+      "noAttachments": "لا توجد مرفقات بعد."
     }
   },
   "tiers": {
@@ -1023,6 +1147,8 @@
     "sensitivitySection": "الحساسية",
     "sensitivityHint": "الحسابات القريبة من حدود هذا المعيار والتي قد يتغير تصنيفها في حال تعديله.",
     "sensitiveCustomers": "حساب حساس للتغيير",
+    "ceoVisibilitySection": "ظهور الفئات للرئيس التنفيذي",
+    "ceoVisibilityHint": "اختر الفئات التي تظهر للرئيس التنفيذي في صفحة كيانات الأعمال.",
     "thresholdsSection": "حدود الفئات النهائية",
     "thresholdsHint": "حدد الحد الأدنى للنقاط المطلوبة للوصول إلى كل فئة.",
     "tier1Gte": "الحد الأدنى (≥)",
@@ -1053,6 +1179,7 @@
     "impactContinue": "{{summary}} ({{details}}). هل تريد المتابعة بهذا التحديث؟",
     "success": {
       "thresholdsUpdated": "تم تحديث حدود الفئات بنجاح.",
+      "ceoVisibilityUpdated": "تم تحديث ظهور الفئات للرئيس التنفيذي.",
       "criteriaRestored": "تمت استعادة معايير التصنيف الافتراضية.",
       "tiersRestored": "تمت استعادة حدود الفئات الافتراضية.",
       "allRestored": "تمت استعادة معايير التصنيف وحدود الفئات الافتراضية."
@@ -1142,7 +1269,8 @@
       "attendeeDeleteFailed": "فشل إزالة الحاضر. يرجى المحاولة مرة أخرى.",
       "summaryLoadFailed": "فشل تحميل الملخص. يرجى المحاولة مرة أخرى.",
       "tasksLoadFailed": "فشل تحميل المهام. يرجى المحاولة مرة أخرى.",
-      "taskStatusFailed": "فشل تحديث حالة المهمة. يرجى المحاولة مرة أخرى."
+      "taskStatusFailed": "فشل تحديث حالة المهمة. يرجى المحاولة مرة أخرى.",
+      "meetingLoadFailed": "فشل تحميل الاجتماع المرتبط. يرجى المحاولة مرة أخرى."
     },
     "groups": {
       "loadFailed": "فشل تحميل المجموعات. يُرجى المحاولة مرة أخرى.",
@@ -1163,6 +1291,7 @@
       "addAttendeeFailed": "فشل إضافة الحاضر. يُرجى المحاولة مرة أخرى.",
       "removeAttachmentFailed": "فشل حذف \"{{fileName}}\". يُرجى المحاولة مرة أخرى.",
       "openAttachmentFailed": "فشل فتح \"{{fileName}}\". يُرجى المحاولة مرة أخرى.",
+      "copyFailed": "فشل نسخ الاجتماع. يُرجى المحاولة مرة أخرى.",
       "minutesLoadFailed": "فشل تحميل محضر الاجتماع. يُرجى المحاولة مرة أخرى.",
       "minutesSummaryRequired": "يُرجى إدخال ملخص قبل الحفظ.",
       "minutesSaveFailed": "فشل حفظ محضر الاجتماع. يُرجى المحاولة مرة أخرى.",
@@ -1176,7 +1305,19 @@
       "statusFailed": "تعذّر تحديث حالة المهمة.",
       "deleteFailed": "تعذّر حذف المهمة.",
       "optionsLoadFailed": "تعذّر تحميل خيارات النموذج.",
-      "saveFailed": "تعذّر حفظ المهمة."
+      "saveFailed": "تعذّر حفظ المهمة.",
+      "openAttachmentFailed": "تعذّر فتح المرفق. يُرجى المحاولة مرة أخرى.",
+      "meetingLoadFailed": "تعذّر تحميل الاجتماع المرتبط."
+    },
+    "ceoOffice": {
+      "loadFailed": "تعذّر تحميل بريد مكتب الرئيس التنفيذي.",
+      "statusFailed": "تعذّر تحديث حالة الاجتماع.",
+      "scheduleRequired": "يُرجى اختيار تاريخ ووقت.",
+      "rescheduleMissingData": "هذا الاجتماع يفتقد الجهة أو المشاركين اللازمين لإعادة الجدولة.",
+      "rescheduleFailed": "تعذّر إعادة جدولة الاجتماع.",
+      "attachFailed": "تعذّر رفع المرفقات.",
+      "attachDeleteFailed": "تعذّر حذف المرفق.",
+      "attachOpenFailed": "تعذّر فتح المرفق."
     },
     "tiers": {
       "notInitialized": "لم تتم تهيئة إعدادات الفئات. يرجى التواصل مع أحد المسؤولين.",
@@ -1188,6 +1329,7 @@
       "updateCriterionFailed": "تعذّر تحديث معيار التصنيف.",
       "deleteCriterionFailed": "تعذّر حذف معيار التصنيف.",
       "saveThresholdsFailed": "تعذّر حفظ حدود الفئات.",
+      "saveCeoVisibilityFailed": "تعذّر تحديث ظهور الفئات للرئيس التنفيذي.",
       "resetCriteriaFailed": "تعذّر إعادة تعيين معايير التصنيف.",
       "resetTiersFailed": "تعذّر إعادة تعيين حدود الفئات.",
       "resetAllFailed": "تعذّر إعادة تعيين إعدادات التصنيف."

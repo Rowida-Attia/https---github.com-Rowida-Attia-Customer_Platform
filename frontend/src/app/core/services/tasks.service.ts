@@ -2,7 +2,8 @@ import { Injectable } from '@angular/core';
 import { HttpClient, HttpParams } from '@angular/common/http';
 import { Observable } from 'rxjs';
 import { environment } from '../../../environments/environment';
-import { Task, TaskPayload, TaskStatus, TaskType } from '../models/task.model';
+import { Task, TaskAttachment, TaskPayload, TaskStatus, TaskType } from '../models/task.model';
+import { CeoInboxTask } from './ceo-office.service';
 
 export interface TaskFilters {
   assigneeId?: string;
@@ -10,6 +11,11 @@ export interface TaskFilters {
   communicationId?: string;
   type?: TaskType;
   status?: TaskStatus;
+}
+
+export interface MeetingFollowUpPayload {
+  communicationId: string;
+  dueDate?: string | null;
 }
 
 @Injectable({ providedIn: 'root' })
@@ -32,15 +38,45 @@ export class TasksService {
     return this.http.post<Task>(this.baseUrl, payload);
   }
 
+  /** CEO/admin: get-or-create Update Meeting Details for a meeting. */
+  createMeetingFollowUp(payload: MeetingFollowUpPayload): Observable<CeoInboxTask> {
+    return this.http.post<CeoInboxTask>(`${this.baseUrl}/meeting-follow-up`, payload);
+  }
+
   update(
     id: string,
-    payload: Partial<Pick<TaskPayload, 'title' | 'description' | 'dueDate' | 'assigneeId'>>,
+    payload: Partial<
+      Pick<TaskPayload, 'title' | 'description' | 'dueDate' | 'assigneeId' | 'actionType'>
+    >,
   ): Observable<Task> {
     return this.http.put<Task>(`${this.baseUrl}/${id}`, payload);
   }
 
-  updateStatus(id: string, status: TaskStatus): Observable<Task> {
-    return this.http.patch<Task>(`${this.baseUrl}/${id}/status`, { status });
+  updateStatus(
+    id: string,
+    status: TaskStatus,
+    resolutionDescription?: string | null,
+  ): Observable<Task> {
+    return this.http.patch<Task>(`${this.baseUrl}/${id}/status`, {
+      status,
+      ...(resolutionDescription !== undefined ? { resolutionDescription } : {}),
+    });
+  }
+
+  uploadAttachments(taskId: string, files: File[]): Observable<TaskAttachment[]> {
+    const formData = new FormData();
+    for (const file of files) formData.append('files', file, file.name);
+    return this.http.post<TaskAttachment[]>(`${this.baseUrl}/${taskId}/attachments`, formData);
+  }
+
+  downloadAttachment(taskId: string, attachmentId: string): Observable<Blob> {
+    return this.http.get(`${this.baseUrl}/${taskId}/attachments/${attachmentId}/download`, {
+      responseType: 'blob',
+    });
+  }
+
+  deleteAttachment(taskId: string, attachmentId: string): Observable<void> {
+    return this.http.delete<void>(`${this.baseUrl}/${taskId}/attachments/${attachmentId}`);
   }
 
   delete(id: string): Observable<void> {

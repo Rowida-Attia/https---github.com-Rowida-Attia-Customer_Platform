@@ -1,0 +1,38 @@
+<app-modal
+  [title]="'communications.copy.title' | translate"
+  [subtitle]="'communications.copy.subtitle' | translate"
+  icon="pi-copy"
+  (closed)="close()"
+>
+  @if (errorMessage(); as err) {
+    <p class="error-text">{{ err | translate }}</p>
+  }
+
+  <p class="detail-hint">
+    {{
+      'communications.copy.sourceLabel'
+        | translate
+          : {
+              name:
+                source.businessEntity?.name ||
+                source.organization ||
+                ('communications.copy.meetingFallback' | translate),
+            }
+    }}
+  </p>
+
+  <div class="form-field">
+    <label for="copy-scheduled-at">
+      {{ 'communications.copy.scheduledAt' | translate }}
+      <span class="required">{{ 'common.required' | translate }}</span>
+    </label>
+    <input id="copy-scheduled-at" type="datetime-local" [(ngModel)]="scheduledAtDraft" />
+  </div>
+
+  <button type="button" class="btn btn-secondary" modalFooter (click)="close()">
+    {{ 'common.cancel' | translate }}
+  </button>
+  <button type="button" class="btn" modalFooter (click)="submit()" [disabled]="saving()">
+    {{ (saving() ? 'common.saving' : 'communications.copy.confirm') | translate }}
+  </button>
+</app-modal>

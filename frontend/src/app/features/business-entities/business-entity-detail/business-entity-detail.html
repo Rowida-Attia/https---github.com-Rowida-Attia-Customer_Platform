@@ -55,7 +55,16 @@
         <div class="bd-main">
           <!-- Zone 2a: Headline KPI row -->
           <section class="bd-signals-hero">
-            <div class="bd-signal bd-signal--hero bd-signal--hero-health bd-signal--hero-health--{{ healthCopy(b.health).cssClass }}">
+            <div
+              class="bd-signal bd-signal--hero bd-signal--hero-health bd-signal--hero-health--{{ healthCopy(b.health).cssClass }}"
+              [class.bd-signal--clickable]="canEdit()"
+              (click)="canEdit() && startHealthEdit()"
+              [attr.role]="canEdit() ? 'button' : null"
+              [attr.tabindex]="canEdit() ? 0 : null"
+              [attr.aria-label]="canEdit() ? ('common.edit' | translate) : null"
+              (keydown.enter)="canEdit() && startHealthEdit()"
+              (keydown.space)="canEdit() && startHealthEdit(); $event.preventDefault()"
+            >
               <div class="bd-signal__hero-head">
                 <span class="bd-signal__icon" aria-hidden="true"><i class="pi pi-heart-fill"></i></span>
                 <p class="bd-signal__label">{{ 'entities.detail.signals.relationshipHealth' | translate }}</p>
@@ -66,15 +75,21 @@
               <p class="bd-signal__delta">
                 {{ (b.healthIsOverride ? 'entities.detail.signals.ownerOverride' : 'entities.detail.signals.healthDerived') | translate }}
                 @if (hasComponentHistory('healthOverride')) {
-                  <button type="button" class="history-toggle bd-no-print" (click)="openComponentHistory('healthOverride', 'presentation.fieldLabels.healthOverride')" [attr.aria-label]="'entities.detail.details.viewHistory' | translate"><i class="pi pi-history" aria-hidden="true"></i></button>
+                  <button type="button" class="history-toggle bd-no-print" (click)="openComponentHistory('healthOverride', 'presentation.fieldLabels.healthOverride'); $event.stopPropagation()" [attr.aria-label]="'entities.detail.details.viewHistory' | translate"><i class="pi pi-history" aria-hidden="true"></i></button>
                 }
               </p>
-              @if (canEdit()) {
-                <button type="button" class="btn-link bd-edit-link bd-signal__edit bd-no-print" (click)="startHealthEdit()">{{ 'common.edit' | translate }}</button>
-              }
             </div>
 
-            <div class="bd-signal bd-signal--hero bd-signal--hero-revenue">
+            <div
+              class="bd-signal bd-signal--hero bd-signal--hero-revenue"
+              [class.bd-signal--clickable]="canEdit()"
+              (click)="canEdit() && startRevenueEdit()"
+              [attr.role]="canEdit() ? 'button' : null"
+              [attr.tabindex]="canEdit() ? 0 : null"
+              [attr.aria-label]="canEdit() ? ('common.edit' | translate) : null"
+              (keydown.enter)="canEdit() && startRevenueEdit()"
+              (keydown.space)="canEdit() && startRevenueEdit(); $event.preventDefault()"
+            >
               <div class="bd-signal__hero-head">
                 <span class="bd-signal__icon" aria-hidden="true"><i class="pi pi-wallet"></i></span>
                 <p class="bd-signal__label">{{ 'entities.detail.signals.revenueYtd' | translate }}</p>
@@ -86,17 +101,23 @@
                   @if (b.revenue.priorYear) {
                     {{ 'entities.detail.signals.vsPriorYear' | translate:{ year: b.revenue.priorYear } }}
                   }
-                  <button type="button" class="history-toggle bd-no-print" (click)="openRevenueHistory()" [attr.aria-label]="'entities.detail.revenueHistoryModal.title' | translate"><i class="pi pi-history" aria-hidden="true"></i></button>
+                  <button type="button" class="history-toggle bd-no-print" (click)="openRevenueHistory(); $event.stopPropagation()" [attr.aria-label]="'entities.detail.revenueHistoryModal.title' | translate"><i class="pi pi-history" aria-hidden="true"></i></button>
                 </p>
               } @else {
                 <p class="bd-signal__delta bd-signal__delta--empty">{{ 'entities.detail.signals.priorYearNotReported' | translate }}</p>
               }
-              @if (canEdit()) {
-                <button type="button" class="btn-link bd-edit-link bd-signal__edit bd-no-print" (click)="startRevenueEdit()">{{ 'common.edit' | translate }}</button>
-              }
             </div>
 
-            <div class="bd-signal bd-signal--hero bd-signal--hero-progress">
+            <div
+              class="bd-signal bd-signal--hero bd-signal--hero-progress"
+              [class.bd-signal--clickable]="canEditYoy()"
+              (click)="canEditYoy() && startYoyEdit()"
+              [attr.role]="canEditYoy() ? 'button' : null"
+              [attr.tabindex]="canEditYoy() ? 0 : null"
+              [attr.aria-label]="canEditYoy() ? ('common.edit' | translate) : null"
+              (keydown.enter)="canEditYoy() && startYoyEdit()"
+              (keydown.space)="canEditYoy() && startYoyEdit(); $event.preventDefault()"
+            >
               <div class="bd-signal__hero-head">
                 <span class="bd-signal__icon" aria-hidden="true"><i class="pi pi-bullseye"></i></span>
                 <p class="bd-signal__label">{{ 'entities.detail.signals.yoyProgress' | translate }}</p>
@@ -107,26 +128,25 @@
                   <div class="bd-progress__bar" [style.width.%]="yoyBarWidth()"></div>
                 </div>
                 <p class="bd-signal__delta">{{ 'entities.detail.signals.targetMidYear' | translate }}</p>
-                @if (canEditYoy()) {
-                  <button type="button" class="btn-link bd-edit-link bd-signal__edit bd-no-print" (click)="startYoyEdit()">
-                    {{ 'common.edit' | translate }}
-                  </button>
-                }
               } @else {
                 <p class="bd-signal__value bd-signal__value--empty">{{ 'common.emDash' | translate }}</p>
                 <div class="bd-progress bd-progress--readonly" aria-hidden="true">
                   <div class="bd-progress__bar" [style.width.%]="0"></div>
                 </div>
                 <p class="bd-signal__delta bd-signal__delta--empty">{{ 'entities.detail.signals.yoyEmpty' | translate }}</p>
-                @if (canEditYoy()) {
-                  <button type="button" class="btn-link bd-edit-link bd-signal__edit bd-no-print" (click)="startYoyEdit()">
-                    {{ 'common.edit' | translate }}
-                  </button>
-                }
               }
             </div>
 
-            <div class="bd-signal bd-signal--hero bd-signal--hero-budget">
+            <div
+              class="bd-signal bd-signal--hero bd-signal--hero-budget"
+              [class.bd-signal--clickable]="canEdit()"
+              (click)="canEdit() && openEdit()"
+              [attr.role]="canEdit() ? 'button' : null"
+              [attr.tabindex]="canEdit() ? 0 : null"
+              [attr.aria-label]="canEdit() ? ('common.edit' | translate) : null"
+              (keydown.enter)="canEdit() && openEdit()"
+              (keydown.space)="canEdit() && openEdit(); $event.preventDefault()"
+            >
               <div class="bd-signal__hero-head">
                 <span class="bd-signal__icon" aria-hidden="true"><i class="pi pi-tag"></i></span>
                 <p class="bd-signal__label">{{ 'entities.detail.signals.customerBudget' | translate }}</p>
@@ -135,7 +155,7 @@
               <p class="bd-signal__delta">
                 {{ e.updatedAt ? (e.updatedAt | date: 'MMM d, y' : undefined : locale.dateLocale()) : ('common.emDash' | translate) }}
                 @if (hasFieldHistory('customerBudgetSize')) {
-                  <button type="button" class="history-toggle bd-no-print" (click)="openHistory('customerBudgetSize', 'presentation.fieldLabels.customerBudgetSize')" [attr.aria-label]="'entities.detail.details.viewHistory' | translate"><i class="pi pi-history" aria-hidden="true"></i></button>
+                  <button type="button" class="history-toggle bd-no-print" (click)="openHistory('customerBudgetSize', 'presentation.fieldLabels.customerBudgetSize'); $event.stopPropagation()" [attr.aria-label]="'entities.detail.details.viewHistory' | translate"><i class="pi pi-history" aria-hidden="true"></i></button>
                 }
               </p>
             </div>
@@ -588,7 +608,7 @@
           <!-- Zone 5: Operator surface -->
           @if (isOperator()) {
             <div class="bd-operator bd-no-print">
-              <app-entity-tasks-panel [entityId]="entityId" />
+              <app-entity-tasks-panel [entityId]="entityId" [entityName]="e.name" />
 
               <div class="card">
                 <h2>{{ 'entities.detail.audit.title' | translate }}</h2>
@@ -795,7 +815,54 @@
       </table>
     }
 
+    @if (auth.isAdmin()) {
+      <button modalFooter type="button" class="btn" (click)="startRevenuePeriodAdd()">
+        {{ 'entities.detail.revenueHistoryModal.add' | translate }}
+      </button>
+    }
     <button modalFooter type="button" class="btn btn-secondary" (click)="closeRevenueHistory()">{{ 'entities.detail.revenueHistoryModal.close' | translate }}</button>
+  </app-modal>
+}
+
+@if (revenuePeriodAdding()) {
+  <app-modal
+    [title]="'entities.detail.revenueHistoryModal.addTitle' | translate"
+    [subtitle]="entity()?.name ?? null"
+    icon="pi-plus"
+    size="sm"
+    (closed)="cancelRevenuePeriodAdd()"
+  >
+    <div class="form-field">
+      <label for="rev-period-year">{{ 'entities.detail.revenueHistoryModal.year' | translate }}</label>
+      <input
+        id="rev-period-year"
+        type="number"
+        min="2000"
+        max="2100"
+        [ngModel]="revenuePeriodYearDraft()"
+        (ngModelChange)="revenuePeriodYearDraft.set($event); revenuePeriodAddError.set(null)"
+      />
+    </div>
+    <div class="form-field">
+      <label for="rev-period-add-amount">{{ 'entities.detail.revenueHistoryModal.amount' | translate }}</label>
+      <input
+        id="rev-period-add-amount"
+        type="number"
+        min="0"
+        [ngModel]="revenuePeriodAmountDraft()"
+        (ngModelChange)="revenuePeriodAmountDraft.set($event)"
+      />
+    </div>
+    @if (revenuePeriodAddError()) {
+      <p class="error-text">{{ revenuePeriodAddError()! | translate }}</p>
+    }
+
+    <button modalFooter type="button" class="btn btn-secondary" (click)="cancelRevenuePeriodAdd()" [disabled]="saving()">
+      {{ 'common.cancel' | translate }}
+    </button>
+    <button modalFooter type="button" class="btn" (click)="saveRevenuePeriodAdd()" [disabled]="saving()">
+      {{ (saving() ? 'common.saving' : 'entities.detail.revenueHistoryModal.saveAdd') | translate }}
+    </button>
   </app-modal>
 }
 

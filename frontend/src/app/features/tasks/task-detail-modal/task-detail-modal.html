@@ -1,0 +1,483 @@
+@let t = task;
+@let workspace = canShowMeetingWorkspace();
+
+<app-modal
+  [title]="headerTitle()"
+  [titleLink]="titleLink()"
+  [subtitle]="headerSubtitle()"
+  [subtitleMeta]="subtitleMeta()"
+  icon="pi-check-square"
+  [size]="hasLinkedMeeting() || workspace ? 'lg' : 'md'"
+  (closed)="close()"
+>
+  <div class="detail-view">
+    @if (errorMessage(); as err) {
+      <p class="error-text">{{ err | translate }}</p>
+    }
+
+    <div class="detail-meta-row">
+      <span class="type-badge" [class]="'type-' + t.type.toLowerCase()">
+        <i class="pi pi-flag" aria-hidden="true"></i>
+        {{ typeKey(t.type) | translate }}
+      </span>
+      <span class="status-badge" [class]="'status-' + statusClass(t.status)">{{
+        statusKey(t.status) | translate
+      }}</span>
+      @if (t.actionType) {
+        <span class="meta-chip">
+          <i class="pi pi-bolt" aria-hidden="true"></i>
+          {{ actionTypeKey(t.actionType) | translate }}
+        </span>
+      }
+      @if (t.dueDate) {
+        <span class="meta-chip" [class.meta-chip--danger]="isOverdue()">
+          <i class="pi pi-calendar" aria-hidden="true"></i>
+          {{ t.dueDate | date: 'EEEE d MMMM' : undefined : locale.dateLocale() }}
+        </span>
+      }
+      @if (isOverdue()) {
+        <span class="status-badge status-overdue">{{ 'tasks.list.overdue' | translate }}</span>
+      }
+    </div>
+
+    @if (canUpdateStatus()) {
+      <section class="detail-section">
+        <h4 class="detail-section__title">
+          <i class="pi pi-flag" aria-hidden="true"></i>
+          {{ 'tasks.detail.taskStatus' | translate }}
+        </h4>
+        <select
+          [class]="'status-select status-' + statusClass(t.status)"
+          [ngModel]="t.status"
+          (ngModelChange)="onStatusChange($event)"
+          [ngModelOptions]="{ standalone: true }"
+        >
+          @for (s of statuses; track s) {
+            <option [value]="s">{{ statusKey(s) | translate }}</option>
+          }
+        </select>
+      </section>
+    }
+
+    <section class="detail-section">
+      <h4 class="detail-section__title">
+        <i class="pi pi-align-left" aria-hidden="true"></i>
+        {{ 'tasks.detail.description' | translate }}
+      </h4>
+      @if (t.description) {
+        <p class="detail-value agenda-text">{{ t.description }}</p>
+      } @else {
+        <p class="detail-hint">{{ 'tasks.detail.noDescription' | translate }}</p>
+      }
+    </section>
+
+    <section class="detail-section">
+      <h4 class="detail-section__title">
+        <i class="pi pi-user" aria-hidden="true"></i>
+        {{ 'tasks.form.assignee' | translate }}
+      </h4>
+      <div class="attendee-cards">
+        <div class="attendee-card">
+          <span
+            class="avatar"
+            [style.background]="memberAvatar(t.assignee.id).bg"
+            [style.color]="memberAvatar(t.assignee.id).color"
+          >
+            {{ getInitials(t.assignee.name) }}
+          </span>
+          <div class="attendee-card__body">
+            <div class="attendee-card__head">
+              <span class="attendee-card__name">{{ t.assignee.name }}</span>
+              <span class="badge">{{ 'tasks.form.assignee' | translate }}</span>
+            </div>
+            @if (t.assignee.email) {
+              <span class="entity-meta">
+                <i class="pi pi-envelope" aria-hidden="true"></i>{{ t.assignee.email }}
+              </span>
+            }
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="detail-section">
+      <h4 class="detail-section__title">
+        <i class="pi pi-info-circle" aria-hidden="true"></i>
+        {{ 'tasks.detail.details' | translate }}
+      </h4>
+      <div class="detail-grid">
+        <div class="detail-grid__item">
+          <span class="detail-grid__label">{{ 'tasks.detail.createdBy' | translate }}</span>
+          <span class="detail-grid__value">{{ t.createdBy.name }}</span>
+        </div>
+        <div class="detail-grid__item">
+          <span class="detail-grid__label">{{ 'tasks.list.columns.due' | translate }}</span>
+          <span class="detail-grid__value" [class.task-overdue]="isOverdue()">
+            {{
+              t.dueDate
+                ? (t.dueDate | date: 'MMM d, y' : undefined : locale.dateLocale())
+                : ('common.emDash' | translate)
+            }}
+          </span>
+        </div>
+        <div class="detail-grid__item">
+          <span class="detail-grid__label">{{ 'tasks.detail.createdAt' | translate }}</span>
+          <span class="detail-grid__value">{{
+            t.createdAt | date: 'medium' : undefined : locale.dateLocale()
+          }}</span>
+        </div>
+        @if (t.completedAt) {
+          <div class="detail-grid__item">
+            <span class="detail-grid__label">{{ 'tasks.detail.completedAt' | translate }}</span>
+            <span class="detail-grid__value">{{
+              t.completedAt | date: 'medium' : undefined : locale.dateLocale()
+            }}</span>
+          </div>
+        }
+      </div>
+    </section>
+
+    <section class="detail-section">
+      <h4 class="detail-section__title">
+        <i class="pi pi-link" aria-hidden="true"></i>
+        {{ 'tasks.list.columns.linkedTo' | translate }}
+      </h4>
+      @if (t.businessEntity || t.communication || meeting()) {
+        <div class="linked-cards">
+          @if (t.businessEntity) {
+            <a
+              class="linked-card"
+              [routerLink]="['/business-entities', t.businessEntity.id]"
+              (click)="close()"
+            >
+              <span class="linked-card__label">{{ 'tasks.linked.entity' | translate }}</span>
+              <span class="linked-card__value">
+                <i class="pi pi-briefcase" aria-hidden="true"></i>
+                {{ t.businessEntity.name }}
+              </span>
+            </a>
+          }
+          @if (t.communication || meeting()) {
+            <button type="button" class="linked-card linked-card--button" (click)="openMeeting()">
+              <span class="linked-card__label">{{ 'tasks.linked.meeting' | translate }}</span>
+              <span class="linked-card__value">
+                <i class="pi pi-calendar" aria-hidden="true"></i>
+                {{ meetingLabel() || ('tasks.list.meetingFallback' | translate) }}
+                @if (meetingScheduledAt(); as when) {
+                  · {{ when | date: 'medium' : undefined : locale.dateLocale() }}
+                }
+              </span>
+            </button>
+          }
+          <div class="linked-card linked-card--static">
+            <span class="linked-card__label">{{ 'tasks.linked.task' | translate }}</span>
+            <span class="linked-card__value">{{ t.title }}</span>
+          </div>
+        </div>
+      } @else {
+        <p class="detail-hint">{{ 'common.emDash' | translate }}</p>
+      }
+    </section>
+
+    @if (hasLinkedMeeting()) {
+      @if (meetingLoading()) {
+        <p class="detail-hint">{{ 'tasks.detail.loadingMeeting' | translate }}</p>
+      } @else if (meeting(); as c) {
+        @if (workspace) {
+          <section class="detail-section">
+            <div class="detail-section__header">
+              <h4 class="detail-section__title">
+                <i class="pi pi-flag" aria-hidden="true"></i>
+                {{ 'ceoOffice.detail.statusSection' | translate }}
+              </h4>
+              <button type="button" class="btn btn-secondary" (click)="requestCopyMeeting()">
+                <i class="pi pi-copy" aria-hidden="true"></i>
+                {{ 'communications.detail.copyMeeting' | translate }}
+              </button>
+            </div>
+            <div class="detail-row">
+              <select
+                [class]="'status-select status-' + meetingStatusDraft.toLowerCase()"
+                [(ngModel)]="meetingStatusDraft"
+                [ngModelOptions]="{ standalone: true }"
+              >
+                @for (s of meetingStatuses; track s) {
+                  <option [value]="s">{{ 'presentation.communicationStatus.' + s | translate }}</option>
+                }
+              </select>
+              <button type="button" class="btn" (click)="updateMeetingStatus()" [disabled]="savingMeeting()">
+                {{ 'ceoOffice.detail.updateStatus' | translate }}
+              </button>
+            </div>
+          </section>
+        }
+
+        <section class="detail-section">
+          <h4 class="detail-section__title">
+            <i class="pi pi-book" aria-hidden="true"></i>
+            {{ 'ceoOffice.detail.minutesSection' | translate }}
+          </h4>
+          <app-meeting-minutes-panel [communication]="c" />
+        </section>
+
+        <section class="detail-section">
+          <h4 class="detail-section__title">
+            <i class="pi pi-users" aria-hidden="true"></i>
+            {{ 'communications.detail.elmAttendees' | translate }}
+            <span class="detail-count">{{ c.participants.length }}</span>
+          </h4>
+          @if (c.participants.length > 0) {
+            <div class="attendee-cards">
+              @for (p of c.participants; track p.id) {
+                <div class="attendee-card">
+                  <span
+                    class="avatar"
+                    [style.background]="memberAvatar(p.id).bg"
+                    [style.color]="memberAvatar(p.id).color"
+                  >
+                    {{ getInitials(p.name) }}
+                  </span>
+                  <div class="attendee-card__body">
+                    <div class="attendee-card__head">
+                      <span class="attendee-card__name">{{ p.name }}</span>
+                      <span class="badge">{{ roleLabel(p.role) | translate }}</span>
+                    </div>
+                    @if (p.email) {
+                      <span class="entity-meta">
+                        <i class="pi pi-envelope" aria-hidden="true"></i>{{ p.email }}
+                      </span>
+                    }
+                  </div>
+                </div>
+              }
+            </div>
+          } @else {
+            <p class="detail-hint">{{ 'communications.detail.noElmAttendees' | translate }}</p>
+          }
+        </section>
+
+        @let entityAttendees = c.entityAttendees ?? [];
+        <section class="detail-section">
+          <h4 class="detail-section__title">
+            <i class="pi pi-briefcase" aria-hidden="true"></i>
+            {{ 'communications.detail.entityAttendees' | translate }}
+            <span class="detail-count">{{ entityAttendees.length }}</span>
+          </h4>
+          @if (entityAttendees.length > 0) {
+            <div class="attendee-cards">
+              @for (a of entityAttendees; track a.id) {
+                <div class="attendee-card attendee-card--entity">
+                  <span
+                    class="avatar"
+                    [style.background]="memberAvatar(a.id).bg"
+                    [style.color]="memberAvatar(a.id).color"
+                  >
+                    {{ getInitials(a.name) }}
+                  </span>
+                  <div class="attendee-card__body">
+                    <div class="attendee-card__head">
+                      <span class="attendee-card__name">{{ a.name }}</span>
+                      @if (a.position) {
+                        <span class="badge badge--entity">{{ a.position }}</span>
+                      }
+                    </div>
+                    <div class="attendee-card__meta">
+                      @if (a.email) {
+                        <span class="entity-meta">
+                          <i class="pi pi-envelope" aria-hidden="true"></i>{{ a.email }}
+                        </span>
+                      }
+                      @if (a.phone) {
+                        <span class="entity-meta">
+                          <i class="pi pi-phone" aria-hidden="true"></i>
+                          <span dir="ltr">{{ a.phone }}</span>
+                        </span>
+                      }
+                    </div>
+                  </div>
+                </div>
+              }
+            </div>
+          } @else {
+            <p class="detail-hint">{{ 'communications.detail.noEntityAttendees' | translate }}</p>
+          }
+        </section>
+
+        <section class="detail-section">
+          <div class="detail-section__header">
+            <h4 class="detail-section__title">
+              <i class="pi pi-paperclip" aria-hidden="true"></i>
+              {{ 'ceoOffice.detail.attachmentsSection' | translate }}
+              <span class="detail-count">{{ meetingAttachments().length }}</span>
+            </h4>
+            @if (workspace) {
+              <label class="btn btn-secondary detail-upload">
+                <i class="pi pi-upload" aria-hidden="true"></i>
+                {{
+                  uploading()
+                    ? ('ceoOffice.detail.uploading' | translate)
+                    : ('ceoOffice.detail.addAttachments' | translate)
+                }}
+                <input type="file" multiple hidden (change)="onFilesSelected($event)" [disabled]="uploading()" />
+              </label>
+            }
+          </div>
+          @if (meetingAttachments().length === 0) {
+            <p class="detail-hint">{{ 'ceoOffice.detail.noAttachments' | translate }}</p>
+          } @else {
+            <div class="attachment-list">
+              @for (file of meetingAttachments(); track file.id) {
+                <div class="attachment-row">
+                  <span class="attachment-row__icon" aria-hidden="true">
+                    <i class="pi pi-file"></i>
+                  </span>
+                  <button
+                    type="button"
+                    class="attachment-row__body attachment-row__body--link"
+                    (click)="downloadMeetingAttachment(file)"
+                  >
+                    <span class="attachment-row__name">{{ file.fileName }}</span>
+                  </button>
+                  @if (workspace) {
+                    <button type="button" class="btn-link" (click)="removeMeetingAttachment(file)">
+                      {{ 'common.delete' | translate }}
+                    </button>
+                  }
+                </div>
+              }
+            </div>
+          }
+        </section>
+
+        @if (workspace) {
+          <section class="detail-section">
+            <div class="detail-section__header">
+              <h4 class="detail-section__title">
+                <i class="pi pi-list-check" aria-hidden="true"></i>
+                {{ 'ceoOffice.detail.actionsSection' | translate }}
+                <span class="detail-count">{{ actionTasks().length }}</span>
+              </h4>
+              <button type="button" class="btn btn-secondary" (click)="openActionForm()">
+                <i class="pi pi-plus" aria-hidden="true"></i>
+                {{ 'ceoOffice.detail.addAction' | translate }}
+              </button>
+            </div>
+            @if (actionTasks().length === 0) {
+              <p class="detail-hint">{{ 'ceoOffice.detail.noActions' | translate }}</p>
+            } @else {
+              <div class="attendee-cards">
+                @for (action of actionTasks(); track action.id) {
+                  <button type="button" class="attendee-card attendee-card--action" (click)="openAction(action)">
+                    <span
+                      class="avatar"
+                      [style.background]="memberAvatar(action.assignee.id).bg"
+                      [style.color]="memberAvatar(action.assignee.id).color"
+                    >
+                      {{ getInitials(action.assignee.name) }}
+                    </span>
+                    <div class="attendee-card__body">
+                      <div class="attendee-card__head">
+                        <span class="attendee-card__name">{{ action.title }}</span>
+                        @if (action.actionType) {
+                          <span class="badge">{{
+                            'presentation.taskActionType.' + action.actionType | translate
+                          }}</span>
+                        }
+                        <span class="status-badge" [class]="'status-' + statusClass(action.status)">{{
+                          'presentation.taskStatus.' + action.status | translate
+                        }}</span>
+                      </div>
+                      <span class="entity-meta">
+                        {{ action.assignee.name }}
+                        @if (action.dueDate) {
+                          · {{ action.dueDate | date: 'MMM d' : undefined : locale.dateLocale() }}
+                        }
+                      </span>
+                    </div>
+                  </button>
+                }
+              </div>
+            }
+          </section>
+        }
+      }
+    }
+
+    @if (t.resolutionDescription) {
+      <section class="detail-section">
+        <h4 class="detail-section__title">
+          <i class="pi pi-check-circle" aria-hidden="true"></i>
+          {{ 'tasks.complete.resolution' | translate }}
+        </h4>
+        <p class="detail-value agenda-text">{{ t.resolutionDescription }}</p>
+      </section>
+    }
+
+    @if ((t.attachments?.length ?? 0) > 0) {
+      <section class="detail-section">
+        <h4 class="detail-section__title">
+          <i class="pi pi-paperclip" aria-hidden="true"></i>
+          {{ 'tasks.complete.proof' | translate }}
+          <span class="detail-count">{{ t.attachments!.length }}</span>
+        </h4>
+        @if (downloadError) {
+          <p class="error-text">{{ downloadError | translate }}</p>
+        }
+        <div class="attachment-list">
+          @for (file of t.attachments!; track file.id) {
+            <div class="attachment-row">
+              <span class="attachment-row__icon" aria-hidden="true">
+                <i class="pi pi-file"></i>
+              </span>
+              <button
+                type="button"
+                class="attachment-row__body attachment-row__body--link"
+                (click)="downloadAttachment(file)"
+              >
+                <span class="attachment-row__name">{{ file.fileName }}</span>
+              </button>
+            </div>
+          }
+        </div>
+      </section>
+    }
+  </div>
+
+  <div modalFooter class="modal-footer-group">
+    <button type="button" class="btn btn-secondary" (click)="close()">
+      {{ 'common.close' | translate }}
+    </button>
+    @if (canEdit()) {
+      <button type="button" class="btn" (click)="edit.emit(t)">
+        <i class="pi pi-pencil" aria-hidden="true"></i>
+        {{ 'common.edit' | translate }}
+      </button>
+    }
+  </div>
+</app-modal>
+
+@if (showActionForm() && meeting(); as c) {
+  <app-task-form-modal
+    [communicationId]="c.id"
+    [businessEntityId]="c.businessEntityId ?? null"
+    (closed)="closeActionForm()"
+    (saved)="onActionSaved($event)"
+  />
+}
+
+@if (showMeetingWorkspace && viewingAction(); as action) {
+  <app-task-detail-modal
+    [task]="action"
+    [showMeetingWorkspace]="false"
+    (closed)="closeAction()"
+    (statusChange)="onNestedActionStatusChange($event)"
+  />
+}
+
+@if (taskPendingComplete(); as task) {
+  <app-task-complete-modal
+    [task]="task"
+    (closed)="closeNestedComplete()"
+    (completed)="onNestedActionCompleted($event)"
+  />
+}

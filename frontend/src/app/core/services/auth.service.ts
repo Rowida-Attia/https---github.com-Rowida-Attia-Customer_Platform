@@ -55,4 +55,8 @@ export class AuthService {
   isAdmin(): boolean {
     return this.currentUser()?.role === 'ADMIN';
   }
+
+  isCeo(): boolean {
+    return this.currentUser()?.role === 'CEO';
+  }
 }

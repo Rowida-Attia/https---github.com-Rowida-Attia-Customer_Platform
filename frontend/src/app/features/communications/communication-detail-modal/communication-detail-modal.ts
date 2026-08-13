@@ -177,7 +177,9 @@ export class CommunicationDetailModal implements OnChanges {
   }
 
   roleLabel(role: Role): string {
-    return role === 'ADMIN' ? 'presentation.role.admin' : 'presentation.role.member';
+    if (role === 'ADMIN') return 'presentation.role.admin';
+    if (role === 'CEO') return 'presentation.role.ceo';
+    return 'presentation.role.member';
   }
 
   getInitials(name: string): string {

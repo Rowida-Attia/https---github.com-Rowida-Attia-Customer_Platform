@@ -5,6 +5,51 @@
   margin-bottom: 0.85rem;
 }
 
+.entity-tasks__groups {
+  display: flex;
+  flex-direction: column;
+  gap: 1.25rem;
+}
+
+.entity-tasks__group-header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+  width: 100%;
+  margin-bottom: 0.5rem;
+  padding: 0.55rem 0.7rem;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius);
+  background: color-mix(in srgb, var(--color-primary, #2563eb) 5%, var(--color-surface, #fff));
+  font: inherit;
+  text-align: start;
+  cursor: pointer;
+  color: var(--color-text);
+
+  &:hover {
+    border-color: var(--color-primary, #2563eb);
+  }
+
+  &--static {
+    cursor: default;
+    background: var(--color-surface-muted, #f8fafc);
+
+    &:hover {
+      border-color: var(--color-border);
+    }
+  }
+}
+
+.entity-tasks__group-title {
+  font-weight: 600;
+}
+
+.entity-tasks__group-date {
+  font-size: var(--text-xs);
+  color: var(--color-text-muted);
+}
+
 .entity-tasks__list {
   list-style: none;
   margin: 0;
@@ -22,13 +67,47 @@
   padding: 0.6rem 0.75rem;
   border: 1px solid var(--color-border);
   border-radius: var(--radius);
+  cursor: pointer;
+
+  &:hover {
+    background: color-mix(in srgb, var(--color-primary, #2563eb) 4%, transparent);
+  }
 }
 
 .entity-tasks__info {
   display: flex;
   flex-direction: column;
-  gap: 0.15rem;
+  gap: 0.2rem;
   min-width: 0;
+}
+
+.entity-tasks__breadcrumb {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.25rem;
+  font-size: var(--text-xs);
+  color: var(--color-text-muted);
+
+  .pi-angle-right {
+    font-size: 0.65rem;
+  }
+}
+
+.entity-tasks__crumb-link {
+  border: none;
+  background: none;
+  padding: 0;
+  font: inherit;
+  color: var(--color-primary, #2563eb);
+  cursor: pointer;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
+.entity-tasks__crumb-task {
+  color: var(--color-text);
+  font-weight: 500;
 }
 
 .entity-tasks__title {
@@ -39,6 +118,10 @@
 .entity-tasks__meta {
   font-size: var(--text-xs);
   color: var(--color-text-muted);
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.35rem;
 }
 
 .entity-tasks__status {

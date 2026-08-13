@@ -1,0 +1,149 @@
+@if (communication; as c) {
+  <app-modal
+    [title]="'ceoOffice.detail.title' | translate"
+    [subtitle]="
+      (c.businessEntity?.name || c.organization || ('ceoOffice.inbox.meetingFallback' | translate)) +
+      ' · ' +
+      (c.scheduledAt | date: 'medium' : undefined : locale.dateLocale())
+    "
+    icon="pi-briefcase"
+    size="lg"
+    (closed)="close()"
+  >
+    @if (errorMessage(); as err) {
+      <p class="error-text">{{ err | translate }}</p>
+    }
+
+    <section class="umd-section">
+      <h3>{{ 'ceoOffice.detail.statusSection' | translate }}</h3>
+      <div class="umd-row">
+        <select class="filters__select" [(ngModel)]="statusDraft" [ngModelOptions]="{ standalone: true }">
+          @for (s of statuses; track s) {
+            <option [value]="s">{{ 'presentation.communicationStatus.' + s | translate }}</option>
+          }
+        </select>
+        <button type="button" class="btn" (click)="updateStatus()" [disabled]="saving()">
+          {{ 'ceoOffice.detail.updateStatus' | translate }}
+        </button>
+      </div>
+    </section>
+
+    <section class="umd-section">
+      <h3>{{ 'ceoOffice.detail.rescheduleSection' | translate }}</h3>
+      <div class="umd-row umd-row--wrap">
+        <label class="umd-field">
+          <span>{{ 'ceoOffice.detail.scheduledAt' | translate }}</span>
+          <input type="datetime-local" [(ngModel)]="scheduledAtDraft" [ngModelOptions]="{ standalone: true }" />
+        </label>
+        <label class="umd-field">
+          <span>{{ 'ceoOffice.detail.durationMinutes' | translate }}</span>
+          <input
+            type="number"
+            min="1"
+            max="1440"
+            [(ngModel)]="durationDraft"
+            [ngModelOptions]="{ standalone: true }"
+          />
+        </label>
+        <button type="button" class="btn btn-secondary" (click)="reschedule()" [disabled]="saving()">
+          {{ 'ceoOffice.detail.reschedule' | translate }}
+        </button>
+      </div>
+    </section>
+
+    <section class="umd-section">
+      <h3>{{ 'ceoOffice.detail.minutesSection' | translate }}</h3>
+      <app-meeting-minutes-panel [communication]="c" />
+    </section>
+
+    <section class="umd-section">
+      <div class="umd-section__header">
+        <h3>{{ 'ceoOffice.detail.actionsSection' | translate }}</h3>
+        <button type="button" class="btn btn-secondary" (click)="openActionForm()">
+          <i class="pi pi-plus" aria-hidden="true"></i>
+          {{ 'ceoOffice.detail.addAction' | translate }}
+        </button>
+      </div>
+      @if (actionTasks().length === 0) {
+        <p class="empty-state">{{ 'ceoOffice.detail.noActions' | translate }}</p>
+      } @else {
+        <ul class="umd-actions">
+          @for (action of actionTasks(); track action.id) {
+            <li>
+              <button type="button" class="umd-actions__button" (click)="openAction(action)">
+                <span class="umd-actions__title">{{ action.title }}</span>
+                <span class="umd-actions__meta">
+                  @if (action.actionType) {
+                    {{ 'presentation.taskActionType.' + action.actionType | translate }} ·
+                  }
+                  {{ action.assignee.name }}
+                  · {{ 'presentation.taskStatus.' + action.status | translate }}
+                  @if (action.dueDate) {
+                    · {{ action.dueDate | date: 'MMM d' : undefined : locale.dateLocale() }}
+                  }
+                </span>
+              </button>
+            </li>
+          }
+        </ul>
+      }
+    </section>
+
+    <section class="umd-section">
+      <div class="umd-section__header">
+        <h3>{{ 'ceoOffice.detail.attachmentsSection' | translate }}</h3>
+        <label class="btn btn-secondary umd-upload">
+          <i class="pi pi-upload" aria-hidden="true"></i>
+          {{ uploading() ? ('ceoOffice.detail.uploading' | translate) : ('ceoOffice.detail.addAttachments' | translate) }}
+          <input type="file" multiple hidden (change)="onFilesSelected($event)" [disabled]="uploading()" />
+        </label>
+      </div>
+      @if (attachments().length === 0) {
+        <p class="empty-state">{{ 'ceoOffice.detail.noAttachments' | translate }}</p>
+      } @else {
+        <ul class="umd-attachments">
+          @for (file of attachments(); track file.id) {
+            <li>
+              <button type="button" class="btn-link" (click)="downloadAttachment(file)">
+                {{ file.fileName }}
+              </button>
+              <button type="button" class="btn-link" (click)="removeAttachment(file)">
+                {{ 'common.delete' | translate }}
+              </button>
+            </li>
+          }
+        </ul>
+      }
+    </section>
+
+    <button type="button" class="btn btn-secondary" modalFooter (click)="close()">
+      {{ 'common.close' | translate }}
+    </button>
+  </app-modal>
+}
+
+@if (showActionForm() && communication; as c) {
+  <app-task-form-modal
+    [communicationId]="c.id"
+    [businessEntityId]="c.businessEntityId ?? null"
+    (closed)="closeActionForm()"
+    (saved)="onActionSaved($event)"
+  />
+}
+
+@if (viewingAction(); as action) {
+  <app-task-detail-modal
+    [task]="action"
+    [showMeetingWorkspace]="false"
+    (closed)="closeAction()"
+    (statusChange)="onActionStatusChange($event)"
+  />
+}
+
+@if (taskPendingComplete(); as task) {
+  <app-task-complete-modal
+    [task]="task"
+    (closed)="closeComplete()"
+    (completed)="onActionCompleted($event)"
+  />
+}

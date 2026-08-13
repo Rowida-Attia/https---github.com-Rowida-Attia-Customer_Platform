@@ -40,7 +40,22 @@
   color: var(--color-text);
   font-size: var(--text-sm);
   line-height: 1.45;
-  white-space: pre-wrap;
+
+  &:not(.rich-text-content) {
+    white-space: pre-wrap;
+  }
+}
+
+.detail-value.rich-text-content {
+  white-space: normal;
+
+  :first-child {
+    margin-top: 0;
+  }
+
+  :last-child {
+    margin-bottom: 0;
+  }
 }
 
 .btn-link {

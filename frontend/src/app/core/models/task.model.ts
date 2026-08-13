@@ -1,11 +1,30 @@
 import { User } from './user.model';
 
-export type TaskType = 'DATA_UPDATE' | 'MEETING_ACTION';
+export type TaskType = 'DATA_UPDATE' | 'MEETING_ACTION' | 'UPDATE_MEETING_DETAILS';
+export type TaskActionType = 'CALL' | 'MESSAGE' | 'EMAIL' | 'FOLLOW_UP' | 'MEETING' | 'OTHER';
 export type TaskStatus = 'OPEN' | 'IN_PROGRESS' | 'DONE' | 'CANCELLED';
+
+export const TASK_ACTION_TYPES: TaskActionType[] = [
+  'CALL',
+  'MESSAGE',
+  'EMAIL',
+  'FOLLOW_UP',
+  'MEETING',
+  'OTHER',
+];
+
+export interface TaskAttachment {
+  id: string;
+  fileName: string;
+  mimeType: string;
+  sizeBytes: number;
+  createdAt: string;
+}
 
 export interface Task {
   id: string;
   type: TaskType;
+  actionType?: TaskActionType | null;
   title: string;
   description?: string | null;
   status: TaskStatus;
@@ -13,6 +32,7 @@ export interface Task {
   createdAt: string;
   updatedAt: string;
   completedAt?: string | null;
+  resolutionDescription?: string | null;
   assigneeId: string;
   assignee: Pick<User, 'id' | 'name' | 'email'>;
   createdById: string;
@@ -20,11 +40,22 @@ export interface Task {
   businessEntityId?: string | null;
   businessEntity?: { id: string; name: string; type: string } | null;
   communicationId?: string | null;
-  communication?: { id: string; type: string; scheduledAt: string; organization?: string | null } | null;
+  communication?: {
+    id: string;
+    type: string;
+    scheduledAt: string;
+    organization?: string | null;
+    status?: string;
+    durationMinutes?: number | null;
+    businessEntityId?: string | null;
+    businessEntity?: { id: string; name: string; type: string } | null;
+  } | null;
+  attachments?: TaskAttachment[];
 }
 
 export interface TaskPayload {
   type: TaskType;
+  actionType?: TaskActionType | null;
   title: string;
   description?: string | null;
   dueDate?: string | null;

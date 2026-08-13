@@ -301,12 +301,56 @@ router.put(
   })
 );
 
-// Editing a past year's total from the "Revenue history" popup. Deliberately
-// admin-only (stricter than assertCanEditBusinessEntity's group-membership
-// path) since it rewrites historical figures rather than the current YTD.
+// Creating / editing a past year's total from the "Revenue history" popup.
+// Deliberately admin-only (stricter than assertCanEditBusinessEntity's
+// group-membership path) since it rewrites historical figures rather than
+// the current YTD.
 const revenuePeriodSchema = z.object({
   amountSar: z.coerce.number().min(0),
 });
+
+const createRevenuePeriodSchema = z.object({
+  year: z.coerce.number().int().min(2000).max(2100),
+  amountSar: z.coerce.number().min(0),
+});
+
+router.post(
+  "/:id/revenue",
+  asyncHandler(async (req, res) => {
+    const businessEntityId = param(req, "id");
+    await findEntityOrThrow(businessEntityId);
+    if (req.user!.role !== Role.ADMIN) {
+      throw new HttpError(403, "Only admins can add past revenue years");
+    }
+
+    const { year, amountSar } = createRevenuePeriodSchema.parse(req.body);
+
+    const duplicate = await prisma.revenuePeriod.findFirst({
+      where: { businessEntityId, year, isYtd: false },
+      select: { id: true },
+    });
+    if (duplicate) {
+      throw new HttpError(409, "A revenue record for this year already exists");
+    }
+
+    const period = await prisma.revenuePeriod.create({
+      data: { businessEntityId, year, amountSar, isYtd: false },
+    });
+
+    await prisma.businessEntityAudit.create({
+      data: {
+        businessEntityId,
+        action: AuditAction.CREATE,
+        changesJson: JSON.stringify({
+          revenue: { year, fields: { amountSar: { before: null, after: amountSar } } },
+        }),
+        changedById: req.user!.id,
+      },
+    });
+
+    res.status(201).json(period);
+  })
+);
 
 router.put(
   "/:id/revenue/:periodId",

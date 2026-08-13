@@ -137,6 +137,9 @@ export class BusinessEntityDetail implements OnInit {
   readonly revenueHistory = signal<RevenuePeriod[]>([]);
   readonly revenuePeriodEditing = signal<RevenuePeriod | null>(null);
   readonly revenuePeriodAmountDraft = signal(0);
+  readonly revenuePeriodAdding = signal(false);
+  readonly revenuePeriodYearDraft = signal<number | null>(null);
+  readonly revenuePeriodAddError = signal<string | null>(null);
 
   // --- Relationship health editing ---
   readonly healthEditing = signal(false);
@@ -667,15 +670,31 @@ export class BusinessEntityDetail implements OnInit {
   closeRevenueHistory(): void {
     this.revenueHistoryOpen.set(false);
     this.revenuePeriodEditing.set(null);
+    this.cancelRevenuePeriodAdd();
   }
 
   startRevenuePeriodEdit(period: RevenuePeriod): void {
+    this.cancelRevenuePeriodAdd();
     this.revenuePeriodEditing.set(period);
     this.revenuePeriodAmountDraft.set(period.amountSar);
   }
 
   cancelRevenuePeriodEdit(): void {
     this.revenuePeriodEditing.set(null);
+  }
+
+  startRevenuePeriodAdd(): void {
+    this.revenuePeriodEditing.set(null);
+    this.revenuePeriodAddError.set(null);
+    this.revenuePeriodYearDraft.set(null);
+    this.revenuePeriodAmountDraft.set(0);
+    this.revenuePeriodAdding.set(true);
+  }
+
+  cancelRevenuePeriodAdd(): void {
+    this.revenuePeriodAdding.set(false);
+    this.revenuePeriodAddError.set(null);
+    this.revenuePeriodYearDraft.set(null);
   }
 
   saveRevenuePeriodEdit(): void {
@@ -692,6 +711,41 @@ export class BusinessEntityDetail implements OnInit {
       error: () => {
         this.saving.set(false);
         this.errorMessage.set('errors.entities.revenueSaveFailed');
+      },
+    });
+  }
+
+  saveRevenuePeriodAdd(): void {
+    const year = this.revenuePeriodYearDraft();
+    const amountSar = this.revenuePeriodAmountDraft();
+    if (year === null || !Number.isInteger(year) || year < 2000 || year > 2100) {
+      this.revenuePeriodAddError.set('entities.detail.revenueHistoryModal.yearRequired');
+      return;
+    }
+    if (this.revenueHistory().some((p) => !p.isYtd && p.year === year)) {
+      this.revenuePeriodAddError.set('entities.detail.revenueHistoryModal.yearExists');
+      return;
+    }
+
+    this.saving.set(true);
+    this.revenuePeriodAddError.set(null);
+    this.entitiesService.createRevenuePeriod(this.entityId, year, amountSar ?? 0).subscribe({
+      next: (created) => {
+        this.saving.set(false);
+        this.revenuePeriodAdding.set(false);
+        const sorted = [...this.revenueHistory(), created].sort(
+          (a, b) => b.year - a.year || (b.isYtd ? 1 : -1),
+        );
+        this.revenueHistory.set(sorted);
+        this.refreshBriefingOnly();
+      },
+      error: (err) => {
+        this.saving.set(false);
+        if (err?.status === 409) {
+          this.revenuePeriodAddError.set('entities.detail.revenueHistoryModal.yearExists');
+          return;
+        }
+        this.revenuePeriodAddError.set('errors.entities.revenueSaveFailed');
       },
     });
   }

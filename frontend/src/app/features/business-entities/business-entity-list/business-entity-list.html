@@ -41,7 +41,7 @@
 
   <div class="card entities-card">
     <div class="entities-card__header">
-      @if (!loading() && entities().length > 0) {
+      @if (!loading() && scopedEntities().length > 0) {
         <div class="entities-card__tools">
           <div class="search-field">
             <i class="pi pi-search" aria-hidden="true"></i>
@@ -68,7 +68,7 @@
       }
     </div>
 
-    @if (filtersOpen() && !loading() && entities().length > 0) {
+    @if (filtersOpen() && !loading() && scopedEntities().length > 0) {
       <div class="filters-bar">
         <select [ngModel]="typeFilter()" (ngModelChange)="setTypeFilter($event)" [attr.aria-label]="'common.aria.filterByType' | translate">
           <option value="ALL">{{ 'common.allTypes' | translate }}</option>
@@ -78,9 +78,9 @@
         </select>
         <select [ngModel]="classificationFilter()" (ngModelChange)="setClassificationFilter($event)" [attr.aria-label]="'common.aria.filterByClassification' | translate">
           <option value="ALL">{{ 'common.allClassifications' | translate }}</option>
-          <option value="Tier 1">{{ 'presentation.tier.tier1' | translate }}</option>
-          <option value="Tier 2">{{ 'presentation.tier.tier2' | translate }}</option>
-          <option value="Tier 3">{{ 'presentation.tier.tier3' | translate }}</option>
+          @for (option of classificationOptions(); track option) {
+            <option [value]="option">{{ classificationLabel(option) | translate }}</option>
+          }
         </select>
         <select [ngModel]="groupFilter()" (ngModelChange)="setGroupFilter($event)" [attr.aria-label]="'common.aria.filterByGroup' | translate">
           <option value="ALL">{{ 'common.allGroups' | translate }}</option>
@@ -127,7 +127,7 @@
         @if (hasActiveFilters()) {
           <p class="empty-panel__title">{{ 'entities.list.emptyFilteredTitle' | translate }}</p>
           <p class="empty-panel__hint">
-            {{ 'entities.list.emptyFilteredHint' | translate:{ count: entities().length } }}
+            {{ 'entities.list.emptyFilteredHint' | translate:{ count: scopedEntities().length } }}
           </p>
           <button type="button" class="btn btn-secondary" (click)="clearFilters()">{{ 'common.clearFilters' | translate }}</button>
         } @else {

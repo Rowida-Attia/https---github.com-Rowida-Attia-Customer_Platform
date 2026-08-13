@@ -35,6 +35,7 @@ const ENTITY_TYPE_TONES: Record<string, ListModalTone> = {
 const MEMBER_ROLE_TONES: Record<string, ListModalTone> = {
   ADMIN: 'indigo',
   MEMBER: 'violet',
+  CEO: 'amber',
 };
 
 type SortDirection = 'asc' | 'desc';

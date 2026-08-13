@@ -91,6 +91,10 @@ export class Communications implements OnInit {
   readonly editingCommunication = signal<Communication | null>(null);
   readonly selectedCommunication = signal<Communication | null>(null);
   readonly communicationPendingDelete = signal<Communication | null>(null);
+
+  readonly meetingsForCopy = computed(() =>
+    this.communications().filter((c) => c.type === 'MEETING'),
+  );
   readonly statuses: CommunicationStatus[] = ['SCHEDULED', 'COMPLETED', 'CANCELLED'];
   readonly types: CommunicationType[] = ['MEETING', 'CALL', 'MESSAGE'];
   readonly weekDayLabels = WEEKDAY_LABEL_KEYS;
@@ -338,7 +342,7 @@ export class Communications implements OnInit {
   }
 
   canUpdateStatus(communication: Communication): boolean {
-    if (this.auth.isAdmin()) return true;
+    if (this.auth.isAdmin() || this.auth.isCeo()) return true;
     const currentUserId = this.auth.currentUser()?.id;
     return communication.participants.some((p) => p.id === currentUserId);
   }

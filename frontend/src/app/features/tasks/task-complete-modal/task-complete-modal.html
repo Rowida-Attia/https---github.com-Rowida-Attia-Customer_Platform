@@ -1,0 +1,59 @@
+<app-modal
+  [title]="'tasks.complete.title' | translate"
+  [subtitle]="'tasks.complete.subtitle' | translate: { title: task.title }"
+  icon="pi-check-circle"
+  (closed)="close()"
+>
+  @if (errorMessage(); as err) {
+    <p class="error-text">{{ err | translate }}</p>
+  }
+
+  <div class="form-field">
+    <label for="resolution">
+      {{ 'tasks.complete.resolution' | translate }}
+      <span class="required">{{ 'common.required' | translate }}</span>
+    </label>
+    <textarea
+      id="resolution"
+      rows="4"
+      [(ngModel)]="resolutionDescription"
+      [placeholder]="'tasks.complete.resolutionPlaceholder' | translate"
+    ></textarea>
+  </div>
+
+  <div class="form-field">
+    <label>
+      {{ 'tasks.complete.proof' | translate }}
+      <span class="required">{{ 'common.required' | translate }}</span>
+    </label>
+    <label class="btn btn-secondary complete-upload">
+      <i class="pi pi-upload" aria-hidden="true"></i>
+      {{ 'tasks.complete.addFiles' | translate }}
+      <input type="file" multiple hidden (change)="onFilesSelected($event)" />
+    </label>
+    @if ((task.attachments?.length ?? 0) > 0) {
+      <p class="detail-hint">
+        {{ 'tasks.complete.existingProof' | translate: { count: task.attachments!.length } }}
+      </p>
+    }
+    @if (selectedFiles().length > 0) {
+      <ul class="complete-files">
+        @for (file of selectedFiles(); track file.name + $index; let i = $index) {
+          <li>
+            <span>{{ file.name }}</span>
+            <button type="button" class="btn-link" (click)="removeFile(i)">
+              {{ 'common.remove' | translate }}
+            </button>
+          </li>
+        }
+      </ul>
+    }
+  </div>
+
+  <button type="button" class="btn btn-secondary" modalFooter (click)="close()">
+    {{ 'common.cancel' | translate }}
+  </button>
+  <button type="button" class="btn" modalFooter (click)="submit()" [disabled]="saving()">
+    {{ (saving() ? 'common.saving' : 'tasks.complete.markDone') | translate }}
+  </button>
+</app-modal>

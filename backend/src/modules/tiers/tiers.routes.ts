@@ -35,6 +35,7 @@ const tierSchema = z.object({
   description: z.string().optional().nullable(),
   minScore: z.number().int().min(0).max(100).optional().nullable(),
   maxScore: z.number().int().min(0).max(100).optional().nullable(),
+  visibleToCeo: z.boolean().optional(),
 });
 
 router.post(

@@ -9,6 +9,7 @@ interface NavItem {
   path: string;
   icon: string;
   adminOnly?: boolean;
+  ceoOnly?: boolean;
 }
 
 interface NavCategory {
@@ -33,6 +34,7 @@ const NAV_CATEGORIES: NavCategory[] = [
     items: [
       { label: 'nav.communications', path: '/communications', icon: 'pi pi-calendar' },
       { label: 'nav.tasks', path: '/tasks', icon: 'pi pi-check-square' },
+      { label: 'nav.ceoOffice', path: '/ceo-office', icon: 'pi pi-inbox', ceoOnly: true },
     ],
   },
   {
@@ -54,7 +56,11 @@ export class Shell {
   constructor(readonly auth: AuthService) {}
 
   visibleItems(items: NavItem[]): NavItem[] {
-    return items.filter((item) => !item.adminOnly || this.auth.isAdmin());
+    return items.filter((item) => {
+      if (item.adminOnly && !this.auth.isAdmin()) return false;
+      if (item.ceoOnly && !this.auth.isCeo()) return false;
+      return true;
+    });
   }
 
   toggleLanguage(): void {

@@ -3,18 +3,27 @@ import { DatePipe } from '@angular/common';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { HttpErrorResponse } from '@angular/common/http';
 import { TranslateModule } from '@ngx-translate/core';
-import { forkJoin } from 'rxjs';
+import { forkJoin, of, switchMap } from 'rxjs';
 import { TasksService } from '../../../core/services/tasks.service';
 import { UsersService } from '../../../core/services/users.service';
 import { BusinessEntitiesService } from '../../../core/services/business-entities.service';
 import { CommunicationsService } from '../../../core/services/communications.service';
 import { AuthService } from '../../../core/services/auth.service';
 import { LocaleService } from '../../../core/services/locale.service';
-import { Task, TaskType } from '../../../core/models/task.model';
+import { CeoInboxTask } from '../../../core/services/ceo-office.service';
+import {
+  TASK_ACTION_TYPES,
+  Task,
+  TaskActionType,
+  TaskType,
+} from '../../../core/models/task.model';
 import { User } from '../../../core/models/user.model';
 import { BusinessEntity } from '../../../core/models/business-entity.model';
 import { Communication } from '../../../core/models/communication.model';
 import { Modal, ModalFooter } from '../../../shared/components/modal/modal';
+
+/** Channel choices on the simplified Meeting Actions create form. */
+const MEETING_ACTION_CHANNELS: TaskActionType[] = ['CALL', 'MESSAGE'];
 
 @Component({
   selector: 'app-task-form-modal',
@@ -23,7 +32,7 @@ import { Modal, ModalFooter } from '../../../shared/components/modal/modal';
   styleUrl: './task-form-modal.scss',
 })
 export class TaskFormModal implements OnInit {
-  /** Edit mode when set; only title/description/dueDate/assignee are editable server-side. */
+  /** Edit mode when set; only title/description/dueDate/assignee/actionType are editable server-side. */
   @Input() task: Task | null = null;
   /** Preselects the business entity when opened from an entity's Tasks tab. */
   @Input() businessEntityId: string | null = null;
@@ -32,6 +41,8 @@ export class TaskFormModal implements OnInit {
 
   @Output() closed = new EventEmitter<void>();
   @Output() saved = new EventEmitter<Task>();
+  /** Emitted when CEO/admin starts Update Meeting Details; parent should open the workspace modal. */
+  @Output() meetingFollowUpCreated = new EventEmitter<CeoInboxTask>();
 
   private readonly fb = inject(FormBuilder);
   private readonly tasksService = inject(TasksService);
@@ -44,33 +55,79 @@ export class TaskFormModal implements OnInit {
   readonly saving = signal(false);
   readonly errorMessage = signal<string | null>(null);
   readonly loadingOptions = signal(true);
+  readonly pendingFiles = signal<File[]>([]);
 
   readonly users = signal<User[]>([]);
   readonly entities = signal<BusinessEntity[]>([]);
   readonly communications = signal<Communication[]>([]);
 
   readonly typeDraft = signal<TaskType>('MEETING_ACTION');
+  /** Tracks meeting select so Elm Attendee dropdown reacts (form values are not signals). */
+  readonly selectedCommunicationId = signal<string>(this.communicationId ?? '');
+  /** Tracks Call/Message choice for reactive UI (form values are not signals). */
+  readonly channelDraft = signal<'CALL' | 'MESSAGE'>('CALL');
+  readonly actionTypes = TASK_ACTION_TYPES;
+  readonly meetingActionChannels = MEETING_ACTION_CHANNELS;
 
   readonly isEdit = computed(() => this.task !== null);
 
+  /** Simplified create UI: Meeting → ELM attendee → Call/Message → attachments. */
+  readonly isMeetingActionCreate = computed(
+    () => !this.isEdit() && this.typeDraft() === 'MEETING_ACTION',
+  );
+
   readonly selectedCommunication = computed(() => {
-    const id = this.form?.controls.communicationId.value;
+    const id = this.selectedCommunicationId();
+    if (!id) return null;
     return this.communications().find((c) => c.id === id) ?? null;
   });
 
-  /** Meeting-action assignees are limited to that meeting's participants. */
+  /** ELM attendees = meeting participants (shown after a meeting is selected). */
+  readonly elmAttendeeOptions = computed(() => {
+    const comm = this.selectedCommunication();
+    if (!comm) return [];
+    return comm.participants ?? [];
+  });
+
+  /**
+   * Data-update assignees: any user.
+   * Meeting-action create: ELM attendees of the selected meeting only.
+   * Edit / other: CEO/admin may assign any user; otherwise participants.
+   */
   readonly assigneeOptions = computed(() => {
     if (this.typeDraft() === 'DATA_UPDATE') return this.users();
+    if (this.isMeetingActionCreate()) {
+      return this.elmAttendeeOptions().map((p) => ({
+        id: p.id,
+        name: p.name,
+        email: p.email,
+      })) as User[];
+    }
+    if (this.auth.isAdmin() || this.auth.isCeo()) return this.users();
     const comm = this.selectedCommunication();
     return comm ? this.users().filter((u) => comm.participants.some((p) => p.id === u.id)) : [];
   });
 
   readonly canCreateDataUpdate = computed(() => this.auth.isAdmin());
+  readonly canCreateMeetingFollowUp = computed(() => this.auth.isAdmin() || this.auth.isCeo());
+
+  readonly meetingOptions = computed(() => {
+    let list = this.communications().filter((c) => c.type === 'MEETING');
+    const entityId = this.businessEntityId;
+    if (entityId && (this.typeDraft() === 'UPDATE_MEETING_DETAILS' || this.isMeetingActionCreate())) {
+      list = list.filter((c) => c.businessEntityId === entityId);
+    }
+    return list;
+  });
+
+  /** When opened from CEO follow-up, lock type + meeting link. */
+  readonly lockMeetingAction = computed(() => !!this.communicationId && !this.task);
 
   readonly form = this.fb.group({
     title: ['', [Validators.required]],
     description: [''],
     dueDate: [''],
+    actionType: ['' as TaskActionType | ''],
     businessEntityId: [this.businessEntityId ?? ''],
     communicationId: [this.communicationId ?? '', this.task ? [] : [Validators.required]],
     assigneeId: ['', [Validators.required]],
@@ -83,18 +140,30 @@ export class TaskFormModal implements OnInit {
         title: this.task.title,
         description: this.task.description ?? '',
         dueDate: this.task.dueDate ? this.task.dueDate.slice(0, 10) : '',
+        actionType: this.task.actionType ?? '',
         businessEntityId: this.task.businessEntityId ?? '',
         communicationId: this.task.communicationId ?? '',
         assigneeId: this.task.assigneeId,
       });
-    } else {
-      this.typeDraft.set(this.auth.isAdmin() && this.businessEntityId ? 'DATA_UPDATE' : 'MEETING_ACTION');
-      if (this.typeDraft() === 'MEETING_ACTION') {
-        this.form.controls.communicationId.setValidators([Validators.required]);
-      } else {
-        this.form.controls.communicationId.clearValidators();
+      this.selectedCommunicationId.set(this.task.communicationId ?? '');
+      if (this.task.type === 'MEETING_ACTION') {
+        this.form.controls.actionType.setValidators([Validators.required]);
       }
-      this.form.controls.communicationId.updateValueAndValidity();
+    } else {
+      // New Task always creates a Meeting Action (no type tabs).
+      this.typeDraft.set('MEETING_ACTION');
+      if (this.communicationId) {
+        this.form.patchValue({
+          communicationId: this.communicationId,
+          businessEntityId: this.businessEntityId ?? '',
+          actionType: 'CALL',
+        });
+        this.selectedCommunicationId.set(this.communicationId);
+      }
+      this.applyTypeValidators('MEETING_ACTION');
+      if (!this.selectedCommunicationId() && !this.lockMeetingAction()) {
+        this.form.controls.assigneeId.disable({ emitEvent: false });
+      }
     }
 
     forkJoin({
@@ -107,6 +176,12 @@ export class TaskFormModal implements OnInit {
         this.entities.set(entities);
         this.communications.set(communications.filter((c) => c.type === 'MEETING' || c.type === 'CALL'));
         this.loadingOptions.set(false);
+        // Ensure locked meeting is present in options for label/participants.
+        if (this.communicationId && !this.communications().some((c) => c.id === this.communicationId)) {
+          this.communicationsService.getById(this.communicationId).subscribe({
+            next: (c) => this.communications.update((list) => [c, ...list]),
+          });
+        }
       },
       error: () => {
         this.errorMessage.set('errors.tasks.optionsLoadFailed');
@@ -117,25 +192,164 @@ export class TaskFormModal implements OnInit {
 
   setType(type: TaskType): void {
     if (this.isEdit()) return;
+    if (type === 'DATA_UPDATE' && !this.canCreateDataUpdate()) return;
+    if (type === 'UPDATE_MEETING_DETAILS' && !this.canCreateMeetingFollowUp()) return;
     this.typeDraft.set(type);
     this.form.controls.assigneeId.setValue('');
+    this.pendingFiles.set([]);
+    this.applyTypeValidators(type);
+  }
+
+  private syncSelectedCommunicationId(id: string | null | undefined): void {
+    this.selectedCommunicationId.set(id ?? '');
+  }
+
+  private applyTypeValidators(type: TaskType): void {
     if (type === 'DATA_UPDATE') {
       this.form.controls.communicationId.clearValidators();
-    } else {
+      this.form.controls.communicationId.setValue('');
+      this.syncSelectedCommunicationId('');
+      this.form.controls.actionType.clearValidators();
+      this.form.controls.actionType.setValue('');
+      this.form.controls.title.setValidators([Validators.required]);
+      if (this.form.controls.title.value === 'Update Meeting Details') {
+        this.form.controls.title.setValue('');
+      }
+      this.form.controls.description.setValue('');
+      this.form.controls.assigneeId.setValidators([Validators.required]);
+    } else if (type === 'UPDATE_MEETING_DETAILS') {
       this.form.controls.communicationId.setValidators([Validators.required]);
+      this.form.controls.actionType.clearValidators();
+      this.form.controls.actionType.setValue('');
+      this.form.controls.title.clearValidators();
+      this.form.controls.title.setValue('Update Meeting Details');
+      this.form.controls.description.setValue('');
+      this.form.controls.assigneeId.clearValidators();
+      this.form.controls.assigneeId.setValue('');
+      const currentId = this.form.controls.communicationId.value;
+      const current = this.communications().find((c) => c.id === currentId);
+      if (!current || current.type !== 'MEETING') {
+        this.form.controls.communicationId.setValue('');
+        this.syncSelectedCommunicationId('');
+      } else {
+        this.syncSelectedCommunicationId(currentId);
+      }
+    } else {
+      // MEETING_ACTION create: meeting + ELM attendee + Call/Message; title auto-generated.
+      this.form.controls.communicationId.setValidators([Validators.required]);
+      this.form.controls.actionType.setValidators([Validators.required]);
+      const channel = this.form.controls.actionType.value;
+      if (channel !== 'CALL' && channel !== 'MESSAGE') {
+        this.form.controls.actionType.setValue('CALL');
+        this.channelDraft.set('CALL');
+      } else if (channel === 'CALL' || channel === 'MESSAGE') {
+        this.channelDraft.set(channel);
+      }
+      this.form.controls.title.clearValidators();
+      this.form.controls.title.setValue('');
+      this.form.controls.assigneeId.setValidators([Validators.required]);
+      if (!this.lockMeetingAction()) {
+        const currentId = this.form.controls.communicationId.value;
+        const current = this.communications().find((c) => c.id === currentId);
+        if (current && current.type !== 'MEETING') {
+          this.form.controls.communicationId.setValue('');
+          this.syncSelectedCommunicationId('');
+          this.form.controls.assigneeId.disable({ emitEvent: false });
+        } else {
+          this.syncSelectedCommunicationId(currentId);
+          if (currentId) {
+            this.form.controls.assigneeId.enable({ emitEvent: false });
+          } else {
+            this.form.controls.assigneeId.disable({ emitEvent: false });
+          }
+        }
+      } else {
+        this.syncSelectedCommunicationId(this.communicationId);
+        this.form.controls.assigneeId.enable({ emitEvent: false });
+      }
     }
     this.form.controls.communicationId.updateValueAndValidity();
+    this.form.controls.actionType.updateValueAndValidity();
+    this.form.controls.title.updateValueAndValidity();
+    this.form.controls.assigneeId.updateValueAndValidity();
+  }
+
+  setChannel(channel: 'CALL' | 'MESSAGE'): void {
+    this.channelDraft.set(channel);
+    this.form.controls.actionType.setValue(channel);
+    if (channel === 'CALL') {
+      // Message body is only for messaging tasks.
+      this.form.controls.description.setValue('');
+    }
   }
 
   onCommunicationChange(): void {
-    const comm = this.selectedCommunication();
+    const id = this.form.controls.communicationId.value || '';
+    this.syncSelectedCommunicationId(id);
     this.form.controls.assigneeId.setValue('');
+    if (id || this.lockMeetingAction()) {
+      this.form.controls.assigneeId.enable({ emitEvent: false });
+    } else {
+      this.form.controls.assigneeId.disable({ emitEvent: false });
+    }
+    const comm = this.selectedCommunication();
     if (comm?.businessEntityId) {
       this.form.controls.businessEntityId.setValue(comm.businessEntityId);
     }
   }
 
+  actionTypeKey(type: TaskActionType): string {
+    return `presentation.taskActionType.${type}`;
+  }
+
+  lockedMeetingLabel(): string {
+    const c =
+      this.selectedCommunication() ??
+      this.communications().find((item) => item.id === this.communicationId) ??
+      null;
+    if (!c) return '';
+    return c.businessEntity?.name || c.organization || '';
+  }
+
+  lockedEntityLabel(): string {
+    const id = this.form.controls.businessEntityId.value;
+    if (!id) return '';
+    return this.entities().find((e) => e.id === id)?.name ?? '';
+  }
+
+  onFilesSelected(event: Event): void {
+    const input = event.target as HTMLInputElement;
+    const files = input.files ? Array.from(input.files) : [];
+    input.value = '';
+    if (files.length === 0) return;
+    this.pendingFiles.update((list) => [...list, ...files]);
+  }
+
+  removePendingFile(index: number): void {
+    this.pendingFiles.update((list) => list.filter((_, i) => i !== index));
+  }
+
+  private buildMeetingActionTitle(actionType: TaskActionType, assigneeId: string): string {
+    const attendee =
+      this.elmAttendeeOptions().find((p) => p.id === assigneeId)?.name ||
+      this.users().find((u) => u.id === assigneeId)?.name ||
+      'Attendee';
+    if (actionType === 'MESSAGE') return `Message – ${attendee}`;
+    if (actionType === 'CALL') return `Call – ${attendee}`;
+    return `${actionType} – ${attendee}`;
+  }
+
   save(): void {
+    if (this.typeDraft() === 'UPDATE_MEETING_DETAILS' && !this.isEdit()) {
+      this.saveMeetingFollowUp();
+      return;
+    }
+
+    if (this.isMeetingActionCreate()) {
+      this.saveMeetingActionCreate();
+      return;
+    }
+
     if (this.form.invalid) {
       this.form.markAllAsTouched();
       this.errorMessage.set('common.validation.completeRequiredFields');
@@ -145,6 +359,7 @@ export class TaskFormModal implements OnInit {
     this.saving.set(true);
     const raw = this.form.getRawValue();
     const dueDate = raw.dueDate ? new Date(raw.dueDate).toISOString() : null;
+    const files = this.pendingFiles();
 
     const request = this.task
       ? this.tasksService.update(this.task.id, {
@@ -152,21 +367,129 @@ export class TaskFormModal implements OnInit {
           description: raw.description || null,
           dueDate,
           assigneeId: raw.assigneeId!,
+          actionType:
+            this.task.type === 'MEETING_ACTION'
+              ? (raw.actionType as TaskActionType) || null
+              : null,
         })
       : this.tasksService.create({
           type: this.typeDraft(),
+          actionType: null,
           title: raw.title!,
           description: raw.description || null,
           dueDate,
           assigneeId: raw.assigneeId!,
           businessEntityId: raw.businessEntityId || null,
-          communicationId: this.typeDraft() === 'MEETING_ACTION' ? raw.communicationId || null : null,
+          communicationId: null,
         });
 
-    request.subscribe({
+    request
+      .pipe(
+        switchMap((task) => {
+          if (files.length === 0) return of(task);
+          return this.tasksService.uploadAttachments(task.id, files).pipe(
+            switchMap((attachments) =>
+              of({ ...task, attachments: [...(task.attachments ?? []), ...attachments] }),
+            ),
+          );
+        }),
+      )
+      .subscribe({
+        next: (task) => {
+          this.saving.set(false);
+          this.saved.emit(task);
+        },
+        error: (err: HttpErrorResponse) => {
+          const serverMessage = typeof err.error?.message === 'string' ? err.error.message : null;
+          this.errorMessage.set(serverMessage ?? 'errors.tasks.saveFailed');
+          this.saving.set(false);
+        },
+      });
+  }
+
+  private saveMeetingActionCreate(): void {
+    const raw = this.form.getRawValue();
+    const communicationId = raw.communicationId || this.communicationId || '';
+    const assigneeId = raw.assigneeId || '';
+    const actionType = raw.actionType as TaskActionType;
+    const message = (raw.description || '').trim();
+
+    this.form.controls.communicationId.markAsTouched();
+    this.form.controls.assigneeId.markAsTouched();
+    this.form.controls.actionType.markAsTouched();
+
+    if (!communicationId || !assigneeId || (actionType !== 'CALL' && actionType !== 'MESSAGE')) {
+      this.errorMessage.set('common.validation.completeRequiredFields');
+      return;
+    }
+    if (actionType === 'MESSAGE' && !message) {
+      this.errorMessage.set('tasks.form.messageRequired');
+      return;
+    }
+
+    const attendeeIds = new Set(this.elmAttendeeOptions().map((p) => p.id));
+    if (!attendeeIds.has(assigneeId)) {
+      this.errorMessage.set('tasks.form.elmAttendeeRequired');
+      return;
+    }
+
+    this.errorMessage.set(null);
+    this.saving.set(true);
+    const dueDate = raw.dueDate ? new Date(raw.dueDate).toISOString() : null;
+    const files = this.pendingFiles();
+    const title = this.buildMeetingActionTitle(actionType, assigneeId);
+    const comm = this.selectedCommunication();
+
+    this.tasksService
+      .create({
+        type: 'MEETING_ACTION',
+        actionType,
+        title,
+        description: actionType === 'MESSAGE' ? message : message || null,
+        dueDate,
+        assigneeId,
+        businessEntityId: raw.businessEntityId || comm?.businessEntityId || null,
+        communicationId,
+      })
+      .pipe(
+        switchMap((task) => {
+          if (files.length === 0) return of(task);
+          return this.tasksService.uploadAttachments(task.id, files).pipe(
+            switchMap((attachments) =>
+              of({ ...task, attachments: [...(task.attachments ?? []), ...attachments] }),
+            ),
+          );
+        }),
+      )
+      .subscribe({
+        next: (task) => {
+          this.saving.set(false);
+          this.saved.emit(task);
+        },
+        error: (err: HttpErrorResponse) => {
+          const serverMessage = typeof err.error?.message === 'string' ? err.error.message : null;
+          this.errorMessage.set(serverMessage ?? 'errors.tasks.saveFailed');
+          this.saving.set(false);
+        },
+      });
+  }
+
+  private saveMeetingFollowUp(): void {
+    const communicationId = this.form.controls.communicationId.value;
+    if (!communicationId) {
+      this.form.controls.communicationId.markAsTouched();
+      this.errorMessage.set('common.validation.completeRequiredFields');
+      return;
+    }
+    this.errorMessage.set(null);
+    this.saving.set(true);
+    const dueRaw = this.form.controls.dueDate.value;
+    const dueDate = dueRaw ? new Date(dueRaw).toISOString() : null;
+
+    this.tasksService.createMeetingFollowUp({ communicationId, dueDate }).subscribe({
       next: (task) => {
         this.saving.set(false);
-        this.saved.emit(task);
+        this.meetingFollowUpCreated.emit(task);
       },
       error: (err: HttpErrorResponse) => {
         const serverMessage = typeof err.error?.message === 'string' ? err.error.message : null;

@@ -225,7 +225,27 @@
         </section>
       }
 
-      <!-- 5. Final tier thresholds -->
+      <!-- 5. CEO tier visibility -->
+      <section class="settings-section">
+        <h2 class="settings-section__title">{{ 'tiers.ceoVisibilitySection' | translate }}</h2>
+        <p class="section-hint">{{ 'tiers.ceoVisibilityHint' | translate }}</p>
+        <div class="ceo-visibility-grid">
+          @for (tier of ceoVisibleTiers(); track tier.id) {
+            <label class="ceo-visibility-option" [class.ceo-visibility-option--on]="tier.visibleToCeo">
+              <input
+                type="checkbox"
+                [checked]="!!tier.visibleToCeo"
+                [disabled]="savingCeoVisibility()"
+                (change)="setCeoVisible(tier, $any($event.target).checked)"
+              />
+              <span class="ceo-visibility-option__badge" [attr.data-level]="tier.level">{{ tier.level }}</span>
+              <span class="ceo-visibility-option__label">{{ tierLabelKey(tier) | translate }}</span>
+            </label>
+          }
+        </div>
+      </section>
+
+      <!-- 6. Final tier thresholds -->
       <section class="settings-section">
         <h2 class="settings-section__title">{{ 'tiers.thresholdsSection' | translate }}</h2>
         <p class="section-hint">{{ 'tiers.thresholdsHint' | translate }}</p>

@@ -14,6 +14,10 @@ import { asyncHandler } from "../../middleware/asyncHandler";
 import { authenticate, requireRole } from "../../middleware/auth";
 import { HttpError } from "../../middleware/errorHandler";
 import { param } from "../../utils/params";
+import {
+  cancelFollowUpIfRescheduled,
+  syncFollowUpOnMeetingStatus,
+} from "../../utils/meetingFollowUp";
 import { attachmentPath, attachmentUpload, deleteAttachmentFile } from "./attachment-storage";
 
 const router = Router();
@@ -220,7 +224,7 @@ async function generateAfterMessage(communicationId: string): Promise<void> {
 
 router.post(
   "/",
-  requireRole(Role.ADMIN),
+  requireRole(Role.ADMIN, Role.CEO),
   asyncHandler(async (req, res) => {
     const { participantIds, entityAttendeeIds, ...rest } = createSchema.parse(req.body);
     await assertBusinessEntityExists(rest.businessEntityId);
@@ -264,7 +268,7 @@ const updateSchema = z.object({
 
 router.put(
   "/:id",
-  requireRole(Role.ADMIN),
+  requireRole(Role.ADMIN, Role.CEO),
   asyncHandler(async (req, res) => {
     const communicationId = param(req, "id");
     const { participantIds, entityAttendeeIds, ...rest } = updateSchema.parse(req.body);
@@ -272,7 +276,16 @@ router.put(
 
     const existing = await prisma.communication.findUnique({
       where: { id: communicationId },
-      select: { type: true, businessEntityId: true, meetingMode: true, meetingLink: true, location: true },
+      select: {
+        type: true,
+        businessEntityId: true,
+        meetingMode: true,
+        meetingLink: true,
+        location: true,
+        status: true,
+        scheduledAt: true,
+        durationMinutes: true,
+      },
     });
     if (!existing) throw new HttpError(404, "Communication not found");
 
@@ -304,9 +317,15 @@ router.put(
     // A still-upcoming meeting whose schedule moved must not keep showing a
     // BEFORE message timed against the old slot.
     const nowMeeting = communication.type === CommunicationType.MEETING;
-    const scheduleChanged = rest.scheduledAt !== undefined;
+    const scheduleChanged = rest.scheduledAt !== undefined || rest.durationMinutes !== undefined;
     if (nowMeeting && communication.status === CommunicationStatus.SCHEDULED && (scheduleChanged || rest.type)) {
       await regenerateBeforeMessage(communication.id);
+      await cancelFollowUpIfRescheduled(
+        communication.id,
+        communication.scheduledAt,
+        communication.durationMinutes,
+        communication.status
+      );
     }
 
     res.json(communication);
@@ -328,9 +347,13 @@ router.patch(
     if (!communication) throw new HttpError(404, "Communication not found");
 
     const isAdmin = req.user!.role === Role.ADMIN;
+    const isCeo = req.user!.role === Role.CEO;
     const isParticipant = communication.participants.some((p) => p.id === req.user!.id);
-    if (!isAdmin && !isParticipant) {
-      throw new HttpError(403, "Only participants on this communication, or an elm admin, can change its status.");
+    if (!isAdmin && !isCeo && !isParticipant) {
+      throw new HttpError(
+        403,
+        "Only participants on this communication, a CEO, or an elm admin, can change its status."
+      );
     }
 
     const updated = await prisma.communication.update({
@@ -341,7 +364,61 @@ router.patch(
     if (status === CommunicationStatus.COMPLETED) {
       await generateAfterMessage(communicationId);
     }
+    await syncFollowUpOnMeetingStatus(communicationId, status);
     res.json(updated);
+  })
+);
+
+const copySchema = z.object({
+  scheduledAt: z.coerce.date(),
+});
+
+router.post(
+  "/:id/copy",
+  requireRole(Role.ADMIN, Role.CEO),
+  asyncHandler(async (req, res) => {
+    const sourceId = param(req, "id");
+    const { scheduledAt } = copySchema.parse(req.body);
+
+    const source = await prisma.communication.findUnique({
+      where: { id: sourceId },
+      include: {
+        participants: { select: { id: true } },
+        entityAttendees: { select: { id: true } },
+      },
+    });
+    if (!source) throw new HttpError(404, "Communication not found");
+    if (source.type !== CommunicationType.MEETING) {
+      throw new HttpError(400, "Only meetings can be copied");
+    }
+    if (!source.businessEntityId) {
+      throw new HttpError(400, "Source meeting has no business entity to copy");
+    }
+
+    const communication = await prisma.communication.create({
+      data: {
+        type: source.type,
+        scheduledAt,
+        status: CommunicationStatus.SCHEDULED,
+        notes: source.notes,
+        organization: source.organization,
+        contactPerson: source.contactPerson,
+        position: source.position,
+        contactEmail: source.contactEmail,
+        contactPhone: source.contactPhone,
+        businessPartnerType: source.businessPartnerType,
+        meetingMode: source.meetingMode,
+        meetingLink: source.meetingLink,
+        location: source.location,
+        durationMinutes: source.durationMinutes,
+        businessEntityId: source.businessEntityId,
+        participants: { connect: source.participants.map((p) => ({ id: p.id })) },
+        entityAttendees: { connect: source.entityAttendees.map((a) => ({ id: a.id })) },
+      },
+      include: communicationInclude,
+    });
+    await generateBeforeMessage(communication.id);
+    res.status(201).json(communication);
   })
 );
 
@@ -382,7 +459,7 @@ router.get(
 
 router.post(
   "/:id/attachments",
-  requireRole(Role.ADMIN),
+  requireRole(Role.ADMIN, Role.CEO),
   (req, res, next) => {
     attachmentUpload(req, res, (err: unknown) => {
       if (err) return next(new HttpError(400, err instanceof Error ? err.message : "Upload failed"));
@@ -439,7 +516,7 @@ router.get(
 
 router.delete(
   "/:id/attachments/:attachmentId",
-  requireRole(Role.ADMIN),
+  requireRole(Role.ADMIN, Role.CEO),
   asyncHandler(async (req, res) => {
     const communicationId = param(req, "id");
     const attachment = await prisma.communicationAttachment.findFirst({
@@ -492,9 +569,10 @@ router.put(
     }
 
     const isAdmin = req.user!.role === Role.ADMIN;
+    const isCeo = req.user!.role === Role.CEO;
     const isParticipant = communication.participants.some((p) => p.id === req.user!.id);
-    if (!isAdmin && !isParticipant) {
-      throw new HttpError(403, "Only participants on this meeting, or an elm admin, can add minutes.");
+    if (!isAdmin && !isCeo && !isParticipant) {
+      throw new HttpError(403, "Only participants on this meeting, a CEO, or an elm admin, can add minutes.");
     }
 
     const minute = await prisma.meetingMinute.upsert({

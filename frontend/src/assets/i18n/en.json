@@ -11,6 +11,7 @@
     "engagement": "Engagement",
     "communications": "Communications",
     "tasks": "Tasks",
+    "ceoOffice": "CEO Office",
     "administration": "Administration",
     "classificationSettings": "Classification Settings",
     "switchToArabic": "العربية",
@@ -78,7 +79,8 @@
     "myTasks": {
       "title": "My Tasks",
       "emptyTitle": "No open tasks",
-      "emptyHint": "Tasks assigned to you will show up here."
+      "emptyHint": "Tasks assigned to you will show up here.",
+      "viewTask": "View task {{title}}"
     },
     "tier1": {
       "title": "Tier 1 Accounts",
@@ -289,7 +291,16 @@
     },
     "taskType": {
       "DATA_UPDATE": "Data Update",
-      "MEETING_ACTION": "Meeting Action"
+      "MEETING_ACTION": "Meeting Actions",
+      "UPDATE_MEETING_DETAILS": "Update Meeting Details"
+    },
+    "taskActionType": {
+      "CALL": "Call",
+      "MESSAGE": "Message",
+      "EMAIL": "Email",
+      "FOLLOW_UP": "Follow-up",
+      "MEETING": "Meeting",
+      "OTHER": "Other"
     },
     "metricLabels": {
       "totalRevenue": "Financial Revenue",
@@ -344,7 +355,8 @@
     },
     "role": {
       "admin": "Administrator",
-      "member": "Member"
+      "member": "Member",
+      "ceo": "CEO"
     },
     "weekdayShort": {
       "sun": "Sun",
@@ -568,11 +580,16 @@
       "revenueHistoryModal": {
         "title": "Revenue History",
         "editTitle": "Edit {{year}} Revenue",
+        "addTitle": "Add Revenue Record",
+        "add": "Add Record",
         "empty": "No revenue history recorded.",
         "year": "Year",
         "amount": "Amount",
         "ytdBadge": "YTD",
-        "close": "Close"
+        "close": "Close",
+        "yearExists": "A revenue record for this year already exists.",
+        "yearRequired": "Enter a valid year.",
+        "saveAdd": "Add"
       },
       "historyModal": {
         "empty": "No history recorded.",
@@ -697,7 +714,10 @@
       "newTask": "New Task",
       "loading": "Loading tasks…",
       "empty": "No tasks yet.",
-      "due": "Due {{date}}"
+      "due": "Due {{date}}",
+      "meetingFallback": "Meeting",
+      "otherTasks": "Other tasks",
+      "entityFallback": "Business entity"
     }
   },
   "groups": {
@@ -910,7 +930,21 @@
       "noAttendeesAdded": "No attendees added.",
       "close": "Close",
       "delete": "Delete",
-      "edit": "Edit"
+      "edit": "Edit",
+      "copyMeeting": "Copy from existing meeting"
+    },
+    "copy": {
+      "title": "Copy Meeting",
+      "subtitle": "Create a new meeting from an existing one. Choose a new date and time.",
+      "prefillSubtitle": "Details were copied from an existing meeting. Review and adjust before saving.",
+      "pickerLabel": "Copy from existing meeting",
+      "pickerPlaceholder": "Select a meeting to copy…",
+      "pickerHint": "Choosing a meeting prefills this form. Nothing is saved until you create the communication.",
+      "sourceLabel": "Copying from: {{name}}",
+      "meetingFallback": "Meeting",
+      "scheduledAt": "New date & time",
+      "scheduleRequired": "Please choose a date and time for the new meeting.",
+      "confirm": "Create Copy"
     },
     "minutes": {
       "title": "Meeting Minutes",
@@ -918,6 +952,7 @@
       "summaryPlaceholder": "Summarize what was discussed...",
       "keyPoints": "Key Points",
       "decisionsPlaceholder": "List the key decisions made...",
+      "editorHint": "Use bold, bullet lists, and colors to format the minutes.",
       "save": "Save Minutes",
       "byAuthor": "Recorded by {{name}}",
       "edit": "Edit Minutes",
@@ -941,7 +976,7 @@
   "tasks": {
     "list": {
       "title": "Tasks",
-      "subtitle": "Track data updates and meeting action items across your accounts.",
+      "subtitle": "Track data updates and meeting follow-up actions across your accounts.",
       "newTask": "New Task",
       "myTasks": "My Tasks",
       "openCount": "{{count}} open",
@@ -951,6 +986,7 @@
       "columns": {
         "task": "Task",
         "type": "Type",
+        "actionType": "Action",
         "linkedTo": "Linked To",
         "assignee": "Assignee",
         "due": "Due",
@@ -971,28 +1007,116 @@
       "editTitle": "Edit Task",
       "createTitle": "New Task",
       "editSubtitle": "Update the task details.",
-      "createSubtitle": "Create a data update or meeting action item.",
+      "createSubtitle": "Create a data update, meeting action, or update meeting details.",
+      "meetingActionSubtitle": "Link a meeting, assign an Elm attendee, and choose call or message.",
+      "followUpSubtitle": "Create a follow-up action from this meeting and assign it to an Elm attendee.",
+      "updateMeetingDetailsSubtitle": "Open the meeting workspace to update status, minutes, actions, and attachments.",
       "dataUpdate": "Data Update",
-      "meetingActionItem": "Meeting Action Item",
+      "meetingActionItem": "Meeting Actions",
+      "updateMeetingDetails": "Update Meeting Details",
+      "updateMeetingDetailsHint": "Select a meeting to update its status and minutes, create assigned follow-up tasks, and add attachments.",
+      "updateMeetingDetailsAssigneeHint": "This follow-up is assigned to the CEO. You can create and assign action tasks in the next step.",
       "adminOnlyDataUpdate": "Only administrators can create data update tasks.",
-      "title": "Title",
-      "titlePlaceholder": "e.g. Update partnership revenue figures",
-      "titleRequired": "Please enter a title.",
+      "title": "Task Name",
+      "titlePlaceholder": "e.g. Call client about renewal timing",
+      "titleRequired": "Please enter a task name.",
       "description": "Description",
       "descriptionPlaceholder": "Add any additional details...",
+      "message": "Message",
+      "messagePlaceholder": "Enter the message to send…",
+      "messageRequired": "Please enter a message for this messaging task.",
+      "channel": "Task type",
+      "channelCallHint": "Assign a phone follow-up for this meeting.",
+      "channelMessageHint": "Write a message for the assigned attendee.",
+      "actionType": "Action Type",
+      "selectActionType": "Select an action type",
+      "actionTypeRequired": "Please select an action type.",
       "dueDate": "Due Date",
       "businessEntity": "Business Entity",
+      "relatedEntity": "Related Business Entity",
+      "relatedMeeting": "Related Meeting",
       "none": "None",
       "communication": "Meeting / Call",
+      "meeting": "Meeting",
       "selectMeetingOrCall": "Select a meeting or call",
+      "selectMeeting": "Select a meeting",
+      "meetingRequired": "Please select a meeting.",
       "communicationRequired": "Please select a meeting or call.",
       "communicationFallback": "Meeting",
+      "elmAttendee": "Elm Attendee",
+      "selectElmAttendee": "Select an Elm attendee",
+      "elmAttendeeRequired": "Please select an Elm attendee from this meeting.",
+      "chooseMeetingFirst": "Choose a meeting first to see its Elm attendees.",
+      "noElmAttendeesOnMeeting": "This meeting has no Elm attendees yet.",
       "assignee": "Assignee",
       "selectAssignee": "Select an assignee",
       "assigneeRequired": "Please select an assignee.",
       "chooseCommunicationFirst": "Choose a meeting or call first to see its participants.",
+      "lockedMeetingAction": "Type is Meeting Actions. Related meeting and business entity are linked automatically.",
+      "attachments": "Attachments",
+      "attachmentsHint": "Optional files to attach when assigning this follow-up action.",
+      "attachmentsProofHint": "Optional files or proof to attach to this task.",
+      "addAttachments": "Add attachments",
       "save": "Save",
-      "create": "Create"
+      "create": "Create",
+      "openWorkspace": "Open workspace"
+    },
+    "complete": {
+      "title": "Complete Meeting Action",
+      "subtitle": "Mark \"{{title}}\" as done with proof of evidence and a resolution.",
+      "resolution": "Resolution description",
+      "resolutionPlaceholder": "Describe how this action was resolved…",
+      "resolutionRequired": "Please enter a resolution description.",
+      "proof": "Proof of evidence",
+      "proofRequired": "Please attach at least one proof of evidence file.",
+      "addFiles": "Add files",
+      "existingProof": "{{count}} file(s) already attached",
+      "uploadFailed": "Failed to upload proof of evidence. Please try again.",
+      "markDone": "Mark Done"
+    },
+    "detail": {
+      "subtitle": "Task details",
+      "summary": "Task",
+      "description": "Description",
+      "noDescription": "No description provided.",
+      "details": "Details",
+      "createdBy": "Created by",
+      "createdAt": "Created",
+      "completedAt": "Completed",
+      "taskStatus": "Task status",
+      "loadingMeeting": "Loading meeting details…"
+    },
+    "linked": {
+      "entity": "Business entity",
+      "meeting": "Meeting",
+      "task": "Task"
+    }
+  },
+  "ceoOffice": {
+    "title": "CEO Office",
+    "subtitle": "After a meeting ends: update status and minutes, then create follow-up actions assigned to users.",
+    "inbox": {
+      "loading": "Loading inbox…",
+      "emptyTitle": "Inbox is clear",
+      "emptyHint": "When a meeting’s end time passes and it is still scheduled, a follow-up appears here so you can close the meeting and create actions.",
+      "meetingFallback": "Meeting"
+    },
+    "detail": {
+      "title": "Meeting follow-up",
+      "statusSection": "Meeting status",
+      "updateStatus": "Update status",
+      "rescheduleSection": "Rearrange meeting",
+      "scheduledAt": "Date & time",
+      "durationMinutes": "Duration (minutes)",
+      "reschedule": "Save schedule",
+      "minutesSection": "Meeting minutes",
+      "actionsSection": "Follow-up actions",
+      "addAction": "Create action",
+      "noActions": "No follow-up actions yet. Create tasks such as call, email, or schedule another meeting.",
+      "attachmentsSection": "Attachments",
+      "addAttachments": "Add attachments",
+      "uploading": "Uploading…",
+      "noAttachments": "No attachments yet."
     }
   },
   "tiers": {
@@ -1023,6 +1147,8 @@
     "sensitivitySection": "Sensitivity",
     "sensitivityHint": "Accounts sitting close to this criterion's thresholds, whose classification could shift if it changes.",
     "sensitiveCustomers": "sensitive accounts",
+    "ceoVisibilitySection": "CEO Tier Visibility",
+    "ceoVisibilityHint": "Choose which tiers are displayed to the CEO on the Business Entities page.",
     "thresholdsSection": "Final Tier Thresholds",
     "thresholdsHint": "Set the minimum score required to reach each tier.",
     "tier1Gte": "Minimum score (≥)",
@@ -1053,6 +1179,7 @@
     "impactContinue": "{{summary}} ({{details}}). Continue with this update?",
     "success": {
       "thresholdsUpdated": "Tier thresholds updated successfully.",
+      "ceoVisibilityUpdated": "CEO tier visibility updated.",
       "criteriaRestored": "Scoring criteria restored to defaults.",
       "tiersRestored": "Tier thresholds restored to defaults.",
       "allRestored": "Scoring criteria and tier thresholds restored to defaults."
@@ -1142,7 +1269,8 @@
       "attendeeDeleteFailed": "Failed to remove the attendee. Please try again.",
       "summaryLoadFailed": "Failed to load the summary. Please try again.",
       "tasksLoadFailed": "Failed to load tasks. Please try again.",
-      "taskStatusFailed": "Failed to update task status. Please try again."
+      "taskStatusFailed": "Failed to update task status. Please try again.",
+      "meetingLoadFailed": "Failed to load the related meeting. Please try again."
     },
     "groups": {
       "loadFailed": "Failed to load groups. Please try again.",
@@ -1163,6 +1291,7 @@
       "addAttendeeFailed": "Failed to add attendee. Please try again.",
       "removeAttachmentFailed": "Failed to remove \"{{fileName}}\". Please try again.",
       "openAttachmentFailed": "Failed to open \"{{fileName}}\". Please try again.",
+      "copyFailed": "Failed to copy meeting. Please try again.",
       "minutesLoadFailed": "Failed to load meeting minutes. Please try again.",
       "minutesSummaryRequired": "Please enter a summary before saving.",
       "minutesSaveFailed": "Failed to save meeting minutes. Please try again.",
@@ -1176,7 +1305,19 @@
       "statusFailed": "Failed to update task status.",
       "deleteFailed": "Failed to delete task.",
       "optionsLoadFailed": "Failed to load form options.",
-      "saveFailed": "Failed to save task."
+      "saveFailed": "Failed to save task.",
+      "openAttachmentFailed": "Failed to open the attachment. Please try again.",
+      "meetingLoadFailed": "Failed to load the related meeting."
+    },
+    "ceoOffice": {
+      "loadFailed": "Failed to load the CEO Office inbox.",
+      "statusFailed": "Failed to update meeting status.",
+      "scheduleRequired": "Please choose a date and time.",
+      "rescheduleMissingData": "This meeting is missing entity or participants needed to reschedule.",
+      "rescheduleFailed": "Failed to reschedule the meeting.",
+      "attachFailed": "Failed to upload attachments.",
+      "attachDeleteFailed": "Failed to delete attachment.",
+      "attachOpenFailed": "Failed to open the attachment."
     },
     "tiers": {
       "notInitialized": "Tier configuration has not been initialized. Contact an administrator.",
@@ -1188,6 +1329,7 @@
       "updateCriterionFailed": "Failed to update scoring criterion.",
       "deleteCriterionFailed": "Failed to delete scoring criterion.",
       "saveThresholdsFailed": "Failed to save tier thresholds.",
+      "saveCeoVisibilityFailed": "Failed to update CEO tier visibility.",
       "resetCriteriaFailed": "Failed to reset scoring criteria.",
       "resetTiersFailed": "Failed to reset tier thresholds.",
       "resetAllFailed": "Failed to reset classification settings."

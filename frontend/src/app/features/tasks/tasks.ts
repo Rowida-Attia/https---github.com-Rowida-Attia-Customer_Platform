@@ -1,25 +1,57 @@
 import { Component, OnInit, computed, inject, signal } from '@angular/core';
 import { DatePipe } from '@angular/common';
 import { FormsModule } from '@angular/forms';
+import { RouterLink } from '@angular/router';
 import { TranslateModule } from '@ngx-translate/core';
+import { forkJoin } from 'rxjs';
 import { TasksService } from '../../core/services/tasks.service';
+import { CommunicationsService } from '../../core/services/communications.service';
+import { UsersService } from '../../core/services/users.service';
+import { BusinessEntitiesService } from '../../core/services/business-entities.service';
+import { GroupsService } from '../../core/services/groups.service';
 import { AuthService } from '../../core/services/auth.service';
 import { LocaleService } from '../../core/services/locale.service';
-import { Task, TaskStatus, TaskType } from '../../core/models/task.model';
+import { Task, TaskActionType, TaskStatus, TaskType } from '../../core/models/task.model';
+import { Communication } from '../../core/models/communication.model';
+import { User } from '../../core/models/user.model';
+import { BusinessEntity } from '../../core/models/business-entity.model';
+import { Group } from '../../core/models/group.model';
 import { TaskFormModal } from './task-form-modal/task-form-modal';
+import { TaskCompleteModal } from './task-complete-modal/task-complete-modal';
+import { TaskDetailModal } from './task-detail-modal/task-detail-modal';
+import { CommunicationDetailModal } from '../communications/communication-detail-modal/communication-detail-modal';
+import { CommunicationCreateModal } from '../communications/communication-create-modal/communication-create-modal';
 import { ConfirmDialog } from '../../shared/components/confirm-dialog/confirm-dialog';
+import { UpdateMeetingDetailsModal } from '../ceo-office/update-meeting-details-modal/update-meeting-details-modal';
+import { CeoInboxTask } from '../../core/services/ceo-office.service';
 
 type StatusFilter = 'ALL' | TaskStatus;
 type TypeFilter = 'ALL' | TaskType;
 
 @Component({
   selector: 'app-tasks',
-  imports: [FormsModule, DatePipe, TranslateModule, TaskFormModal, ConfirmDialog],
+  imports: [
+    FormsModule,
+    DatePipe,
+    RouterLink,
+    TranslateModule,
+    TaskFormModal,
+    TaskCompleteModal,
+    TaskDetailModal,
+    CommunicationDetailModal,
+    CommunicationCreateModal,
+    ConfirmDialog,
+    UpdateMeetingDetailsModal,
+  ],
   templateUrl: './tasks.html',
   styleUrl: './tasks.scss',
 })
 export class Tasks implements OnInit {
   private readonly tasksService = inject(TasksService);
+  private readonly communicationsService = inject(CommunicationsService);
+  private readonly usersService = inject(UsersService);
+  private readonly businessEntitiesService = inject(BusinessEntitiesService);
+  private readonly groupsService = inject(GroupsService);
   readonly auth = inject(AuthService);
   readonly locale = inject(LocaleService);
 
@@ -29,6 +61,15 @@ export class Tasks implements OnInit {
 
   readonly showFormModal = signal(false);
   readonly editingTask = signal<Task | null>(null);
+  readonly meetingFollowUpTask = signal<CeoInboxTask | null>(null);
+  readonly viewingTask = signal<Task | null>(null);
+  readonly viewingMeeting = signal<Communication | null>(null);
+  readonly showCopyMeetingModal = signal(false);
+  readonly copyFromCommunication = signal<Communication | null>(null);
+  readonly copyModalUsers = signal<User[]>([]);
+  readonly copyModalEntities = signal<BusinessEntity[]>([]);
+  readonly copyModalGroups = signal<Group[]>([]);
+  readonly taskPendingComplete = signal<Task | null>(null);
   readonly taskPendingDelete = signal<Task | null>(null);
   readonly deleting = signal(false);
 
@@ -97,6 +138,10 @@ export class Tasks implements OnInit {
     return `presentation.taskType.${type}`;
   }
 
+  actionTypeKey(type: TaskActionType): string {
+    return `presentation.taskActionType.${type}`;
+  }
+
   setMineOnly(value: boolean): void {
     this.mineOnly.set(value);
   }
@@ -110,7 +155,11 @@ export class Tasks implements OnInit {
   }
 
   canUpdateStatus(task: Task): boolean {
-    return this.auth.isAdmin() || task.assigneeId === this.auth.currentUser()?.id;
+    return (
+      this.auth.isAdmin() ||
+      this.auth.isCeo() ||
+      task.assigneeId === this.auth.currentUser()?.id
+    );
   }
 
   isOverdue(task: Task): boolean {
@@ -119,10 +168,95 @@ export class Tasks implements OnInit {
   }
 
   updateStatus(task: Task, status: TaskStatus): void {
+    if (status === 'DONE' && task.type === 'MEETING_ACTION') {
+      this.taskPendingComplete.set(task);
+      return;
+    }
     this.tasksService.updateStatus(task.id, status).subscribe({
-      next: (updated) => this.tasks.update((list) => list.map((t) => (t.id === updated.id ? updated : t))),
+      next: (updated) => {
+        this.tasks.update((list) => list.map((t) => (t.id === updated.id ? updated : t)));
+        if (this.viewingTask()?.id === updated.id) {
+          this.viewingTask.set(updated);
+        }
+      },
       error: () => this.errorMessage.set('errors.tasks.statusFailed'),
     });
+  }
+
+  closeComplete(): void {
+    this.taskPendingComplete.set(null);
+  }
+
+  onCompleted(task: Task): void {
+    this.taskPendingComplete.set(null);
+    this.tasks.update((list) => list.map((t) => (t.id === task.id ? task : t)));
+    if (this.viewingTask()?.id === task.id) {
+      this.viewingTask.set(task);
+    }
+  }
+
+  openView(task: Task): void {
+    this.viewingTask.set(task);
+  }
+
+  closeView(): void {
+    this.viewingTask.set(null);
+  }
+
+  meetingLabel(task: Task): string {
+    const c = task.communication;
+    if (!c) return '';
+    return c.businessEntity?.name || c.organization || task.businessEntity?.name || '';
+  }
+
+  openMeeting(communicationId: string, event: Event): void {
+    event.stopPropagation();
+    this.communicationsService.getById(communicationId).subscribe({
+      next: (communication) => this.viewingMeeting.set(communication),
+      error: () => this.errorMessage.set('errors.tasks.meetingLoadFailed'),
+    });
+  }
+
+  closeMeeting(): void {
+    this.viewingMeeting.set(null);
+  }
+
+  onMeetingRequested(communicationId: string): void {
+    this.communicationsService.getById(communicationId).subscribe({
+      next: (communication) => this.viewingMeeting.set(communication),
+      error: () => this.errorMessage.set('errors.tasks.meetingLoadFailed'),
+    });
+  }
+
+  onCopyMeetingRequested(communication: Communication): void {
+    this.copyFromCommunication.set(communication);
+    forkJoin({
+      users: this.usersService.list(),
+      businessEntities: this.businessEntitiesService.list(),
+      groups: this.groupsService.list(),
+    }).subscribe({
+      next: ({ users, businessEntities, groups }) => {
+        this.copyModalUsers.set(users);
+        this.copyModalEntities.set(businessEntities);
+        this.copyModalGroups.set(groups);
+        this.showCopyMeetingModal.set(true);
+      },
+      error: () => this.errorMessage.set('errors.tasks.meetingLoadFailed'),
+    });
+  }
+
+  closeCopyMeeting(): void {
+    this.showCopyMeetingModal.set(false);
+    this.copyFromCommunication.set(null);
+  }
+
+  onCopyMeetingCreated(): void {
+    this.closeCopyMeeting();
+    this.refresh();
+  }
+
+  onFollowUpChanged(): void {
+    this.refresh();
   }
 
   openCreate(): void {
@@ -131,6 +265,7 @@ export class Tasks implements OnInit {
   }
 
   openEdit(task: Task): void {
+    this.viewingTask.set(null);
     this.editingTask.set(task);
     this.showFormModal.set(true);
   }
@@ -145,6 +280,22 @@ export class Tasks implements OnInit {
     this.editingTask.set(null);
     const exists = this.tasks().some((t) => t.id === task.id);
     this.tasks.update((list) => (exists ? list.map((t) => (t.id === task.id ? task : t)) : [task, ...list]));
+  }
+
+  onMeetingFollowUpCreated(task: CeoInboxTask): void {
+    this.showFormModal.set(false);
+    this.editingTask.set(null);
+    const exists = this.tasks().some((t) => t.id === task.id);
+    this.tasks.update((list) => (exists ? list.map((t) => (t.id === task.id ? task : t)) : [task, ...list]));
+    this.meetingFollowUpTask.set(task);
+  }
+
+  closeMeetingFollowUp(): void {
+    this.meetingFollowUpTask.set(null);
+  }
+
+  onMeetingFollowUpUpdated(): void {
+    this.refresh();
   }
 
   askDelete(task: Task): void {

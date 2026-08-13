@@ -66,7 +66,8 @@ export class BusinessEntityList implements OnInit {
 
   readonly searchTerm = signal('');
   readonly typeFilter = signal<TypeFilter>('ALL');
-  readonly classificationFilter = signal<ClassificationFilter>('ALL');
+  /** Default list view focuses on Tier 1 (CEO track). */
+  readonly classificationFilter = signal<ClassificationFilter>('Tier 1');
   readonly groupFilter = signal<string>('ALL');
   readonly filtersOpen = signal(false);
   readonly sortDirection = signal<SortDirection>('asc');
@@ -75,11 +76,44 @@ export class BusinessEntityList implements OnInit {
   readonly currentPage = signal(1);
   readonly pageSizeOptions = [10, 25, 50];
 
+  readonly defaultClassificationFilter = computed<ClassificationFilter>(() => {
+    const ceoTiers = this.ceoVisibleClassificationNames();
+    if (this.auth.isCeo() && ceoTiers.length > 0 && !ceoTiers.includes('Tier 1')) {
+      return ceoTiers[0] as ClassificationFilter;
+    }
+    return 'Tier 1';
+  });
+
+  /** Classification names the current user may see (all for non-CEO). */
+  readonly ceoVisibleClassificationNames = computed(() =>
+    this.tiers()
+      .filter((t) => t.visibleToCeo)
+      .map((t) => t.name)
+      .sort((a, b) => a.localeCompare(b)),
+  );
+
+  readonly classificationOptions = computed<ClassificationFilter[]>(() => {
+    if (!this.auth.isCeo()) {
+      return ['Tier 1', 'Tier 2', 'Tier 3'];
+    }
+    const visible = this.ceoVisibleClassificationNames();
+    return (visible.length > 0 ? visible : ['Tier 1']) as ClassificationFilter[];
+  });
+
+  /** Entities in scope for the current role (CEO limited by Settings visibility). */
+  readonly scopedEntities = computed(() => {
+    const all = this.entities();
+    if (!this.auth.isCeo()) return all;
+    const visible = new Set(this.ceoVisibleClassificationNames());
+    if (visible.size === 0) return [];
+    return all.filter((entity) => entity.classification != null && visible.has(entity.classification));
+  });
+
   readonly hasActiveFilters = computed(
     () =>
       this.searchTerm().trim().length > 0 ||
       this.typeFilter() !== 'ALL' ||
-      this.classificationFilter() !== 'ALL' ||
+      this.classificationFilter() !== this.defaultClassificationFilter() ||
       this.groupFilter() !== 'ALL'
   );
 
@@ -89,7 +123,7 @@ export class BusinessEntityList implements OnInit {
     const classification = this.classificationFilter();
     const groupId = this.groupFilter();
 
-    const result = this.entities().filter((entity) => {
+    const result = this.scopedEntities().filter((entity) => {
       if (type !== 'ALL' && entity.type !== type) return false;
       if (classification !== 'ALL' && entity.classification !== classification) return false;
       if (groupId !== 'ALL' && !entity.groups.some((g) => g.id === groupId)) return false;
@@ -128,7 +162,8 @@ export class BusinessEntityList implements OnInit {
   });
 
   readonly averagePoints = computed(() => {
-    const withPoints = this.filteredEntities().filter((e) => e.points !== null && e.points !== undefined);
+    // Overview cards reflect the role-scoped set, not the Tier 1 default filter.
+    const withPoints = this.scopedEntities().filter((e) => e.points !== null && e.points !== undefined);
     if (withPoints.length === 0) return null;
     const total = withPoints.reduce((sum, e) => sum + (e.points ?? 0), 0);
     return total / withPoints.length;
@@ -139,37 +174,42 @@ export class BusinessEntityList implements OnInit {
   readonly tier2MinScore = computed(() => this.tiers().find((t) => t.level === 2)?.minScore ?? 50);
 
   readonly tierSummary = computed<TierSummaryCard[]>(() => {
-    const withPoints = this.filteredEntities().filter((e) => e.points !== null && e.points !== undefined);
+    const withPoints = this.scopedEntities().filter((e) => e.points !== null && e.points !== undefined);
     const total = withPoints.length;
     const countInRange = (min: number, max: number) =>
       withPoints.filter((e) => e.points! >= min && e.points! <= max).length;
 
     const tier1Min = this.tier1MinScore();
     const tier2Min = this.tier2MinScore();
+    const ceoVisibleLevels = new Set(
+      this.auth.isCeo()
+        ? this.tiers().filter((t) => t.visibleToCeo).map((t) => t.level)
+        : [1, 2, 3],
+    );
 
     const buckets: Omit<TierSummaryCard, 'percent'>[] = [
       {
-        level: 1,
+        level: 1 as const,
         labelKey: 'presentation.tier.tier1',
         range: `≥${tier1Min}`,
         count: countInRange(tier1Min, Infinity),
         colorClass: 'tier-1',
       },
       {
-        level: 2,
+        level: 2 as const,
         labelKey: 'presentation.tier.tier2',
         range: `${tier2Min}-${tier1Min - 1}`,
         count: countInRange(tier2Min, tier1Min - 1),
         colorClass: 'tier-2',
       },
       {
-        level: 3,
+        level: 3 as const,
         labelKey: 'presentation.tier.tier3',
         range: `<${tier2Min}`,
         count: countInRange(-Infinity, tier2Min - 1),
         colorClass: 'tier-3',
       },
-    ];
+    ].filter((bucket) => ceoVisibleLevels.has(bucket.level));
 
     return buckets.map((bucket) => ({
       ...bucket,
@@ -198,6 +238,20 @@ export class BusinessEntityList implements OnInit {
     this.loadTiers();
   }
 
+  private applyDefaultClassificationFromTiers(): void {
+    const defaultFilter = this.defaultClassificationFilter();
+    const current = this.classificationFilter();
+    const options = this.classificationOptions();
+    if (current !== 'ALL' && !options.includes(current)) {
+      this.classificationFilter.set(defaultFilter);
+      return;
+    }
+    // Keep Tier 1 default unless the user already changed the filter this session.
+    if (current === 'Tier 1' && defaultFilter !== 'Tier 1') {
+      this.classificationFilter.set(defaultFilter);
+    }
+  }
+
   refresh(): void {
     this.loading.set(true);
     forkJoin({
@@ -224,7 +278,10 @@ export class BusinessEntityList implements OnInit {
 
   private loadTiers(): void {
     this.tiersService.list().subscribe({
-      next: (tiers) => this.tiers.set(tiers),
+      next: (tiers) => {
+        this.tiers.set(tiers);
+        this.applyDefaultClassificationFromTiers();
+      },
       error: () => {},
     });
   }
@@ -256,7 +313,7 @@ export class BusinessEntityList implements OnInit {
   clearFilters(): void {
     this.searchTerm.set('');
     this.typeFilter.set('ALL');
-    this.classificationFilter.set('ALL');
+    this.classificationFilter.set(this.defaultClassificationFilter());
     this.groupFilter.set('ALL');
     this.currentPage.set(1);
   }

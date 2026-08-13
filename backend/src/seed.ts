@@ -1,7 +1,10 @@
 import "dotenv/config";
+import fs from "fs";
+import path from "path";
 import bcrypt from "bcryptjs";
-import { BusinessEntityType, Role } from "@prisma/client";
+import { BusinessEntityType, Role, TaskActionType, TaskStatus, TaskType } from "@prisma/client";
 import { prisma } from "./lib/prisma";
+import { TASK_ATTACHMENTS_ROOT } from "./modules/tasks/task-attachment-storage";
 
 async function main() {
   const adminPasswordHash = await bcrypt.hash("Admin@123", 10);
@@ -15,6 +18,18 @@ async function main() {
       name: "Admin User",
       role: Role.ADMIN,
       passwordHash: adminPasswordHash,
+    },
+  });
+
+  const ceoPasswordHash = await bcrypt.hash("Ceo@123", 10);
+  const ceo = await prisma.user.upsert({
+    where: { email: "ceo@elm.sa" },
+    update: {},
+    create: {
+      email: "ceo@elm.sa",
+      name: "CEO User",
+      role: Role.CEO,
+      passwordHash: ceoPasswordHash,
     },
   });
 
@@ -390,6 +405,7 @@ async function main() {
       description: "Strategic Partner: direct contact from the CEO",
       minScore: 75,
       maxScore: 100,
+      visibleToCeo: true,
     },
   });
   await prisma.tier.upsert({
@@ -401,6 +417,7 @@ async function main() {
       description: "Advanced Partner",
       minScore: 50,
       maxScore: 74,
+      visibleToCeo: false,
     },
   });
   await prisma.tier.upsert({
@@ -412,6 +429,7 @@ async function main() {
       description: "Emerging Partner",
       minScore: 0,
       maxScore: 49,
+      visibleToCeo: false,
     },
   });
 
@@ -495,6 +513,8 @@ async function main() {
     position: string;
     notes: string;
     participantIds: string[];
+    businessEntityId?: string;
+    durationMinutes?: number;
     // Meetings only: online ones carry a link, offline ones a location.
     meetingMode?: "ONLINE" | "OFFLINE";
     meetingLink?: string;
@@ -504,7 +524,10 @@ async function main() {
       id: "seed-communication-1",
       type: "MEETING",
       status: "SCHEDULED",
-      scheduledAt: atHour(1, 10, 0),
+      // Past end time so CEO Office inbox can pick it up as overdue.
+      scheduledAt: atHour(-1, 10, 0),
+      durationMinutes: 60,
+      businessEntityId: "seed-business-entity-1",
       organization: "Sample Client Co.",
       contactPerson: "Huda Al-Amri",
       position: "Operations Director",
@@ -518,6 +541,7 @@ async function main() {
       type: "CALL",
       status: "COMPLETED",
       scheduledAt: atHour(-3, 9, 30),
+      businessEntityId: "seed-business-entity-2",
       organization: "Northwind Trading LLC",
       contactPerson: "Yasir Al-Fahad",
       position: "Procurement Manager",
@@ -529,6 +553,7 @@ async function main() {
       type: "CALL",
       status: "SCHEDULED",
       scheduledAt: atHour(2, 13, 0),
+      businessEntityId: "seed-business-entity-4",
       organization: "Atlas Retail Group",
       contactPerson: "Mona Al-Zahrani",
       position: "Head of Purchasing",
@@ -540,6 +565,8 @@ async function main() {
       type: "MEETING",
       status: "SCHEDULED",
       scheduledAt: atHour(5, 11, 0),
+      durationMinutes: 90,
+      businessEntityId: "seed-business-entity-3",
       organization: "Blue Horizon Partners",
       contactPerson: "Faris Al-Otaibi",
       position: "Partnership Manager",
@@ -553,6 +580,7 @@ async function main() {
       type: "CALL",
       status: "COMPLETED",
       scheduledAt: atHour(-6, 15, 30),
+      businessEntityId: "seed-business-entity-5",
       organization: "Green Valley Suppliers",
       contactPerson: "Reema Al-Dossari",
       position: "Support Lead",
@@ -564,6 +592,7 @@ async function main() {
       type: "MESSAGE",
       status: "SCHEDULED",
       scheduledAt: atHour(0, 16, 0),
+      businessEntityId: "seed-business-entity-6",
       organization: "Falcon Logistics Co.",
       contactPerson: "Bandar Al-Harbi",
       position: "Operations Manager",
@@ -575,6 +604,8 @@ async function main() {
       type: "MEETING",
       status: "CANCELLED",
       scheduledAt: atHour(-2, 14, 0),
+      durationMinutes: 45,
+      businessEntityId: "seed-business-entity-7",
       organization: "Silverline Consulting",
       contactPerson: "Aisha Al-Qahtani",
       position: "Engagement Director",
@@ -588,6 +619,8 @@ async function main() {
       type: "MEETING",
       status: "SCHEDULED",
       scheduledAt: atHour(10, 9, 0),
+      durationMinutes: 120,
+      businessEntityId: "seed-business-entity-8",
       organization: "Crescent Manufacturing",
       contactPerson: "Talal Al-Ghamdi",
       position: "Plant Manager",
@@ -601,6 +634,7 @@ async function main() {
       type: "CALL",
       status: "SCHEDULED",
       scheduledAt: atHour(14, 12, 30),
+      businessEntityId: "seed-business-entity-9",
       organization: "Harbor Point Enterprises",
       contactPerson: "Nawal Al-Shehri",
       position: "Finance Manager",
@@ -612,6 +646,7 @@ async function main() {
       type: "MESSAGE",
       status: "COMPLETED",
       scheduledAt: atHour(-10, 10, 0),
+      businessEntityId: "seed-business-entity-10",
       organization: "Meridian Tech Solutions",
       contactPerson: "Salem Al-Malki",
       position: "IT Manager",
@@ -633,12 +668,163 @@ async function main() {
     });
   }
 
-  // Pre-existing mock communications above only set the free-text `organization`
-  // snapshot, not the `businessEntityId` foreign key — link the Atlas one so
-  // "next touchpoint" on the briefing has something real to show.
+  // Ensure meetings stay linked to entities (and have a duration) even if they
+  // were seeded before those fields existed.
+  await prisma.communication.update({
+    where: { id: "seed-communication-1" },
+    data: {
+      businessEntityId: "seed-business-entity-1",
+      durationMinutes: 60,
+      scheduledAt: atHour(-1, 10, 0),
+      status: "SCHEDULED",
+    },
+  });
   await prisma.communication.update({
     where: { id: "seed-communication-3" },
     data: { businessEntityId: "seed-business-entity-4" },
+  });
+  await prisma.communication.update({
+    where: { id: "seed-communication-4" },
+    data: { businessEntityId: "seed-business-entity-3", durationMinutes: 90 },
+  });
+  await prisma.communication.update({
+    where: { id: "seed-communication-7" },
+    data: { businessEntityId: "seed-business-entity-7", durationMinutes: 45 },
+  });
+  await prisma.communication.update({
+    where: { id: "seed-communication-8" },
+    data: { businessEntityId: "seed-business-entity-8", durationMinutes: 120 },
+  });
+
+  // Meeting action tasks for existing meetings (assignees are participants).
+  const mockMeetingTasks: {
+    id: string;
+    title: string;
+    description: string;
+    actionType: TaskActionType;
+    status: TaskStatus;
+    dueDate: Date;
+    assigneeId: string;
+    createdById: string;
+    communicationId: string;
+    businessEntityId: string;
+  }[] = [
+    {
+      id: "seed-task-meeting-1a",
+      title: "Send kickoff deck and agenda",
+      description: "Share the kickoff presentation and proposed agenda with Sample Client Co. attendees.",
+      actionType: TaskActionType.EMAIL,
+      status: TaskStatus.OPEN,
+      dueDate: atHour(2, 17, 0),
+      assigneeId: omar.id,
+      createdById: admin.id,
+      communicationId: "seed-communication-1",
+      businessEntityId: "seed-business-entity-1",
+    },
+    {
+      id: "seed-task-meeting-1b",
+      title: "Collect stakeholder contact list",
+      description: "Confirm decision-makers and CC list for post-kickoff follow-up.",
+      actionType: TaskActionType.FOLLOW_UP,
+      status: TaskStatus.IN_PROGRESS,
+      dueDate: atHour(3, 12, 0),
+      assigneeId: basem.id,
+      createdById: admin.id,
+      communicationId: "seed-communication-1",
+      businessEntityId: "seed-business-entity-1",
+    },
+    {
+      id: "seed-task-meeting-4a",
+      title: "Prepare renewal commercial options",
+      description: "Draft three pricing options ahead of the Blue Horizon renewal negotiation.",
+      actionType: TaskActionType.OTHER,
+      status: TaskStatus.OPEN,
+      dueDate: atHour(4, 16, 0),
+      assigneeId: khalid.id,
+      createdById: admin.id,
+      communicationId: "seed-communication-4",
+      businessEntityId: "seed-business-entity-3",
+    },
+    {
+      id: "seed-task-meeting-4b",
+      title: "Legal review of renewal clause",
+      description: "Have legal confirm the auto-renewal and SLA amendment language.",
+      actionType: TaskActionType.FOLLOW_UP,
+      status: TaskStatus.OPEN,
+      dueDate: atHour(4, 11, 0),
+      assigneeId: admin.id,
+      createdById: admin.id,
+      communicationId: "seed-communication-4",
+      businessEntityId: "seed-business-entity-3",
+    },
+    {
+      id: "seed-task-meeting-7a",
+      title: "Reschedule Silverline renewal call",
+      description: "Propose three new slots after the client postponed the renewal discussion.",
+      actionType: TaskActionType.CALL,
+      status: TaskStatus.CANCELLED,
+      dueDate: atHour(-1, 12, 0),
+      assigneeId: yousef.id,
+      createdById: admin.id,
+      communicationId: "seed-communication-7",
+      businessEntityId: "seed-business-entity-7",
+    },
+    {
+      id: "seed-task-meeting-8a",
+      title: "Prepare plant onboarding checklist",
+      description: "Production-line onboarding checklist for Crescent Manufacturing site visit.",
+      actionType: TaskActionType.OTHER,
+      status: TaskStatus.OPEN,
+      dueDate: atHour(8, 17, 0),
+      assigneeId: omar.id,
+      createdById: admin.id,
+      communicationId: "seed-communication-8",
+      businessEntityId: "seed-business-entity-8",
+    },
+    {
+      id: "seed-task-meeting-8b",
+      title: "Confirm site access badges",
+      description: "Coordinate visitor badges for Elm attendees at the Dammam plant.",
+      actionType: TaskActionType.FOLLOW_UP,
+      status: TaskStatus.IN_PROGRESS,
+      dueDate: atHour(9, 10, 0),
+      assigneeId: reem.id,
+      createdById: admin.id,
+      communicationId: "seed-communication-8",
+      businessEntityId: "seed-business-entity-8",
+    },
+  ];
+
+  for (const task of mockMeetingTasks) {
+    await prisma.task.upsert({
+      where: { id: task.id },
+      update: {},
+      create: {
+        ...task,
+        type: TaskType.MEETING_ACTION,
+        completedAt: task.status === TaskStatus.DONE ? atHour(-10, 18, 0) : null,
+        resolutionDescription:
+          task.status === TaskStatus.DONE
+            ? "Minutes circulated to all attendees; acknowledgements received."
+            : null,
+      },
+    });
+  }
+
+  // CEO follow-up task for the overdue Sample Client kickoff meeting.
+  await prisma.task.upsert({
+    where: { id: "seed-task-update-meeting-1" },
+    update: {},
+    create: {
+      id: "seed-task-update-meeting-1",
+      type: TaskType.UPDATE_MEETING_DETAILS,
+      title: "Update Meeting Details",
+      status: TaskStatus.OPEN,
+      assigneeId: ceo.id,
+      createdById: ceo.id,
+      communicationId: "seed-communication-1",
+      businessEntityId: "seed-business-entity-1",
+    },
   });
 
   // --- Executive Briefing seed data -----------------------------------------
@@ -798,6 +984,7 @@ async function main() {
         type: "MEETING",
         status: "COMPLETED",
         scheduledAt: atHour(-12, 10, 0),
+        durationMinutes: 90,
         businessEntityId: atlas.id,
         organization: "Atlas Retail Group",
         contactPerson: "Faris Al-Otaibi",
@@ -806,6 +993,111 @@ async function main() {
         location: "Atlas Retail HQ, Riyadh",
         notes: "Mid-year business review — revenue tracking ahead of plan; flagged blocked activations.",
         participants: { connect: [{ id: omar.id }] },
+      },
+    });
+
+    const atlasMeetingTasks = [
+      {
+        id: "seed-task-meeting-atlas-a",
+        title: "Escalate blocked service activations",
+        description:
+          "Raise Digital Document and Absher Business blockers with compliance after the mid-year review.",
+        actionType: TaskActionType.FOLLOW_UP,
+        status: TaskStatus.OPEN,
+        dueDate: atHour(3, 15, 0),
+        assigneeId: omar.id,
+        createdById: admin.id,
+        communicationId: "seed-communication-atlas-review",
+        businessEntityId: atlas.id,
+      },
+      {
+        id: "seed-task-meeting-atlas-b",
+        title: "Share mid-year review minutes",
+        description: "Distribute meeting minutes and action owners to Atlas Retail stakeholders.",
+        actionType: TaskActionType.EMAIL,
+        status: TaskStatus.DONE,
+        dueDate: atHour(-10, 17, 0),
+        assigneeId: omar.id,
+        createdById: admin.id,
+        communicationId: "seed-communication-atlas-review",
+        businessEntityId: atlas.id,
+      },
+      {
+        id: "seed-task-meeting-atlas-c",
+        title: "Schedule follow-up commercial workshop",
+        description: "Book a working session with Atlas Retail to unlock blocked activations.",
+        actionType: TaskActionType.MEETING,
+        status: TaskStatus.OPEN,
+        dueDate: atHour(7, 11, 0),
+        assigneeId: omar.id,
+        createdById: ceo.id,
+        communicationId: "seed-communication-atlas-review",
+        businessEntityId: atlas.id,
+      },
+      {
+        id: "seed-task-meeting-atlas-d",
+        title: "Call Atlas CEO on renewal timing",
+        description: "Confirm preferred window for renewal negotiation after the mid-year review.",
+        actionType: TaskActionType.CALL,
+        status: TaskStatus.OPEN,
+        dueDate: atHour(2, 14, 0),
+        assigneeId: omar.id,
+        createdById: ceo.id,
+        communicationId: "seed-communication-atlas-review",
+        businessEntityId: atlas.id,
+      },
+      {
+        id: "seed-task-meeting-atlas-e",
+        title: "Message ops on blocked Absher activations",
+        description: "Send a short update to the ops channel summarizing the Atlas blockers.",
+        actionType: TaskActionType.MESSAGE,
+        status: TaskStatus.OPEN,
+        dueDate: atHour(1, 16, 0),
+        assigneeId: omar.id,
+        createdById: ceo.id,
+        communicationId: "seed-communication-atlas-review",
+        businessEntityId: atlas.id,
+      },
+    ];
+
+    for (const task of atlasMeetingTasks) {
+      await prisma.task.upsert({
+        where: { id: task.id },
+        update: {},
+        create: {
+          ...task,
+          type: TaskType.MEETING_ACTION,
+          completedAt: task.status === TaskStatus.DONE ? atHour(-10, 18, 0) : null,
+          resolutionDescription:
+            task.status === TaskStatus.DONE
+              ? "Minutes circulated to all attendees; acknowledgements received."
+              : null,
+        },
+      });
+    }
+
+    // Proof file for the DONE Atlas minutes action (matches completion rules).
+    const proofStoredName = "seed-atlas-minutes-proof.txt";
+    const proofPath = path.join(TASK_ATTACHMENTS_ROOT, proofStoredName);
+    fs.mkdirSync(TASK_ATTACHMENTS_ROOT, { recursive: true });
+    if (!fs.existsSync(proofPath)) {
+      fs.writeFileSync(
+        proofPath,
+        "Seed proof: mid-year review minutes shared with Atlas Retail stakeholders.\n",
+        "utf8",
+      );
+    }
+    await prisma.taskAttachment.upsert({
+      where: { id: "seed-task-attachment-atlas-b" },
+      update: {},
+      create: {
+        id: "seed-task-attachment-atlas-b",
+        taskId: "seed-task-meeting-atlas-b",
+        fileName: "atlas-minutes-acknowledgement.txt",
+        storedName: proofStoredName,
+        mimeType: "text/plain",
+        sizeBytes: fs.statSync(proofPath).size,
+        uploadedById: omar.id,
       },
     });
   }
@@ -825,6 +1117,7 @@ async function main() {
   console.log("Seed complete.");
   console.log(`Attendees: ${ATTENDEES_PER_ENTITY} per business entity across ${allEntities.length} entities.`);
   console.log("Admin login: admin@elm.sa / Admin@123");
+  console.log("CEO login: ceo@elm.sa / Ceo@123");
   for (const member of allMembers) {
     console.log(`Member login: ${member.email} / Member@123`);
   }

@@ -42,6 +42,10 @@ export class CommunicationsService {
     return this.http.get<Communication[]>(this.baseUrl, { params: query });
   }
 
+  getById(id: string): Observable<Communication> {
+    return this.http.get<Communication>(`${this.baseUrl}/${id}`);
+  }
+
   create(payload: CommunicationPayload): Observable<Communication> {
     return this.http.post<Communication>(this.baseUrl, payload);
   }
@@ -56,6 +60,10 @@ export class CommunicationsService {
 
   delete(id: string): Observable<void> {
     return this.http.delete<void>(`${this.baseUrl}/${id}`);
+  }
+
+  copy(id: string, scheduledAt: string): Observable<Communication> {
+    return this.http.post<Communication>(`${this.baseUrl}/${id}/copy`, { scheduledAt });
   }
 
   // --- Attachments ----------------------------------------------------------

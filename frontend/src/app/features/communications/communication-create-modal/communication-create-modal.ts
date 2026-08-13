@@ -1,4 +1,5 @@
 import { Component, EventEmitter, Input, OnInit, Output, inject, signal } from '@angular/core';
+import { DatePipe } from '@angular/common';
 import {
   AbstractControl,
   FormBuilder,
@@ -135,6 +136,7 @@ interface LocalAttachment {
 @Component({
   selector: 'app-communication-create-modal',
   imports: [
+    DatePipe,
     ReactiveFormsModule,
     FormsModule,
     TranslateModule,
@@ -152,6 +154,10 @@ export class CommunicationCreateModal implements OnInit {
   @Input() businessEntities: BusinessEntity[] = [];
   @Input() groups: Group[] = [];
   @Input() editing: Communication | null = null;
+  /** Prefill a new meeting from an existing one; save still creates a new record. */
+  @Input() copyFrom: Communication | null = null;
+  /** Meetings available for the in-form "Copy from existing" picker (create mode only). */
+  @Input() meetingsForCopy: Communication[] = [];
   @Input() defaultDate: string | null = null;
   @Output() closed = new EventEmitter<void>();
   @Output() created = new EventEmitter<Communication>();
@@ -196,6 +202,7 @@ export class CommunicationCreateModal implements OnInit {
   selectedAttendeeId = '';
   entitySearch = '';
   entityTypeFilter: BusinessEntityType | '' = '';
+  copySourceId = '';
 
   readonly newAttendeeOpen = signal(false);
   readonly savingAttendee = signal(false);
@@ -271,6 +278,8 @@ export class CommunicationCreateModal implements OnInit {
           },
         });
       }
+    } else if (this.copyFrom) {
+      this.applyCopySource(this.copyFrom);
     } else if (this.defaultDate) {
       this.form.controls.scheduledDate.setValue(this.defaultDate);
     }
@@ -278,6 +287,58 @@ export class CommunicationCreateModal implements OnInit {
       this.form.controls.endTime.updateValueAndValidity({ emitEvent: false });
     });
     this.syncMeetingValidators();
+  }
+
+  /**
+   * Prefill create form from an existing meeting. Schedule defaults to
+   * `defaultDate` (or tomorrow) so the user must confirm time before save.
+   * Minutes/attachments/tasks are intentionally not copied.
+   */
+  applyCopySource(source: Communication): void {
+    this.copySourceId = source.id;
+    const scheduleBase = this.defaultDate
+      ? new Date(`${this.defaultDate}T10:00:00`)
+      : (() => {
+          const d = new Date();
+          d.setDate(d.getDate() + 1);
+          d.setHours(10, 0, 0, 0);
+          return d;
+        })();
+    const duration = source.durationMinutes ?? 60;
+    this.form.patchValue({
+      type: 'MEETING',
+      meetingMode: source.meetingMode ?? null,
+      meetingLink: source.meetingLink ?? '',
+      location: source.location ?? '',
+      keyPoints: '',
+      notes: source.notes ?? '',
+      businessEntityId: source.businessEntity?.id ?? source.businessEntityId ?? '',
+      scheduledDate: toDateInputValue(scheduleBase),
+      scheduledTime: toTimeInputValue(scheduleBase),
+      endTime: endTimeFromStart(scheduleBase, duration),
+      participantIds: source.participants.map((p) => p.id),
+      entityAttendeeIds: (source.entityAttendees ?? []).map((a) => a.id),
+    });
+    this.contactDetails = {
+      contactPerson: source.contactPerson ?? '',
+      position: source.position ?? '',
+      contactEmail: source.contactEmail ?? '',
+      contactPhone: source.contactPhone ?? '',
+    };
+    this.remoteAttachments.set([]);
+    this.attachments.set([]);
+    this.entityRepicked = false;
+    this.syncMeetingValidators();
+  }
+
+  onCopySourcePicked(): void {
+    if (!this.copySourceId) return;
+    const source = this.meetingsForCopy.find((m) => m.id === this.copySourceId);
+    if (source) this.applyCopySource(source);
+  }
+
+  meetingCopyLabel(c: Communication): string {
+    return c.businessEntity?.name || c.organization || '';
   }
 
   // --- Business entity selection -------------------------------------------
@@ -565,7 +626,9 @@ export class CommunicationCreateModal implements OnInit {
   }
 
   roleLabel(role: Role): string {
-    return role === 'ADMIN' ? 'presentation.role.admin' : 'presentation.role.member';
+    if (role === 'ADMIN') return 'presentation.role.admin';
+    if (role === 'CEO') return 'presentation.role.ceo';
+    return 'presentation.role.member';
   }
 
   setType(type: CommunicationType): void {

@@ -1,6 +1,7 @@
 import { Routes } from '@angular/router';
 import { authGuard } from './core/guards/auth.guard';
 import { adminGuard } from './core/guards/admin.guard';
+import { ceoGuard } from './core/guards/ceo.guard';
 import { businessEntityEditGuard } from './core/guards/business-entity-edit.guard';
 
 export const routes: Routes = [
@@ -66,6 +67,11 @@ export const routes: Routes = [
       {
         path: 'tasks',
         loadComponent: () => import('./features/tasks/tasks').then((m) => m.Tasks),
+      },
+      {
+        path: 'ceo-office',
+        loadComponent: () => import('./features/ceo-office/ceo-office').then((m) => m.CeoOffice),
+        canActivate: [ceoGuard],
       },
     ],
   },

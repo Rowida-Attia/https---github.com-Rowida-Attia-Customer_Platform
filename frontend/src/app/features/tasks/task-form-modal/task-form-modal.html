@@ -1,6 +1,13 @@
 <app-modal
   [title]="(isEdit() ? 'tasks.form.editTitle' : 'tasks.form.createTitle') | translate"
-  [subtitle]="(isEdit() ? 'tasks.form.editSubtitle' : 'tasks.form.createSubtitle') | translate"
+  [subtitle]="
+    (lockMeetingAction()
+      ? 'tasks.form.followUpSubtitle'
+      : isEdit()
+        ? 'tasks.form.editSubtitle'
+        : 'tasks.form.meetingActionSubtitle'
+    ) | translate
+  "
   icon="pi-check-square"
   (closed)="close()"
 >
@@ -11,116 +18,218 @@
   @if (loadingOptions()) {
     <p class="empty-state">{{ 'common.loading' | translate }}</p>
   } @else {
-    @if (!isEdit()) {
-      <div class="type-toggle">
-        <button
-          type="button"
-          class="type-toggle__btn"
-          [class.type-toggle__btn--active]="typeDraft() === 'DATA_UPDATE'"
-          [disabled]="!canCreateDataUpdate()"
-          (click)="setType('DATA_UPDATE')"
-        >
-          <i class="pi pi-database" aria-hidden="true"></i>
-          {{ 'tasks.form.dataUpdate' | translate }}
-        </button>
-        <button
-          type="button"
-          class="type-toggle__btn"
-          [class.type-toggle__btn--active]="typeDraft() === 'MEETING_ACTION'"
-          (click)="setType('MEETING_ACTION')"
-        >
-          <i class="pi pi-flag" aria-hidden="true"></i>
-          {{ 'tasks.form.meetingActionItem' | translate }}
-        </button>
-      </div>
-      @if (!canCreateDataUpdate()) {
-        <p class="detail-hint">{{ 'tasks.form.adminOnlyDataUpdate' | translate }}</p>
-      }
+    @if (!isEdit() && lockMeetingAction()) {
+      <p class="detail-hint">{{ 'tasks.form.lockedMeetingAction' | translate }}</p>
     }
 
     <form id="task-form" [formGroup]="form" (ngSubmit)="save()">
-      <div class="form-field">
-        <label for="task-title">
-          {{ 'tasks.form.title' | translate }} <span class="required">{{ 'common.required' | translate }}</span>
-        </label>
-        <input
-          id="task-title"
-          type="text"
-          formControlName="title"
-          [placeholder]="'tasks.form.titlePlaceholder' | translate"
-        />
-        @if (form.controls.title.touched && form.controls.title.invalid) {
-          <p class="field-error">{{ 'tasks.form.titleRequired' | translate }}</p>
+      @if (isMeetingActionCreate()) {
+        <!-- Meeting Actions create: Meeting → ELM Attendee → Call/Message → attachments -->
+        @if (lockMeetingAction()) {
+          <div class="form-field">
+            <label>{{ 'tasks.form.meeting' | translate }}</label>
+            <p class="locked-value">
+              {{ lockedMeetingLabel() || ('tasks.form.communicationFallback' | translate) }}
+              @if (selectedCommunication(); as c) {
+                · {{ c.scheduledAt | date: 'medium' : undefined : locale.dateLocale() }}
+              }
+            </p>
+          </div>
+        } @else {
+          <div class="form-field">
+            <label for="task-meeting">
+              {{ 'tasks.form.meeting' | translate }}
+              <span class="required">{{ 'common.required' | translate }}</span>
+            </label>
+            <select id="task-meeting" formControlName="communicationId" (change)="onCommunicationChange()">
+              <option value="">{{ 'tasks.form.selectMeeting' | translate }}</option>
+              @for (c of meetingOptions(); track c.id) {
+                <option [value]="c.id">
+                  {{ c.businessEntity?.name || c.organization || ('tasks.form.communicationFallback' | translate) }} ·
+                  {{ c.scheduledAt | date: 'short' : undefined : locale.dateLocale() }}
+                </option>
+              }
+            </select>
+            @if (form.controls.communicationId.touched && form.controls.communicationId.invalid) {
+              <p class="field-error">{{ 'tasks.form.meetingRequired' | translate }}</p>
+            }
+          </div>
         }
-      </div>
 
-      <div class="form-field">
-        <label for="task-description">{{ 'tasks.form.description' | translate }}</label>
-        <textarea
-          id="task-description"
-          formControlName="description"
-          rows="3"
-          [placeholder]="'tasks.form.descriptionPlaceholder' | translate"
-        ></textarea>
-      </div>
+        <!-- Assignee: Elm attendees of the selected meeting (directly under Meeting) -->
+        <div class="form-field">
+          <label for="task-elm-attendee">
+            {{ 'tasks.form.elmAttendee' | translate }}
+            <span class="required">{{ 'common.required' | translate }}</span>
+          </label>
+          <select id="task-elm-attendee" formControlName="assigneeId">
+            <option value="">
+              {{
+                (selectedCommunicationId() || lockMeetingAction()
+                  ? 'tasks.form.selectElmAttendee'
+                  : 'tasks.form.chooseMeetingFirst'
+                ) | translate
+              }}
+            </option>
+            @for (user of elmAttendeeOptions(); track user.id) {
+              <option [value]="user.id">{{ user.name }}</option>
+            }
+          </select>
+          @if (form.controls.assigneeId.touched && form.controls.assigneeId.invalid) {
+            <p class="field-error">{{ 'tasks.form.elmAttendeeRequired' | translate }}</p>
+          }
+          @if ((selectedCommunicationId() || lockMeetingAction()) && elmAttendeeOptions().length === 0) {
+            <p class="detail-hint">{{ 'tasks.form.noElmAttendeesOnMeeting' | translate }}</p>
+          }
+        </div>
 
-      <div class="form-row">
+        <div class="form-field">
+          <span class="field-label">
+            {{ 'tasks.form.channel' | translate }}
+            <span class="required">{{ 'common.required' | translate }}</span>
+          </span>
+          <div class="channel-cards" role="radiogroup" [attr.aria-label]="'tasks.form.channel' | translate">
+            <button
+              type="button"
+              class="channel-card"
+              role="radio"
+              [attr.aria-checked]="channelDraft() === 'CALL'"
+              [class.channel-card--active]="channelDraft() === 'CALL'"
+              (click)="setChannel('CALL')"
+            >
+              <span class="channel-card__icon" aria-hidden="true">
+                <i class="pi pi-phone"></i>
+              </span>
+              <span class="channel-card__body">
+                <span class="channel-card__title">{{ 'presentation.taskActionType.CALL' | translate }}</span>
+                <span class="channel-card__hint">{{ 'tasks.form.channelCallHint' | translate }}</span>
+              </span>
+            </button>
+            <button
+              type="button"
+              class="channel-card"
+              role="radio"
+              [attr.aria-checked]="channelDraft() === 'MESSAGE'"
+              [class.channel-card--active]="channelDraft() === 'MESSAGE'"
+              (click)="setChannel('MESSAGE')"
+            >
+              <span class="channel-card__icon" aria-hidden="true">
+                <i class="pi pi-comment"></i>
+              </span>
+              <span class="channel-card__body">
+                <span class="channel-card__title">{{ 'presentation.taskActionType.MESSAGE' | translate }}</span>
+                <span class="channel-card__hint">{{ 'tasks.form.channelMessageHint' | translate }}</span>
+              </span>
+            </button>
+          </div>
+
+          @if (channelDraft() === 'MESSAGE') {
+            <div class="channel-message">
+              <label for="task-message">
+                {{ 'tasks.form.message' | translate }}
+                <span class="required">{{ 'common.required' | translate }}</span>
+              </label>
+              <textarea
+                id="task-message"
+                formControlName="description"
+                rows="4"
+                [placeholder]="'tasks.form.messagePlaceholder' | translate"
+              ></textarea>
+            </div>
+          }
+        </div>
+
         <div class="form-field">
           <label for="task-due">{{ 'tasks.form.dueDate' | translate }}</label>
           <input id="task-due" type="date" formControlName="dueDate" />
         </div>
 
-        @if (!isEdit() && typeDraft() === 'DATA_UPDATE') {
+        <div class="form-field">
+          <label>{{ 'tasks.form.attachments' | translate }}</label>
+          <p class="detail-hint">{{ 'tasks.form.attachmentsProofHint' | translate }}</p>
+          <label class="btn btn-secondary file-pick">
+            <i class="pi pi-upload" aria-hidden="true"></i>
+            {{ 'tasks.form.addAttachments' | translate }}
+            <input type="file" multiple hidden (change)="onFilesSelected($event)" />
+          </label>
+          @if (pendingFiles().length > 0) {
+            <ul class="pending-files">
+              @for (file of pendingFiles(); track $index) {
+                <li>
+                  <span>{{ file.name }}</span>
+                  <button type="button" class="btn-link" (click)="removePendingFile($index)">
+                    {{ 'common.delete' | translate }}
+                  </button>
+                </li>
+              }
+            </ul>
+          }
+        </div>
+      } @else {
+        <!-- Edit existing task -->
+        <div class="form-field">
+          <label for="task-title">
+            {{ 'tasks.form.title' | translate }} <span class="required">{{ 'common.required' | translate }}</span>
+          </label>
+          <input
+            id="task-title"
+            type="text"
+            formControlName="title"
+            [placeholder]="'tasks.form.titlePlaceholder' | translate"
+          />
+          @if (form.controls.title.touched && form.controls.title.invalid) {
+            <p class="field-error">{{ 'tasks.form.titleRequired' | translate }}</p>
+          }
+        </div>
+
+        <div class="form-field">
+          <label for="task-description">{{ 'tasks.form.description' | translate }}</label>
+          <textarea
+            id="task-description"
+            formControlName="description"
+            rows="3"
+            [placeholder]="'tasks.form.descriptionPlaceholder' | translate"
+          ></textarea>
+        </div>
+
+        @if (typeDraft() === 'MEETING_ACTION') {
           <div class="form-field">
-            <label for="task-entity">{{ 'tasks.form.businessEntity' | translate }}</label>
-            <select id="task-entity" formControlName="businessEntityId">
-              <option value="">{{ 'tasks.form.none' | translate }}</option>
-              @for (entity of entities(); track entity.id) {
-                <option [value]="entity.id">{{ entity.name }}</option>
+            <label for="task-action-type">
+              {{ 'tasks.form.actionType' | translate }}
+              <span class="required">{{ 'common.required' | translate }}</span>
+            </label>
+            <select id="task-action-type" formControlName="actionType">
+              <option value="">{{ 'tasks.form.selectActionType' | translate }}</option>
+              @for (a of actionTypes; track a) {
+                <option [value]="a">{{ actionTypeKey(a) | translate }}</option>
               }
             </select>
+            @if (form.controls.actionType.touched && form.controls.actionType.invalid) {
+              <p class="field-error">{{ 'tasks.form.actionTypeRequired' | translate }}</p>
+            }
           </div>
         }
-      </div>
 
-      @if (!isEdit() && typeDraft() === 'MEETING_ACTION') {
         <div class="form-field">
-          <label for="task-communication">
-            {{ 'tasks.form.communication' | translate }}
-            <span class="required">{{ 'common.required' | translate }}</span>
+          <label for="task-due">{{ 'tasks.form.dueDate' | translate }}</label>
+          <input id="task-due" type="date" formControlName="dueDate" />
+        </div>
+
+        <div class="form-field">
+          <label for="task-assignee">
+            {{ 'tasks.form.assignee' | translate }} <span class="required">{{ 'common.required' | translate }}</span>
           </label>
-          <select id="task-communication" formControlName="communicationId" (change)="onCommunicationChange()">
-            <option value="">{{ 'tasks.form.selectMeetingOrCall' | translate }}</option>
-            @for (c of communications(); track c.id) {
-              <option [value]="c.id">
-                {{ c.businessEntity?.name || c.organization || ('tasks.form.communicationFallback' | translate) }} ·
-                {{ c.scheduledAt | date: 'short' : undefined : locale.dateLocale() }}
-              </option>
+          <select id="task-assignee" formControlName="assigneeId">
+            <option value="">{{ 'tasks.form.selectAssignee' | translate }}</option>
+            @for (user of assigneeOptions(); track user.id) {
+              <option [value]="user.id">{{ user.name }}</option>
             }
           </select>
-          @if (form.controls.communicationId.touched && form.controls.communicationId.invalid) {
-            <p class="field-error">{{ 'tasks.form.communicationRequired' | translate }}</p>
+          @if (form.controls.assigneeId.touched && form.controls.assigneeId.invalid) {
+            <p class="field-error">{{ 'tasks.form.assigneeRequired' | translate }}</p>
           }
         </div>
       }
-
-      <div class="form-field">
-        <label for="task-assignee">
-          {{ 'tasks.form.assignee' | translate }} <span class="required">{{ 'common.required' | translate }}</span>
-        </label>
-        <select id="task-assignee" formControlName="assigneeId">
-          <option value="">{{ 'tasks.form.selectAssignee' | translate }}</option>
-          @for (user of assigneeOptions(); track user.id) {
-            <option [value]="user.id">{{ user.name }}</option>
-          }
-        </select>
-        @if (form.controls.assigneeId.touched && form.controls.assigneeId.invalid) {
-          <p class="field-error">{{ 'tasks.form.assigneeRequired' | translate }}</p>
-        }
-        @if (!isEdit() && typeDraft() === 'MEETING_ACTION' && !selectedCommunication()) {
-          <p class="detail-hint">{{ 'tasks.form.chooseCommunicationFirst' | translate }}</p>
-        }
-      </div>
     </form>
   }
 
@@ -128,8 +237,6 @@
     {{ 'common.cancel' | translate }}
   </button>
   <button modalFooter type="submit" form="task-form" class="btn" [disabled]="saving() || loadingOptions()">
-    {{
-      (saving() ? 'common.saving' : isEdit() ? 'tasks.form.save' : 'tasks.form.create') | translate
-    }}
+    {{ (saving() ? 'common.saving' : isEdit() ? 'tasks.form.save' : 'tasks.form.create') | translate }}
   </button>
 </app-modal>

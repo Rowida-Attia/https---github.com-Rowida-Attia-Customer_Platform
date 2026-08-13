@@ -1,11 +1,17 @@
 import { Router } from "express";
 import { z } from "zod";
-import { Prisma, Role, TaskStatus, TaskType } from "@prisma/client";
+import { Prisma, Role, TaskActionType, TaskStatus, TaskType } from "@prisma/client";
 import { prisma } from "../../lib/prisma";
 import { asyncHandler } from "../../middleware/asyncHandler";
 import { authenticate, requireRole } from "../../middleware/auth";
 import { HttpError } from "../../middleware/errorHandler";
 import { param } from "../../utils/params";
+import {
+  deleteTaskAttachmentFile,
+  taskAttachmentPath,
+  taskAttachmentUpload,
+} from "./task-attachment-storage";
+import { getOrCreateMeetingFollowUp } from "../../utils/meetingFollowUp";
 
 const router = Router();
 
@@ -15,7 +21,22 @@ const taskInclude = {
   assignee: { select: { id: true, name: true, email: true } },
   createdBy: { select: { id: true, name: true } },
   businessEntity: { select: { id: true, name: true, type: true } },
-  communication: { select: { id: true, type: true, scheduledAt: true, organization: true } },
+  communication: {
+    select: {
+      id: true,
+      type: true,
+      scheduledAt: true,
+      organization: true,
+      status: true,
+      durationMinutes: true,
+      businessEntityId: true,
+      businessEntity: { select: { id: true, name: true, type: true } },
+    },
+  },
+  attachments: {
+    select: { id: true, fileName: true, mimeType: true, sizeBytes: true, createdAt: true },
+    orderBy: { createdAt: "asc" as const },
+  },
 } as const;
 
 async function memberEntityIds(userId: string): Promise<string[]> {
@@ -26,11 +47,16 @@ async function memberEntityIds(userId: string): Promise<string[]> {
   return entities.map((e) => e.id);
 }
 
+function isAdminOrCeo(role: Role): boolean {
+  return role === Role.ADMIN || role === Role.CEO;
+}
+
 router.get(
   "/",
   asyncHandler(async (req, res) => {
     const user = req.user!;
     const isAdmin = user.role === Role.ADMIN;
+    const isCeo = user.role === Role.CEO;
 
     const filters: Prisma.TaskWhereInput[] = [];
     if (typeof req.query.assigneeId === "string" && req.query.assigneeId) {
@@ -49,16 +75,31 @@ router.get(
       filters.push({ status: req.query.status as TaskStatus });
     }
 
+    // Members should not see CEO follow-up tasks in the general Tasks list.
+    if (!isAdmin && !isCeo) {
+      filters.push({ type: { not: TaskType.UPDATE_MEETING_DETAILS } });
+    }
+
     let scopeFilter: Prisma.TaskWhereInput | undefined;
     if (!isAdmin) {
-      const entityIds = await memberEntityIds(user.id);
-      scopeFilter = {
-        OR: [
-          { assigneeId: user.id },
-          { createdById: user.id },
-          ...(entityIds.length > 0 ? [{ businessEntityId: { in: entityIds } }] : []),
-        ],
-      };
+      if (isCeo) {
+        scopeFilter = {
+          OR: [
+            { assigneeId: user.id },
+            { createdById: user.id },
+            { type: TaskType.UPDATE_MEETING_DETAILS },
+          ],
+        };
+      } else {
+        const entityIds = await memberEntityIds(user.id);
+        scopeFilter = {
+          OR: [
+            { assigneeId: user.id },
+            { createdById: user.id },
+            ...(entityIds.length > 0 ? [{ businessEntityId: { in: entityIds } }] : []),
+          ],
+        };
+      }
     }
 
     const where: Prisma.TaskWhereInput = {
@@ -83,8 +124,41 @@ router.get(
   })
 );
 
+const createMeetingFollowUpSchema = z.object({
+  communicationId: z.string().min(1),
+  dueDate: z.coerce.date().optional().nullable(),
+});
+
+/** CEO/admin: get-or-create Update Meeting Details for a meeting (opens workspace UI). */
+router.post(
+  "/meeting-follow-up",
+  requireRole(Role.ADMIN, Role.CEO),
+  asyncHandler(async (req, res) => {
+    const parsed = createMeetingFollowUpSchema.parse(req.body);
+    try {
+      const task = await getOrCreateMeetingFollowUp({
+        communicationId: parsed.communicationId,
+        createdById: req.user!.id,
+        dueDate: parsed.dueDate,
+      });
+      res.status(201).json(task);
+    } catch (err) {
+      const code = err instanceof Error ? err.message : "";
+      if (code === "COMMUNICATION_NOT_FOUND") throw new HttpError(404, "Communication not found");
+      if (code === "NOT_A_MEETING") {
+        throw new HttpError(400, "Update Meeting Details can only be created for meetings.");
+      }
+      if (code === "NO_CEO") {
+        throw new HttpError(400, "No CEO user exists to assign Update Meeting Details.");
+      }
+      throw err;
+    }
+  })
+);
+
 const createSchema = z.object({
   type: z.nativeEnum(TaskType),
+  actionType: z.nativeEnum(TaskActionType).optional().nullable(),
   title: z.string().min(1),
   description: z.string().optional().nullable(),
   dueDate: z.coerce.date().optional().nullable(),
@@ -99,11 +173,23 @@ router.post(
     const parsed = createSchema.parse(req.body);
     const user = req.user!;
     const isAdmin = user.role === Role.ADMIN;
+    const isCeo = user.role === Role.CEO;
+
+    if (parsed.type === TaskType.UPDATE_MEETING_DETAILS) {
+      throw new HttpError(
+        400,
+        "Update Meeting Details tasks are created via POST /tasks/meeting-follow-up or automatically by the system."
+      );
+    }
 
     if (parsed.type === TaskType.DATA_UPDATE) {
       if (!isAdmin) throw new HttpError(403, "Only an elm admin can assign a data-update task.");
+      parsed.actionType = null;
     } else {
-      // MEETING_ACTION: any participant of the referenced meeting/call can log an action item.
+      // MEETING_ACTION
+      if (!parsed.actionType) {
+        throw new HttpError(400, "Meeting action items require an action type.");
+      }
       if (!parsed.communicationId) {
         throw new HttpError(400, "Meeting action items must reference a communication");
       }
@@ -114,12 +200,24 @@ router.post(
       if (!communication) throw new HttpError(404, "Communication not found");
 
       const isParticipant = communication.participants.some((p) => p.id === user.id);
-      if (!isAdmin && !isParticipant) {
-        throw new HttpError(403, "Only participants on this communication, or an elm admin, can log action items.");
+      if (!isAdmin && !isCeo && !isParticipant) {
+        throw new HttpError(
+          403,
+          "Only participants on this communication, a CEO, or an elm admin, can log action items."
+        );
       }
-      const assigneeIsParticipant = communication.participants.some((p) => p.id === parsed.assigneeId);
-      if (!assigneeIsParticipant) {
-        throw new HttpError(400, "The assignee must be a participant on this communication.");
+
+      // CEO-created actions may assign any user; otherwise assignee must be a participant.
+      if (!isCeo && !isAdmin) {
+        const assigneeIsParticipant = communication.participants.some((p) => p.id === parsed.assigneeId);
+        if (!assigneeIsParticipant) {
+          throw new HttpError(400, "The assignee must be a participant on this communication.");
+        }
+      }
+
+      // Prefer the meeting's entity when the client omitted it.
+      if (!parsed.businessEntityId && communication.businessEntityId) {
+        parsed.businessEntityId = communication.businessEntityId;
       }
     }
 
@@ -141,6 +239,7 @@ const updateSchema = z.object({
   description: z.string().optional().nullable(),
   dueDate: z.coerce.date().optional().nullable(),
   assigneeId: z.string().min(1).optional(),
+  actionType: z.nativeEnum(TaskActionType).optional().nullable(),
 });
 
 router.put(
@@ -148,27 +247,56 @@ router.put(
   requireRole(Role.ADMIN),
   asyncHandler(async (req, res) => {
     const data = updateSchema.parse(req.body);
-    const task = await prisma.task
-      .update({ where: { id: param(req, "id") }, data, include: taskInclude })
-      .catch(() => null);
-    if (!task) throw new HttpError(404, "Task not found");
+    const existing = await prisma.task.findUnique({ where: { id: param(req, "id") } });
+    if (!existing) throw new HttpError(404, "Task not found");
+
+    if (existing.type !== TaskType.MEETING_ACTION) {
+      delete data.actionType;
+    } else if (data.actionType === null) {
+      throw new HttpError(400, "Meeting action items require an action type.");
+    }
+
+    const task = await prisma.task.update({
+      where: { id: existing.id },
+      data,
+      include: taskInclude,
+    });
     res.json(task);
   })
 );
 
-const statusSchema = z.object({ status: z.nativeEnum(TaskStatus) });
+const statusSchema = z.object({
+  status: z.nativeEnum(TaskStatus),
+  resolutionDescription: z.string().optional().nullable(),
+});
 
 router.patch(
   "/:id/status",
   asyncHandler(async (req, res) => {
-    const { status } = statusSchema.parse(req.body);
+    const { status, resolutionDescription } = statusSchema.parse(req.body);
     const taskId = param(req, "id");
-    const existing = await prisma.task.findUnique({ where: { id: taskId } });
+    const existing = await prisma.task.findUnique({
+      where: { id: taskId },
+      include: { attachments: { select: { id: true } } },
+    });
     if (!existing) throw new HttpError(404, "Task not found");
 
-    const isAdmin = req.user!.role === Role.ADMIN;
-    if (!isAdmin && existing.assigneeId !== req.user!.id) {
-      throw new HttpError(403, "Only the assignee, or an elm admin, can update this task's status.");
+    const canManage =
+      req.user!.role === Role.ADMIN ||
+      req.user!.role === Role.CEO ||
+      existing.assigneeId === req.user!.id;
+    if (!canManage) {
+      throw new HttpError(403, "Only the assignee, a CEO, or an elm admin, can update this task's status.");
+    }
+
+    if (status === TaskStatus.DONE && existing.type === TaskType.MEETING_ACTION) {
+      const resolution = (resolutionDescription ?? existing.resolutionDescription)?.trim();
+      if (!resolution) {
+        throw new HttpError(400, "Meeting action items require a resolution description when marked done.");
+      }
+      if (existing.attachments.length === 0) {
+        throw new HttpError(400, "Meeting action items require proof of evidence before they can be marked done.");
+      }
     }
 
     const task = await prisma.task.update({
@@ -176,10 +304,106 @@ router.patch(
       data: {
         status,
         completedAt: status === TaskStatus.DONE ? new Date() : null,
+        ...(resolutionDescription !== undefined
+          ? { resolutionDescription: resolutionDescription?.trim() || null }
+          : {}),
       },
       include: taskInclude,
     });
     res.json(task);
+  })
+);
+
+router.post(
+  "/:id/attachments",
+  (req, res, next) => {
+    taskAttachmentUpload(req, res, (err: unknown) => {
+      if (err) return next(new HttpError(400, err instanceof Error ? err.message : "Upload failed"));
+      next();
+    });
+  },
+  asyncHandler(async (req, res) => {
+    const taskId = param(req, "id");
+    const existing = await prisma.task.findUnique({ where: { id: taskId } });
+    if (!existing) throw new HttpError(404, "Task not found");
+
+    const canManage =
+      req.user!.role === Role.ADMIN ||
+      req.user!.role === Role.CEO ||
+      existing.assigneeId === req.user!.id;
+    if (!canManage) {
+      throw new HttpError(403, "Only the assignee, a CEO, or an elm admin, can upload proof for this task.");
+    }
+
+    const files = (req.files as Express.Multer.File[] | undefined) ?? [];
+    if (files.length === 0) throw new HttpError(400, "No files were uploaded");
+
+    const created = await prisma.$transaction(
+      files.map((file) =>
+        prisma.taskAttachment.create({
+          data: {
+            taskId,
+            fileName: file.originalname,
+            storedName: file.filename,
+            mimeType: file.mimetype,
+            sizeBytes: file.size,
+            uploadedById: req.user!.id,
+          },
+          select: { id: true, fileName: true, mimeType: true, sizeBytes: true, createdAt: true },
+        })
+      )
+    );
+
+    res.status(201).json(created);
+  })
+);
+
+router.get(
+  "/:id/attachments/:attachmentId/download",
+  asyncHandler(async (req, res) => {
+    const taskId = param(req, "id");
+    const attachment = await prisma.taskAttachment.findFirst({
+      where: { id: param(req, "attachmentId"), taskId },
+    });
+    if (!attachment) throw new HttpError(404, "Attachment not found");
+
+    const safeName = attachment.fileName.replace(/["\r\n]/g, "_");
+    res.sendFile(
+      taskAttachmentPath(attachment.storedName),
+      {
+        headers: {
+          "Content-Type": attachment.mimeType || "application/octet-stream",
+          "Content-Disposition": `inline; filename="${safeName}"`,
+        },
+      },
+      (err) => {
+        if (err && !res.headersSent) res.status(404).json({ message: "File is missing from storage" });
+      }
+    );
+  })
+);
+
+router.delete(
+  "/:id/attachments/:attachmentId",
+  asyncHandler(async (req, res) => {
+    const taskId = param(req, "id");
+    const task = await prisma.task.findUnique({ where: { id: taskId } });
+    if (!task) throw new HttpError(404, "Task not found");
+
+    const canManage =
+      isAdminOrCeo(req.user!.role) || task.assigneeId === req.user!.id;
+    if (!canManage) {
+      throw new HttpError(403, "Only the assignee, a CEO, or an elm admin, can delete proof for this task.");
+    }
+
+    const attachment = await prisma.taskAttachment.findFirst({
+      where: { id: param(req, "attachmentId"), taskId },
+    });
+    if (!attachment) throw new HttpError(404, "Attachment not found");
+
+    await prisma.taskAttachment.delete({ where: { id: attachment.id } });
+    deleteTaskAttachmentFile(attachment.storedName);
+    res.status(204).send();
   })
 );
 

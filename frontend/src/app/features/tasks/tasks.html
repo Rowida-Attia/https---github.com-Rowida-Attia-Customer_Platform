@@ -68,6 +68,7 @@
             <tr>
               <th>{{ 'tasks.list.columns.task' | translate }}</th>
               <th>{{ 'tasks.list.columns.type' | translate }}</th>
+              <th>{{ 'tasks.list.columns.actionType' | translate }}</th>
               <th>{{ 'tasks.list.columns.linkedTo' | translate }}</th>
               <th>{{ 'tasks.list.columns.assignee' | translate }}</th>
               <th>{{ 'tasks.list.columns.due' | translate }}</th>
@@ -77,7 +78,7 @@
           </thead>
           <tbody>
             @for (task of filteredTasks(); track task.id) {
-              <tr>
+              <tr class="task-row" (click)="openView(task)">
                 <td>
                   <div class="task-title">{{ task.title }}</div>
                   @if (task.description) {
@@ -90,16 +91,45 @@
                   </span>
                 </td>
                 <td>
-                  @if (task.businessEntity) {
-                    <div class="task-link">{{ task.businessEntity.name }}</div>
+                  @if (task.actionType) {
+                    <span class="badge">{{ actionTypeKey(task.actionType) | translate }}</span>
+                  } @else {
+                    {{ 'common.emDash' | translate }}
                   }
-                  @if (task.communication) {
-                    <div class="task-link task-link--muted">
-                      {{ task.communication.organization || ('tasks.list.meetingFallback' | translate) }}
-                      · {{ task.communication.scheduledAt | date: 'shortDate' : undefined : locale.dateLocale() }}
+                </td>
+                <td (click)="$event.stopPropagation()">
+                  @if (task.businessEntity || task.communication) {
+                    <div class="task-linked">
+                      @if (task.businessEntity) {
+                        <div class="task-linked__row">
+                          <span class="task-linked__label">{{ 'tasks.linked.entity' | translate }}</span>
+                          <a
+                            class="task-link"
+                            [routerLink]="['/business-entities', task.businessEntity.id]"
+                          >
+                            {{ task.businessEntity.name }}
+                          </a>
+                        </div>
+                      }
+                      @if (task.communication) {
+                        <div class="task-linked__row">
+                          <span class="task-linked__label">{{ 'tasks.linked.meeting' | translate }}</span>
+                          <button
+                            type="button"
+                            class="task-link task-link--button"
+                            (click)="openMeeting(task.communication.id, $event)"
+                          >
+                            {{ meetingLabel(task) || ('tasks.list.meetingFallback' | translate) }}
+                            ·
+                            {{
+                              task.communication.scheduledAt
+                                | date: 'shortDate' : undefined : locale.dateLocale()
+                            }}
+                          </button>
+                        </div>
+                      }
                     </div>
-                  }
-                  @if (!task.businessEntity && !task.communication) {
+                  } @else {
                     <span class="detail-hint">{{ 'common.emDash' | translate }}</span>
                   }
                 </td>
@@ -110,7 +140,7 @@
                     <span class="badge-danger badge">{{ 'tasks.list.overdue' | translate }}</span>
                   }
                 </td>
-                <td>
+                <td (click)="$event.stopPropagation()">
                   @if (canUpdateStatus(task)) {
                     <select
                       class="status-select"
@@ -126,7 +156,7 @@
                     <span class="badge">{{ statusKey(task.status) | translate }}</span>
                   }
                 </td>
-                <td class="actions">
+                <td class="actions" (click)="$event.stopPropagation()">
                   <div class="actions-inner">
                     @if (auth.isAdmin()) {
                       <button
@@ -159,8 +189,57 @@
   </div>
 </div>
 
+@if (viewingTask(); as task) {
+  <app-task-detail-modal
+    [task]="task"
+    (closed)="closeView()"
+    (edit)="openEdit($event)"
+    (statusChange)="updateStatus(task, $event)"
+    (meetingRequested)="onMeetingRequested($event)"
+    (copyMeetingRequested)="onCopyMeetingRequested($event)"
+    (followUpChanged)="onFollowUpChanged()"
+  />
+}
+
+@if (viewingMeeting(); as meeting) {
+  <app-communication-detail-modal
+    [communication]="meeting"
+    [canUpdateStatus]="false"
+    [showCalendarLink]="true"
+    (closed)="closeMeeting()"
+  />
+}
+
+@if (showCopyMeetingModal() && copyFromCommunication(); as source) {
+  <app-communication-create-modal
+    [users]="copyModalUsers()"
+    [businessEntities]="copyModalEntities()"
+    [groups]="copyModalGroups()"
+    [copyFrom]="source"
+    (closed)="closeCopyMeeting()"
+    (created)="onCopyMeetingCreated()"
+  />
+}
+
 @if (showFormModal()) {
-  <app-task-form-modal [task]="editingTask()" (closed)="closeForm()" (saved)="onSaved($event)" />
+  <app-task-form-modal
+    [task]="editingTask()"
+    (closed)="closeForm()"
+    (saved)="onSaved($event)"
+    (meetingFollowUpCreated)="onMeetingFollowUpCreated($event)"
+  />
+}
+
+@if (meetingFollowUpTask(); as followUp) {
+  <app-update-meeting-details-modal
+    [task]="followUp"
+    (closed)="closeMeetingFollowUp()"
+    (updated)="onMeetingFollowUpUpdated()"
+  />
+}
+
+@if (taskPendingComplete(); as task) {
+  <app-task-complete-modal [task]="task" (closed)="closeComplete()" (completed)="onCompleted($event)" />
 }
 
 @if (taskPendingDelete(); as task) {

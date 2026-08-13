@@ -1,6 +1,12 @@
 <app-modal
   [title]="editing ? 'communications.form.editTitle' : 'communications.form.createTitle'"
-  [subtitle]="editing ? 'communications.form.editSubtitle' : 'communications.form.createSubtitle'"
+  [subtitle]="
+    editing
+      ? 'communications.form.editSubtitle'
+      : copyFrom || copySourceId
+        ? 'communications.copy.prefillSubtitle'
+        : 'communications.form.createSubtitle'
+  "
   icon="pi-calendar-plus"
   (closed)="close()"
 >
@@ -12,6 +18,28 @@
         {{ errKey | translate }}
       }
     </p>
+  }
+
+  @if (!editing && meetingsForCopy.length > 0) {
+    <div class="form-field copy-from-picker">
+      <label for="copy-from-meeting">{{ 'communications.copy.pickerLabel' | translate }}</label>
+      <select
+        id="copy-from-meeting"
+        [(ngModel)]="copySourceId"
+        [ngModelOptions]="{ standalone: true }"
+        (ngModelChange)="onCopySourcePicked()"
+      >
+        <option value="">{{ 'communications.copy.pickerPlaceholder' | translate }}</option>
+        @for (m of meetingsForCopy; track m.id) {
+          <option [value]="m.id">
+            {{ meetingCopyLabel(m) || ('communications.copy.meetingFallback' | translate) }}
+            ·
+            {{ m.scheduledAt | date: 'mediumDate' }}
+          </option>
+        }
+      </select>
+      <p class="detail-hint">{{ 'communications.copy.pickerHint' | translate }}</p>
+    </div>
   }
 
   <form id="communication-form" [formGroup]="form" (ngSubmit)="save()">

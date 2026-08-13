@@ -18,22 +18,53 @@
     <ul class="my-tasks-list">
       @for (task of tasks(); track task.id) {
         <li class="my-tasks-item">
-          <div class="my-tasks-item__text">
-            <p class="my-tasks-item__title">{{ task.title }}</p>
-            <p class="my-tasks-item__meta">
-              {{ statusLabel(task.status) | translate }}
-              @if (task.businessEntity) {
-                · {{ task.businessEntity.name }}
-              }
-            </p>
-          </div>
-          @if (task.dueDate) {
-            <time class="my-tasks-item__due" [class.my-tasks-item__due--overdue]="isOverdue(task)">
-              {{ task.dueDate | date: 'MMM d' : undefined : locale.dateLocale() }}
-            </time>
-          }
+          <button
+            type="button"
+            class="my-tasks-item__button"
+            (click)="openView(task)"
+            [attr.aria-label]="'dashboard.myTasks.viewTask' | translate:{ title: task.title }"
+          >
+            <div class="my-tasks-item__text">
+              <p class="my-tasks-item__title">{{ task.title }}</p>
+              <p class="my-tasks-item__meta">
+                {{ statusLabel(task.status) | translate }}
+                @if (task.businessEntity) {
+                  · {{ task.businessEntity.name }}
+                }
+              </p>
+            </div>
+            @if (task.dueDate) {
+              <time class="my-tasks-item__due" [class.my-tasks-item__due--overdue]="isOverdue(task)">
+                {{ task.dueDate | date: 'MMM d' : undefined : locale.dateLocale() }}
+              </time>
+            }
+          </button>
         </li>
       }
     </ul>
   }
 </section>
+
+@if (viewingTask(); as task) {
+  <app-task-detail-modal
+    [task]="task"
+    (closed)="closeView()"
+    (statusChange)="updateStatus(task, $event)"
+    (meetingRequested)="onMeetingRequested($event)"
+    (followUpChanged)="onFollowUpChanged()"
+  />
+}
+
+@if (taskPendingComplete(); as task) {
+  <app-task-complete-modal [task]="task" (closed)="closeComplete()" (completed)="onCompleted($event)" />
+}
+
+@if (viewingMeeting(); as meeting) {
+  <app-communication-detail-modal
+    [communication]="meeting"
+    [canUpdateStatus]="false"
+    [showCalendarLink]="true"
+    [simplifiedMeeting]="true"
+    (closed)="closeMeeting()"
+  />
+}
