@@ -236,7 +236,7 @@ router.post(
       throw new HttpError(404, "Business entity not found");
     }
 
-    await assertCanEditBusinessEntity(req.user!.id, req.user!.role === Role.ADMIN, param(req, "id"));
+    await assertCanEditBusinessEntity(req.user!.id, req.user!.role, param(req, "id"));
 
     const entity = await prisma.businessEntity.update({
       where: { id: existing.id },
@@ -269,7 +269,7 @@ router.delete(
     const existing = await prisma.businessEntity.findUnique({ where: { id: param(req, "id") } });
     if (!existing) throw new HttpError(404, "Business entity not found");
 
-    await assertCanEditBusinessEntity(req.user!.id, req.user!.role === Role.ADMIN, param(req, "id"));
+    await assertCanEditBusinessEntity(req.user!.id, req.user!.role, param(req, "id"));
 
     const entity = await prisma.businessEntity.update({
       where: { id: existing.id },
@@ -344,7 +344,7 @@ router.put(
     const existing = await prisma.businessEntity.findUnique({ where: { id: param(req, "id") } });
     if (!existing) throw new HttpError(404, "Business entity not found");
 
-    await assertCanEditBusinessEntity(req.user!.id, req.user!.role === Role.ADMIN, param(req, "id"));
+    await assertCanEditBusinessEntity(req.user!.id, req.user!.role, param(req, "id"));
 
     // Merge onto the existing row so weighted scoring sees every metric, not
     // just the ones included in this particular (possibly partial) update.
@@ -548,7 +548,7 @@ router.post(
     const entity = await prisma.businessEntity.findUnique({ where: { id: entityId } });
     if (!entity) throw new HttpError(404, "Business entity not found");
 
-    await assertCanEditBusinessEntity(req.user!.id, req.user!.role === Role.ADMIN, entityId);
+    await assertCanEditBusinessEntity(req.user!.id, req.user!.role, entityId);
     await assertNoDuplicateAttendee(entityId, parsed.name, parsed.email);
 
     const attendee = await prisma.businessEntityAttendee.create({
@@ -575,7 +575,7 @@ router.put(
     const entityId = param(req, "id");
 
     const existing = await findAttendeeOrThrow(entityId, param(req, "attendeeId"));
-    await assertCanEditBusinessEntity(req.user!.id, req.user!.role === Role.ADMIN, entityId);
+    await assertCanEditBusinessEntity(req.user!.id, req.user!.role, entityId);
     await assertNoDuplicateAttendee(
       entityId,
       parsed.name ?? existing.name,
@@ -619,7 +619,7 @@ router.delete(
   asyncHandler(async (req, res) => {
     const entityId = param(req, "id");
     const attendee = await findAttendeeOrThrow(entityId, param(req, "attendeeId"));
-    await assertCanEditBusinessEntity(req.user!.id, req.user!.role === Role.ADMIN, entityId);
+    await assertCanEditBusinessEntity(req.user!.id, req.user!.role, entityId);
 
     await prisma.businessEntityAttendee.delete({ where: { id: attendee.id } });
 

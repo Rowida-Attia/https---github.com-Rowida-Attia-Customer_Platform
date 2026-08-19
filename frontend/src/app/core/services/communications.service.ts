@@ -10,6 +10,7 @@ import {
   MeetingMode,
 } from '../models/communication.model';
 import { BusinessEntityType } from '../models/business-entity.model';
+import { MessageDepartment } from '../models/task.model';
 
 export interface CommunicationPayload {
   type: CommunicationType;
@@ -29,6 +30,14 @@ export interface CommunicationPayload {
   participantIds: string[];
   entityAttendeeIds?: string[];
   coordinatorId?: string | null;
+  /** Meetings only. Creates a before-meeting message task assigned to the scheduler, tagged to a department. */
+  beforeMessage?: string | null;
+  beforeMessageDepartment?: MessageDepartment | null;
+  /** Meetings only. Creates an after-meeting message task assigned to the scheduler, tagged to a department. */
+  afterMessage?: string | null;
+  afterMessageDepartment?: MessageDepartment | null;
+  /** Messages only. Creates a message task assigned to the scheduler, tagged to a department. */
+  messageSenderDepartment?: MessageDepartment | null;
 }
 
 @Injectable({ providedIn: 'root' })

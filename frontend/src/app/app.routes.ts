@@ -1,7 +1,6 @@
 import { Routes } from '@angular/router';
 import { authGuard } from './core/guards/auth.guard';
-import { adminGuard } from './core/guards/admin.guard';
-import { ceoGuard } from './core/guards/ceo.guard';
+import { permissionGuard } from './core/guards/permission.guard';
 import { businessEntityEditGuard } from './core/guards/business-entity-edit.guard';
 
 export const routes: Routes = [
@@ -58,7 +57,7 @@ export const routes: Routes = [
       {
         path: 'tiers',
         loadComponent: () => import('./features/tiers/tiers').then((m) => m.Tiers),
-        canActivate: [adminGuard],
+        canActivate: [permissionGuard('classificationSettings', 'view')],
       },
       {
         path: 'communications',
@@ -67,11 +66,12 @@ export const routes: Routes = [
       {
         path: 'tasks',
         loadComponent: () => import('./features/tasks/tasks').then((m) => m.Tasks),
+        canActivate: [permissionGuard('tasks', 'view')],
       },
       {
         path: 'ceo-office',
         loadComponent: () => import('./features/ceo-office/ceo-office').then((m) => m.CeoOffice),
-        canActivate: [ceoGuard],
+        canActivate: [permissionGuard('ceoOfficeInbox', 'view')],
       },
     ],
   },

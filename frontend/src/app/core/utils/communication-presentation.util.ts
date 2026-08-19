@@ -1,4 +1,5 @@
 import { CommunicationStatus, CommunicationType, MeetingMode } from '../models/communication.model';
+import { MessageDepartment } from '../models/task.model';
 
 const TYPE_ICONS: Record<CommunicationType, string> = {
   MEETING: 'pi-users',
@@ -28,6 +29,13 @@ const MEETING_MODE_LABEL_KEYS: Record<MeetingMode, string> = {
   OFFLINE: 'presentation.meetingMode.OFFLINE',
 };
 
+const MESSAGE_DEPARTMENT_LABEL_KEYS: Record<MessageDepartment, string> = {
+  GOVERNMENT_PRODUCTS: 'presentation.messageDepartment.GOVERNMENT_PRODUCTS',
+  INTEGRATED_SOLUTION: 'presentation.messageDepartment.INTEGRATED_SOLUTION',
+  MARKETING: 'presentation.messageDepartment.MARKETING',
+  CEO_OFFICE: 'presentation.messageDepartment.CEO_OFFICE',
+};
+
 export function communicationTypeIcon(type: CommunicationType): string {
   return TYPE_ICONS[type] ?? 'pi-calendar';
 }
@@ -49,4 +57,9 @@ export function meetingModeIcon(mode: MeetingMode): string {
 /** ngx-translate key under `presentation.meetingMode.*`. */
 export function meetingModeLabel(mode: MeetingMode): string {
   return MEETING_MODE_LABEL_KEYS[mode] ?? mode;
+}
+
+/** ngx-translate key under `presentation.messageDepartment.*`. */
+export function messageDepartmentLabel(department: MessageDepartment): string {
+  return MESSAGE_DEPARTMENT_LABEL_KEYS[department] ?? department;
 }

@@ -119,7 +119,23 @@ function colorNameFromValue(color: string | null | undefined, className: string)
   return entry?.[0] ?? null;
 }
 
-function serializeInline(node: Node): string {
+function isBoldStyle(el: HTMLElement): boolean {
+  const weight = el.style.fontWeight.trim().toLowerCase();
+  if (!weight) return false;
+  if (weight === 'bold' || weight === 'bolder') return true;
+  const numeric = Number(weight);
+  return !Number.isNaN(numeric) && numeric >= 600;
+}
+
+/**
+ * @param inheritedBold  Whether an ancestor element already applied bold.
+ * @param inheritedColor Which named color (if any) an ancestor already applied.
+ */
+function serializeInline(
+  node: Node,
+  inheritedBold = false,
+  inheritedColor: NarrativeColor | null = null,
+): string {
   if (node.nodeType === Node.TEXT_NODE) {
     return node.textContent ?? '';
   }
@@ -127,15 +143,37 @@ function serializeInline(node: Node): string {
 
   const el = node as HTMLElement;
   const tag = el.tagName.toLowerCase();
-  const inner = Array.from(el.childNodes).map(serializeInline).join('');
-
   if (tag === 'br') return '\n';
-  if (tag === 'strong' || tag === 'b') return inner ? `**${inner}**` : '';
-  if (tag === 'span' || tag === 'font') {
-    const colorName = colorNameFromValue(el.getAttribute('color') || el.style.color, el.className);
-    if (colorName && inner) return `{${colorName}}${inner}{/}`;
+
+  // Bold and color don't always land on separate nested elements: depending on
+  // the order the toolbar buttons were clicked, execCommand can merge both onto
+  // the SAME tag (e.g. <b style="color: rgb(0,184,255)">text</b>) instead of
+  // nesting <span style="color:..."><b>text</b></span>. Checking tag name and
+  // inline style independently (rather than one-or-the-other) catches both.
+  const isBoldHere = tag === 'strong' || tag === 'b' || isBoldStyle(el);
+  const colorHere = colorNameFromValue(el.getAttribute('color') || el.style.color, el.className);
+
+  // Re-selecting already-formatted text (e.g. re-clicking the same color
+  // swatch on a sub-range) makes the browser nest a second identical
+  // <span>/<strong> inside the first. Only emit a marker the first time a
+  // style is introduced — repeating it for descendants that inherit the same
+  // style produces unbalanced, un-parseable markup (mismatched {/} pairs).
+  const activeBold = inheritedBold || isBoldHere;
+  const activeColor = colorHere ?? inheritedColor;
+
+  const inner = Array.from(el.childNodes)
+    .map((child) => serializeInline(child, activeBold, activeColor))
+    .join('');
+  if (!inner) return '';
+
+  let result = inner;
+  if (isBoldHere && !inheritedBold) {
+    result = `**${result}**`;
   }
-  return inner;
+  if (colorHere && colorHere !== inheritedColor) {
+    result = `{${colorHere}}${result}{/}`;
+  }
+  return result;
 }
 
 function serializeBlocks(root: ParentNode): string {

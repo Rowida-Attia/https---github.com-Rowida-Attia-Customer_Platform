@@ -1,11 +1,12 @@
 import { Router } from "express";
 import { z } from "zod";
-import { AuditAction, Role } from "@prisma/client";
+import { AuditAction } from "@prisma/client";
 import { prisma } from "../../lib/prisma";
 import { asyncHandler } from "../../middleware/asyncHandler";
-import { authenticate, requireRole } from "../../middleware/auth";
+import { authenticate } from "../../middleware/auth";
 import { HttpError } from "../../middleware/errorHandler";
 import { param } from "../../utils/params";
+import { requirePermission } from "../../utils/permissions";
 import { recalculateAllClassifications } from "../business-entities/business-entities.routes";
 
 const router = Router();
@@ -40,7 +41,7 @@ const tierSchema = z.object({
 
 router.post(
   "/",
-  requireRole(Role.ADMIN),
+  requirePermission("classificationSettings", "edit"),
   asyncHandler(async (req, res) => {
     const data = tierSchema.parse(req.body);
     const tier = await prisma.tier.create({ data });
@@ -58,7 +59,7 @@ router.post(
 
 router.put(
   "/:id",
-  requireRole(Role.ADMIN),
+  requirePermission("classificationSettings", "edit"),
   asyncHandler(async (req, res) => {
     const parsed = tierSchema
       .partial()
@@ -101,7 +102,7 @@ router.put(
 
 router.delete(
   "/:id",
-  requireRole(Role.ADMIN),
+  requirePermission("classificationSettings", "edit"),
   asyncHandler(async (req, res) => {
     // Audits cascade with the tier row; snapshot who deleted it on the response path only.
     await prisma.tier.delete({ where: { id: param(req, "id") } }).catch(() => {

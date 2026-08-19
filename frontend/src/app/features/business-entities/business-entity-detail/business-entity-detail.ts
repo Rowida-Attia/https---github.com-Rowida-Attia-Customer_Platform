@@ -8,6 +8,7 @@ import { forkJoin } from 'rxjs';
 import { BusinessEntitiesService } from '../../../core/services/business-entities.service';
 import { GroupsService } from '../../../core/services/groups.service';
 import { AuthService } from '../../../core/services/auth.service';
+import { PermissionsService } from '../../../core/services/permissions.service';
 import { LocaleService } from '../../../core/services/locale.service';
 import {
   BusinessEntity,
@@ -147,6 +148,7 @@ export class BusinessEntityDetail implements OnInit, OnDestroy {
   private readonly sanitizer = inject(DomSanitizer);
   private readonly translate = inject(TranslateService);
   readonly auth = inject(AuthService);
+  readonly permissions = inject(PermissionsService);
   readonly locale = inject(LocaleService);
 
   constructor(route: ActivatedRoute) {
@@ -312,6 +314,7 @@ export class BusinessEntityDetail implements OnInit, OnDestroy {
   }
 
   canEdit(): boolean {
+    if (!this.permissions.canEdit('businessEntities')) return false;
     const entity = this.entity();
     if (!entity) return false;
     const userId = this.auth.currentUser()?.id;
@@ -550,6 +553,9 @@ export class BusinessEntityDetail implements OnInit, OnDestroy {
     this.focusNarrativeEditor();
     document.execCommand('styleWithCSS', false, 'true');
     document.execCommand('foreColor', false, NARRATIVE_COLOR_HEX[color]);
+    // Reset immediately so a later Bold click still emits <b>/<strong> (which
+    // htmlToNarrativeMarkup understands) instead of a CSS font-weight span.
+    document.execCommand('styleWithCSS', false, 'false');
   }
 
   /** Localized product catalog label (Arabic name when UI is Arabic). */

@@ -10,6 +10,7 @@ import { UsersService } from '../../core/services/users.service';
 import { BusinessEntitiesService } from '../../core/services/business-entities.service';
 import { GroupsService } from '../../core/services/groups.service';
 import { AuthService } from '../../core/services/auth.service';
+import { PermissionsService } from '../../core/services/permissions.service';
 import { LocaleService } from '../../core/services/locale.service';
 import { Task, TaskActionType, TaskStatus, TaskType } from '../../core/models/task.model';
 import { Communication } from '../../core/models/communication.model';
@@ -51,6 +52,7 @@ export class Tasks implements OnInit {
   private readonly businessEntitiesService = inject(BusinessEntitiesService);
   private readonly groupsService = inject(GroupsService);
   readonly auth = inject(AuthService);
+  readonly permissions = inject(PermissionsService);
   readonly locale = inject(LocaleService);
 
   readonly tasks = signal<Task[]>([]);
@@ -155,7 +157,7 @@ export class Tasks implements OnInit {
   canUpdateStatus(task: Task): boolean {
     return (
       this.auth.isAdmin() ||
-      this.auth.isCeo() ||
+      this.auth.isCeoOffice() ||
       task.assigneeId === this.auth.currentUser()?.id
     );
   }

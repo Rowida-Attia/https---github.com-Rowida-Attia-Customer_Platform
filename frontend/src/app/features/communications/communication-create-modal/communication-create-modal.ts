@@ -12,6 +12,7 @@ import { TranslateModule } from '@ngx-translate/core';
 import { CommunicationsService } from '../../../core/services/communications.service';
 import { BusinessEntitiesService } from '../../../core/services/business-entities.service';
 import { MeetingMessagesService } from '../../../core/services/meeting-messages.service';
+import { AuthService } from '../../../core/services/auth.service';
 import {
   Communication,
   CommunicationAttachment,
@@ -21,6 +22,8 @@ import {
 import { BusinessEntity, BusinessEntityAttendee, BusinessEntityType } from '../../../core/models/business-entity.model';
 import { Group } from '../../../core/models/group.model';
 import { Role, User } from '../../../core/models/user.model';
+import { MESSAGE_DEPARTMENTS, MessageDepartment } from '../../../core/models/task.model';
+import { messageDepartmentLabel } from '../../../core/utils/communication-presentation.util';
 import {
   ATTENDEE_EMAIL_VALIDATORS,
   findDuplicateAttendee,
@@ -169,6 +172,7 @@ export class CommunicationCreateModal implements OnInit {
   private readonly communicationsService = inject(CommunicationsService);
   private readonly entitiesService = inject(BusinessEntitiesService);
   private readonly meetingMessagesService = inject(MeetingMessagesService);
+  private readonly auth = inject(AuthService);
 
   readonly saving = signal(false);
   readonly errorMessage = signal<string | null>(null);
@@ -193,8 +197,11 @@ export class CommunicationCreateModal implements OnInit {
    * failed upload can be retried without risking a duplicate communication.
    */
   readonly savedCommunication = signal<Communication | null>(null);
-  readonly types: CommunicationType[] = ['MEETING', 'CALL', 'MESSAGE'];
+  private readonly allTypes: CommunicationType[] = ['MEETING', 'CALL', 'MESSAGE'];
+  /** CEO Office may only create meetings; everyone else with create access keeps the full set. */
+  readonly types: CommunicationType[] = this.auth.isCeoOffice() ? ['MEETING'] : this.allTypes;
   readonly meetingModes: MeetingMode[] = ['ONLINE', 'OFFLINE'];
+  readonly messageDepartments: MessageDepartment[] = MESSAGE_DEPARTMENTS;
   readonly entityTypes: BusinessEntityType[] = ['PARTNER', 'CLIENT', 'END_USER'];
   readonly acceptedFileTypes = [...ACCEPTED_EXTENSIONS].join(',');
 
@@ -229,6 +236,11 @@ export class CommunicationCreateModal implements OnInit {
     location: [''],
     keyPoints: [''],
     notes: [''],
+    beforeMessage: [''],
+    beforeMessageDepartment: this.fb.control<MessageDepartment | null>(null),
+    afterMessage: [''],
+    afterMessageDepartment: this.fb.control<MessageDepartment | null>(null),
+    messageSenderDepartment: this.fb.control<MessageDepartment | null>(null),
     businessEntityId: ['', [Validators.required]],
     scheduledDate: ['', [Validators.required]],
     scheduledTime: ['', [Validators.required]],
@@ -248,6 +260,12 @@ export class CommunicationCreateModal implements OnInit {
         location: this.editing.location ?? '',
         keyPoints: '',
         notes: this.editing.notes ?? '',
+        // Before/after messages create one-off tasks at scheduling time; not editable afterwards.
+        beforeMessage: '',
+        beforeMessageDepartment: null,
+        afterMessage: '',
+        afterMessageDepartment: null,
+        messageSenderDepartment: null,
         businessEntityId: this.editing.businessEntity?.id ?? this.editing.businessEntityId ?? '',
         scheduledDate: toDateInputValue(scheduledAt),
         scheduledTime: toTimeInputValue(scheduledAt),
@@ -288,6 +306,18 @@ export class CommunicationCreateModal implements OnInit {
     this.form.controls.scheduledTime.valueChanges.subscribe(() => {
       this.form.controls.endTime.updateValueAndValidity({ emitEvent: false });
     });
+    this.form.controls.beforeMessage.valueChanges.subscribe(() =>
+      this.form.controls.beforeMessageDepartment.updateValueAndValidity({ emitEvent: false }),
+    );
+    this.form.controls.beforeMessageDepartment.valueChanges.subscribe(() =>
+      this.form.controls.beforeMessage.updateValueAndValidity({ emitEvent: false }),
+    );
+    this.form.controls.afterMessage.valueChanges.subscribe(() =>
+      this.form.controls.afterMessageDepartment.updateValueAndValidity({ emitEvent: false }),
+    );
+    this.form.controls.afterMessageDepartment.valueChanges.subscribe(() =>
+      this.form.controls.afterMessage.updateValueAndValidity({ emitEvent: false }),
+    );
     this.syncMeetingValidators();
   }
 
@@ -314,6 +344,11 @@ export class CommunicationCreateModal implements OnInit {
       location: source.location ?? '',
       keyPoints: '',
       notes: source.notes ?? '',
+      beforeMessage: '',
+      beforeMessageDepartment: null,
+      afterMessage: '',
+      afterMessageDepartment: null,
+      messageSenderDepartment: null,
       businessEntityId: source.businessEntity?.id ?? source.businessEntityId ?? '',
       scheduledDate: toDateInputValue(scheduleBase),
       scheduledTime: toTimeInputValue(scheduleBase),
@@ -631,9 +666,7 @@ export class CommunicationCreateModal implements OnInit {
   }
 
   roleLabel(role: Role): string {
-    if (role === 'ADMIN') return 'presentation.role.admin';
-    if (role === 'CEO') return 'presentation.role.ceo';
-    return 'presentation.role.member';
+    return `presentation.role.${role.toLowerCase()}`;
   }
 
   setType(type: CommunicationType): void {
@@ -644,10 +677,15 @@ export class CommunicationCreateModal implements OnInit {
       this.form.controls.meetingLink.setValue('');
       this.form.controls.location.setValue('');
       this.form.controls.keyPoints.setValue('');
+      this.form.controls.beforeMessage.setValue('');
+      this.form.controls.beforeMessageDepartment.setValue(null);
+      this.form.controls.afterMessage.setValue('');
+      this.form.controls.afterMessageDepartment.setValue(null);
     }
     if (type !== 'MESSAGE') {
       // Message body only applies to messages.
       this.form.controls.notes.setValue('');
+      this.form.controls.messageSenderDepartment.setValue(null);
     } else {
       // Messages are a single point in time — no end time / duration.
       this.form.controls.endTime.setValue('');
@@ -693,9 +731,23 @@ export class CommunicationCreateModal implements OnInit {
     return meetingModeLabel(mode);
   }
 
+  departmentLabel(department: MessageDepartment): string {
+    return messageDepartmentLabel(department);
+  }
+
   /** A meeting needs a mode, and each mode needs its own detail; a message needs its body. */
   private syncMeetingValidators(): void {
-    const { meetingMode, meetingLink, location, notes, endTime } = this.form.controls;
+    const {
+      meetingMode,
+      meetingLink,
+      location,
+      notes,
+      endTime,
+      beforeMessage,
+      beforeMessageDepartment,
+      afterMessage,
+      afterMessageDepartment,
+    } = this.form.controls;
     const isMeeting = this.isMeeting;
     const isMessage = this.isMessage;
     meetingMode.setValidators(isMeeting ? [Validators.required] : []);
@@ -705,12 +757,21 @@ export class CommunicationCreateModal implements OnInit {
     endTime.setValidators(isMessage ? [] : [Validators.required, this.endAfterStartValidator]);
     notes.setValidators(isMessage ? [Validators.required] : []);
     this.form.controls.coordinatorId.setValidators(isMeeting ? [Validators.required] : []);
+    // Before/after meeting message + sender department: each is only required once its pair has content.
+    beforeMessage.setValidators(isMeeting ? [this.pairedMessageValidator('beforeMessageDepartment')] : []);
+    beforeMessageDepartment.setValidators(isMeeting ? [this.pairedMessageValidator('beforeMessage')] : []);
+    afterMessage.setValidators(isMeeting ? [this.pairedMessageValidator('afterMessageDepartment')] : []);
+    afterMessageDepartment.setValidators(isMeeting ? [this.pairedMessageValidator('afterMessage')] : []);
     meetingMode.updateValueAndValidity({ emitEvent: false });
     meetingLink.updateValueAndValidity({ emitEvent: false });
     location.updateValueAndValidity({ emitEvent: false });
     endTime.updateValueAndValidity({ emitEvent: false });
     notes.updateValueAndValidity({ emitEvent: false });
     this.form.controls.coordinatorId.updateValueAndValidity({ emitEvent: false });
+    beforeMessage.updateValueAndValidity({ emitEvent: false });
+    beforeMessageDepartment.updateValueAndValidity({ emitEvent: false });
+    afterMessage.updateValueAndValidity({ emitEvent: false });
+    afterMessageDepartment.updateValueAndValidity({ emitEvent: false });
     if (!isMeeting) this.form.controls.coordinatorId.setValue(null, { emitEvent: false });
   }
 
@@ -720,6 +781,24 @@ export class CommunicationCreateModal implements OnInit {
     if (!endTime || !startTime) return null;
     return minutesBetween(startTime, endTime) == null ? { endBeforeStart: true } : null;
   };
+
+  /**
+   * A before/after message and its sender department must be filled in together —
+   * neither is required alone, but once one has a value the other becomes required.
+   */
+  private pairedMessageValidator(
+    siblingControlName: 'beforeMessage' | 'beforeMessageDepartment' | 'afterMessage' | 'afterMessageDepartment',
+  ) {
+    return (control: AbstractControl): ValidationErrors | null => {
+      const siblingValue = this.form?.controls[siblingControlName]?.value;
+      const siblingHasValue =
+        typeof siblingValue === 'string' ? siblingValue.trim().length > 0 : !!siblingValue;
+      if (!siblingHasValue) return null;
+      const value = control.value;
+      const hasValue = typeof value === 'string' ? value.trim().length > 0 : !!value;
+      return hasValue ? null : { required: true };
+    };
+  }
 
   formatType(type: CommunicationType): string {
     return communicationTypeLabel(type);
@@ -942,6 +1021,11 @@ export class CommunicationCreateModal implements OnInit {
       meetingLink,
       location,
       notes,
+      beforeMessage,
+      beforeMessageDepartment,
+      afterMessage,
+      afterMessageDepartment,
+      messageSenderDepartment,
       businessEntityId,
       scheduledDate,
       scheduledTime,
@@ -974,6 +1058,17 @@ export class CommunicationCreateModal implements OnInit {
       coordinatorId: isMeeting ? coordinatorId : null,
       // Resolved against the entity's current attendees so removed ones are never sent.
       entityAttendeeIds: this.selectedEntityAttendees.map((a) => a.id),
+      // One-off before/after message tasks only apply when scheduling a brand-new meeting.
+      ...(isMeeting && !this.editing
+        ? {
+            beforeMessage: beforeMessage?.trim() || null,
+            beforeMessageDepartment: beforeMessageDepartment ?? null,
+            afterMessage: afterMessage?.trim() || null,
+            afterMessageDepartment: afterMessageDepartment ?? null,
+          }
+        : {}),
+      // Same idea for a plain message: who sends it, as a one-off task at scheduling time.
+      ...(isMessage && !this.editing ? { messageSenderDepartment: messageSenderDepartment ?? null } : {}),
     };
 
     const request = this.editing

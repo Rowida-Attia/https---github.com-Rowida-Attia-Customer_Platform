@@ -9,63 +9,13 @@
     </div>
   } @else if (entity(); as e) {
     @if (briefing(); as b) {
-      <nav class="breadcrumb bd-no-print" [attr.aria-label]="'common.aria.breadcrumb' | translate">
-        <a routerLink="/business-entities">{{ 'entities.detail.breadcrumbEntities' | translate }}</a>
-        <span aria-hidden="true">/</span>
-        <span aria-current="page">{{ e.name }}</span>
-      </nav>
-
-      <!-- Zone 0: Identity & status header -->
-      <header class="bd-topbar">
-        <div class="bd-topbar__identity">
-          <div class="bd-logo" [class.bd-logo--editable]="canEdit()">
-            @if (logoObjectUrl()) {
-              <img class="bd-logo__image" [src]="logoObjectUrl()" [alt]="'entities.detail.logo.alt' | translate:{ name: e.name }" />
-            } @else {
-              <span class="bd-logo__fallback" aria-hidden="true">{{ initials(e.name) }}</span>
-            }
-            @if (canEdit()) {
-              <input
-                #logoInput
-                type="file"
-                accept="image/png,image/jpeg,image/webp,image/gif"
-                hidden
-                (change)="onLogoSelected($event)"
-              />
-              <button
-                type="button"
-                class="bd-logo__action"
-                [disabled]="logoBusy()"
-                (click)="logoInput.click()"
-                [attr.aria-label]="(logoObjectUrl() ? 'entities.detail.logo.change' : 'entities.detail.logo.add') | translate"
-                [title]="'entities.detail.logo.hint' | translate"
-              >
-                <i class="pi {{ logoBusy() ? 'pi-spin pi-spinner' : 'pi-camera' }}" aria-hidden="true"></i>
-              </button>
-              @if (logoObjectUrl()) {
-                <button
-                  type="button"
-                  class="bd-logo__remove"
-                  [disabled]="logoBusy()"
-                  (click)="removeLogo()"
-                  [attr.aria-label]="'entities.detail.logo.remove' | translate"
-                >
-                  <i class="pi pi-times" aria-hidden="true"></i>
-                </button>
-              }
-            }
-          </div>
-          <div class="bd-topbar__text">
-            <h1>{{ e.name }}</h1>
-            <div class="bd-chips">
-              <span class="bd-chip bd-chip--type">{{ typeLabel(e.type) | translate }}</span>
-              <span class="bd-chip bd-tier bd-tier--{{ tierPresentation().cssClass }}">
-                {{ tierPresentation().label | translate }} · {{ tierPresentation().track | translate }}
-              </span>
-            </div>
-          </div>
-        </div>
-        <div class="bd-topbar__actions bd-no-print">
+      <div class="bd-toolbar bd-no-print">
+        <nav class="breadcrumb" [attr.aria-label]="'common.aria.breadcrumb' | translate">
+          <a routerLink="/business-entities">{{ 'entities.detail.breadcrumbEntities' | translate }}</a>
+          <span aria-hidden="true">/</span>
+          <span aria-current="page">{{ e.name }}</span>
+        </nav>
+        <div class="bd-toolbar__actions">
           <button type="button" class="btn bd-btn-primary" (click)="printBrief()">
             {{ 'common.print' | translate }}
           </button>
@@ -75,6 +25,156 @@
           @if (canEdit()) {
             <button type="button" class="btn btn-secondary bd-btn-quiet" (click)="openEdit()">{{ 'entities.detail.edit' | translate }}</button>
           }
+        </div>
+      </div>
+
+      <!-- Zone 0: Hero — identity + 2×2 metrics -->
+      <header class="bd-hero">
+        <div class="bd-hero__identity">
+          <div class="bd-hero__identity-main">
+            <div class="bd-logo" [class.bd-logo--editable]="canEdit()">
+              @if (logoObjectUrl()) {
+                <img class="bd-logo__image" [src]="logoObjectUrl()" [alt]="'entities.detail.logo.alt' | translate:{ name: e.name }" />
+              } @else {
+                <span class="bd-logo__fallback" aria-hidden="true">{{ initials(e.name) }}</span>
+              }
+              @if (canEdit()) {
+                <input
+                  #logoInput
+                  type="file"
+                  accept="image/png,image/jpeg,image/webp,image/gif"
+                  hidden
+                  (change)="onLogoSelected($event)"
+                />
+                <button
+                  type="button"
+                  class="bd-logo__action"
+                  [disabled]="logoBusy()"
+                  (click)="logoInput.click()"
+                  [attr.aria-label]="(logoObjectUrl() ? 'entities.detail.logo.change' : 'entities.detail.logo.add') | translate"
+                  [title]="'entities.detail.logo.hint' | translate"
+                >
+                  <i class="pi {{ logoBusy() ? 'pi-spin pi-spinner' : 'pi-camera' }}" aria-hidden="true"></i>
+                </button>
+                @if (logoObjectUrl()) {
+                  <button
+                    type="button"
+                    class="bd-logo__remove"
+                    [disabled]="logoBusy()"
+                    (click)="removeLogo()"
+                    [attr.aria-label]="'entities.detail.logo.remove' | translate"
+                  >
+                    <i class="pi pi-times" aria-hidden="true"></i>
+                  </button>
+                }
+              }
+            </div>
+            <div class="bd-hero__text">
+              <h1>{{ e.name }}</h1>
+              <div class="bd-chips">
+                <span class="bd-chip bd-chip--type">{{ typeLabel(e.type) | translate }}</span>
+                <span class="bd-chip bd-tier bd-tier--{{ tierPresentation().cssClass }}">
+                  {{ tierPresentation().label | translate }} · {{ tierPresentation().track | translate }}
+                </span>
+              </div>
+            </div>
+          </div>
+          <div class="bd-hero__kdm">
+            @if (primaryContact(); as contact) {
+              <span class="bd-avatar">{{ initials(contact.name) }}</span>
+              <div class="bd-rail__text">
+                <p class="bd-rail__name">{{ contact.name }}</p>
+                <p class="bd-rail__meta">
+                  {{ 'entities.detail.signals.keyDecisionMakerMeta' | translate }}
+                  · {{ contact.position || ('common.primary' | translate) }}
+                </p>
+              </div>
+            } @else {
+              <span class="bd-avatar bd-avatar--empty">{{ initials(e.name) }}</span>
+              <div class="bd-rail__text">
+                <p class="bd-rail__name">{{ 'entities.detail.signals.noPrimaryContact' | translate }}</p>
+                <p class="bd-rail__meta">{{ 'entities.detail.signals.addAttendeeBelow' | translate }}</p>
+              </div>
+            }
+          </div>
+        </div>
+
+        <div class="bd-hero__metrics">
+          <div
+            class="bd-hero__metric"
+            [class.bd-hero__metric--clickable]="canEdit()"
+            (click)="canEdit() && startRevenueEdit()"
+            [attr.role]="canEdit() ? 'button' : null"
+            [attr.tabindex]="canEdit() ? 0 : null"
+            [attr.aria-label]="canEdit() ? ('common.edit' | translate) : null"
+            (keydown.enter)="canEdit() && startRevenueEdit()"
+            (keydown.space)="canEdit() && startRevenueEdit(); $event.preventDefault()"
+          >
+            <p class="bd-hero__metric-label">
+              <span class="bd-hero__metric-icon" aria-hidden="true"><i class="pi pi-wallet"></i></span>
+              {{ 'entities.detail.signals.revenueYtd' | translate }}
+            </p>
+            <p class="bd-hero__metric-value">{{ formatSar(b.revenue.ytdAmount).key | translate: formatSar(b.revenue.ytdAmount).params }}</p>
+            @if (b.revenue.priorYearAmount !== null && b.revenue.priorYearAmount !== undefined) {
+              <p class="bd-hero__metric-delta">
+                {{ formatSar(b.revenue.priorYearAmount).key | translate: formatSar(b.revenue.priorYearAmount).params }}
+                @if (b.revenue.priorYear) {
+                  {{ 'entities.detail.signals.vsPriorYear' | translate:{ year: b.revenue.priorYear } }}
+                }
+                <button type="button" class="history-toggle bd-no-print" (click)="openRevenueHistory(); $event.stopPropagation()" [attr.aria-label]="'entities.detail.revenueHistoryModal.title' | translate"><i class="pi pi-history" aria-hidden="true"></i></button>
+              </p>
+            } @else {
+              <p class="bd-hero__metric-delta bd-hero__metric-delta--empty">{{ 'entities.detail.signals.priorYearNotReported' | translate }}</p>
+            }
+          </div>
+
+          <div
+            class="bd-hero__metric"
+            [class.bd-hero__metric--clickable]="canEdit()"
+            (click)="canEdit() && openEdit()"
+            [attr.role]="canEdit() ? 'button' : null"
+            [attr.tabindex]="canEdit() ? 0 : null"
+            [attr.aria-label]="canEdit() ? ('common.edit' | translate) : null"
+            (keydown.enter)="canEdit() && openEdit()"
+            (keydown.space)="canEdit() && openEdit(); $event.preventDefault()"
+          >
+            <p class="bd-hero__metric-label">
+              <span class="bd-hero__metric-icon" aria-hidden="true"><i class="pi pi-tag"></i></span>
+              {{ 'entities.detail.signals.customerBudget' | translate }}
+            </p>
+            <p class="bd-hero__metric-value">{{ formatSar(e.customerBudgetSize).key | translate: formatSar(e.customerBudgetSize).params }}</p>
+            <p class="bd-hero__metric-delta">
+              {{ e.updatedAt ? (e.updatedAt | date: 'MMM d, y' : undefined : locale.dateLocale()) : ('common.emDash' | translate) }}
+              @if (hasFieldHistory('customerBudgetSize')) {
+                <button type="button" class="history-toggle bd-no-print" (click)="openHistory('customerBudgetSize', 'presentation.fieldLabels.customerBudgetSize'); $event.stopPropagation()" [attr.aria-label]="'entities.detail.details.viewHistory' | translate"><i class="pi pi-history" aria-hidden="true"></i></button>
+              }
+            </p>
+          </div>
+
+          <div class="bd-hero__metric">
+            <p class="bd-hero__metric-label">
+              <span class="bd-hero__metric-icon bd-hero__metric-icon--muted" aria-hidden="true"><i class="pi pi-phone"></i></span>
+              {{ 'entities.detail.signals.lastContact' | translate }}
+            </p>
+            @if (b.lastContact) {
+              <p class="bd-hero__metric-value" [class.bd-stale]="isStale(b.lastContact.days, 30)">{{ formatDeltaDays(b.lastContact.days).key | translate: formatDeltaDays(b.lastContact.days).params }}</p>
+              <p class="bd-hero__metric-delta">{{ ('presentation.communicationType.' + b.lastContact.type) | translate }}</p>
+            } @else {
+              <p class="bd-hero__metric-value bd-hero__metric-value--empty">{{ 'common.emDash' | translate }}</p>
+              <p class="bd-hero__metric-delta bd-hero__metric-delta--empty">{{ 'entities.detail.signals.noContactRecorded' | translate }}</p>
+            }
+          </div>
+
+          <div class="bd-hero__metric">
+            <p class="bd-hero__metric-label">
+              <span class="bd-hero__metric-icon bd-hero__metric-icon--muted" aria-hidden="true"><i class="pi pi-user"></i></span>
+              {{ 'entities.detail.signals.accountOwner' | translate }}
+            </p>
+            <p class="bd-hero__metric-value">{{ b.accountOwner?.name || ('common.emDash' | translate) }}</p>
+            <p class="bd-hero__metric-delta" [class.bd-hero__metric-delta--empty]="!b.accountOwner">
+              {{ (b.accountOwner ? 'entities.detail.signals.assignedOwner' : 'entities.detail.signals.noOwnerAssigned') | translate }}
+            </p>
+          </div>
         </div>
       </header>
 
@@ -92,123 +192,191 @@
 
       <div class="bd-layout">
         <div class="bd-main">
-          <!-- Zone 2a: Headline KPI row -->
-          <section class="bd-signals-hero">
-            <div
-              class="bd-signal bd-signal--hero bd-signal--hero-revenue"
-              [class.bd-signal--clickable]="canEdit()"
-              (click)="canEdit() && startRevenueEdit()"
-              [attr.role]="canEdit() ? 'button' : null"
-              [attr.tabindex]="canEdit() ? 0 : null"
-              [attr.aria-label]="canEdit() ? ('common.edit' | translate) : null"
-              (keydown.enter)="canEdit() && startRevenueEdit()"
-              (keydown.space)="canEdit() && startRevenueEdit(); $event.preventDefault()"
-            >
-              <div class="bd-signal__hero-head">
-                <span class="bd-signal__icon" aria-hidden="true"><i class="pi pi-wallet"></i></span>
-                <p class="bd-signal__label">{{ 'entities.detail.signals.revenueYtd' | translate }}</p>
-              </div>
-              <p class="bd-signal__value">{{ formatSar(b.revenue.ytdAmount).key | translate: formatSar(b.revenue.ytdAmount).params }}</p>
-              @if (b.revenue.priorYearAmount !== null && b.revenue.priorYearAmount !== undefined) {
-                <p class="bd-signal__delta">
-                  {{ formatSar(b.revenue.priorYearAmount).key | translate: formatSar(b.revenue.priorYearAmount).params }}
-                  @if (b.revenue.priorYear) {
-                    {{ 'entities.detail.signals.vsPriorYear' | translate:{ year: b.revenue.priorYear } }}
+          <!-- Zone 3: Narrative sections -->
+          <section class="bd-narratives">
+            <article class="bd-narrative">
+              <div class="bd-narrative__head">
+                <div class="bd-narrative__title">
+                  <span class="bd-narrative__icon"><i class="pi pi-box" aria-hidden="true"></i></span>
+                  <h3>{{ 'entities.detail.engagement.title' | translate }}</h3>
+                  @if (hasNarrativeHistory('engagement')) {
+                    <button type="button" class="history-toggle bd-no-print" (click)="openNarrativeHistory('engagement')" [attr.aria-label]="'entities.detail.details.viewHistory' | translate"><i class="pi pi-history" aria-hidden="true"></i></button>
                   }
-                  <button type="button" class="history-toggle bd-no-print" (click)="openRevenueHistory(); $event.stopPropagation()" [attr.aria-label]="'entities.detail.revenueHistoryModal.title' | translate"><i class="pi pi-history" aria-hidden="true"></i></button>
-                </p>
-              } @else {
-                <p class="bd-signal__delta bd-signal__delta--empty">{{ 'entities.detail.signals.priorYearNotReported' | translate }}</p>
-              }
-            </div>
-
-            <div
-              class="bd-signal bd-signal--hero bd-signal--hero-budget"
-              [class.bd-signal--clickable]="canEdit()"
-              (click)="canEdit() && openEdit()"
-              [attr.role]="canEdit() ? 'button' : null"
-              [attr.tabindex]="canEdit() ? 0 : null"
-              [attr.aria-label]="canEdit() ? ('common.edit' | translate) : null"
-              (keydown.enter)="canEdit() && openEdit()"
-              (keydown.space)="canEdit() && openEdit(); $event.preventDefault()"
-            >
-              <div class="bd-signal__hero-head">
-                <span class="bd-signal__icon" aria-hidden="true"><i class="pi pi-tag"></i></span>
-                <p class="bd-signal__label">{{ 'entities.detail.signals.customerBudget' | translate }}</p>
-              </div>
-              <p class="bd-signal__value">{{ formatSar(e.customerBudgetSize).key | translate: formatSar(e.customerBudgetSize).params }}</p>
-              <p class="bd-signal__delta">
-                {{ e.updatedAt ? (e.updatedAt | date: 'MMM d, y' : undefined : locale.dateLocale()) : ('common.emDash' | translate) }}
-                @if (hasFieldHistory('customerBudgetSize')) {
-                  <button type="button" class="history-toggle bd-no-print" (click)="openHistory('customerBudgetSize', 'presentation.fieldLabels.customerBudgetSize'); $event.stopPropagation()" [attr.aria-label]="'entities.detail.details.viewHistory' | translate"><i class="pi pi-history" aria-hidden="true"></i></button>
+                </div>
+                @if (canEdit() && narrativeEditing() !== narrativeKey('engagement')) {
+                  <button type="button" class="btn-link bd-edit-link bd-no-print" (click)="startNarrativeEdit('engagement')">
+                    <i class="pi pi-pencil" aria-hidden="true"></i>{{ 'common.edit' | translate }}
+                  </button>
                 }
-              </p>
-            </div>
-          </section>
-
-          <!-- Zone 2b: Secondary signal row -->
-          <section class="bd-signals-secondary">
-            <div class="bd-signal bd-signal--secondary">
-              <div class="bd-signal__hero-head">
-                <span class="bd-signal__icon bd-signal__icon--info" aria-hidden="true"><i class="pi pi-box"></i></span>
-                <p class="bd-signal__label">{{ 'entities.detail.signals.productBreadth' | translate }}</p>
               </div>
-              <p class="bd-signal__value">{{ 'entities.detail.engagement.activeCount' | translate:{ count: b.basket.active } }}</p>
-              <p class="bd-signal__delta" [class.bd-signal__delta--neg]="b.basket.blocked > 0">
-                {{ 'entities.detail.engagement.blockedCount' | translate:{ count: b.basket.blocked } }}
-                · {{ 'presentation.productStatus.PLANNED' | translate }} {{ b.basket.planned }}
-                @if (hasComponentHistory('product')) {
-                  <button type="button" class="history-toggle bd-no-print" (click)="openComponentHistory('product', 'presentation.fieldLabels.product')" [attr.aria-label]="'entities.detail.details.viewHistory' | translate"><i class="pi pi-history" aria-hidden="true"></i></button>
+              <div class="bd-narrative__content">
+                @if (narrativeEditing() !== narrativeKey('engagement') && hasComponentHistory('product')) {
+                  <p class="bd-narrative__lead">
+                    <button type="button" class="history-toggle bd-no-print" (click)="openComponentHistory('product', 'presentation.fieldLabels.product')" [attr.aria-label]="'entities.detail.details.viewHistory' | translate"><i class="pi pi-history" aria-hidden="true"></i></button>
+                  </p>
                 }
-              </p>
-            </div>
-
-            <div class="bd-signal bd-signal--secondary">
-              <div class="bd-signal__hero-head">
-                <span class="bd-signal__icon bd-signal__icon--success" aria-hidden="true"><i class="pi pi-phone"></i></span>
-                <p class="bd-signal__label">{{ 'entities.detail.signals.lastContact' | translate }}</p>
-              </div>
-              @if (b.lastContact) {
-                <p class="bd-signal__value" [class.bd-stale]="isStale(b.lastContact.days, 30)">{{ formatDeltaDays(b.lastContact.days).key | translate: formatDeltaDays(b.lastContact.days).params }}</p>
-                <p class="bd-signal__delta bd-signal__type">{{ ('presentation.communicationType.' + b.lastContact.type) | translate }}</p>
-              } @else {
-                <p class="bd-signal__value bd-signal__value--empty">{{ 'common.emDash' | translate }}</p>
-                <p class="bd-signal__delta bd-signal__delta--empty">{{ 'entities.detail.signals.noContactRecorded' | translate }}</p>
-              }
-            </div>
-
-            <div class="bd-signal bd-signal--secondary">
-              <div class="bd-signal__hero-head">
-                <span class="bd-signal__icon bd-signal__icon--accent" aria-hidden="true"><i class="pi pi-user"></i></span>
-                <p class="bd-signal__label">{{ 'entities.detail.signals.accountOwner' | translate }}</p>
-              </div>
-              <p class="bd-signal__value">{{ b.accountOwner?.name || ('common.emDash' | translate) }}</p>
-              <p class="bd-signal__delta" [class.bd-signal__delta--empty]="!b.accountOwner">
-                {{ (b.accountOwner ? 'entities.detail.signals.assignedOwner' : 'entities.detail.signals.noOwnerAssigned') | translate }}
-              </p>
-            </div>
-
-            <div class="bd-signal bd-signal--secondary">
-              <p class="bd-signal__label">{{ 'entities.detail.signals.keyContact' | translate }}</p>
-              <div class="bd-rail__contact">
-                @if (primaryContact(); as contact) {
-                  <span class="bd-avatar">{{ initials(contact.name) }}</span>
-                  <div class="bd-rail__text">
-                    <p class="bd-rail__name">{{ contact.name }}</p>
-                    <p class="bd-rail__meta">{{ contact.position || ('common.primary' | translate) }}</p>
-                  </div>
+                @if (narrativeEditing() === narrativeKey('engagement')) {
+                  <ng-container *ngTemplateOutlet="narrativeEditor; context: { key: narrativeKey('engagement') }" />
+                } @else if (engagementMarkup()) {
+                  <div class="bd-narrative__body" [innerHTML]="engagementHtml()"></div>
                 } @else {
-                  <span class="bd-avatar bd-avatar--empty">{{ initials(e.name) }}</span>
-                  <div class="bd-rail__text">
-                    <p class="bd-rail__name">{{ 'entities.detail.signals.noPrimaryContact' | translate }}</p>
-                    <p class="bd-rail__meta">{{ 'entities.detail.signals.addAttendeeBelow' | translate }}</p>
-                  </div>
+                  <p class="bd-narrative__empty">{{ 'entities.detail.engagement.emptyProducts' | translate }}</p>
                 }
               </div>
-            </div>
+            </article>
+
+            <article class="bd-narrative">
+              <div class="bd-narrative__head">
+                <div class="bd-narrative__title">
+                  <span class="bd-narrative__icon"><i class="pi pi-trophy" aria-hidden="true"></i></span>
+                  <h3>{{ 'entities.detail.narrative.keyAchievements' | translate }}</h3>
+                  @if (hasNarrativeHistory('achievements')) {
+                    <button type="button" class="history-toggle bd-no-print" (click)="openNarrativeHistory('achievements')" [attr.aria-label]="'entities.detail.details.viewHistory' | translate"><i class="pi pi-history" aria-hidden="true"></i></button>
+                  }
+                </div>
+                @if (canEdit() && narrativeEditing() !== narrativeKey('achievements')) {
+                  <button type="button" class="btn-link bd-edit-link bd-no-print" (click)="startNarrativeEdit('achievements')">
+                    <i class="pi pi-pencil" aria-hidden="true"></i>{{ 'common.edit' | translate }}
+                  </button>
+                }
+              </div>
+              <div class="bd-narrative__content">
+                @if (narrativeEditing() === narrativeKey('achievements')) {
+                  <ng-container *ngTemplateOutlet="narrativeEditor; context: { key: narrativeKey('achievements') }" />
+                } @else if (narrativeValue('achievements')) {
+                  <div class="bd-narrative__body" [innerHTML]="narrativeHtml('achievements')"></div>
+                } @else {
+                  <p class="bd-narrative__body bd-narrative__body--empty">
+                    {{ 'entities.detail.narrative.emptyAchievements' | translate }}
+                  </p>
+                }
+              </div>
+            </article>
+
+            <article class="bd-narrative">
+              <div class="bd-narrative__head">
+                <div class="bd-narrative__title">
+                  <span class="bd-narrative__icon bd-narrative__icon--alert"><i class="pi pi-exclamation-triangle" aria-hidden="true"></i></span>
+                  <h3>{{ 'entities.detail.narrative.challenges' | translate }}</h3>
+                  @if (hasNarrativeHistory('challenges')) {
+                    <button type="button" class="history-toggle bd-no-print" (click)="openNarrativeHistory('challenges')" [attr.aria-label]="'entities.detail.details.viewHistory' | translate"><i class="pi pi-history" aria-hidden="true"></i></button>
+                  }
+                </div>
+                @if (canEdit() && narrativeEditing() !== narrativeKey('challenges')) {
+                  <button type="button" class="btn-link bd-edit-link bd-no-print" (click)="startNarrativeEdit('challenges')">
+                    <i class="pi pi-pencil" aria-hidden="true"></i>{{ 'common.edit' | translate }}
+                  </button>
+                }
+              </div>
+              <div class="bd-narrative__content">
+                @if (narrativeEditing() === narrativeKey('challenges')) {
+                  <ng-container *ngTemplateOutlet="narrativeEditor; context: { key: narrativeKey('challenges') }" />
+                } @else if (narrativeValue('challenges')) {
+                  <div class="bd-narrative__body" [innerHTML]="narrativeHtml('challenges')"></div>
+                } @else {
+                  <p class="bd-narrative__body bd-narrative__body--empty">
+                    {{ 'entities.detail.narrative.emptyChallenges' | translate }}
+                  </p>
+                }
+              </div>
+            </article>
+
+            <article class="bd-narrative">
+              <div class="bd-narrative__head">
+                <div class="bd-narrative__title">
+                  <span class="bd-narrative__icon"><i class="pi pi-chart-line" aria-hidden="true"></i></span>
+                  <h3>{{ 'entities.detail.narrative.growth' | translate }}</h3>
+                  @if (hasNarrativeHistory('growth')) {
+                    <button type="button" class="history-toggle bd-no-print" (click)="openNarrativeHistory('growth')" [attr.aria-label]="'entities.detail.details.viewHistory' | translate"><i class="pi pi-history" aria-hidden="true"></i></button>
+                  }
+                </div>
+                @if (canEdit() && narrativeEditing() !== narrativeKey('growth')) {
+                  <button type="button" class="btn-link bd-edit-link bd-no-print" (click)="startNarrativeEdit('growth')">
+                    <i class="pi pi-pencil" aria-hidden="true"></i>{{ 'common.edit' | translate }}
+                  </button>
+                }
+              </div>
+              <div class="bd-narrative__content">
+                @if (narrativeEditing() === narrativeKey('growth')) {
+                  <ng-container *ngTemplateOutlet="narrativeEditor; context: { key: narrativeKey('growth') }" />
+                } @else if (narrativeValue('growth')) {
+                  <div class="bd-narrative__body" [innerHTML]="narrativeHtml('growth')"></div>
+                } @else {
+                  <p class="bd-narrative__body bd-narrative__body--empty">
+                    {{ 'entities.detail.narrative.emptyGrowth' | translate }}
+                  </p>
+                }
+              </div>
+            </article>
+
+            <article class="bd-narrative">
+              <div class="bd-narrative__head">
+                <div class="bd-narrative__title">
+                  <span class="bd-narrative__icon"><i class="pi pi-heart" aria-hidden="true"></i></span>
+                  <h3>{{ 'entities.detail.narrative.experience' | translate }}</h3>
+                  @if (hasNarrativeHistory('experience')) {
+                    <button type="button" class="history-toggle bd-no-print" (click)="openNarrativeHistory('experience')" [attr.aria-label]="'entities.detail.details.viewHistory' | translate"><i class="pi pi-history" aria-hidden="true"></i></button>
+                  }
+                </div>
+                @if (canEdit() && narrativeEditing() !== narrativeKey('experience')) {
+                  <button type="button" class="btn-link bd-edit-link bd-no-print" (click)="startNarrativeEdit('experience')">
+                    <i class="pi pi-pencil" aria-hidden="true"></i>{{ 'common.edit' | translate }}
+                  </button>
+                }
+              </div>
+              <div class="bd-narrative__content">
+                <p class="bd-narrative__metric">
+                  <span class="bd-narrative__metric-label">{{ 'entities.detail.narrative.satisfactionScore' | translate }}</span>
+                  @if (e.satisfactionScore !== null && e.satisfactionScore !== undefined) {
+                    <strong>{{ e.satisfactionScore }}</strong>{{ 'entities.detail.narrative.outOf100' | translate }}
+                  } @else if (narrativeValue('experience') && narrativeEditing() !== narrativeKey('experience')) {
+                    <span class="bd-narrative__metric-value" [innerHTML]="narrativeHtml('experience')"></span>
+                  } @else if (narrativeEditing() !== narrativeKey('experience')) {
+                    <strong>{{ 'entities.detail.narrative.notReported' | translate }}</strong>
+                  }
+                </p>
+                @if (narrativeEditing() === narrativeKey('experience')) {
+                  <ng-container *ngTemplateOutlet="narrativeEditor; context: { key: narrativeKey('experience') }" />
+                } @else if (e.satisfactionScore !== null && e.satisfactionScore !== undefined && narrativeValue('experience')) {
+                  <div class="bd-narrative__body" [innerHTML]="narrativeHtml('experience')"></div>
+                } @else if (!narrativeValue('experience') && (e.satisfactionScore === null || e.satisfactionScore === undefined)) {
+                  <p class="bd-narrative__body bd-narrative__body--empty">
+                    {{ 'entities.detail.narrative.emptyExperience' | translate }}
+                  </p>
+                }
+              </div>
+            </article>
+
+            <article class="bd-narrative">
+              <div class="bd-narrative__head">
+                <div class="bd-narrative__title">
+                  <span class="bd-narrative__icon"><i class="pi pi-calendar" aria-hidden="true"></i></span>
+                  <h3>{{ 'entities.detail.narrative.cadence' | translate }}</h3>
+                  @if (hasNarrativeHistory('cadence')) {
+                    <button type="button" class="history-toggle bd-no-print" (click)="openNarrativeHistory('cadence')" [attr.aria-label]="'entities.detail.details.viewHistory' | translate"><i class="pi pi-history" aria-hidden="true"></i></button>
+                  }
+                </div>
+                @if (canEdit() && narrativeEditing() !== narrativeKey('cadence')) {
+                  <button type="button" class="btn-link bd-edit-link bd-no-print" (click)="startNarrativeEdit('cadence')">
+                    <i class="pi pi-pencil" aria-hidden="true"></i>{{ 'common.edit' | translate }}
+                  </button>
+                }
+              </div>
+              <div class="bd-narrative__content">
+                @if (narrativeEditing() === narrativeKey('cadence')) {
+                  <ng-container *ngTemplateOutlet="narrativeEditor; context: { key: narrativeKey('cadence') }" />
+                } @else if (narrativeValue('cadence')) {
+                  <div class="bd-narrative__body" [innerHTML]="narrativeHtml('cadence')"></div>
+                } @else {
+                  <p class="bd-narrative__body bd-narrative__body--empty">
+                    {{ 'entities.detail.narrative.emptyCadence' | translate }}
+                  </p>
+                }
+              </div>
+            </article>
           </section>
 
-          <!-- Zone 1: CEO Brief — sits above the six narrative cards -->
+          <!-- Zone 1: CEO Brief — after the six narrative cards -->
           <section class="bd-verdict bd-verdict--{{ healthCopy(b.health).cssClass }}">
             <div class="bd-verdict__head">
               <div class="bd-verdict__brand">
@@ -250,221 +418,6 @@
                 </p>
               }
             }
-          </section>
-
-          <!-- Zone 3: Narrative sections -->
-          <section class="bd-narratives">
-            <article class="bd-narrative">
-              <div class="bd-narrative__head">
-                <div class="bd-narrative__title">
-                  <span class="bd-narrative__icon"><i class="pi pi-briefcase" aria-hidden="true"></i></span>
-                  <h3>{{ 'entities.detail.engagement.title' | translate }}</h3>
-                  @if (hasNarrativeHistory('engagement')) {
-                    <button type="button" class="history-toggle bd-no-print" (click)="openNarrativeHistory('engagement')" [attr.aria-label]="'entities.detail.details.viewHistory' | translate"><i class="pi pi-history" aria-hidden="true"></i></button>
-                  }
-                </div>
-                @if (canEdit() && narrativeEditing() !== narrativeKey('engagement')) {
-                  <button type="button" class="btn-link bd-edit-link bd-no-print" (click)="startNarrativeEdit('engagement')">
-                    <i class="pi pi-pencil" aria-hidden="true"></i>{{ 'common.edit' | translate }}
-                  </button>
-                }
-              </div>
-              <div class="bd-narrative__content">
-                @if (narrativeEditing() === narrativeKey('engagement')) {
-                  <ng-container *ngTemplateOutlet="narrativeEditor; context: { key: narrativeKey('engagement') }" />
-                } @else if (engagementMarkup()) {
-                  <div class="bd-narrative__body" [innerHTML]="engagementHtml()"></div>
-                } @else {
-                  <p class="bd-narrative__empty">{{ 'entities.detail.engagement.emptyProducts' | translate }}</p>
-                }
-              </div>
-              <footer class="bd-narrative__foot">
-                <span class="bd-narrative__status">
-                  <i class="pi pi-info-circle" aria-hidden="true"></i>
-                  {{ 'entities.detail.engagement.activeCount' | translate:{ count: b.basket.active } }}
-                </span>
-              </footer>
-            </article>
-
-            <article class="bd-narrative">
-              <div class="bd-narrative__head">
-                <div class="bd-narrative__title">
-                  <span class="bd-narrative__icon"><i class="pi pi-trophy" aria-hidden="true"></i></span>
-                  <h3>{{ 'entities.detail.narrative.keyAchievements' | translate }}</h3>
-                  @if (hasNarrativeHistory('achievements')) {
-                    <button type="button" class="history-toggle bd-no-print" (click)="openNarrativeHistory('achievements')" [attr.aria-label]="'entities.detail.details.viewHistory' | translate"><i class="pi pi-history" aria-hidden="true"></i></button>
-                  }
-                </div>
-                @if (canEdit() && narrativeEditing() !== narrativeKey('achievements')) {
-                  <button type="button" class="btn-link bd-edit-link bd-no-print" (click)="startNarrativeEdit('achievements')">
-                    <i class="pi pi-pencil" aria-hidden="true"></i>{{ 'common.edit' | translate }}
-                  </button>
-                }
-              </div>
-              <div class="bd-narrative__content">
-                @if (narrativeEditing() === narrativeKey('achievements')) {
-                  <ng-container *ngTemplateOutlet="narrativeEditor; context: { key: narrativeKey('achievements') }" />
-                } @else if (narrativeValue('achievements')) {
-                  <div class="bd-narrative__body" [innerHTML]="narrativeHtml('achievements')"></div>
-                } @else {
-                  <p class="bd-narrative__body bd-narrative__body--empty">
-                    {{ 'entities.detail.narrative.emptyAchievements' | translate }}
-                  </p>
-                }
-              </div>
-              <footer class="bd-narrative__foot">
-                <span class="bd-narrative__status" [class.bd-narrative__status--pos]="!!narrativeValue('achievements')">
-                  <i class="pi" [class.pi-arrow-up-right]="!!narrativeValue('achievements')" [class.pi-minus-circle]="!narrativeValue('achievements')" aria-hidden="true"></i>
-                  {{ (narrativeValue('achievements') ? 'entities.detail.narrative.statusStrongProgress' : 'entities.detail.narrative.statusNeedsUpdate') | translate }}
-                </span>
-              </footer>
-            </article>
-
-            <article class="bd-narrative">
-              <div class="bd-narrative__head">
-                <div class="bd-narrative__title">
-                  <span class="bd-narrative__icon"><i class="pi pi-exclamation-triangle" aria-hidden="true"></i></span>
-                  <h3>{{ 'entities.detail.narrative.challenges' | translate }}</h3>
-                  @if (hasNarrativeHistory('challenges')) {
-                    <button type="button" class="history-toggle bd-no-print" (click)="openNarrativeHistory('challenges')" [attr.aria-label]="'entities.detail.details.viewHistory' | translate"><i class="pi pi-history" aria-hidden="true"></i></button>
-                  }
-                </div>
-                @if (canEdit() && narrativeEditing() !== narrativeKey('challenges')) {
-                  <button type="button" class="btn-link bd-edit-link bd-no-print" (click)="startNarrativeEdit('challenges')">
-                    <i class="pi pi-pencil" aria-hidden="true"></i>{{ 'common.edit' | translate }}
-                  </button>
-                }
-              </div>
-              <div class="bd-narrative__content">
-                @if (narrativeEditing() === narrativeKey('challenges')) {
-                  <ng-container *ngTemplateOutlet="narrativeEditor; context: { key: narrativeKey('challenges') }" />
-                } @else if (narrativeValue('challenges')) {
-                  <div class="bd-narrative__body" [innerHTML]="narrativeHtml('challenges')"></div>
-                } @else {
-                  <p class="bd-narrative__body bd-narrative__body--empty">
-                    {{ 'entities.detail.narrative.emptyChallenges' | translate }}
-                  </p>
-                }
-              </div>
-              <footer class="bd-narrative__foot">
-                <span class="bd-narrative__status" [class.bd-narrative__status--alert]="!!narrativeValue('challenges')">
-                  <i class="pi" [class.pi-exclamation-triangle]="!!narrativeValue('challenges')" [class.pi-check-circle]="!narrativeValue('challenges')" aria-hidden="true"></i>
-                  {{ (narrativeValue('challenges') ? 'entities.detail.narrative.statusNeedsAttention' : 'entities.detail.narrative.statusClear') | translate }}
-                </span>
-              </footer>
-            </article>
-
-            <article class="bd-narrative">
-              <div class="bd-narrative__head">
-                <div class="bd-narrative__title">
-                  <span class="bd-narrative__icon"><i class="pi pi-chart-line" aria-hidden="true"></i></span>
-                  <h3>{{ 'entities.detail.narrative.growth' | translate }}</h3>
-                  @if (hasNarrativeHistory('growth')) {
-                    <button type="button" class="history-toggle bd-no-print" (click)="openNarrativeHistory('growth')" [attr.aria-label]="'entities.detail.details.viewHistory' | translate"><i class="pi pi-history" aria-hidden="true"></i></button>
-                  }
-                </div>
-                @if (canEdit() && narrativeEditing() !== narrativeKey('growth')) {
-                  <button type="button" class="btn-link bd-edit-link bd-no-print" (click)="startNarrativeEdit('growth')">
-                    <i class="pi pi-pencil" aria-hidden="true"></i>{{ 'common.edit' | translate }}
-                  </button>
-                }
-              </div>
-              <div class="bd-narrative__content">
-                @if (narrativeEditing() === narrativeKey('growth')) {
-                  <ng-container *ngTemplateOutlet="narrativeEditor; context: { key: narrativeKey('growth') }" />
-                } @else if (narrativeValue('growth')) {
-                  <div class="bd-narrative__body" [innerHTML]="narrativeHtml('growth')"></div>
-                } @else {
-                  <p class="bd-narrative__body bd-narrative__body--empty">
-                    {{ 'entities.detail.narrative.emptyGrowth' | translate }}
-                  </p>
-                }
-              </div>
-              <footer class="bd-narrative__foot">
-                <span class="bd-narrative__status">
-                  <i class="pi pi-star" aria-hidden="true"></i>
-                  {{ (narrativeValue('growth') ? 'entities.detail.narrative.statusHighPotential' : 'entities.detail.narrative.statusOpenOpportunities') | translate }}
-                </span>
-              </footer>
-            </article>
-
-            <article class="bd-narrative">
-              <div class="bd-narrative__head">
-                <div class="bd-narrative__title">
-                  <span class="bd-narrative__icon"><i class="pi pi-heart" aria-hidden="true"></i></span>
-                  <h3>{{ 'entities.detail.narrative.experience' | translate }}</h3>
-                  @if (hasNarrativeHistory('experience')) {
-                    <button type="button" class="history-toggle bd-no-print" (click)="openNarrativeHistory('experience')" [attr.aria-label]="'entities.detail.details.viewHistory' | translate"><i class="pi pi-history" aria-hidden="true"></i></button>
-                  }
-                </div>
-                @if (canEdit() && narrativeEditing() !== narrativeKey('experience')) {
-                  <button type="button" class="btn-link bd-edit-link bd-no-print" (click)="startNarrativeEdit('experience')">
-                    <i class="pi pi-pencil" aria-hidden="true"></i>{{ 'common.edit' | translate }}
-                  </button>
-                }
-              </div>
-              <div class="bd-narrative__content">
-                <p class="bd-narrative__metric">
-                  <span class="bd-narrative__metric-label">{{ 'entities.detail.narrative.satisfactionScore' | translate }}</span>
-                  @if (e.satisfactionScore !== null && e.satisfactionScore !== undefined) {
-                    <strong>{{ e.satisfactionScore }}</strong>{{ 'entities.detail.narrative.outOf100' | translate }}
-                  } @else if (narrativeValue('experience') && narrativeEditing() !== narrativeKey('experience')) {
-                    <span class="bd-narrative__metric-value" [innerHTML]="narrativeHtml('experience')"></span>
-                  } @else if (narrativeEditing() !== narrativeKey('experience')) {
-                    <strong>{{ 'entities.detail.narrative.notReported' | translate }}</strong>
-                  }
-                </p>
-                @if (narrativeEditing() === narrativeKey('experience')) {
-                  <ng-container *ngTemplateOutlet="narrativeEditor; context: { key: narrativeKey('experience') }" />
-                } @else if (e.satisfactionScore !== null && e.satisfactionScore !== undefined && narrativeValue('experience')) {
-                  <div class="bd-narrative__body" [innerHTML]="narrativeHtml('experience')"></div>
-                } @else if (!narrativeValue('experience') && (e.satisfactionScore === null || e.satisfactionScore === undefined)) {
-                  <p class="bd-narrative__body bd-narrative__body--empty">
-                    {{ 'entities.detail.narrative.emptyExperience' | translate }}
-                  </p>
-                }
-              </div>
-              <footer class="bd-narrative__foot">
-                <span class="bd-narrative__status">
-                  <i class="pi pi-chart-bar" aria-hidden="true"></i>
-                  {{ ((e.satisfactionScore !== null && e.satisfactionScore !== undefined) || narrativeValue('experience') ? 'entities.detail.narrative.statusScoreCaptured' : 'entities.detail.narrative.statusDataNeeded') | translate }}
-                </span>
-              </footer>
-            </article>
-
-            <article class="bd-narrative">
-              <div class="bd-narrative__head">
-                <div class="bd-narrative__title">
-                  <span class="bd-narrative__icon"><i class="pi pi-calendar" aria-hidden="true"></i></span>
-                  <h3>{{ 'entities.detail.narrative.cadence' | translate }}</h3>
-                  @if (hasNarrativeHistory('cadence')) {
-                    <button type="button" class="history-toggle bd-no-print" (click)="openNarrativeHistory('cadence')" [attr.aria-label]="'entities.detail.details.viewHistory' | translate"><i class="pi pi-history" aria-hidden="true"></i></button>
-                  }
-                </div>
-                @if (canEdit() && narrativeEditing() !== narrativeKey('cadence')) {
-                  <button type="button" class="btn-link bd-edit-link bd-no-print" (click)="startNarrativeEdit('cadence')">
-                    <i class="pi pi-pencil" aria-hidden="true"></i>{{ 'common.edit' | translate }}
-                  </button>
-                }
-              </div>
-              <div class="bd-narrative__content">
-                @if (narrativeEditing() === narrativeKey('cadence')) {
-                  <ng-container *ngTemplateOutlet="narrativeEditor; context: { key: narrativeKey('cadence') }" />
-                } @else if (narrativeValue('cadence')) {
-                  <div class="bd-narrative__body" [innerHTML]="narrativeHtml('cadence')"></div>
-                } @else {
-                  <p class="bd-narrative__body bd-narrative__body--empty">
-                    {{ 'entities.detail.narrative.emptyCadence' | translate }}
-                  </p>
-                }
-              </div>
-              <footer class="bd-narrative__foot">
-                <span class="bd-narrative__status" [class.bd-narrative__status--pos]="!!narrativeValue('cadence')">
-                  <i class="pi pi-clock" aria-hidden="true"></i>
-                  {{ (narrativeValue('cadence') ? 'entities.detail.narrative.statusOnTrack' : 'entities.detail.narrative.statusSetCadence') | translate }}
-                </span>
-              </footer>
-            </article>
           </section>
 
           <ng-template #narrativeEditor let-key="key">
@@ -571,15 +524,17 @@
                 <dt>{{ 'entities.detail.details.group' | translate }}</dt>
                 <dd>
                   <span class="cell-value">{{ e.groups.length ? e.groups.map(g => g.name).join(', ') : ('common.emDash' | translate) }}</span>
-                  <button
-                    type="button"
-                    class="history-toggle group-assign-toggle"
-                    (click)="openAssignGroupModal()"
-                    [attr.aria-label]="'entities.detail.details.assignToGroup' | translate"
-                    [title]="'entities.detail.details.assignToGroup' | translate"
-                  >
-                    <i class="pi pi-users" aria-hidden="true"></i>
-                  </button>
+                  @if (permissions.canCreate('businessEntities')) {
+                    <button
+                      type="button"
+                      class="history-toggle group-assign-toggle"
+                      (click)="openAssignGroupModal()"
+                      [attr.aria-label]="'entities.detail.details.assignToGroup' | translate"
+                      [title]="'entities.detail.details.assignToGroup' | translate"
+                    >
+                      <i class="pi pi-users" aria-hidden="true"></i>
+                    </button>
+                  }
                 </dd>
               </div>
             </dl>
@@ -593,7 +548,9 @@
           <!-- Zone 5: Operator surface -->
           @if (isOperator()) {
             <div class="bd-operator bd-no-print">
-              <app-entity-tasks-panel [entityId]="entityId" [entityName]="e.name" />
+              @if (permissions.canView('tasks')) {
+                <app-entity-tasks-panel [entityId]="entityId" [entityName]="e.name" />
+              }
 
               <div class="card">
                 <h2>{{ 'entities.detail.audit.title' | translate }}</h2>

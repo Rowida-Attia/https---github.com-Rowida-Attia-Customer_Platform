@@ -188,7 +188,7 @@ router.put(
   asyncHandler(async (req, res) => {
     const businessEntityId = param(req, "id");
     await findEntityOrThrow(businessEntityId);
-    await assertCanEditBusinessEntity(req.user!.id, req.user!.role === Role.ADMIN, businessEntityId);
+    await assertCanEditBusinessEntity(req.user!.id, req.user!.role, businessEntityId);
 
     const parsed = briefSchema.parse(req.body);
     const previous = await prisma.entityBrief.findUnique({ where: { businessEntityId } });
@@ -248,7 +248,7 @@ router.put(
   asyncHandler(async (req, res) => {
     const businessEntityId = param(req, "id");
     await findEntityOrThrow(businessEntityId);
-    await assertCanEditBusinessEntity(req.user!.id, req.user!.role === Role.ADMIN, businessEntityId);
+    await assertCanEditBusinessEntity(req.user!.id, req.user!.role, businessEntityId);
 
     const parsed = revenueSchema.parse(req.body);
     const currentYear = new Date().getFullYear();
@@ -413,7 +413,7 @@ router.put(
   asyncHandler(async (req, res) => {
     const businessEntityId = param(req, "id");
     await findEntityOrThrow(businessEntityId);
-    await assertCanEditBusinessEntity(req.user!.id, req.user!.role === Role.ADMIN, businessEntityId);
+    await assertCanEditBusinessEntity(req.user!.id, req.user!.role, businessEntityId);
 
     const { productId, status, notes } = entityProductSchema.parse(req.body);
     const product = await prisma.product.findUnique({ where: { id: productId } });
@@ -465,7 +465,7 @@ router.delete(
   asyncHandler(async (req, res) => {
     const businessEntityId = param(req, "id");
     await findEntityOrThrow(businessEntityId);
-    await assertCanEditBusinessEntity(req.user!.id, req.user!.role === Role.ADMIN, businessEntityId);
+    await assertCanEditBusinessEntity(req.user!.id, req.user!.role, businessEntityId);
 
     const productId = param(req, "productId");
     const existing = await prisma.entityProduct.findUnique({

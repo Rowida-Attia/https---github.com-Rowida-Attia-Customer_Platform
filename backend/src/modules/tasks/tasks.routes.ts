@@ -6,6 +6,7 @@ import { asyncHandler } from "../../middleware/asyncHandler";
 import { authenticate, requireRole } from "../../middleware/auth";
 import { HttpError } from "../../middleware/errorHandler";
 import { param } from "../../utils/params";
+import { requirePermission } from "../../utils/permissions";
 import {
   deleteTaskAttachmentFile,
   taskAttachmentPath,
@@ -17,6 +18,9 @@ import { generateAfterMessage } from "../communications/communications.routes";
 const router = Router();
 
 router.use(authenticate);
+// CEO has no Tasks access at all — block here as defense-in-depth even though
+// the frontend also hides navigation into this module.
+router.use(requirePermission("tasks", "view"));
 
 const taskInclude = {
   assignee: { select: { id: true, name: true, email: true } },
@@ -48,8 +52,8 @@ async function memberEntityIds(userId: string): Promise<string[]> {
   return entities.map((e) => e.id);
 }
 
-function isAdminOrCeo(role: Role): boolean {
-  return role === Role.ADMIN || role === Role.CEO;
+function isAdminOrCeoOffice(role: Role): boolean {
+  return role === Role.ADMIN || role === Role.CEO_OFFICE;
 }
 
 router.get(
@@ -57,7 +61,7 @@ router.get(
   asyncHandler(async (req, res) => {
     const user = req.user!;
     const isAdmin = user.role === Role.ADMIN;
-    const isCeo = user.role === Role.CEO;
+    const isCeoOffice = user.role === Role.CEO_OFFICE;
 
     const filters: Prisma.TaskWhereInput[] = [];
     if (typeof req.query.assigneeId === "string" && req.query.assigneeId) {
@@ -80,7 +84,7 @@ router.get(
 
     let scopeFilter: Prisma.TaskWhereInput | undefined;
     if (!isAdmin) {
-      if (isCeo) {
+      if (isCeoOffice) {
         scopeFilter = {
           OR: [
             { assigneeId: user.id },
@@ -127,10 +131,10 @@ const createMeetingFollowUpSchema = z.object({
   dueDate: z.coerce.date().optional().nullable(),
 });
 
-/** CEO/admin: get-or-create Update Meeting Details for a meeting (opens workspace UI). */
+/** CEO Office/admin: get-or-create Update Meeting Details for a meeting (opens workspace UI). */
 router.post(
   "/meeting-follow-up",
-  requireRole(Role.ADMIN, Role.CEO),
+  requireRole(Role.ADMIN, Role.CEO_OFFICE),
   asyncHandler(async (req, res) => {
     const parsed = createMeetingFollowUpSchema.parse(req.body);
     try {
@@ -172,7 +176,7 @@ router.post(
     const parsed = createSchema.parse(req.body);
     const user = req.user!;
     const isAdmin = user.role === Role.ADMIN;
-    const isCeo = user.role === Role.CEO;
+    const isCeoOffice = user.role === Role.CEO_OFFICE;
 
     if (parsed.type === TaskType.UPDATE_MEETING_DETAILS) {
       throw new HttpError(
@@ -182,18 +186,18 @@ router.post(
     }
 
     if (parsed.meetingTiming) {
-      if (!isAdmin && !isCeo) {
-        throw new HttpError(403, "Only a CEO or an elm admin can create CEO tasks.");
+      if (!isAdmin && !isCeoOffice) {
+        throw new HttpError(403, "Only CEO Office or an elm admin can create CEO tasks.");
       }
       if (parsed.type !== TaskType.MEETING_ACTION) {
         throw new HttpError(400, "Meeting timing can only be set on meeting action items.");
       }
-      const ceo = await prisma.user.findFirst({
-        where: { role: Role.CEO },
+      const ceoOffice = await prisma.user.findFirst({
+        where: { role: Role.CEO_OFFICE },
         orderBy: { createdAt: "asc" },
       });
-      if (!ceo) throw new HttpError(400, "No CEO user exists to assign this task.");
-      parsed.assigneeId = ceo.id;
+      if (!ceoOffice) throw new HttpError(400, "No CEO Office user exists to assign this task.");
+      parsed.assigneeId = ceoOffice.id;
     } else if (!parsed.assigneeId) {
       throw new HttpError(400, "Assignee is required.");
     }
@@ -217,16 +221,16 @@ router.post(
       if (!communication) throw new HttpError(404, "Communication not found");
 
       const isParticipant = communication.participants.some((p) => p.id === user.id);
-      if (!isAdmin && !isCeo && !isParticipant) {
+      if (!isAdmin && !isCeoOffice && !isParticipant) {
         throw new HttpError(
           403,
-          "Only participants on this communication, a CEO, or an elm admin, can log action items."
+          "Only participants on this communication, CEO Office, or an elm admin, can log action items."
         );
       }
 
-      // CEO tasks are always assigned to the CEO. Other actions must stay on attendees
-      // unless an admin or CEO is creating them.
-      if (!parsed.meetingTiming && !isCeo && !isAdmin) {
+      // CEO tasks are always assigned to CEO Office. Other actions must stay on attendees
+      // unless an admin or CEO Office is creating them.
+      if (!parsed.meetingTiming && !isCeoOffice && !isAdmin) {
         const assigneeIsParticipant = communication.participants.some((p) => p.id === parsed.assigneeId);
         if (!assigneeIsParticipant) {
           throw new HttpError(400, "The assignee must be a participant on this communication.");
@@ -279,7 +283,7 @@ router.put(
       const canEditFollowUpDue =
         existing.type === TaskType.UPDATE_MEETING_DETAILS &&
         (existing.status === TaskStatus.OPEN || existing.status === TaskStatus.IN_PROGRESS) &&
-        (user.role === Role.CEO || existing.assigneeId === user.id);
+        (user.role === Role.CEO_OFFICE || existing.assigneeId === user.id);
       if (!canEditFollowUpDue || !onlyDueDate) {
         throw new HttpError(403, "Only an elm admin can edit this task.");
       }
@@ -318,10 +322,10 @@ router.patch(
 
     const canManage =
       req.user!.role === Role.ADMIN ||
-      req.user!.role === Role.CEO ||
+      req.user!.role === Role.CEO_OFFICE ||
       existing.assigneeId === req.user!.id;
     if (!canManage) {
-      throw new HttpError(403, "Only the assignee, a CEO, or an elm admin, can update this task's status.");
+      throw new HttpError(403, "Only the assignee, CEO Office, or an elm admin, can update this task's status.");
     }
 
     if (status === TaskStatus.DONE && existing.type === TaskType.MEETING_ACTION) {
@@ -364,10 +368,10 @@ router.post(
 
     const canManage =
       req.user!.role === Role.ADMIN ||
-      req.user!.role === Role.CEO ||
+      req.user!.role === Role.CEO_OFFICE ||
       existing.assigneeId === req.user!.id;
     if (!canManage) {
-      throw new HttpError(403, "Only the assignee, a CEO, or an elm admin, can upload proof for this task.");
+      throw new HttpError(403, "Only the assignee, CEO Office, or an elm admin, can upload proof for this task.");
     }
 
     const files = (req.files as Express.Multer.File[] | undefined) ?? [];
@@ -426,9 +430,9 @@ router.delete(
     if (!task) throw new HttpError(404, "Task not found");
 
     const canManage =
-      isAdminOrCeo(req.user!.role) || task.assigneeId === req.user!.id;
+      isAdminOrCeoOffice(req.user!.role) || task.assigneeId === req.user!.id;
     if (!canManage) {
-      throw new HttpError(403, "Only the assignee, a CEO, or an elm admin, can delete proof for this task.");
+      throw new HttpError(403, "Only the assignee, CEO Office, or an elm admin, can delete proof for this task.");
     }
 
     const attachment = await prisma.taskAttachment.findFirst({
@@ -497,7 +501,7 @@ router.post(
         throw new HttpError(400, "Only Update Meeting Details tasks can save meeting wrap-up.");
       }
       if (code === "FORBIDDEN") {
-        throw new HttpError(403, "Only the assignee, a CEO, or an elm admin, can save this wrap-up.");
+        throw new HttpError(403, "Only the assignee, CEO Office, or an elm admin, can save this wrap-up.");
       }
       if (code === "NOT_A_MEETING") throw new HttpError(400, "This task is not linked to a meeting.");
       if (code === "MINUTES_REQUIRED") {

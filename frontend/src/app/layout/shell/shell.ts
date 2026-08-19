@@ -3,13 +3,13 @@ import { RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
 import { TranslateModule } from '@ngx-translate/core';
 import { AuthService } from '../../core/services/auth.service';
 import { LocaleService } from '../../core/services/locale.service';
+import { PermissionModule, PermissionsService } from '../../core/services/permissions.service';
 
 interface NavItem {
   label: string;
   path: string;
   icon: string;
-  adminOnly?: boolean;
-  ceoOnly?: boolean;
+  module: PermissionModule;
 }
 
 interface NavCategory {
@@ -20,26 +20,28 @@ interface NavCategory {
 const NAV_CATEGORIES: NavCategory[] = [
   {
     label: 'nav.overview',
-    items: [{ label: 'nav.dashboard', path: '/dashboard', icon: 'pi pi-home' }],
+    items: [{ label: 'nav.dashboard', path: '/dashboard', icon: 'pi pi-home', module: 'dashboard' }],
   },
   {
     label: 'nav.customerManagement',
     items: [
-      { label: 'nav.businessEntities', path: '/business-entities', icon: 'pi pi-building' },
-      { label: 'nav.businessEntityGroups', path: '/groups', icon: 'pi pi-sitemap' },
+      { label: 'nav.businessEntities', path: '/business-entities', icon: 'pi pi-building', module: 'businessEntities' },
+      { label: 'nav.businessEntityGroups', path: '/groups', icon: 'pi pi-sitemap', module: 'entityGroups' },
     ],
   },
   {
     label: 'nav.engagement',
     items: [
-      { label: 'nav.communications', path: '/communications', icon: 'pi pi-calendar' },
-      { label: 'nav.tasks', path: '/tasks', icon: 'pi pi-check-square' },
-      { label: 'nav.ceoOffice', path: '/ceo-office', icon: 'pi pi-inbox', ceoOnly: true },
+      { label: 'nav.communications', path: '/communications', icon: 'pi pi-calendar', module: 'communications' },
+      { label: 'nav.tasks', path: '/tasks', icon: 'pi pi-check-square', module: 'tasks' },
+      { label: 'nav.ceoOffice', path: '/ceo-office', icon: 'pi pi-inbox', module: 'ceoOfficeInbox' },
     ],
   },
   {
     label: 'nav.administration',
-    items: [{ label: 'nav.classificationSettings', path: '/tiers', icon: 'pi pi-th-large', adminOnly: true }],
+    items: [
+      { label: 'nav.classificationSettings', path: '/tiers', icon: 'pi pi-th-large', module: 'classificationSettings' },
+    ],
   },
 ];
 
@@ -52,15 +54,12 @@ const NAV_CATEGORIES: NavCategory[] = [
 export class Shell {
   readonly navCategories = NAV_CATEGORIES;
   readonly locale = inject(LocaleService);
+  private readonly permissions = inject(PermissionsService);
 
   constructor(readonly auth: AuthService) {}
 
   visibleItems(items: NavItem[]): NavItem[] {
-    return items.filter((item) => {
-      if (item.adminOnly && !this.auth.isAdmin()) return false;
-      if (item.ceoOnly && !this.auth.isCeo()) return false;
-      return true;
-    });
+    return items.filter((item) => this.permissions.canView(item.module));
   }
 
   toggleLanguage(): void {

@@ -9,6 +9,7 @@ import { UsersService } from '../../core/services/users.service';
 import { BusinessEntitiesService } from '../../core/services/business-entities.service';
 import { GroupsService } from '../../core/services/groups.service';
 import { AuthService } from '../../core/services/auth.service';
+import { PermissionsService } from '../../core/services/permissions.service';
 import { LocaleService } from '../../core/services/locale.service';
 import {
   Communication,
@@ -78,6 +79,7 @@ export class Communications implements OnInit {
   private readonly groupsService = inject(GroupsService);
   private readonly route = inject(ActivatedRoute);
   readonly auth = inject(AuthService);
+  readonly permissions = inject(PermissionsService);
   readonly locale = inject(LocaleService);
 
   readonly communications = signal<Communication[]>([]);
@@ -342,7 +344,7 @@ export class Communications implements OnInit {
   }
 
   canUpdateStatus(communication: Communication): boolean {
-    if (this.auth.isAdmin() || this.auth.isCeo()) return true;
+    if (this.auth.isAdmin()) return true;
     const currentUserId = this.auth.currentUser()?.id;
     return communication.participants.some((p) => p.id === currentUserId);
   }

@@ -6,8 +6,12 @@ import {
   CommunicationType,
   MeetingMessageTrigger,
   MeetingMode,
+  MessageDepartment,
   MilestoneKind,
   Role,
+  TaskActionType,
+  TaskMeetingTiming,
+  TaskType,
 } from "@prisma/client";
 import { prisma } from "../../lib/prisma";
 import { asyncHandler } from "../../middleware/asyncHandler";
@@ -86,6 +90,13 @@ const createSchema = z.object({
   participantIds: z.array(z.string().min(1)).min(1),
   entityAttendeeIds: z.array(z.string().min(1)).optional(),
   coordinatorId: z.string().min(1).optional().nullable(),
+  // One-off before/after meeting message tasks, created alongside a new meeting only.
+  beforeMessage: z.string().optional().nullable(),
+  beforeMessageDepartment: z.nativeEnum(MessageDepartment).optional().nullable(),
+  afterMessage: z.string().optional().nullable(),
+  afterMessageDepartment: z.nativeEnum(MessageDepartment).optional().nullable(),
+  // One-off "who sends this" task, created alongside a new plain message only.
+  messageSenderDepartment: z.nativeEnum(MessageDepartment).optional().nullable(),
 });
 
 interface MeetingFields {
@@ -165,6 +176,118 @@ function assertMeetingDuration(
     throw new HttpError(400, "Meetings need a duration");
   }
   return durationMinutes;
+}
+
+// --- Before/after message tasks ---------------------------------------------
+// Optional one-off tasks entered on the schedule form: a message body plus which
+// department sends it. Created directly as MEETING_ACTION tasks (bypassing the
+// /tasks endpoint's own rules) and assigned to whoever scheduled the meeting,
+// since the department itself has no user account to assign to.
+
+const DEPARTMENT_LABELS: Record<MessageDepartment, string> = {
+  [MessageDepartment.GOVERNMENT_PRODUCTS]: "Government Products",
+  [MessageDepartment.INTEGRATED_SOLUTION]: "Integrated Solution",
+  [MessageDepartment.MARKETING]: "Marketing",
+  [MessageDepartment.CEO_OFFICE]: "CEO Office",
+};
+
+function buildDepartmentMessageTitle(timing: TaskMeetingTiming, department: MessageDepartment): string {
+  const when = timing === TaskMeetingTiming.BEFORE ? "before meeting" : "after meeting";
+  return `Message – ${DEPARTMENT_LABELS[department]} (${when})`;
+}
+
+/** A message and its sender department must be provided together, or not at all. */
+function assertMessagePairing(
+  type: CommunicationType,
+  label: "before" | "after",
+  message: string | null | undefined,
+  department: MessageDepartment | null | undefined
+): void {
+  if (type !== CommunicationType.MEETING) return;
+  const hasMessage = !!message?.trim();
+  const hasDepartment = !!department;
+  if (hasMessage !== hasDepartment) {
+    throw new HttpError(
+      400,
+      label === "before"
+        ? "Enter both the before-meeting message and who will send it."
+        : "Enter both the after-meeting message and who will send it."
+    );
+  }
+}
+
+interface DepartmentMessageInput {
+  beforeMessage?: string | null;
+  beforeMessageDepartment?: MessageDepartment | null;
+  afterMessage?: string | null;
+  afterMessageDepartment?: MessageDepartment | null;
+}
+
+async function createDepartmentMessageTasks(
+  communication: { id: string; businessEntityId: string | null },
+  creatorId: string,
+  input: DepartmentMessageInput
+): Promise<void> {
+  const jobs: Promise<unknown>[] = [];
+  if (input.beforeMessage?.trim() && input.beforeMessageDepartment) {
+    jobs.push(
+      prisma.task.create({
+        data: {
+          type: TaskType.MEETING_ACTION,
+          actionType: TaskActionType.MESSAGE,
+          meetingTiming: TaskMeetingTiming.BEFORE,
+          department: input.beforeMessageDepartment,
+          title: buildDepartmentMessageTitle(TaskMeetingTiming.BEFORE, input.beforeMessageDepartment),
+          description: input.beforeMessage.trim(),
+          assigneeId: creatorId,
+          createdById: creatorId,
+          businessEntityId: communication.businessEntityId,
+          communicationId: communication.id,
+        },
+      })
+    );
+  }
+  if (input.afterMessage?.trim() && input.afterMessageDepartment) {
+    jobs.push(
+      prisma.task.create({
+        data: {
+          type: TaskType.MEETING_ACTION,
+          actionType: TaskActionType.MESSAGE,
+          meetingTiming: TaskMeetingTiming.AFTER,
+          department: input.afterMessageDepartment,
+          title: buildDepartmentMessageTitle(TaskMeetingTiming.AFTER, input.afterMessageDepartment),
+          description: input.afterMessage.trim(),
+          assigneeId: creatorId,
+          createdById: creatorId,
+          businessEntityId: communication.businessEntityId,
+          communicationId: communication.id,
+        },
+      })
+    );
+  }
+  if (jobs.length > 0) await Promise.all(jobs);
+}
+
+/** Same idea as the meeting before/after tasks above, but for a single plain message. */
+async function createMessageSenderTask(
+  communication: { id: string; businessEntityId: string | null; notes: string | null },
+  creatorId: string,
+  department: MessageDepartment | null | undefined
+): Promise<void> {
+  if (!department) return;
+  await prisma.task.create({
+    data: {
+      type: TaskType.MEETING_ACTION,
+      actionType: TaskActionType.MESSAGE,
+      department,
+      title: `Message – ${DEPARTMENT_LABELS[department]}`,
+      description: communication.notes,
+      assigneeId: creatorId,
+      createdById: creatorId,
+      businessEntityId: communication.businessEntityId,
+      communicationId: communication.id,
+    },
+  });
 }
 
 // --- Before/after meeting messages ------------------------------------------
@@ -253,9 +376,25 @@ export async function generateAfterMessage(communicationId: string): Promise<voi
 
 router.post(
   "/",
-  requireRole(Role.ADMIN, Role.CEO),
+  requireRole(Role.ADMIN, Role.CEO_OFFICE),
   asyncHandler(async (req, res) => {
-    const { participantIds, entityAttendeeIds, coordinatorId, ...rest } = createSchema.parse(req.body);
+    const {
+      participantIds,
+      entityAttendeeIds,
+      coordinatorId,
+      beforeMessage,
+      beforeMessageDepartment,
+      afterMessage,
+      afterMessageDepartment,
+      messageSenderDepartment,
+      ...rest
+    } = createSchema.parse(req.body);
+    // CEO Office can only create meetings, per its "Can create meetings" permission.
+    if (req.user!.role === Role.CEO_OFFICE && rest.type !== CommunicationType.MEETING) {
+      throw new HttpError(403, "CEO Office can only create meetings");
+    }
+    assertMessagePairing(rest.type, "before", beforeMessage, beforeMessageDepartment);
+    assertMessagePairing(rest.type, "after", afterMessage, afterMessageDepartment);
     await assertBusinessEntityExists(rest.businessEntityId);
     const attendeeIds = unique(entityAttendeeIds ?? []);
     await assertEntityAttendees(rest.businessEntityId, attendeeIds);
@@ -275,6 +414,15 @@ router.post(
       include: communicationInclude,
     });
     await generateBeforeMessage(communication.id);
+    await createDepartmentMessageTasks(communication, req.user!.id, {
+      beforeMessage,
+      beforeMessageDepartment,
+      afterMessage,
+      afterMessageDepartment,
+    });
+    if (communication.type === CommunicationType.MESSAGE) {
+      await createMessageSenderTask(communication, req.user!.id, messageSenderDepartment);
+    }
     try {
       await ensureFollowUpForNewMeeting(communication);
     } catch (err) {
@@ -306,7 +454,7 @@ const updateSchema = z.object({
 
 router.put(
   "/:id",
-  requireRole(Role.ADMIN, Role.CEO),
+  requireRole(Role.ADMIN),
   asyncHandler(async (req, res) => {
     const communicationId = param(req, "id");
     const { participantIds, entityAttendeeIds, coordinatorId, ...rest } = updateSchema.parse(req.body);
@@ -415,12 +563,11 @@ router.patch(
     if (!communication) throw new HttpError(404, "Communication not found");
 
     const isAdmin = req.user!.role === Role.ADMIN;
-    const isCeo = req.user!.role === Role.CEO;
     const isParticipant = communication.participants.some((p) => p.id === req.user!.id);
-    if (!isAdmin && !isCeo && !isParticipant) {
+    if (!isAdmin && !isParticipant) {
       throw new HttpError(
         403,
-        "Only participants on this communication, a CEO, or an elm admin, can change its status."
+        "Only participants on this communication or an elm admin can change its status."
       );
     }
 
@@ -443,7 +590,7 @@ const copySchema = z.object({
 
 router.post(
   "/:id/copy",
-  requireRole(Role.ADMIN, Role.CEO),
+  requireRole(Role.ADMIN, Role.CEO_OFFICE),
   asyncHandler(async (req, res) => {
     const sourceId = param(req, "id");
     const { scheduledAt } = copySchema.parse(req.body);
@@ -534,7 +681,7 @@ router.get(
 
 router.post(
   "/:id/attachments",
-  requireRole(Role.ADMIN, Role.CEO),
+  requireRole(Role.ADMIN, Role.CEO_OFFICE),
   (req, res, next) => {
     attachmentUpload(req, res, (err: unknown) => {
       if (err) return next(new HttpError(400, err instanceof Error ? err.message : "Upload failed"));
@@ -591,7 +738,7 @@ router.get(
 
 router.delete(
   "/:id/attachments/:attachmentId",
-  requireRole(Role.ADMIN, Role.CEO),
+  requireRole(Role.ADMIN),
   asyncHandler(async (req, res) => {
     const communicationId = param(req, "id");
     const attachment = await prisma.communicationAttachment.findFirst({
@@ -644,10 +791,9 @@ router.put(
     }
 
     const isAdmin = req.user!.role === Role.ADMIN;
-    const isCeo = req.user!.role === Role.CEO;
     const isParticipant = communication.participants.some((p) => p.id === req.user!.id);
-    if (!isAdmin && !isCeo && !isParticipant) {
-      throw new HttpError(403, "Only participants on this meeting, a CEO, or an elm admin, can add minutes.");
+    if (!isAdmin && !isParticipant) {
+      throw new HttpError(403, "Only participants on this meeting or an elm admin can add minutes.");
     }
 
     const minute = await prisma.meetingMinute.upsert({

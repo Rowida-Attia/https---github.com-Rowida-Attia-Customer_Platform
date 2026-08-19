@@ -388,7 +388,7 @@ export async function completeMeetingFollowUp(params: CompleteFollowUpInput) {
 
   const canManage =
     params.actorRole === Role.ADMIN ||
-    params.actorRole === Role.CEO ||
+    params.actorRole === Role.CEO_OFFICE ||
     task.assigneeId === params.actorId;
   if (!canManage) throw new Error("FORBIDDEN");
 
@@ -404,7 +404,7 @@ export async function completeMeetingFollowUp(params: CompleteFollowUpInput) {
   const participantIds = new Set(communication.participants.map((p) => p.id));
   for (const action of params.actions) {
     if (!action.title.trim()) throw new Error("ACTION_TITLE_REQUIRED");
-    if (params.actorRole !== Role.ADMIN && params.actorRole !== Role.CEO) {
+    if (params.actorRole !== Role.ADMIN && params.actorRole !== Role.CEO_OFFICE) {
       if (!participantIds.has(action.assigneeId)) throw new Error("ASSIGNEE_NOT_PARTICIPANT");
     }
   }

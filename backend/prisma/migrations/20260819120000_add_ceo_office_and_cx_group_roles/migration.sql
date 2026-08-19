@@ -1,0 +1,4 @@
+-- Adds CEO_OFFICE and CUSTOMER_EXPERIENCE_GROUP to the Role enum.
+-- SQLite stores enum columns as plain TEXT with no CHECK constraint (see the
+-- `role` column on `User`), so no column/table change is required here — this
+-- migration exists purely to record the schema change in migration history.

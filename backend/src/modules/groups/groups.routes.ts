@@ -1,11 +1,12 @@
 import { Router } from "express";
 import { z } from "zod";
-import { Prisma, Role } from "@prisma/client";
+import { Prisma } from "@prisma/client";
 import { prisma } from "../../lib/prisma";
 import { asyncHandler } from "../../middleware/asyncHandler";
-import { authenticate, requireRole } from "../../middleware/auth";
+import { authenticate } from "../../middleware/auth";
 import { HttpError } from "../../middleware/errorHandler";
 import { param } from "../../utils/params";
+import { requirePermission } from "../../utils/permissions";
 
 function isNotFoundError(err: unknown): boolean {
   return err instanceof Prisma.PrismaClientKnownRequestError && err.code === "P2025";
@@ -60,7 +61,7 @@ const updateGroupSchema = groupSchema.partial().extend({
 
 router.post(
   "/",
-  requireRole(Role.ADMIN),
+  requirePermission("entityGroups", "edit"),
   asyncHandler(async (req, res) => {
     const { memberIds, businessEntityIds, ...data } = createGroupSchema.parse(req.body);
     const group = await prisma.group.create({
@@ -79,7 +80,7 @@ router.post(
 
 router.put(
   "/:id",
-  requireRole(Role.ADMIN),
+  requirePermission("entityGroups", "edit"),
   asyncHandler(async (req, res) => {
     const { memberIds, businessEntityIds, ...data } = updateGroupSchema.parse(req.body);
     try {
@@ -106,7 +107,7 @@ router.put(
 
 router.delete(
   "/:id",
-  requireRole(Role.ADMIN),
+  requirePermission("entityGroups", "edit"),
   asyncHandler(async (req, res) => {
     try {
       await prisma.group.delete({ where: { id: param(req, "id") } });
@@ -122,7 +123,7 @@ const memberSchema = z.object({ userId: z.string().min(1) });
 
 router.post(
   "/:id/members",
-  requireRole(Role.ADMIN),
+  requirePermission("entityGroups", "edit"),
   asyncHandler(async (req, res) => {
     const { userId } = memberSchema.parse(req.body);
     try {
@@ -141,7 +142,7 @@ router.post(
 
 router.delete(
   "/:id/members/:userId",
-  requireRole(Role.ADMIN),
+  requirePermission("entityGroups", "edit"),
   asyncHandler(async (req, res) => {
     try {
       const group = await prisma.group.update({

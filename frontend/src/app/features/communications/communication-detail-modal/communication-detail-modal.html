@@ -96,7 +96,7 @@
             <i class="pi pi-external-link" aria-hidden="true"></i>
           </a>
         </section>
-      } @else if (c.location) {
+      } @else if (c.location && !simplifiedMeeting) {
         <section class="detail-section">
           <h4 class="detail-section__title">
             <i class="pi pi-map-marker" aria-hidden="true"></i>
@@ -252,6 +252,9 @@
                       @if (task.actionType) {
                         <span class="badge">{{ 'presentation.taskActionType.' + task.actionType | translate }}</span>
                       }
+                      @if (task.department) {
+                        <span class="badge badge--entity">{{ 'presentation.messageDepartment.' + task.department | translate }}</span>
+                      }
                       <span class="status-badge" [class]="'status-' + task.status.toLowerCase()">{{
                         'presentation.taskStatus.' + task.status | translate
                       }}</span>
@@ -284,35 +287,37 @@
       </div>
     }
 
-    <section class="detail-section">
-      <h4 class="detail-section__title">
-        <i class="pi pi-users" aria-hidden="true"></i>
-        {{ 'communications.detail.elmAttendees' | translate }}
-        <span class="detail-count">{{ c.participants.length }}</span>
-      </h4>
-      @if (c.participants.length > 0) {
-        <div class="attendee-cards">
-          @for (p of c.participants; track p.id) {
-            <div class="attendee-card">
-              <span class="avatar" [style.background]="memberAvatar(p.id).bg" [style.color]="memberAvatar(p.id).color">
-                {{ getInitials(p.name) }}
-              </span>
-              <div class="attendee-card__body">
-                <div class="attendee-card__head">
-                  <span class="attendee-card__name">{{ p.name }}</span>
-                  <span class="badge">{{ roleLabel(p.role) | translate }}</span>
+    @if (!simplifiedMeeting) {
+      <section class="detail-section">
+        <h4 class="detail-section__title">
+          <i class="pi pi-users" aria-hidden="true"></i>
+          {{ 'communications.detail.elmAttendees' | translate }}
+          <span class="detail-count">{{ c.participants.length }}</span>
+        </h4>
+        @if (c.participants.length > 0) {
+          <div class="attendee-cards">
+            @for (p of c.participants; track p.id) {
+              <div class="attendee-card">
+                <span class="avatar" [style.background]="memberAvatar(p.id).bg" [style.color]="memberAvatar(p.id).color">
+                  {{ getInitials(p.name) }}
+                </span>
+                <div class="attendee-card__body">
+                  <div class="attendee-card__head">
+                    <span class="attendee-card__name">{{ p.name }}</span>
+                    <span class="badge">{{ roleLabel(p.role) | translate }}</span>
+                  </div>
+                  @if (p.email) {
+                    <span class="entity-meta"><i class="pi pi-envelope" aria-hidden="true"></i>{{ p.email }}</span>
+                  }
                 </div>
-                @if (p.email) {
-                  <span class="entity-meta"><i class="pi pi-envelope" aria-hidden="true"></i>{{ p.email }}</span>
-                }
               </div>
-            </div>
-          }
-        </div>
-      } @else {
-        <p class="detail-hint">{{ 'communications.detail.noElmAttendees' | translate }}</p>
-      }
-    </section>
+            }
+          </div>
+        } @else {
+          <p class="detail-hint">{{ 'communications.detail.noElmAttendees' | translate }}</p>
+        }
+      </section>
+    }
 
     @if (!simplifiedMeeting) {
     @let entityAttendees = c.entityAttendees ?? [];

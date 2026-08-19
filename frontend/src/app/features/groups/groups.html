@@ -4,7 +4,7 @@
       <h1>{{ 'groups.list.title' | translate }}</h1>
       <p class="page-subtitle">{{ 'groups.list.subtitle' | translate }}</p>
     </div>
-    @if (auth.isAdmin()) {
+    @if (permissions.canEdit('entityGroups')) {
       <div class="header-actions">
         <button type="button" class="btn" (click)="openCreate()">
           <i class="pi pi-plus" aria-hidden="true"></i>
@@ -42,7 +42,7 @@
         @if (searchTerm()) {
           <p class="empty-panel__title">{{ 'groups.list.emptySearchTitle' | translate: { term: searchTerm() } }}</p>
           <p class="empty-panel__hint">{{ 'groups.list.emptySearchHint' | translate }}</p>
-        } @else if (auth.isAdmin()) {
+        } @else if (permissions.canEdit('entityGroups')) {
           <p class="empty-panel__title">{{ 'groups.list.emptyAdminTitle' | translate }}</p>
           <p class="empty-panel__hint">{{ 'groups.list.emptyAdminHint' | translate }}</p>
           <button type="button" class="btn" (click)="openCreate()">
@@ -86,7 +86,7 @@
               <th>{{ 'groups.list.columns.description' | translate }}</th>
               <th>{{ 'groups.list.columns.members' | translate }}</th>
               <th>{{ 'groups.list.columns.businessEntities' | translate }}</th>
-              @if (auth.isAdmin()) {
+              @if (permissions.canEdit('entityGroups')) {
                 <th class="actions">{{ 'groups.list.columns.actions' | translate }}</th>
               }
             </tr>
@@ -129,7 +129,7 @@
                     {{ group.businessEntities.length }}
                   </button>
                 </td>
-                @if (auth.isAdmin()) {
+                @if (permissions.canEdit('entityGroups')) {
                   <td class="actions">
                     <div class="actions-inner">
                       <button

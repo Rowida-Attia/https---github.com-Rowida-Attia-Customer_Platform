@@ -1,6 +1,6 @@
 import { Router } from "express";
 import { z } from "zod";
-import { AuditAction, Role } from "@prisma/client";
+import { AuditAction } from "@prisma/client";
 import { prisma } from "../../lib/prisma";
 import { asyncHandler } from "../../middleware/asyncHandler";
 import { authenticate } from "../../middleware/auth";
@@ -18,13 +18,12 @@ router.patch(
   "/:id",
   asyncHandler(async (req, res) => {
     const { data } = dataSchema.parse(req.body);
-    const isAdmin = req.user!.role === Role.ADMIN;
 
     const entityId = param(req, "id");
     const existing = await prisma.businessEntity.findUnique({ where: { id: entityId } });
     if (!existing) throw new HttpError(404, "Business entity not found");
 
-    await assertCanEditBusinessEntity(req.user!.id, isAdmin, entityId);
+    await assertCanEditBusinessEntity(req.user!.id, req.user!.role, entityId);
 
     const entity = await prisma.businessEntity.update({
       where: { id: entityId },

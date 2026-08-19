@@ -20,28 +20,6 @@
     </p>
   }
 
-  @if (!editing && meetingsForCopy.length > 0) {
-    <div class="form-field copy-from-picker">
-      <label for="copy-from-meeting">{{ 'communications.copy.pickerLabel' | translate }}</label>
-      <select
-        id="copy-from-meeting"
-        [(ngModel)]="copySourceId"
-        [ngModelOptions]="{ standalone: true }"
-        (ngModelChange)="onCopySourcePicked()"
-      >
-        <option value="">{{ 'communications.copy.pickerPlaceholder' | translate }}</option>
-        @for (m of meetingsForCopy; track m.id) {
-          <option [value]="m.id">
-            {{ meetingCopyLabel(m) || ('communications.copy.meetingFallback' | translate) }}
-            ·
-            {{ m.scheduledAt | date: 'mediumDate' }}
-          </option>
-        }
-      </select>
-      <p class="detail-hint">{{ 'communications.copy.pickerHint' | translate }}</p>
-    </div>
-  }
-
   <form id="communication-form" [formGroup]="form" (ngSubmit)="save()">
     <section class="form-section">
       <h4 class="form-section__title">
@@ -151,6 +129,62 @@
             [hint]="'communications.form.agendaEditorHint' | translate"
           />
         </div>
+
+        @if (!editing) {
+          <div class="form-row">
+            <div class="form-field">
+              <label for="beforeMessage">{{ 'communications.form.beforeMeetingMessage' | translate }}</label>
+              <textarea
+                id="beforeMessage"
+                formControlName="beforeMessage"
+                rows="2"
+                [placeholder]="'communications.form.beforeMeetingMessagePlaceholder' | translate"
+              ></textarea>
+              @if (form.controls.beforeMessage.touched && form.controls.beforeMessage.invalid) {
+                <p class="field-error field-error--tight">{{ 'communications.form.messageRequired' | translate }}</p>
+              }
+            </div>
+            <div class="form-field">
+              <label for="beforeMessageDepartment">{{ 'communications.form.beforeMessageSender' | translate }}</label>
+              <select id="beforeMessageDepartment" formControlName="beforeMessageDepartment">
+                <option [ngValue]="null">{{ 'communications.form.selectSender' | translate }}</option>
+                @for (dept of messageDepartments; track dept) {
+                  <option [ngValue]="dept">{{ departmentLabel(dept) | translate }}</option>
+                }
+              </select>
+              @if (form.controls.beforeMessageDepartment.touched && form.controls.beforeMessageDepartment.invalid) {
+                <p class="field-error field-error--tight">{{ 'communications.form.senderRequired' | translate }}</p>
+              }
+            </div>
+          </div>
+
+          <div class="form-row">
+            <div class="form-field">
+              <label for="afterMessage">{{ 'communications.form.afterMeetingMessage' | translate }}</label>
+              <textarea
+                id="afterMessage"
+                formControlName="afterMessage"
+                rows="2"
+                [placeholder]="'communications.form.afterMeetingMessagePlaceholder' | translate"
+              ></textarea>
+              @if (form.controls.afterMessage.touched && form.controls.afterMessage.invalid) {
+                <p class="field-error field-error--tight">{{ 'communications.form.messageRequired' | translate }}</p>
+              }
+            </div>
+            <div class="form-field">
+              <label for="afterMessageDepartment">{{ 'communications.form.afterMessageSender' | translate }}</label>
+              <select id="afterMessageDepartment" formControlName="afterMessageDepartment">
+                <option [ngValue]="null">{{ 'communications.form.selectSender' | translate }}</option>
+                @for (dept of messageDepartments; track dept) {
+                  <option [ngValue]="dept">{{ departmentLabel(dept) | translate }}</option>
+                }
+              </select>
+              @if (form.controls.afterMessageDepartment.touched && form.controls.afterMessageDepartment.invalid) {
+                <p class="field-error field-error--tight">{{ 'communications.form.senderRequired' | translate }}</p>
+              }
+            </div>
+          </div>
+        }
       }
 
       @if (isMessage) {
@@ -169,6 +203,18 @@
             <p class="field-error field-error--tight">{{ 'communications.form.messageRequired' | translate }}</p>
           }
         </div>
+
+        @if (!editing) {
+          <div class="form-field">
+            <label for="messageSenderDepartment">{{ 'communications.form.messageSender' | translate }}</label>
+            <select id="messageSenderDepartment" formControlName="messageSenderDepartment">
+              <option [ngValue]="null">{{ 'communications.form.selectSender' | translate }}</option>
+              @for (dept of messageDepartments; track dept) {
+                <option [ngValue]="dept">{{ departmentLabel(dept) | translate }}</option>
+              }
+            </select>
+          </div>
+        }
       }
 
       <div class="form-row">

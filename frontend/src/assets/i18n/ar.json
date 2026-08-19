@@ -40,7 +40,6 @@
       "endUsers": "المستخدمون النهائيون",
       "tiersConfigured": "الفئات المُعدّة",
       "totalCustomers": "إجمالي الجهات",
-      "allCustomers": "جميع الجهات",
       "totalPartners": "إجمالي الشركاء",
       "totalClients": "إجمالي العملاء",
       "totalEndUsers": "إجمالي المستخدمين النهائيين"
@@ -309,6 +308,12 @@
       "MEETING": "اجتماع",
       "OTHER": "أخرى"
     },
+    "messageDepartment": {
+      "GOVERNMENT_PRODUCTS": "المنتجات الحكومية",
+      "INTEGRATED_SOLUTION": "الحل المتكامل",
+      "MARKETING": "التسويق",
+      "CEO_OFFICE": "مكتب الرئيس التنفيذي"
+    },
     "metricLabels": {
       "totalRevenue": "الإيرادات المالية",
       "successfulOpportunityRate": "معدل نجاح الفرص",
@@ -363,7 +368,9 @@
     "role": {
       "admin": "مسؤول",
       "member": "عضو",
-      "ceo": "الرئيس التنفيذي"
+      "ceo": "الرئيس التنفيذي",
+      "ceo_office": "مكتب الرئيس التنفيذي",
+      "customer_experience_group": "فريق تجربة العميل"
     },
     "weekdayShort": {
       "sun": "أحد",
@@ -497,39 +504,28 @@
         "assignedOwner": "معيّن",
         "noOwnerAssigned": "لا يوجد مالك معيّن",
         "keyContact": "متخذ القرار الرئيسي",
+        "keyDecisionMakerMeta": "متخذ القرار الرئيسي",
         "noPrimaryContact": "لا توجد جهة اتصال رئيسية",
         "addAttendeeBelow": "أضف جهة اتصال أدناه"
       },
       "engagement": {
         "title": "تفاعل المنتجات",
-        "emptyProducts": "لا توجد ملاحظات تفاعل منتجات بعد.",
-        "activeCount": "{{count}} نشط",
-        "blockedCount": "{{count}} محظور"
+        "emptyProducts": "لا توجد ملاحظات تفاعل منتجات بعد."
       },
       "narrative": {
         "keyAchievements": "أبرز الإنجازات",
         "emptyAchievements": "لم يتم تسجيل أي إنجازات بعد.",
-        "statusStrongProgress": "تقدم قوي",
-        "statusNeedsUpdate": "بحاجة إلى تحديث",
         "challenges": "التحديات",
         "emptyChallenges": "لم يتم تسجيل أي تحديات بعد.",
-        "statusNeedsAttention": "بحاجة إلى انتباه",
-        "statusClear": "لا توجد مشكلات",
         "growth": "فرص النمو",
         "emptyGrowth": "لم يتم تسجيل أي فرص نمو بعد.",
-        "statusHighPotential": "إمكانات عالية",
-        "statusOpenOpportunities": "مفتوح للفرص",
         "experience": "تجربة العميل",
         "satisfactionScore": "درجة الرضا:",
         "notReported": "غير مسجلة",
         "outOf100": " / 100",
         "emptyExperience": "لم يتم تسجيل أي ملاحظات حول التجربة بعد.",
-        "statusScoreCaptured": "تم تسجيل الدرجة",
-        "statusDataNeeded": "بيانات مطلوبة",
         "cadence": "وتيرة الاجتماعات",
         "emptyCadence": "لم يتم تسجيل أي ملاحظات حول الوتيرة بعد.",
-        "statusOnTrack": "على المسار الصحيح",
-        "statusSetCadence": "حدد وتيرة",
         "editAria": "تعديل قسم {{key}}",
         "editorPlaceholder": "ابدأ الكتابة...",
         "editorHint": "استخدم **غامق**، وأسطر نقطية تبدأ بـ -، وأيقونات الألوان أعلاه لتنسيق هذا القسم.",
@@ -863,6 +859,15 @@
       "locationRequired": "يُرجى إدخال الموقع.",
       "meetingAgenda": "أجندة الاجتماع",
       "agendaPlaceholder": "النقاط الرئيسية للمناقشة...",
+      "beforeMeetingMessage": "رسالة قبل الاجتماع",
+      "beforeMeetingMessagePlaceholder": "الرسالة التي سيتم إرسالها قبل الاجتماع...",
+      "beforeMessageSender": "مُرسل الرسالة قبل الاجتماع",
+      "afterMeetingMessage": "رسالة بعد الاجتماع",
+      "afterMeetingMessagePlaceholder": "الرسالة التي سيتم إرسالها بعد الاجتماع...",
+      "afterMessageSender": "مُرسل الرسالة بعد الاجتماع",
+      "selectSender": "اختر من سيرسلها",
+      "senderRequired": "يُرجى اختيار من سيرسل هذه الرسالة.",
+      "messageSender": "مُرسل الرسالة",
       "message": "الرسالة",
       "messagePlaceholder": "اكتب نص الرسالة...",
       "messageRequired": "يُرجى إدخال نص الرسالة.",

@@ -45,7 +45,7 @@ export class TaskFormModal implements OnInit {
   @Output() closed = new EventEmitter<void>();
   @Output() saved = new EventEmitter<Task>();
   @Output() drafted = new EventEmitter<MeetingActionDraft>();
-  /** Emitted when CEO/admin starts Update Meeting Details; parent should open the workspace modal. */
+  /** Emitted when CEO Office/admin starts Update Meeting Details; parent should open the workspace modal. */
   @Output() meetingFollowUpCreated = new EventEmitter<CeoInboxTask>();
 
   private readonly fb = inject(FormBuilder);
@@ -96,7 +96,7 @@ export class TaskFormModal implements OnInit {
   /**
    * Data-update assignees: any user.
    * Meeting-action create: ELM attendees of the selected meeting only.
-   * Edit / other: CEO/admin may assign any user; otherwise participants.
+   * Edit / other: CEO Office/admin may assign any user; otherwise participants.
    */
   readonly assigneeOptions = computed(() => {
     if (this.typeDraft() === 'DATA_UPDATE') return this.users();
@@ -107,13 +107,13 @@ export class TaskFormModal implements OnInit {
         email: p.email,
       })) as User[];
     }
-    if (this.auth.isAdmin() || this.auth.isCeo()) return this.users();
+    if (this.auth.isAdmin() || this.auth.isCeoOffice()) return this.users();
     const comm = this.selectedCommunication();
     return comm ? this.users().filter((u) => comm.participants.some((p) => p.id === u.id)) : [];
   });
 
   readonly canCreateDataUpdate = computed(() => this.auth.isAdmin());
-  readonly canCreateMeetingFollowUp = computed(() => this.auth.isAdmin() || this.auth.isCeo());
+  readonly canCreateMeetingFollowUp = computed(() => this.auth.isAdmin() || this.auth.isCeoOffice());
 
   readonly meetingOptions = computed(() => {
     let list = this.communications().filter((c) => c.type === 'MEETING');

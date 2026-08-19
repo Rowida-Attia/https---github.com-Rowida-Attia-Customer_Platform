@@ -4,7 +4,7 @@
       <h1>{{ 'entities.list.title' | translate }}</h1>
       <p class="page-subtitle">{{ 'entities.list.subtitle' | translate }}</p>
     </div>
-    @if (auth.isAdmin()) {
+    @if (permissions.canCreate('businessEntities')) {
       <div class="header-actions">
         <button type="button" class="btn btn-secondary" (click)="openBulkAssignGroup()" [disabled]="loading() || filteredEntities().length === 0">
           <i class="pi pi-users" aria-hidden="true"></i>
@@ -133,7 +133,7 @@
         } @else {
           <p class="empty-panel__title">{{ 'entities.list.emptyTitle' | translate }}</p>
           <p class="empty-panel__hint">{{ 'entities.list.emptyHint' | translate }}</p>
-          @if (auth.isAdmin()) {
+          @if (permissions.canCreate('businessEntities')) {
             <button type="button" class="btn" (click)="openCreate()">
               <i class="pi pi-plus" aria-hidden="true"></i>
               {{ 'entities.list.add' | translate }}
@@ -212,10 +212,12 @@
                         <i class="pi pi-pencil" aria-hidden="true"></i>
                       </button>
                     }
-                    @if (auth.isAdmin()) {
+                    @if (permissions.canCreate('businessEntities')) {
                       <button type="button" class="btn-circle btn-circle--success" (click)="openAssignGroupForEntity(entity)" [attr.aria-label]="'entities.list.aria.assignToGroup' | translate" [title]="'entities.list.assignToGroup' | translate">
                         <i class="pi pi-users" aria-hidden="true"></i>
                       </button>
+                    }
+                    @if (permissions.canDelete('businessEntities')) {
                       <button type="button" class="btn-circle btn-circle--danger" (click)="askDeleteEntity(entity)" [attr.aria-label]="'entities.list.aria.delete' | translate" [title]="'common.delete' | translate">
                         <i class="pi pi-trash" aria-hidden="true"></i>
                       </button>
@@ -333,10 +335,12 @@
                   <i class="pi pi-pencil" aria-hidden="true"></i>
                 </button>
               }
-              @if (auth.isAdmin()) {
+              @if (permissions.canCreate('businessEntities')) {
                 <button type="button" class="btn-circle btn-circle--success" (click)="openAssignGroupForEntity(entity)" [attr.aria-label]="'entities.list.aria.assignToGroup' | translate" [title]="'entities.list.assignToGroup' | translate">
                   <i class="pi pi-users" aria-hidden="true"></i>
                 </button>
+              }
+              @if (permissions.canDelete('businessEntities')) {
                 <button type="button" class="btn-circle btn-circle--danger" (click)="askDeleteEntity(entity)" [attr.aria-label]="'entities.list.aria.delete' | translate" [title]="'common.delete' | translate">
                   <i class="pi pi-trash" aria-hidden="true"></i>
                 </button>

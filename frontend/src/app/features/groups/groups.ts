@@ -3,6 +3,7 @@ import { FormsModule } from '@angular/forms';
 import { TranslateModule, TranslateService } from '@ngx-translate/core';
 import { GroupsService } from '../../core/services/groups.service';
 import { AuthService } from '../../core/services/auth.service';
+import { PermissionsService } from '../../core/services/permissions.service';
 import { LocaleService } from '../../core/services/locale.service';
 import { Group } from '../../core/models/group.model';
 import { GroupCreateModal } from './group-create-modal/group-create-modal';
@@ -50,6 +51,7 @@ export class Groups implements OnInit {
   private readonly groupsService = inject(GroupsService);
   private readonly translate = inject(TranslateService);
   readonly auth = inject(AuthService);
+  readonly permissions = inject(PermissionsService);
   readonly locale = inject(LocaleService);
 
   readonly groups = signal<Group[]>([]);

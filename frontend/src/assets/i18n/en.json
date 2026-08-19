@@ -39,8 +39,7 @@
       "clients": "Clients",
       "endUsers": "End Users",
       "tiersConfigured": "Tiers Configured",
-      "totalCustomers": "Total Customers",
-      "allCustomers": "All Customers",
+      "totalCustomers": "Total Entities",
       "totalPartners": "Total Partners",
       "totalClients": "Total Clients",
       "totalEndUsers": "Total End Users"
@@ -309,6 +308,12 @@
       "MEETING": "Meeting",
       "OTHER": "Other"
     },
+    "messageDepartment": {
+      "GOVERNMENT_PRODUCTS": "Government Products",
+      "INTEGRATED_SOLUTION": "Integrated Solution",
+      "MARKETING": "Marketing",
+      "CEO_OFFICE": "CEO Office"
+    },
     "metricLabels": {
       "totalRevenue": "Financial Revenue",
       "successfulOpportunityRate": "Successful Opportunity Rate",
@@ -363,7 +368,9 @@
     "role": {
       "admin": "Administrator",
       "member": "Member",
-      "ceo": "CEO"
+      "ceo": "CEO",
+      "ceo_office": "CEO Office",
+      "customer_experience_group": "Customer Experience Group"
     },
     "weekdayShort": {
       "sun": "Sun",
@@ -497,39 +504,28 @@
         "assignedOwner": "Assigned",
         "noOwnerAssigned": "No owner assigned",
         "keyContact": "Key Decision Maker",
+        "keyDecisionMakerMeta": "Key decision maker",
         "noPrimaryContact": "No primary contact",
         "addAttendeeBelow": "Add a contact below"
       },
       "engagement": {
         "title": "Product Engagement",
-        "emptyProducts": "No product engagement notes yet.",
-        "activeCount": "{{count}} active",
-        "blockedCount": "{{count}} blocked"
+        "emptyProducts": "No product engagement notes yet."
       },
       "narrative": {
         "keyAchievements": "Key Achievements",
         "emptyAchievements": "No achievements recorded yet.",
-        "statusStrongProgress": "Strong progress",
-        "statusNeedsUpdate": "Needs update",
         "challenges": "Challenges",
         "emptyChallenges": "No challenges recorded yet.",
-        "statusNeedsAttention": "Needs attention",
-        "statusClear": "All clear",
         "growth": "Growth Opportunities",
         "emptyGrowth": "No growth opportunities recorded yet.",
-        "statusHighPotential": "High potential",
-        "statusOpenOpportunities": "Open to opportunities",
         "experience": "Customer Experience",
         "satisfactionScore": "Satisfaction Score:",
         "notReported": "Not reported",
         "outOf100": " / 100",
         "emptyExperience": "No experience notes recorded yet.",
-        "statusScoreCaptured": "Score captured",
-        "statusDataNeeded": "Data needed",
         "cadence": "Meeting Cadence",
         "emptyCadence": "No cadence notes recorded yet.",
-        "statusOnTrack": "On track",
-        "statusSetCadence": "Set a cadence",
         "editAria": "Edit {{key}} section",
         "editorPlaceholder": "Start typing…",
         "editorHint": "Use **bold**, bullet lines starting with -, and the color swatches above to format this section.",
@@ -863,6 +859,15 @@
       "locationRequired": "Please enter a location.",
       "meetingAgenda": "Meeting Agenda",
       "agendaPlaceholder": "Key points to discuss...",
+      "beforeMeetingMessage": "Before Meeting Message",
+      "beforeMeetingMessagePlaceholder": "Message to send before the meeting...",
+      "beforeMessageSender": "Before Message Sender",
+      "afterMeetingMessage": "After Meeting Message",
+      "afterMeetingMessagePlaceholder": "Message to send after the meeting...",
+      "afterMessageSender": "After Message Sender",
+      "selectSender": "Select who will send it",
+      "senderRequired": "Please select who will send this message.",
+      "messageSender": "Message Sender",
       "message": "Message",
       "messagePlaceholder": "Type the message...",
       "messageRequired": "Please enter a message.",

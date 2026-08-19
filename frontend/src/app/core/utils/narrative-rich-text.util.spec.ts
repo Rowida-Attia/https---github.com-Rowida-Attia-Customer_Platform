@@ -33,6 +33,39 @@ describe('htmlToNarrativeMarkup', () => {
     const html = '<p><span style="color: #00b8ff">Nafath</span></p>';
     expect(htmlToNarrativeMarkup(html)).toBe('{blue}Nafath{/}');
   });
+
+  it('recognizes CSS-styled bold spans (styleWithCSS mode), not just <b>/<strong>', () => {
+    const html = '<p><span style="font-weight: 700">Win</span></p>';
+    expect(htmlToNarrativeMarkup(html)).toBe('**Win**');
+  });
+
+  it('keeps both bold and color when a span carries both inline styles', () => {
+    const html = '<p><span style="font-weight: bold; color: #00b8ff">Nafath</span></p>';
+    expect(htmlToNarrativeMarkup(html)).toBe('{blue}**Nafath**{/}');
+  });
+
+  it('keeps color when execCommand merges it onto the same <b> tag as bold (bold-then-color click order)', () => {
+    const html = '<p><b style="color: rgb(0, 184, 255)">Nafath</b></p>';
+    expect(htmlToNarrativeMarkup(html)).toBe('{blue}**Nafath**{/}');
+  });
+
+  it('keeps color when execCommand merges it onto the same <strong> tag as bold', () => {
+    const html = '<p><strong style="color: rgb(163, 32, 17)">Risk</strong></p>';
+    expect(htmlToNarrativeMarkup(html)).toBe('{danger}**Risk**{/}');
+  });
+
+  it('collapses a re-applied color into a single balanced marker instead of nesting duplicates', () => {
+    // Re-selecting part of already-colored text and clicking the same swatch
+    // again makes the browser nest a second identical span inside the first.
+    const html =
+      '<p><span class="rt-c-danger"><strong><span class="rt-c-danger"> Digital Docum</span>ent</strong></span></p>';
+    expect(htmlToNarrativeMarkup(html)).toBe('{danger}** Digital Document**{/}');
+  });
+
+  it('collapses re-applied bold the same way (nested <strong> inside <strong>)', () => {
+    const html = '<p><strong>Win <strong>big</strong> today</strong></p>';
+    expect(htmlToNarrativeMarkup(html)).toBe('**Win big today**');
+  });
 });
 
 describe('wrapWithMarkers', () => {

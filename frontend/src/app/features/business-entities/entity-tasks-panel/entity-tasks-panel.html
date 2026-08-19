@@ -1,10 +1,12 @@
 <div class="card">
   <div class="entity-tasks__header">
     <h2>{{ 'entities.tasksPanel.title' | translate }}</h2>
-    <button type="button" class="btn btn-secondary" (click)="openCreate()">
-      <i class="pi pi-plus" aria-hidden="true"></i>
-      {{ 'entities.tasksPanel.newTask' | translate }}
-    </button>
+    @if (permissions.canEdit('tasks')) {
+      <button type="button" class="btn btn-secondary" (click)="openCreate()">
+        <i class="pi pi-plus" aria-hidden="true"></i>
+        {{ 'entities.tasksPanel.newTask' | translate }}
+      </button>
+    }
   </div>
 
   @if (errorMessage()) {
@@ -144,7 +146,7 @@
     [showCalendarLink]="true"
     [wrapUp]="!!wrapUpTaskId()"
     [followUpTaskId]="wrapUpTaskId()"
-    [canCopyMeeting]="true"
+    [canCopyMeeting]="permissions.canCreateMeeting()"
     (closed)="closeMeeting()"
     (copyMeetingRequested)="onCopyMeetingRequested($event)"
     (wrapUpSaved)="onWrapUpSaved()"

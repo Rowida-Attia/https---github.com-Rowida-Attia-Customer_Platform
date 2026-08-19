@@ -208,7 +208,7 @@
     [showCalendarLink]="true"
     [wrapUp]="!!wrapUpTaskId()"
     [followUpTaskId]="wrapUpTaskId()"
-    [canCopyMeeting]="true"
+    [canCopyMeeting]="permissions.canCreateMeeting()"
     (closed)="closeMeeting()"
     (copyMeetingRequested)="onCopyMeetingRequested($event)"
     (wrapUpSaved)="onWrapUpSaved()"

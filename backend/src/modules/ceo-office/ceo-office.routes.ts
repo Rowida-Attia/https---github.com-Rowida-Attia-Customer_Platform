@@ -7,7 +7,7 @@ import { ensureOverdueMeetingFollowUps } from "../../utils/meetingFollowUp";
 const router = Router();
 
 router.use(authenticate);
-router.use(requireRole(Role.CEO));
+router.use(requireRole(Role.CEO_OFFICE));
 
 router.get(
   "/inbox",

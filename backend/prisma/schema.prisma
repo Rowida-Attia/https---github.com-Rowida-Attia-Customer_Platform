@@ -17,6 +17,8 @@ enum Role {
   ADMIN
   MEMBER
   CEO
+  CEO_OFFICE
+  CUSTOMER_EXPERIENCE_GROUP
 }
 
 enum BusinessEntityType {
@@ -92,6 +94,14 @@ enum TaskStatus {
 enum TaskMeetingTiming {
   BEFORE
   AFTER
+}
+
+/// Department that sends a before/after meeting message, picked when scheduling a meeting.
+enum MessageDepartment {
+  GOVERNMENT_PRODUCTS
+  INTEGRATED_SOLUTION
+  MARKETING
+  CEO_OFFICE
 }
 
 // Derived by the health formula (see business-entity-briefing.routes.ts
@@ -367,6 +377,8 @@ model Task {
   actionType  TaskActionType?
   /// Set on CEO meeting tasks so they can be scheduled before or after the meeting.
   meetingTiming TaskMeetingTiming?
+  /// Set on before/after meeting message tasks created at scheduling time.
+  department    MessageDepartment?
   title       String
   description String?
   status      TaskStatus @default(OPEN)

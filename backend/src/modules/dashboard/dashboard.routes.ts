@@ -34,8 +34,15 @@ const communicationInclude = {
 
 /**
  * Members only see accounts in groups they belong to, plus communications
- * they're a participant on or that are tied to those accounts. Admins see everything.
+ * they're a participant on or that are tied to those accounts. Admins see
+ * everything. CEO Office and Customer Experience Group also see everything —
+ * unlike a MEMBER they aren't expected to belong to a business-entity group
+ * by default, and their oversight role spans the whole customer base.
  */
+function isUnscopedDashboardRole(role: Role): boolean {
+  return role === Role.ADMIN || role === Role.CEO_OFFICE || role === Role.CUSTOMER_EXPERIENCE_GROUP;
+}
+
 async function memberEntityIds(userId: string): Promise<string[]> {
   const entities = await prisma.businessEntity.findMany({
     where: { groups: { some: { members: { some: { id: userId } } } } },
@@ -173,8 +180,7 @@ router.get(
   "/growth-satisfaction",
   asyncHandler(async (req, res) => {
     const user = req.user!;
-    const isAdmin = user.role === Role.ADMIN;
-    const scopedEntityIds = isAdmin ? null : await memberEntityIds(user.id);
+    const scopedEntityIds = isUnscopedDashboardRole(user.role) ? null : await memberEntityIds(user.id);
     const entityWhere: Prisma.BusinessEntityWhereInput | undefined =
       scopedEntityIds === null ? undefined : { id: { in: scopedEntityIds } };
 
@@ -190,8 +196,7 @@ router.get(
   "/tier1-cards",
   asyncHandler(async (req, res) => {
     const user = req.user!;
-    const isAdmin = user.role === Role.ADMIN;
-    const scopedEntityIds = isAdmin ? null : await memberEntityIds(user.id);
+    const scopedEntityIds = isUnscopedDashboardRole(user.role) ? null : await memberEntityIds(user.id);
     const now = new Date();
 
     const entities = await prisma.businessEntity.findMany({
@@ -224,7 +229,6 @@ router.get(
   "/summary",
   asyncHandler(async (req, res) => {
     const user = req.user!;
-    const isAdmin = user.role === Role.ADMIN;
     const now = new Date();
 
     const activityTakeRaw = Number(req.query.activityTake);
@@ -233,7 +237,7 @@ router.get(
         ? Math.min(Math.floor(activityTakeRaw), 50)
         : 10;
 
-    const scopedEntityIds = isAdmin ? null : await memberEntityIds(user.id);
+    const scopedEntityIds = isUnscopedDashboardRole(user.role) ? null : await memberEntityIds(user.id);
 
     const entityWhere: Prisma.BusinessEntityWhereInput | undefined =
       scopedEntityIds === null ? undefined : { id: { in: scopedEntityIds } };

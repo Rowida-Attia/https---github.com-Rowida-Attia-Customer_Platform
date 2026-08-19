@@ -132,7 +132,8 @@ export class CommunicationDetailModal implements OnChanges {
     return (
       this.communication.type === 'MEETING' &&
       !this.isWrapUp() &&
-      (this.auth.isAdmin() || this.auth.isCeo())
+      !this.simplifiedMeeting &&
+      (this.auth.isAdmin() || this.auth.isCeoOffice())
     );
   }
 
@@ -163,6 +164,7 @@ export class CommunicationDetailModal implements OnChanges {
   }
 
   subtitleMeta(): ModalSubtitleMetaItem[] | null {
+    if (this.simplifiedMeeting) return null;
     const items: ModalSubtitleMetaItem[] = [];
     if (this.communication.contactEmail) {
       items.push({
@@ -224,9 +226,7 @@ export class CommunicationDetailModal implements OnChanges {
   }
 
   roleLabel(role: Role): string {
-    if (role === 'ADMIN') return 'presentation.role.admin';
-    if (role === 'CEO') return 'presentation.role.ceo';
-    return 'presentation.role.member';
+    return `presentation.role.${role.toLowerCase()}`;
   }
 
   getInitials(name: string): string {

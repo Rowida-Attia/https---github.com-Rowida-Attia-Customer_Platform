@@ -67,7 +67,7 @@ export class MeetingMinutesPanel implements OnChanges {
   }
 
   get canEdit(): boolean {
-    if (this.auth.isAdmin() || this.auth.isCeo()) return true;
+    if (this.auth.isAdmin()) return true;
     const userId = this.auth.currentUser()?.id;
     return this.communication.participants.some((p) => p.id === userId);
   }

@@ -5,6 +5,7 @@ import { TranslateModule } from '@ngx-translate/core';
 import { forkJoin } from 'rxjs';
 import { BusinessEntitiesService } from '../../../core/services/business-entities.service';
 import { AuthService } from '../../../core/services/auth.service';
+import { PermissionsService } from '../../../core/services/permissions.service';
 import { TiersService } from '../../../core/services/tiers.service';
 import { GroupsService } from '../../../core/services/groups.service';
 import { Tier } from '../../../core/models/tier.model';
@@ -54,6 +55,7 @@ export class BusinessEntityList implements OnInit {
   private readonly groupsService = inject(GroupsService);
   private readonly route = inject(ActivatedRoute);
   readonly auth = inject(AuthService);
+  readonly permissions = inject(PermissionsService);
 
   readonly entities = signal<BusinessEntity[]>([]);
   readonly memberGroupIds = signal<Set<string>>(new Set());
@@ -283,7 +285,7 @@ export class BusinessEntityList implements OnInit {
   }
 
   canEdit(entity: BusinessEntity): boolean {
-    return canEditEntity(entity, this.auth.isAdmin(), this.memberGroupIds());
+    return this.permissions.canEdit('businessEntities') && canEditEntity(entity, this.auth.isAdmin(), this.memberGroupIds());
   }
 
   private loadTiers(): void {

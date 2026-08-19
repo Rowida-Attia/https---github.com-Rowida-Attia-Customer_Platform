@@ -108,7 +108,7 @@ export class TaskDetailModal implements OnChanges {
   canAddAction(): boolean {
     const meeting = this.meeting();
     if (!meeting || meeting.type !== 'MEETING') return false;
-    if (this.auth.isAdmin() || this.auth.isCeo()) return true;
+    if (this.auth.isAdmin() || this.auth.isCeoOffice()) return true;
     const userId = this.auth.currentUser()?.id;
     return !!userId && meeting.participants.some((p) => p.id === userId);
   }
@@ -251,7 +251,7 @@ export class TaskDetailModal implements OnChanges {
   canUpdateTaskStatus(task: Task): boolean {
     return (
       this.auth.isAdmin() ||
-      this.auth.isCeo() ||
+      this.auth.isCeoOffice() ||
       task.assigneeId === this.auth.currentUser()?.id
     );
   }

@@ -33,6 +33,30 @@ async function main() {
     },
   });
 
+  const ceoOfficePasswordHash = await bcrypt.hash("CeoOffice@123", 10);
+  const ceoOffice = await prisma.user.upsert({
+    where: { email: "ceo-office@elm.sa" },
+    update: {},
+    create: {
+      email: "ceo-office@elm.sa",
+      name: "CEO Office User",
+      role: Role.CEO_OFFICE,
+      passwordHash: ceoOfficePasswordHash,
+    },
+  });
+
+  const cxGroupPasswordHash = await bcrypt.hash("CxGroup@123", 10);
+  const cxGroup = await prisma.user.upsert({
+    where: { email: "cx-group@elm.sa" },
+    update: {},
+    create: {
+      email: "cx-group@elm.sa",
+      name: "Customer Experience Group User",
+      role: Role.CUSTOMER_EXPERIENCE_GROUP,
+      passwordHash: cxGroupPasswordHash,
+    },
+  });
+
   const omar = await prisma.user.upsert({
     where: { email: "omar@elm.sa" },
     update: {},
@@ -1127,6 +1151,8 @@ async function main() {
   console.log(`Attendees: ${ATTENDEES_PER_ENTITY} per business entity across ${allEntities.length} entities.`);
   console.log("Admin login: admin@elm.sa / Admin@123");
   console.log("CEO login: ceo@elm.sa / Ceo@123");
+  console.log("CEO Office login: ceo-office@elm.sa / CeoOffice@123");
+  console.log("Customer Experience Group login: cx-group@elm.sa / CxGroup@123");
   for (const member of allMembers) {
     console.log(`Member login: ${member.email} / Member@123`);
   }

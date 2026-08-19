@@ -4,6 +4,8 @@ export type TaskType = 'DATA_UPDATE' | 'MEETING_ACTION' | 'UPDATE_MEETING_DETAIL
 export type TaskActionType = 'CALL' | 'MESSAGE' | 'EMAIL' | 'FOLLOW_UP' | 'MEETING' | 'OTHER';
 export type TaskStatus = 'OPEN' | 'IN_PROGRESS' | 'DONE' | 'CANCELLED';
 export type TaskMeetingTiming = 'BEFORE' | 'AFTER';
+/** Department that sends a before/after meeting message, picked when scheduling a meeting. */
+export type MessageDepartment = 'GOVERNMENT_PRODUCTS' | 'INTEGRATED_SOLUTION' | 'MARKETING' | 'CEO_OFFICE';
 
 export const TASK_ACTION_TYPES: TaskActionType[] = [
   'CALL',
@@ -12,6 +14,13 @@ export const TASK_ACTION_TYPES: TaskActionType[] = [
   'FOLLOW_UP',
   'MEETING',
   'OTHER',
+];
+
+export const MESSAGE_DEPARTMENTS: MessageDepartment[] = [
+  'GOVERNMENT_PRODUCTS',
+  'INTEGRATED_SOLUTION',
+  'MARKETING',
+  'CEO_OFFICE',
 ];
 
 export interface TaskAttachment {
@@ -27,6 +36,7 @@ export interface Task {
   type: TaskType;
   actionType?: TaskActionType | null;
   meetingTiming?: TaskMeetingTiming | null;
+  department?: MessageDepartment | null;
   title: string;
   description?: string | null;
   status: TaskStatus;

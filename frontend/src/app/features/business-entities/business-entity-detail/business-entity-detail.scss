@@ -61,15 +61,76 @@
   letter-spacing: -0.01em;
 }
 
-// --- Zone 0: Identity & status header --------------------------------------
+// --- Zone 0: Toolbar + identity/metrics hero ---------------------------------
 
-.bd-topbar {
+.bd-toolbar {
   display: flex;
   justify-content: space-between;
-  align-items: flex-start;
+  align-items: center;
   flex-wrap: wrap;
+  gap: 0.75rem;
+}
+
+.bd-toolbar__actions {
+  display: flex;
+  align-items: center;
+  gap: 0.55rem;
+  flex-wrap: wrap;
+
+  a.btn {
+    text-decoration: none;
+  }
+}
+
+.bd-hero {
+  position: relative;
+  display: grid;
+  grid-template-columns: minmax(0, 1.15fr) minmax(280px, 1fr);
+  align-items: stretch;
+  background: var(--bd-surface);
+  border: 1px solid var(--bd-line);
+  border-radius: var(--bd-r-lg);
+  box-shadow: var(--bd-shadow);
+  overflow: hidden;
+  transition: box-shadow 0.2s ease;
+
+  // Slim brand accent bar across the top — ties the hero to the rest of the
+  // app's gradient family without going full "bold gradient card" on identity.
+  &::before {
+    content: '';
+    position: absolute;
+    inset: 0 0 auto 0;
+    height: 3px;
+    background: var(--gradient-ocean-dusk);
+  }
+
+  &:hover {
+    box-shadow: 0 4px 16px color-mix(in srgb, var(--color-primary) 10%, transparent);
+  }
+
+  @media (max-width: 900px) {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+.bd-hero__identity {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 1.35rem;
+  padding: 1.5rem 1.6rem;
+  min-width: 0;
+}
+
+.bd-hero__identity-main {
+  display: flex;
+  align-items: center;
   gap: 1rem;
-  padding-bottom: 0.25rem;
+  min-width: 0;
+}
+
+.bd-hero__text {
+  min-width: 0;
 
   h1 {
     margin: 0;
@@ -81,21 +142,154 @@
   }
 }
 
-.bd-topbar__identity {
+.bd-hero__kdm {
   display: flex;
+  gap: 0.75rem;
   align-items: center;
-  gap: 1rem;
   min-width: 0;
+  padding-top: 1.1rem;
+  border-top: 1px solid var(--bd-line);
+
+  .bd-avatar {
+    width: 2.35rem;
+    height: 2.35rem;
+    font-size: 0.75rem;
+    box-shadow: 0 0 0 2px color-mix(in srgb, var(--color-primary) 22%, transparent);
+  }
+
+  .bd-rail__name {
+    font-size: 0.9375rem;
+  }
+
+  .bd-rail__meta {
+    text-transform: none;
+    letter-spacing: 0;
+  }
 }
 
-.bd-topbar__text {
+.bd-hero__metrics {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  border-inline-start: 1px solid var(--bd-line);
+
+  @media (max-width: 900px) {
+    border-inline-start: none;
+    border-top: 1px solid var(--bd-line);
+  }
+
+  @media (max-width: 480px) {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+.bd-hero__metric {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 0.3rem;
   min-width: 0;
+  padding: 1.15rem 1.3rem;
+  border-bottom: 1px solid var(--bd-line);
+  border-inline-end: 1px solid var(--bd-line);
+  transition: background 0.15s ease;
+
+  &:nth-child(2n) {
+    border-inline-end: none;
+  }
+
+  &:nth-child(n + 3) {
+    border-bottom: none;
+  }
+
+  @media (max-width: 480px) {
+    border-inline-end: none;
+    border-bottom: 1px solid var(--bd-line);
+
+    &:last-child {
+      border-bottom: none;
+    }
+  }
+}
+
+.bd-hero__metric--clickable {
+  cursor: pointer;
+
+  &:hover {
+    background: color-mix(in srgb, var(--color-primary) 6%, var(--bd-surface));
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--color-primary);
+    outline-offset: -2px;
+  }
+}
+
+.bd-hero__metric-label {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  margin: 0;
+  font-size: 0.6875rem;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--bd-neutral);
+}
+
+.bd-hero__metric-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 1.4rem;
+  height: 1.4rem;
+  flex-shrink: 0;
+  border-radius: 6px;
+  background: var(--color-primary-soft);
+  color: var(--color-primary-dark);
+  font-size: 0.7rem;
+
+  &--muted {
+    background: var(--color-bg);
+    color: var(--bd-neutral);
+  }
+}
+
+.bd-hero__metric-value {
+  margin: 0;
+  font-size: 1.4rem;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  line-height: 1.2;
+  color: var(--bd-ink);
+  font-variant-numeric: tabular-nums;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+
+  &--empty {
+    color: var(--bd-neutral);
+  }
+}
+
+.bd-hero__metric-delta {
+  margin: 0;
+  font-size: 0.8125rem;
+  line-height: 1.35;
+  color: var(--bd-ink-soft);
+  display: flex;
+  align-items: center;
+  gap: 0.3rem;
+
+  &--empty {
+    color: var(--bd-neutral);
+    font-style: italic;
+  }
 }
 
 .bd-logo {
   position: relative;
-  width: 4.5rem;
-  height: 4.5rem;
+  width: 5.25rem;
+  height: 5.25rem;
   flex-shrink: 0;
   border-radius: 14px;
   overflow: hidden;
@@ -232,17 +426,6 @@
   }
 }
 
-.bd-topbar__actions {
-  display: flex;
-  align-items: center;
-  gap: 0.55rem;
-  flex-wrap: wrap;
-
-  a.btn {
-    text-decoration: none;
-  }
-}
-
 .bd {
   .bd-btn-primary.btn {
     background: var(--color-primary);
@@ -301,15 +484,6 @@
   flex-direction: column;
   gap: 1.35rem;
   align-items: stretch;
-}
-
-.bd-rail__contact {
-  display: flex;
-  gap: 0.85rem;
-  align-items: center;
-  min-width: 0;
-  width: 100%;
-  height: 100%;
 }
 
 .bd-rail__text {
@@ -500,251 +674,6 @@
   font-weight: 600;
 }
 
-// --- Zone 2: Signal strip ----------------------------------------------------
-// Headline KPI row is 2-col (Revenue + Budget). Secondary row stays 4-col.
-
-.bd-signals-hero,
-.bd-signals-secondary {
-  display: grid;
-  gap: 0.85rem;
-  align-items: stretch;
-}
-
-.bd-signals-hero {
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-
-  @media (max-width: 480px) {
-    grid-template-columns: minmax(0, 1fr);
-  }
-}
-
-.bd-signals-secondary {
-  grid-template-columns: repeat(4, minmax(0, 1fr));
-
-  @media (max-width: 900px) {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-  @media (max-width: 480px) {
-    grid-template-columns: minmax(0, 1fr);
-  }
-}
-
-.bd-signal {
-  background: var(--bd-surface);
-  border: 1px solid var(--bd-line);
-  border-radius: var(--bd-r-md);
-  box-shadow: var(--bd-shadow);
-  padding: 1.1rem 1.15rem;
-  display: flex;
-  flex-direction: column;
-  gap: 0.35rem;
-  position: relative;
-  min-width: 0;
-  min-height: 7.5rem;
-  height: 100%;
-  box-sizing: border-box;
-  transition: border-color 0.15s ease, box-shadow 0.15s ease;
-
-  &:hover {
-    border-color: color-mix(in srgb, var(--color-primary) 28%, var(--bd-line));
-    box-shadow: 0 2px 10px color-mix(in srgb, var(--color-primary) 12%, transparent);
-  }
-
-  &__label {
-    font-size: 0.6875rem;
-    color: var(--bd-neutral);
-    text-transform: uppercase;
-    letter-spacing: 0.05em;
-    margin: 0;
-    font-weight: 600;
-    padding-inline-end: 2.5rem;
-  }
-
-  &__value {
-    font-size: 1.5rem;
-    font-weight: 700;
-    color: var(--bd-ink);
-    margin: 0;
-    font-variant-numeric: tabular-nums;
-    letter-spacing: -0.02em;
-    line-height: 1.2;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-
-    &--empty {
-      color: var(--bd-neutral);
-    }
-  }
-
-  &__delta {
-    font-size: 0.8125rem;
-    color: var(--bd-ink-soft);
-    margin: 0;
-    line-height: 1.35;
-    display: -webkit-box;
-    -webkit-line-clamp: 2;
-    -webkit-box-orient: vertical;
-    overflow: hidden;
-
-    &--pos {
-      color: var(--bd-pos);
-      font-weight: 600;
-    }
-    &--neg {
-      color: var(--bd-neg);
-      font-weight: 600;
-    }
-    &--empty {
-      color: var(--bd-neutral);
-      font-style: italic;
-    }
-  }
-
-  &__edit {
-    position: absolute;
-    top: 0.85rem;
-    inset-inline-end: 0.9rem;
-    font-size: 0.75rem;
-  }
-
-  &--clickable {
-    cursor: pointer;
-
-    &:focus-visible {
-      outline: 2px solid var(--color-primary);
-      outline-offset: 2px;
-    }
-  }
-
-  &__type {
-    font-weight: 650;
-    letter-spacing: 0.04em;
-    text-transform: uppercase;
-    color: var(--color-primary);
-    font-size: 0.75rem;
-  }
-
-  &__body {
-    margin: 0;
-    font-size: 0.875rem;
-    color: var(--bd-ink);
-    line-height: 1.45;
-    padding-inline-end: 2.5rem;
-    display: -webkit-box;
-    -webkit-line-clamp: 3;
-    -webkit-box-orient: vertical;
-    overflow: hidden;
-    flex: 1;
-
-    &--empty {
-      color: var(--bd-neutral);
-      font-style: italic;
-    }
-  }
-
-  // Bold gradient treatment for the headline KPI cards — same recipe as
-  // .metric-card on the dashboard (mix-and-match ELME gradients, white text,
-  // glow shadow) so the profile's hero row reads as one visual family with
-  // the rest of the app instead of inventing a one-off style.
-  &--hero {
-    border-color: transparent;
-    background: var(--card-gradient, var(--color-primary));
-    box-shadow: 0 6px 16px color-mix(in srgb, var(--card-glow, var(--color-primary)) 32%, transparent);
-
-    &:hover {
-      border-color: transparent;
-      transform: translateY(-2px);
-      filter: brightness(1.05);
-      box-shadow: 0 10px 22px color-mix(in srgb, var(--card-glow, var(--color-primary)) 42%, transparent);
-    }
-
-    .bd-signal__label {
-      color: rgba(255, 255, 255, 0.85);
-      text-shadow: 0 1px 2px rgba(0, 0, 0, 0.12);
-      padding-inline-end: 0;
-    }
-
-    .bd-signal__value {
-      color: #fff;
-      text-shadow: 0 1px 3px rgba(0, 0, 0, 0.18);
-    }
-
-    .bd-signal__delta {
-      color: rgba(255, 255, 255, 0.82);
-
-      &--empty {
-        color: rgba(255, 255, 255, 0.65);
-      }
-    }
-
-    .bd-edit-link,
-    .history-toggle {
-      color: rgba(255, 255, 255, 0.85);
-
-      &:hover:not(:disabled) {
-        color: #fff;
-        background: rgba(255, 255, 255, 0.18);
-      }
-    }
-
-    .bd-signal__icon {
-      background: rgba(255, 255, 255, 0.22);
-      color: #fff;
-    }
-  }
-
-  // Remaining headline KPI cards share the ocean-dusk blue gradient.
-  &--hero-revenue,
-  &--hero-budget {
-    --card-gradient: var(--gradient-ocean-dusk);
-    --card-glow: #00b8ff;
-  }
-}
-
-.bd-signal__hero-head {
-  display: flex;
-  align-items: center;
-  gap: 0.55rem;
-  margin-bottom: 0.15rem;
-
-  .bd-signal__label {
-    margin: 0;
-    padding-inline-end: 0;
-  }
-}
-
-// Base is the light, neutral badge used on the plain secondary-row cards;
-// .bd-signal--hero overrides this to a translucent white badge that reads
-// against the gradient background instead.
-.bd-signal__icon {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: 2.15rem;
-  height: 2.15rem;
-  flex-shrink: 0;
-  border-radius: calc(var(--bd-r-md) - 2px);
-  background: var(--color-bg);
-  color: var(--color-primary);
-  font-size: 1rem;
-
-  &--info {
-    background: var(--color-info-soft);
-    color: var(--color-info);
-  }
-
-  &--success {
-    background: var(--color-success-soft);
-    color: var(--color-success);
-  }
-
-  &--accent {
-    background: var(--color-primary-soft);
-    color: var(--color-primary-dark);
-  }
-}
-
 .form-field > .error-text {
   margin-top: 0.5rem;
   margin-bottom: 0;
@@ -843,6 +772,19 @@
   &__content {
     flex: 1 1 auto;
     min-height: 0;
+  }
+
+  &__lead {
+    margin: 0 0 0.45rem;
+    font-size: 0.9375rem;
+    font-weight: 700;
+    letter-spacing: -0.02em;
+    color: #041043;
+    line-height: 1.35;
+  }
+
+  &__icon--alert {
+    color: var(--color-danger);
   }
 
   &__body {
@@ -1357,8 +1299,6 @@
     gap: 1.15rem;
   }
 
-  .bd-signals-hero,
-  .bd-signals-secondary,
   .bd-narratives {
     gap: 0.75rem;
   }
@@ -1377,7 +1317,7 @@
     }
 
     .bd-verdict,
-    .bd-signal,
+    .bd-hero,
     .bd-narrative {
       box-shadow: none;
       break-inside: avoid;
@@ -1392,32 +1332,10 @@
       }
     }
 
-    // Printers commonly drop backgrounds by default, which would leave the
-    // hero cards' white text unreadable on paper — force a plain, high
-    // contrast card for print regardless of the on-screen gradient.
-    .bd-signal--hero {
-      background: var(--bd-surface) !important;
-      border: 1px solid var(--bd-line) !important;
-      color: var(--bd-ink) !important;
-
-      .bd-signal__label {
-        color: var(--bd-neutral) !important;
-        text-shadow: none !important;
-      }
-
-      .bd-signal__value {
-        color: var(--bd-ink) !important;
-        text-shadow: none !important;
-      }
-
-      .bd-signal__delta {
-        color: var(--bd-ink-soft) !important;
-      }
-
-      .bd-signal__icon {
-        background: var(--color-bg) !important;
-        color: var(--color-primary) !important;
-      }
+    // Printers commonly drop backgrounds — the hero's gradient accent bar
+    // would otherwise render as a faint or missing sliver.
+    .bd-hero::before {
+      display: none;
     }
 
     // Same backgrounds-get-dropped concern applies to the CEO Brief's solid
@@ -1428,19 +1346,15 @@
       border: 1.5px solid var(--verdict-accent, var(--color-primary));
     }
 
-    .bd-signals-hero {
-      grid-template-columns: repeat(2, minmax(0, 1fr));
-    }
-
-    .bd-signals-secondary {
-      grid-template-columns: repeat(4, minmax(0, 1fr));
+    .bd-hero {
+      grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr);
     }
 
     .bd-narratives {
       grid-template-columns: repeat(2, 1fr);
     }
 
-    .bd-topbar h1 {
+    .bd-hero__text h1 {
       font-size: 1.5rem;
     }
   }
