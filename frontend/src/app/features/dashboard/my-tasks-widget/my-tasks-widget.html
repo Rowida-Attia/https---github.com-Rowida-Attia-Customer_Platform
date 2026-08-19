@@ -51,7 +51,8 @@
     (closed)="closeView()"
     (statusChange)="updateStatus(task, $event)"
     (meetingRequested)="onMeetingRequested($event)"
-    (followUpChanged)="onFollowUpChanged()"
+    (actionCreated)="onActionCreated($event)"
+    (saved)="onTaskUpdated($event)"
   />
 }
 
@@ -64,7 +65,10 @@
     [communication]="meeting"
     [canUpdateStatus]="false"
     [showCalendarLink]="true"
-    [simplifiedMeeting]="true"
+    [simplifiedMeeting]="!wrapUpTaskId()"
+    [wrapUp]="!!wrapUpTaskId()"
+    [followUpTaskId]="wrapUpTaskId()"
     (closed)="closeMeeting()"
+    (wrapUpSaved)="onWrapUpSaved()"
   />
 }

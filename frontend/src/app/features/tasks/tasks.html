@@ -196,8 +196,8 @@
     (edit)="openEdit($event)"
     (statusChange)="updateStatus(task, $event)"
     (meetingRequested)="onMeetingRequested($event)"
-    (copyMeetingRequested)="onCopyMeetingRequested($event)"
-    (followUpChanged)="onFollowUpChanged()"
+    (actionCreated)="onActionCreated($event)"
+    (saved)="onTaskUpdated($event)"
   />
 }
 
@@ -206,7 +206,12 @@
     [communication]="meeting"
     [canUpdateStatus]="false"
     [showCalendarLink]="true"
+    [wrapUp]="!!wrapUpTaskId()"
+    [followUpTaskId]="wrapUpTaskId()"
+    [canCopyMeeting]="true"
     (closed)="closeMeeting()"
+    (copyMeetingRequested)="onCopyMeetingRequested($event)"
+    (wrapUpSaved)="onWrapUpSaved()"
   />
 }
 
@@ -227,14 +232,6 @@
     (closed)="closeForm()"
     (saved)="onSaved($event)"
     (meetingFollowUpCreated)="onMeetingFollowUpCreated($event)"
-  />
-}
-
-@if (meetingFollowUpTask(); as followUp) {
-  <app-update-meeting-details-modal
-    [task]="followUp"
-    (closed)="closeMeetingFollowUp()"
-    (updated)="onMeetingFollowUpUpdated()"
   />
 }
 

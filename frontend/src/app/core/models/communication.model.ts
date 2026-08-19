@@ -42,6 +42,8 @@ export interface Communication {
   location?: string | null;
   /** Planned length in minutes; used with scheduledAt (start) to derive end time. */
   durationMinutes?: number | null;
+  coordinatorId?: string | null;
+  coordinator?: Pick<User, 'id' | 'name' | 'email' | 'role'> | null;
   participants: Pick<User, 'id' | 'name' | 'email' | 'role'>[];
   /** Who joins from the business entity's side, picked from that entity's attendees. */
   entityAttendees?: BusinessEntityAttendee[];

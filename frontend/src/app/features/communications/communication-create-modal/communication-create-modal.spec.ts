@@ -348,4 +348,25 @@ describe('CommunicationCreateModal', () => {
 
     expect(update.mock.calls[0][1]).toMatchObject({ contactPerson: 'Ruba Al-Nasser' });
   });
+
+  it('defaults the meeting coordinator to the first Elm attendee', () => {
+    build();
+    component.form.controls.participantIds.setValue([MEMBER.id]);
+    component.ensureCoordinatorSelection();
+
+    expect(component.form.controls.coordinatorId.value).toBe(MEMBER.id);
+  });
+
+  it('clears the coordinator when that Elm attendee is removed', () => {
+    const other: User = { id: 'user-2', name: 'Test Two', email: 'test.two@elm.sa', role: 'MEMBER' };
+    build({}, (c) => {
+      c.users = [MEMBER, other];
+    });
+    component.form.controls.participantIds.setValue([MEMBER.id, other.id]);
+    component.form.controls.coordinatorId.setValue(MEMBER.id);
+
+    component.removeParticipant(MEMBER.id);
+
+    expect(component.form.controls.coordinatorId.value).toBe(other.id);
+  });
 });

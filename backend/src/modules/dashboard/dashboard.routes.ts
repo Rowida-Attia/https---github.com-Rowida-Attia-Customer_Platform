@@ -3,6 +3,7 @@ import { CommunicationStatus, Prisma, Role } from "@prisma/client";
 import { prisma } from "../../lib/prisma";
 import { asyncHandler } from "../../middleware/asyncHandler";
 import { authenticate } from "../../middleware/auth";
+import { ensureOverdueMeetingFollowUps, isMeetingPastEnd } from "../../utils/meetingFollowUp";
 
 const router = Router();
 
@@ -253,19 +254,25 @@ router.get(
     const auditWhere: Prisma.BusinessEntityAuditWhereInput =
       scopedEntityIds === null ? {} : { businessEntityId: { in: scopedEntityIds } };
 
+    await ensureOverdueMeetingFollowUps();
+
     const [
       groupCount,
-      entityCountByType,
+      entityCountByTypeAndClassification,
       tierCount,
       entityTotalCount,
       communicationTotalCount,
-      upcomingCommunications,
-      overdueCommunications,
+      upcomingScheduled,
+      startedScheduled,
       entitiesForIncomplete,
       recentAudits,
     ] = await Promise.all([
       prisma.group.count(),
-      prisma.businessEntity.groupBy({ by: ["type"], _count: { _all: true } }),
+      prisma.businessEntity.groupBy({
+        by: ["type", "classification"],
+        _count: { _all: true },
+        where: entityWhere,
+      }),
       prisma.tier.count(),
       prisma.businessEntity.count({ where: entityWhere }),
       prisma.communication.count({ where: communicationWhere }),
@@ -319,10 +326,30 @@ router.get(
       .map((entity) => incompleteFromEntity(entity))
       .filter((row): row is NonNullable<typeof row> => row !== null);
 
+    const stillInProgress = startedScheduled.filter(
+      (c) => !isMeetingPastEnd(c.scheduledAt, c.durationMinutes, now)
+    );
+    const overdueCommunications = startedScheduled.filter((c) =>
+      isMeetingPastEnd(c.scheduledAt, c.durationMinutes, now)
+    );
+    const upcomingCommunications = [...stillInProgress, ...upcomingScheduled].sort(
+      (a, b) => a.scheduledAt.getTime() - b.scheduledAt.getTime()
+    );
+
+    const typeTotals = new Map<string, number>();
+    for (const row of entityCountByTypeAndClassification) {
+      typeTotals.set(row.type, (typeTotals.get(row.type) ?? 0) + row._count._all);
+    }
+
     res.json({
       groupCount,
-      businessEntitiesByType: entityCountByType.map((row) => ({
+      businessEntitiesByType: [...typeTotals.entries()].map(([type, count]) => ({
+        type,
+        count,
+      })),
+      businessEntitiesByClassification: entityCountByTypeAndClassification.map((row) => ({
         type: row.type,
+        classification: row.classification,
         count: row._count._all,
       })),
       tierCount,

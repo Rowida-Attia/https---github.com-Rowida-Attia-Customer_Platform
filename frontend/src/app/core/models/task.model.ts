@@ -3,6 +3,7 @@ import { User } from './user.model';
 export type TaskType = 'DATA_UPDATE' | 'MEETING_ACTION' | 'UPDATE_MEETING_DETAILS';
 export type TaskActionType = 'CALL' | 'MESSAGE' | 'EMAIL' | 'FOLLOW_UP' | 'MEETING' | 'OTHER';
 export type TaskStatus = 'OPEN' | 'IN_PROGRESS' | 'DONE' | 'CANCELLED';
+export type TaskMeetingTiming = 'BEFORE' | 'AFTER';
 
 export const TASK_ACTION_TYPES: TaskActionType[] = [
   'CALL',
@@ -25,6 +26,7 @@ export interface Task {
   id: string;
   type: TaskType;
   actionType?: TaskActionType | null;
+  meetingTiming?: TaskMeetingTiming | null;
   title: string;
   description?: string | null;
   status: TaskStatus;
@@ -53,13 +55,24 @@ export interface Task {
   attachments?: TaskAttachment[];
 }
 
-export interface TaskPayload {
-  type: TaskType;
-  actionType?: TaskActionType | null;
+export interface MeetingActionDraft {
+  clientId: string;
   title: string;
+  actionType: TaskActionType;
   description?: string | null;
   dueDate?: string | null;
   assigneeId: string;
+  assignee: Pick<User, 'id' | 'name' | 'email'>;
+}
+
+export interface TaskPayload {
+  type: TaskType;
+  actionType?: TaskActionType | null;
+  meetingTiming?: TaskMeetingTiming | null;
+  title: string;
+  description?: string | null;
+  dueDate?: string | null;
+  assigneeId?: string;
   businessEntityId?: string | null;
   communicationId?: string | null;
 }

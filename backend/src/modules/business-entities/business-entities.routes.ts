@@ -8,6 +8,7 @@ import { HttpError } from "../../middleware/errorHandler";
 import { param } from "../../utils/params";
 import { assertCanEditBusinessEntity } from "../../utils/businessEntityAccess";
 import { afterSnapshot, fieldDiffs } from "../../utils/auditDiff";
+import { deleteLogoFile, logoMimeType, logoPath, logoUpload } from "./logo-storage";
 
 const ENTITY_AUDIT_KEYS = [
   "name",
@@ -23,6 +24,7 @@ const ENTITY_AUDIT_KEYS = [
   "points",
   "classification",
   "satisfactionScore",
+  "logoUrl",
 ] as const;
 
 const ATTENDEE_AUDIT_KEYS = ["name", "position", "email", "phone"] as const;
@@ -190,6 +192,108 @@ router.get(
     if (!entity) throw new HttpError(404, "Business entity not found");
     res.json(entity);
   })
+);
+
+router.get(
+  "/:id/logo",
+  asyncHandler(async (req, res) => {
+    const entity = await prisma.businessEntity.findUnique({
+      where: { id: param(req, "id") },
+      select: { logoUrl: true },
+    });
+    if (!entity?.logoUrl) throw new HttpError(404, "Logo not found");
+
+    res.sendFile(
+      logoPath(entity.logoUrl),
+      {
+        headers: {
+          "Content-Type": logoMimeType(entity.logoUrl),
+          "Cache-Control": "private, max-age=300",
+        },
+      },
+      (err) => {
+        if (err && !res.headersSent) res.status(404).json({ message: "File is missing from storage" });
+      },
+    );
+  }),
+);
+
+router.post(
+  "/:id/logo",
+  (req, res, next) => {
+    logoUpload(req, res, (err: unknown) => {
+      if (err) return next(new HttpError(400, err instanceof Error ? err.message : "Upload failed"));
+      next();
+    });
+  },
+  asyncHandler(async (req, res) => {
+    const file = req.file;
+    if (!file) throw new HttpError(400, "No image was uploaded");
+
+    const existing = await prisma.businessEntity.findUnique({ where: { id: param(req, "id") } });
+    if (!existing) {
+      deleteLogoFile(file.filename);
+      throw new HttpError(404, "Business entity not found");
+    }
+
+    await assertCanEditBusinessEntity(req.user!.id, req.user!.role === Role.ADMIN, param(req, "id"));
+
+    const entity = await prisma.businessEntity.update({
+      where: { id: existing.id },
+      data: { logoUrl: file.filename },
+      include: entityInclude,
+    });
+
+    if (existing.logoUrl && existing.logoUrl !== file.filename) {
+      deleteLogoFile(existing.logoUrl);
+    }
+
+    await prisma.businessEntityAudit.create({
+      data: {
+        businessEntityId: entity.id,
+        action: AuditAction.UPDATE,
+        changesJson: JSON.stringify({
+          logoUrl: { from: existing.logoUrl, to: file.filename },
+        }),
+        changedById: req.user!.id,
+      },
+    });
+
+    res.json(entity);
+  }),
+);
+
+router.delete(
+  "/:id/logo",
+  asyncHandler(async (req, res) => {
+    const existing = await prisma.businessEntity.findUnique({ where: { id: param(req, "id") } });
+    if (!existing) throw new HttpError(404, "Business entity not found");
+
+    await assertCanEditBusinessEntity(req.user!.id, req.user!.role === Role.ADMIN, param(req, "id"));
+
+    const entity = await prisma.businessEntity.update({
+      where: { id: existing.id },
+      data: { logoUrl: null },
+      include: entityInclude,
+    });
+
+    if (existing.logoUrl) deleteLogoFile(existing.logoUrl);
+
+    if (existing.logoUrl) {
+      await prisma.businessEntityAudit.create({
+        data: {
+          businessEntityId: entity.id,
+          action: AuditAction.UPDATE,
+          changesJson: JSON.stringify({
+            logoUrl: { from: existing.logoUrl, to: null },
+          }),
+          changedById: req.user!.id,
+        },
+      });
+    }
+
+    res.json(entity);
+  }),
 );
 
 const createSchema = z.object({

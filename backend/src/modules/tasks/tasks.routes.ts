@@ -1,6 +1,6 @@
 import { Router } from "express";
 import { z } from "zod";
-import { Prisma, Role, TaskActionType, TaskStatus, TaskType } from "@prisma/client";
+import { Prisma, Role, TaskActionType, TaskMeetingTiming, TaskStatus, TaskType, CommunicationStatus } from "@prisma/client";
 import { prisma } from "../../lib/prisma";
 import { asyncHandler } from "../../middleware/asyncHandler";
 import { authenticate, requireRole } from "../../middleware/auth";
@@ -11,7 +11,8 @@ import {
   taskAttachmentPath,
   taskAttachmentUpload,
 } from "./task-attachment-storage";
-import { getOrCreateMeetingFollowUp } from "../../utils/meetingFollowUp";
+import { getOrCreateMeetingFollowUp, ensureOverdueMeetingFollowUps, completeMeetingFollowUp } from "../../utils/meetingFollowUp";
+import { generateAfterMessage } from "../communications/communications.routes";
 
 const router = Router();
 
@@ -75,10 +76,7 @@ router.get(
       filters.push({ status: req.query.status as TaskStatus });
     }
 
-    // Members should not see CEO follow-up tasks in the general Tasks list.
-    if (!isAdmin && !isCeo) {
-      filters.push({ type: { not: TaskType.UPDATE_MEETING_DETAILS } });
-    }
+    await ensureOverdueMeetingFollowUps();
 
     let scopeFilter: Prisma.TaskWhereInput | undefined;
     if (!isAdmin) {
@@ -148,8 +146,8 @@ router.post(
       if (code === "NOT_A_MEETING") {
         throw new HttpError(400, "Update Meeting Details can only be created for meetings.");
       }
-      if (code === "NO_CEO") {
-        throw new HttpError(400, "No CEO user exists to assign Update Meeting Details.");
+      if (code === "NO_COORDINATOR") {
+        throw new HttpError(400, "This meeting has no coordinator to assign Update Meeting Details.");
       }
       throw err;
     }
@@ -159,10 +157,11 @@ router.post(
 const createSchema = z.object({
   type: z.nativeEnum(TaskType),
   actionType: z.nativeEnum(TaskActionType).optional().nullable(),
+  meetingTiming: z.nativeEnum(TaskMeetingTiming).optional().nullable(),
   title: z.string().min(1),
   description: z.string().optional().nullable(),
   dueDate: z.coerce.date().optional().nullable(),
-  assigneeId: z.string().min(1),
+  assigneeId: z.string().min(1).optional(),
   businessEntityId: z.string().min(1).optional().nullable(),
   communicationId: z.string().min(1).optional().nullable(),
 });
@@ -182,9 +181,27 @@ router.post(
       );
     }
 
+    if (parsed.meetingTiming) {
+      if (!isAdmin && !isCeo) {
+        throw new HttpError(403, "Only a CEO or an elm admin can create CEO tasks.");
+      }
+      if (parsed.type !== TaskType.MEETING_ACTION) {
+        throw new HttpError(400, "Meeting timing can only be set on meeting action items.");
+      }
+      const ceo = await prisma.user.findFirst({
+        where: { role: Role.CEO },
+        orderBy: { createdAt: "asc" },
+      });
+      if (!ceo) throw new HttpError(400, "No CEO user exists to assign this task.");
+      parsed.assigneeId = ceo.id;
+    } else if (!parsed.assigneeId) {
+      throw new HttpError(400, "Assignee is required.");
+    }
+
     if (parsed.type === TaskType.DATA_UPDATE) {
       if (!isAdmin) throw new HttpError(403, "Only an elm admin can assign a data-update task.");
       parsed.actionType = null;
+      parsed.meetingTiming = null;
     } else {
       // MEETING_ACTION
       if (!parsed.actionType) {
@@ -207,8 +224,9 @@ router.post(
         );
       }
 
-      // CEO-created actions may assign any user; otherwise assignee must be a participant.
-      if (!isCeo && !isAdmin) {
+      // CEO tasks are always assigned to the CEO. Other actions must stay on attendees
+      // unless an admin or CEO is creating them.
+      if (!parsed.meetingTiming && !isCeo && !isAdmin) {
         const assigneeIsParticipant = communication.participants.some((p) => p.id === parsed.assigneeId);
         if (!assigneeIsParticipant) {
           throw new HttpError(400, "The assignee must be a participant on this communication.");
@@ -227,7 +245,11 @@ router.post(
     }
 
     const task = await prisma.task.create({
-      data: { ...parsed, createdById: user.id },
+      data: {
+        ...parsed,
+        assigneeId: parsed.assigneeId!,
+        createdById: user.id,
+      },
       include: taskInclude,
     });
     res.status(201).json(task);
@@ -244,11 +266,24 @@ const updateSchema = z.object({
 
 router.put(
   "/:id",
-  requireRole(Role.ADMIN),
   asyncHandler(async (req, res) => {
     const data = updateSchema.parse(req.body);
     const existing = await prisma.task.findUnique({ where: { id: param(req, "id") } });
     if (!existing) throw new HttpError(404, "Task not found");
+
+    const user = req.user!;
+    const isAdmin = user.role === Role.ADMIN;
+    if (!isAdmin) {
+      const keys = Object.keys(data);
+      const onlyDueDate = keys.length === 1 && keys[0] === "dueDate";
+      const canEditFollowUpDue =
+        existing.type === TaskType.UPDATE_MEETING_DETAILS &&
+        (existing.status === TaskStatus.OPEN || existing.status === TaskStatus.IN_PROGRESS) &&
+        (user.role === Role.CEO || existing.assigneeId === user.id);
+      if (!canEditFollowUpDue || !onlyDueDate) {
+        throw new HttpError(403, "Only an elm admin can edit this task.");
+      }
+    }
 
     if (existing.type !== TaskType.MEETING_ACTION) {
       delete data.actionType;
@@ -415,6 +450,65 @@ router.delete(
       throw new HttpError(404, "Task not found");
     });
     res.status(204).send();
+  })
+);
+
+const completeFollowUpSchema = z.object({
+  status: z.nativeEnum(CommunicationStatus),
+  minutes: z.object({
+    summary: z.string(),
+    decisions: z.string().optional().nullable(),
+  }),
+  actions: z
+    .array(
+      z.object({
+        title: z.string().min(1),
+        actionType: z.nativeEnum(TaskActionType),
+        description: z.string().optional().nullable(),
+        dueDate: z.coerce.date().optional().nullable(),
+        assigneeId: z.string().min(1),
+      })
+    )
+    .optional()
+    .default([]),
+});
+
+router.post(
+  "/:id/complete-meeting-follow-up",
+  asyncHandler(async (req, res) => {
+    const parsed = completeFollowUpSchema.parse(req.body);
+    try {
+      const task = await completeMeetingFollowUp({
+        taskId: param(req, "id"),
+        actorId: req.user!.id,
+        actorRole: req.user!.role,
+        status: parsed.status,
+        minutes: parsed.minutes,
+        actions: parsed.actions,
+      });
+      if (parsed.status === CommunicationStatus.COMPLETED && task.communicationId) {
+        await generateAfterMessage(task.communicationId);
+      }
+      res.json(task);
+    } catch (err) {
+      const code = err instanceof Error ? err.message : "";
+      if (code === "TASK_NOT_FOUND") throw new HttpError(404, "Task not found");
+      if (code === "NOT_A_FOLLOW_UP") {
+        throw new HttpError(400, "Only Update Meeting Details tasks can save meeting wrap-up.");
+      }
+      if (code === "FORBIDDEN") {
+        throw new HttpError(403, "Only the assignee, a CEO, or an elm admin, can save this wrap-up.");
+      }
+      if (code === "NOT_A_MEETING") throw new HttpError(400, "This task is not linked to a meeting.");
+      if (code === "MINUTES_REQUIRED") {
+        throw new HttpError(400, "Meeting minutes are required before marking the meeting completed.");
+      }
+      if (code === "ACTION_TITLE_REQUIRED") throw new HttpError(400, "Each follow-up action needs a title.");
+      if (code === "ASSIGNEE_NOT_PARTICIPANT") {
+        throw new HttpError(400, "The assignee must be a participant on this communication.");
+      }
+      throw err;
+    }
   })
 );
 

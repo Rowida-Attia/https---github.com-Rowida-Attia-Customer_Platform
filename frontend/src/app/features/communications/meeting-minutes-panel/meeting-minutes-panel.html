@@ -2,7 +2,7 @@
   <section class="detail-section">
     <h4 class="detail-section__title">
       <i class="pi pi-file-edit" aria-hidden="true"></i>
-      {{ 'communications.minutes.title' | translate }}
+      {{ headingKey | translate }}
     </h4>
 
     @if (loading()) {
@@ -10,35 +10,27 @@
     } @else if (editing()) {
       <div class="minutes-form">
         <div class="form-field">
-          <label for="minute-summary">{{ 'communications.minutes.meetingMinutes' | translate }}</label>
+          <label for="minute-summary">{{ headingKey | translate }}</label>
           <app-rich-text-editor
             id="minute-summary"
             [(ngModel)]="summaryDraft"
             [placeholder]="'communications.minutes.summaryPlaceholder' | translate"
             [hint]="'communications.minutes.editorHint' | translate"
-            [ariaLabel]="'communications.minutes.meetingMinutes' | translate"
-          />
-        </div>
-        <div class="form-field">
-          <label for="minute-decisions">{{ 'communications.minutes.keyPoints' | translate }}</label>
-          <app-rich-text-editor
-            id="minute-decisions"
-            [(ngModel)]="decisionsDraft"
-            [placeholder]="'communications.minutes.decisionsPlaceholder' | translate"
-            [hint]="'communications.minutes.editorHint' | translate"
-            [ariaLabel]="'communications.minutes.keyPoints' | translate"
+            [ariaLabel]="headingKey | translate"
           />
         </div>
         @if (errorMessage(); as err) {
           <p class="error-text">{{ err | translate }}</p>
         }
         <div class="minutes-form__actions">
-          <button type="button" class="btn btn-secondary" (click)="cancelEdit()" [disabled]="saving()">
-            {{ 'common.cancel' | translate }}
-          </button>
-          <button type="button" class="btn" (click)="save()" [disabled]="saving()">
-            {{ (saving() ? 'common.saving' : 'communications.minutes.save') | translate }}
-          </button>
+          @if (!draftMode) {
+            <button type="button" class="btn btn-secondary" (click)="cancelEdit()" [disabled]="saving()">
+              {{ 'common.cancel' | translate }}
+            </button>
+            <button type="button" class="btn" (click)="save()" [disabled]="saving()">
+              {{ (saving() ? 'common.saving' : 'communications.minutes.save') | translate }}
+            </button>
+          }
         </div>
       </div>
     } @else if (errorMessage(); as err) {
@@ -46,15 +38,9 @@
     } @else if (minute(); as m) {
       <div class="minutes-view">
         <div class="minutes-card">
-          <span class="minutes-card__label">{{ 'communications.minutes.meetingMinutes' | translate }}</span>
+          <span class="minutes-card__label">{{ headingKey | translate }}</span>
           <div class="detail-value rich-text-content" [innerHTML]="richHtml(m.summary)"></div>
         </div>
-        @if (m.decisions) {
-          <div class="minutes-card">
-            <span class="minutes-card__label">{{ 'communications.minutes.keyPoints' | translate }}</span>
-            <div class="detail-value rich-text-content" [innerHTML]="richHtml(m.decisions)"></div>
-          </div>
-        }
         <p class="detail-hint">
           {{ 'communications.minutes.byAuthor' | translate: { name: m.createdBy.name } }}
           · {{ m.updatedAt | date: 'short' : undefined : locale.dateLocale() }}

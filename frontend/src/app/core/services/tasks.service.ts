@@ -82,4 +82,21 @@ export class TasksService {
   delete(id: string): Observable<void> {
     return this.http.delete<void>(`${this.baseUrl}/${id}`);
   }
+
+  completeMeetingFollowUp(
+    id: string,
+    payload: {
+      status: string;
+      minutes: { summary: string; decisions?: string | null };
+      actions: Array<{
+        title: string;
+        actionType: string;
+        description?: string | null;
+        dueDate?: string | null;
+        assigneeId: string;
+      }>;
+    },
+  ): Observable<Task> {
+    return this.http.post<Task>(`${this.baseUrl}/${id}/complete-meeting-follow-up`, payload);
+  }
 }

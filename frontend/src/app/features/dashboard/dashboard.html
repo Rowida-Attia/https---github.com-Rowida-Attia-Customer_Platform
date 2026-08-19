@@ -20,54 +20,45 @@
     </div>
   } @else if (summary(); as s) {
     <div class="metric-grid">
-      <a routerLink="/groups" class="metric-card">
-        <span class="metric-card__icon" aria-hidden="true"><i class="pi pi-sitemap"></i></span>
-        <span class="metric-card__body">
-          <span class="metric-card__label">{{ 'dashboard.metrics.businessEntityGroups' | translate }}</span>
-          <span class="metric-card__value">{{ s.groupCount }}</span>
-        </span>
-      </a>
       <a
         routerLink="/business-entities"
-        [queryParams]="{ type: 'PARTNER' }"
-        class="metric-card"
-      >
-        <span class="metric-card__icon" aria-hidden="true"><i class="pi pi-briefcase"></i></span>
-        <span class="metric-card__body">
-          <span class="metric-card__label">{{ 'dashboard.metrics.partners' | translate }}</span>
-          <span class="metric-card__value">{{ typeCount('PARTNER') }}</span>
-        </span>
-      </a>
-      <a
-        routerLink="/business-entities"
-        [queryParams]="{ type: 'CLIENT' }"
-        class="metric-card"
-      >
-        <span class="metric-card__icon" aria-hidden="true"><i class="pi pi-building"></i></span>
-        <span class="metric-card__body">
-          <span class="metric-card__label">{{ 'dashboard.metrics.clients' | translate }}</span>
-          <span class="metric-card__value">{{ typeCount('CLIENT') }}</span>
-        </span>
-      </a>
-      <a
-        routerLink="/business-entities"
-        [queryParams]="{ type: 'END_USER' }"
-        class="metric-card"
+        [queryParams]="{ classification: 'ALL' }"
+        class="metric-card metric-card--hero"
       >
         <span class="metric-card__icon" aria-hidden="true"><i class="pi pi-users"></i></span>
         <span class="metric-card__body">
-          <span class="metric-card__label">{{ 'dashboard.metrics.endUsers' | translate }}</span>
-          <span class="metric-card__value">{{ typeCount('END_USER') }}</span>
+          <span class="metric-card__label">{{ 'dashboard.metrics.totalCustomers' | translate }}</span>
+          <span class="metric-card__value">{{ s.entityTotalCount }}</span>
+          <span class="metric-card__hint">{{ 'dashboard.metrics.allCustomers' | translate }}</span>
         </span>
       </a>
-      @if (auth.isAdmin()) {
-        <a routerLink="/tiers" class="metric-card">
-          <span class="metric-card__icon" aria-hidden="true"><i class="pi pi-chart-bar"></i></span>
-          <span class="metric-card__body">
-            <span class="metric-card__label">{{ 'dashboard.metrics.tiersConfigured' | translate }}</span>
-            <span class="metric-card__value">{{ s.tierCount }}</span>
-          </span>
-        </a>
+
+      @for (card of typeCards; track card.type) {
+        <div class="metric-card metric-card--split metric-card--{{ card.theme }}">
+          <a
+            routerLink="/business-entities"
+            [queryParams]="{ type: card.type, classification: 'ALL' }"
+            class="metric-card__top"
+          >
+            <span class="metric-card__icon" aria-hidden="true"><i class="pi {{ card.icon }}"></i></span>
+            <span class="metric-card__body">
+              <span class="metric-card__label">{{ card.labelKey | translate }}</span>
+              <span class="metric-card__value">{{ typeCount(card.type) }}</span>
+            </span>
+          </a>
+          <div class="metric-card__tiers">
+            @for (tier of tiers; track tier.name) {
+              <a
+                routerLink="/business-entities"
+                [queryParams]="{ type: card.type, classification: tier.name }"
+                class="metric-card__tier"
+              >
+                <span class="metric-card__tier-label">{{ tier.labelKey | translate }}</span>
+                <span class="metric-card__tier-value">{{ classificationCount(card.type, tier.name) }}</span>
+              </a>
+            }
+          </div>
+        </div>
       }
     </div>
 
@@ -117,7 +108,6 @@
       }
     </section>
 
-    <app-my-tasks-widget />
   }
 </div>
 

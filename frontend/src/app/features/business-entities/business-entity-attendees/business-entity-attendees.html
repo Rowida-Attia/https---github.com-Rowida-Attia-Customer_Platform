@@ -30,8 +30,6 @@
         <tr>
           <th>{{ 'entities.attendees.columns.name' | translate }}</th>
           <th>{{ 'entities.attendees.columns.position' | translate }}</th>
-          <th>{{ 'entities.attendees.columns.email' | translate }}</th>
-          <th>{{ 'entities.attendees.columns.phoneNumber' | translate }}</th>
           @if (canEdit) {
             <th class="actions-col">{{ 'entities.attendees.columns.actions' | translate }}</th>
           }
@@ -42,8 +40,6 @@
           <tr>
             <td>{{ attendee.name }}</td>
             <td>{{ attendee.position || ('common.emDash' | translate) }}</td>
-            <td>{{ attendee.email || ('common.emDash' | translate) }}</td>
-            <td dir="ltr">{{ attendee.phone || ('common.emDash' | translate) }}</td>
             @if (canEdit) {
               <td class="actions-col">
                 <button type="button" class="btn-circle" (click)="startEdit(attendee)" [attr.aria-label]="'entities.attendees.aria.edit' | translate" [title]="'common.edit' | translate">

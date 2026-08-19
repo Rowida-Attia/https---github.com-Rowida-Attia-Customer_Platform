@@ -10,6 +10,11 @@ export interface IncompleteEntitySummary {
 export interface DashboardSummary {
   groupCount: number;
   businessEntitiesByType: { type: BusinessEntityType; count: number }[];
+  businessEntitiesByClassification: {
+    type: BusinessEntityType;
+    classification: string | null;
+    count: number;
+  }[];
   tierCount: number;
   /** Entities in scope for this viewer (all for admin, group-scoped for members). */
   entityTotalCount: number;

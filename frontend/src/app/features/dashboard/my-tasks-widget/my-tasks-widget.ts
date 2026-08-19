@@ -36,6 +36,7 @@ export class MyTasksWidget implements OnInit {
   readonly errorMessage = signal<string | null>(null);
   readonly viewingTask = signal<Task | null>(null);
   readonly viewingMeeting = signal<Communication | null>(null);
+  readonly wrapUpTaskId = signal<string | null>(null);
   readonly taskPendingComplete = signal<Task | null>(null);
 
   ngOnInit(): void {
@@ -108,18 +109,38 @@ export class MyTasksWidget implements OnInit {
   }
 
   onMeetingRequested(communicationId: string): void {
+    const task = this.viewingTask();
+    const followUpId = task?.type === 'UPDATE_MEETING_DETAILS' ? task.id : null;
+    this.viewingTask.set(null);
     this.communicationsService.getById(communicationId).subscribe({
-      next: (communication) => this.viewingMeeting.set(communication),
+      next: (communication) => {
+        this.wrapUpTaskId.set(followUpId);
+        this.viewingMeeting.set(communication);
+      },
       error: () => this.errorMessage.set('errors.tasks.meetingLoadFailed'),
     });
   }
 
   closeMeeting(): void {
     this.viewingMeeting.set(null);
+    this.wrapUpTaskId.set(null);
   }
 
-  onFollowUpChanged(): void {
+  onWrapUpSaved(): void {
+    this.closeMeeting();
     this.load();
+  }
+
+  onActionCreated(task: Task): void {
+    const userId = this.auth.currentUser()?.id;
+    if (!userId || task.assigneeId !== userId) return;
+    if (task.status !== 'OPEN' && task.status !== 'IN_PROGRESS') return;
+    const exists = this.tasks().some((t) => t.id === task.id);
+    this.tasks.update((list) => (exists ? list.map((t) => (t.id === task.id ? task : t)) : [task, ...list]));
+  }
+
+  onTaskUpdated(task: Task): void {
+    this.applyTaskUpdate(task);
   }
 
   private applyTaskUpdate(updated: Task): void {

@@ -28,6 +28,7 @@ export interface CommunicationPayload {
   durationMinutes?: number | null;
   participantIds: string[];
   entityAttendeeIds?: string[];
+  coordinatorId?: string | null;
 }
 
 @Injectable({ providedIn: 'root' })

@@ -16,6 +16,8 @@ import { HttpError } from "../../middleware/errorHandler";
 import { param } from "../../utils/params";
 import {
   cancelFollowUpIfRescheduled,
+  ensureFollowUpForNewMeeting,
+  reassignFollowUpToCoordinator,
   syncFollowUpOnMeetingStatus,
 } from "../../utils/meetingFollowUp";
 import { attachmentPath, attachmentUpload, deleteAttachmentFile } from "./attachment-storage";
@@ -26,6 +28,7 @@ router.use(authenticate);
 
 const communicationInclude = {
   participants: { select: { id: true, name: true, email: true, role: true } },
+  coordinator: { select: { id: true, name: true, email: true, role: true } },
   businessEntity: { select: { id: true, name: true, type: true, email: true, phone: true } },
   entityAttendees: {
     select: { id: true, name: true, position: true, email: true, phone: true, businessEntityId: true },
@@ -82,6 +85,7 @@ const createSchema = z.object({
   durationMinutes: z.number().int().positive().max(24 * 60).optional().nullable(),
   participantIds: z.array(z.string().min(1)).min(1),
   entityAttendeeIds: z.array(z.string().min(1)).optional(),
+  coordinatorId: z.string().min(1).optional().nullable(),
 });
 
 interface MeetingFields {
@@ -138,6 +142,31 @@ function unique(ids: string[]): string[] {
   return [...new Set(ids)];
 }
 
+function assertMeetingCoordinator(
+  type: CommunicationType,
+  coordinatorId: string | null | undefined,
+  participantIds: string[]
+): string | null {
+  if (type !== CommunicationType.MEETING) return null;
+  if (!coordinatorId) throw new HttpError(400, "Meetings need a coordinator");
+  if (!participantIds.includes(coordinatorId)) {
+    throw new HttpError(400, "The coordinator must be an Elm attendee on this meeting");
+  }
+  return coordinatorId;
+}
+
+/** Meetings need a duration so follow-up tasks fire at end time, not at start. */
+function assertMeetingDuration(
+  type: CommunicationType,
+  durationMinutes: number | null | undefined
+): number | null {
+  if (type !== CommunicationType.MEETING) return durationMinutes ?? null;
+  if (durationMinutes == null || durationMinutes < 1) {
+    throw new HttpError(400, "Meetings need a duration");
+  }
+  return durationMinutes;
+}
+
 // --- Before/after meeting messages ------------------------------------------
 // Auto-generated from the active MeetingMessageTemplate for each trigger.
 // `visibleAt` is computed once at generation time — there's no background
@@ -189,7 +218,7 @@ async function regenerateBeforeMessage(communicationId: string): Promise<void> {
   await generateBeforeMessage(communicationId);
 }
 
-async function generateAfterMessage(communicationId: string): Promise<void> {
+export async function generateAfterMessage(communicationId: string): Promise<void> {
   const communication = await prisma.communication.findUnique({ where: { id: communicationId } });
   if (!communication || communication.type !== CommunicationType.MEETING) return;
 
@@ -226,23 +255,31 @@ router.post(
   "/",
   requireRole(Role.ADMIN, Role.CEO),
   asyncHandler(async (req, res) => {
-    const { participantIds, entityAttendeeIds, ...rest } = createSchema.parse(req.body);
+    const { participantIds, entityAttendeeIds, coordinatorId, ...rest } = createSchema.parse(req.body);
     await assertBusinessEntityExists(rest.businessEntityId);
     const attendeeIds = unique(entityAttendeeIds ?? []);
     await assertEntityAttendees(rest.businessEntityId, attendeeIds);
     const meetingFields = resolveMeetingFields(rest.type, rest);
+    const resolvedCoordinatorId = assertMeetingCoordinator(rest.type, coordinatorId, participantIds);
+    const durationMinutes = assertMeetingDuration(rest.type, rest.durationMinutes);
     const communication = await prisma.communication.create({
       data: {
         ...rest,
         ...meetingFields,
+        coordinatorId: resolvedCoordinatorId,
         // Derived from start/end times on the client for any scheduled communication.
-        durationMinutes: rest.durationMinutes ?? null,
+        durationMinutes,
         participants: { connect: participantIds.map((id) => ({ id })) },
         entityAttendees: { connect: attendeeIds.map((id) => ({ id })) },
       },
       include: communicationInclude,
     });
     await generateBeforeMessage(communication.id);
+    try {
+      await ensureFollowUpForNewMeeting(communication);
+    } catch (err) {
+      console.error("Failed to create meeting follow-up task", err);
+    }
     res.status(201).json(communication);
   })
 );
@@ -264,6 +301,7 @@ const updateSchema = z.object({
   durationMinutes: z.number().int().positive().max(24 * 60).optional().nullable(),
   participantIds: z.array(z.string().min(1)).optional(),
   entityAttendeeIds: z.array(z.string().min(1)).optional(),
+  coordinatorId: z.string().min(1).optional().nullable(),
 });
 
 router.put(
@@ -271,7 +309,7 @@ router.put(
   requireRole(Role.ADMIN, Role.CEO),
   asyncHandler(async (req, res) => {
     const communicationId = param(req, "id");
-    const { participantIds, entityAttendeeIds, ...rest } = updateSchema.parse(req.body);
+    const { participantIds, entityAttendeeIds, coordinatorId, ...rest } = updateSchema.parse(req.body);
     if (rest.businessEntityId) await assertBusinessEntityExists(rest.businessEntityId);
 
     const existing = await prisma.communication.findUnique({
@@ -285,6 +323,8 @@ router.put(
         status: true,
         scheduledAt: true,
         durationMinutes: true,
+        coordinatorId: true,
+        participants: { select: { id: true } },
       },
     });
     if (!existing) throw new HttpError(404, "Communication not found");
@@ -297,13 +337,29 @@ router.put(
       if (entityId) await assertEntityAttendees(entityId, unique(entityAttendeeIds));
     }
 
+    const nextType = rest.type ?? existing.type;
+    const nextParticipantIds = participantIds ?? existing.participants.map((p) => p.id);
+    const nextCoordinatorId =
+      nextType === CommunicationType.MEETING
+        ? assertMeetingCoordinator(
+            nextType,
+            coordinatorId !== undefined ? coordinatorId : existing.coordinatorId,
+            nextParticipantIds
+          )
+        : null;
+    const nextDurationMinutes = assertMeetingDuration(
+      nextType,
+      rest.durationMinutes !== undefined ? rest.durationMinutes : existing.durationMinutes
+    );
+
     const communication = await prisma.communication
       .update({
         where: { id: communicationId },
         data: {
           ...rest,
-          ...resolveMeetingFields(rest.type ?? existing.type, rest, existing),
-          durationMinutes: rest.durationMinutes === undefined ? undefined : rest.durationMinutes,
+          ...resolveMeetingFields(nextType, rest, existing),
+          coordinatorId: nextCoordinatorId,
+          durationMinutes: nextDurationMinutes,
           ...(participantIds ? { participants: { set: participantIds.map((id) => ({ id })) } } : {}),
           ...(entityAttendeeIds
             ? { entityAttendees: { set: unique(entityAttendeeIds).map((id) => ({ id })) } }
@@ -313,6 +369,13 @@ router.put(
       })
       .catch(() => null);
     if (!communication) throw new HttpError(404, "Communication not found");
+
+    if (
+      nextCoordinatorId &&
+      nextCoordinatorId !== existing.coordinatorId
+    ) {
+      await reassignFollowUpToCoordinator(communication.id, nextCoordinatorId);
+    }
 
     // A still-upcoming meeting whose schedule moved must not keep showing a
     // BEFORE message timed against the old slot.
@@ -326,6 +389,11 @@ router.put(
         communication.durationMinutes,
         communication.status
       );
+      try {
+        await ensureFollowUpForNewMeeting(communication);
+      } catch (err) {
+        console.error("Failed to create meeting follow-up task", err);
+      }
     }
 
     res.json(communication);
@@ -394,6 +462,7 @@ router.post(
     if (!source.businessEntityId) {
       throw new HttpError(400, "Source meeting has no business entity to copy");
     }
+    const durationMinutes = assertMeetingDuration(source.type, source.durationMinutes);
 
     const communication = await prisma.communication.create({
       data: {
@@ -410,14 +479,20 @@ router.post(
         meetingMode: source.meetingMode,
         meetingLink: source.meetingLink,
         location: source.location,
-        durationMinutes: source.durationMinutes,
+        durationMinutes,
         businessEntityId: source.businessEntityId,
+        coordinatorId: source.coordinatorId,
         participants: { connect: source.participants.map((p) => ({ id: p.id })) },
         entityAttendees: { connect: source.entityAttendees.map((a) => ({ id: a.id })) },
       },
       include: communicationInclude,
     });
     await generateBeforeMessage(communication.id);
+    try {
+      await ensureFollowUpForNewMeeting(communication);
+    } catch (err) {
+      console.error("Failed to create meeting follow-up task", err);
+    }
     res.status(201).json(communication);
   })
 );

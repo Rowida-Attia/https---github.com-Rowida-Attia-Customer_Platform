@@ -235,6 +235,7 @@ export class CommunicationCreateModal implements OnInit {
     endTime: ['', [Validators.required]],
     participantIds: this.fb.control<string[]>([], [Validators.required]),
     entityAttendeeIds: this.fb.control<string[]>([]),
+    coordinatorId: this.fb.control<string | null>(null),
   });
 
   ngOnInit(): void {
@@ -253,6 +254,7 @@ export class CommunicationCreateModal implements OnInit {
         endTime: endTimeFromStart(scheduledAt, this.editing.durationMinutes),
         participantIds: this.editing.participants.map((p) => p.id),
         entityAttendeeIds: (this.editing.entityAttendees ?? []).map((a) => a.id),
+        coordinatorId: this.editing.coordinatorId ?? this.editing.coordinator?.id ?? null,
       });
       // Keep the contact this was saved with unless the entity is changed.
       this.contactDetails = {
@@ -318,6 +320,7 @@ export class CommunicationCreateModal implements OnInit {
       endTime: endTimeFromStart(scheduleBase, duration),
       participantIds: source.participants.map((p) => p.id),
       entityAttendeeIds: (source.entityAttendees ?? []).map((a) => a.id),
+      coordinatorId: source.coordinatorId ?? source.coordinator?.id ?? source.participants[0]?.id ?? null,
     });
     this.contactDetails = {
       contactPerson: source.contactPerson ?? '',
@@ -378,6 +381,7 @@ export class CommunicationCreateModal implements OnInit {
     // Our side is whoever owns this entity's groups, so they all join by default too.
     this.form.controls.participantIds.setValue(this.entityGroupUsers.map((u) => u.id));
     this.selectedUserId = '';
+    this.ensureCoordinatorSelection();
   }
 
   clearEntity(): void {
@@ -388,6 +392,7 @@ export class CommunicationCreateModal implements OnInit {
     this.form.controls.entityAttendeeIds.setValue([]);
     this.selectedAttendeeId = '';
     this.form.controls.participantIds.setValue([]);
+    this.form.controls.coordinatorId.setValue(null);
     this.selectedUserId = '';
   }
 
@@ -648,6 +653,7 @@ export class CommunicationCreateModal implements OnInit {
       this.form.controls.endTime.setValue('');
     }
     this.syncMeetingValidators();
+    this.ensureCoordinatorSelection();
   }
 
   typeIcon(type: CommunicationType): string {
@@ -698,11 +704,14 @@ export class CommunicationCreateModal implements OnInit {
     // Messages use a single "Message Time"; meetings/calls keep start + end.
     endTime.setValidators(isMessage ? [] : [Validators.required, this.endAfterStartValidator]);
     notes.setValidators(isMessage ? [Validators.required] : []);
+    this.form.controls.coordinatorId.setValidators(isMeeting ? [Validators.required] : []);
     meetingMode.updateValueAndValidity({ emitEvent: false });
     meetingLink.updateValueAndValidity({ emitEvent: false });
     location.updateValueAndValidity({ emitEvent: false });
     endTime.updateValueAndValidity({ emitEvent: false });
     notes.updateValueAndValidity({ emitEvent: false });
+    this.form.controls.coordinatorId.updateValueAndValidity({ emitEvent: false });
+    if (!isMeeting) this.form.controls.coordinatorId.setValue(null, { emitEvent: false });
   }
 
   private readonly endAfterStartValidator = (control: AbstractControl): ValidationErrors | null => {
@@ -739,10 +748,24 @@ export class CommunicationCreateModal implements OnInit {
     if (!this.selectedUserId) return;
     this.form.controls.participantIds.setValue([...this.selectedIds, this.selectedUserId]);
     this.selectedUserId = '';
+    this.ensureCoordinatorSelection();
   }
 
   removeParticipant(userId: string): void {
     this.form.controls.participantIds.setValue(this.selectedIds.filter((id) => id !== userId));
+    const coordinatorId = this.form.controls.coordinatorId.value;
+    if (coordinatorId === userId) this.form.controls.coordinatorId.setValue(null);
+    this.ensureCoordinatorSelection();
+  }
+
+  ensureCoordinatorSelection(): void {
+    if (!this.isMeeting) {
+      this.form.controls.coordinatorId.setValue(null);
+      return;
+    }
+    const current = this.form.controls.coordinatorId.value;
+    if (current && this.selectedIds.includes(current)) return;
+    this.form.controls.coordinatorId.setValue(this.selectedIds[0] ?? null);
   }
 
   // --- Attachments (client-side only for this pass) --------------------------
@@ -924,6 +947,7 @@ export class CommunicationCreateModal implements OnInit {
       scheduledTime,
       endTime,
       participantIds,
+      coordinatorId,
     } = this.form.getRawValue();
     const { contactPerson, position, contactEmail, contactPhone } = this.contactDetails;
     const isMeeting = type === 'MEETING';
@@ -947,6 +971,7 @@ export class CommunicationCreateModal implements OnInit {
       contactEmail: contactEmail || null,
       contactPhone: contactPhone || null,
       participantIds: participantIds!,
+      coordinatorId: isMeeting ? coordinatorId : null,
       // Resolved against the entity's current attendees so removed ones are never sent.
       entityAttendeeIds: this.selectedEntityAttendees.map((a) => a.id),
     };

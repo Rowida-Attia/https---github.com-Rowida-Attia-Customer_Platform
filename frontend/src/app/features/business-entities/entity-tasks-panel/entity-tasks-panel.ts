@@ -20,7 +20,6 @@ import { TaskCompleteModal } from '../../tasks/task-complete-modal/task-complete
 import { TaskDetailModal } from '../../tasks/task-detail-modal/task-detail-modal';
 import { CommunicationDetailModal } from '../../communications/communication-detail-modal/communication-detail-modal';
 import { CommunicationCreateModal } from '../../communications/communication-create-modal/communication-create-modal';
-import { UpdateMeetingDetailsModal } from '../../ceo-office/update-meeting-details-modal/update-meeting-details-modal';
 import { CeoInboxTask } from '../../../core/services/ceo-office.service';
 
 const STATUS_LABELS: Record<TaskStatus, string> = {
@@ -49,7 +48,6 @@ interface TaskMeetingGroup {
     TaskDetailModal,
     CommunicationDetailModal,
     CommunicationCreateModal,
-    UpdateMeetingDetailsModal,
     TranslateModule,
   ],
   templateUrl: './entity-tasks-panel.html',
@@ -71,10 +69,10 @@ export class EntityTasksPanel implements OnChanges {
   readonly loading = signal(true);
   readonly errorMessage = signal<string | null>(null);
   readonly showFormModal = signal(false);
-  readonly meetingFollowUpTask = signal<CeoInboxTask | null>(null);
   readonly taskPendingComplete = signal<Task | null>(null);
   readonly viewingTask = signal<Task | null>(null);
   readonly viewingMeeting = signal<Communication | null>(null);
+  readonly wrapUpTaskId = signal<string | null>(null);
   readonly showCopyMeetingModal = signal(false);
   readonly copyFromCommunication = signal<Communication | null>(null);
   readonly copyModalUsers = signal<User[]>([]);
@@ -200,6 +198,8 @@ export class EntityTasksPanel implements OnChanges {
 
   openMeeting(communicationId: string, event: Event): void {
     event.stopPropagation();
+    this.viewingTask.set(null);
+    this.wrapUpTaskId.set(null);
     this.communicationsService.getById(communicationId).subscribe({
       next: (communication) => this.viewingMeeting.set(communication),
       error: () => this.errorMessage.set('errors.entities.meetingLoadFailed'),
@@ -208,16 +208,26 @@ export class EntityTasksPanel implements OnChanges {
 
   closeMeeting(): void {
     this.viewingMeeting.set(null);
+    this.wrapUpTaskId.set(null);
   }
 
   onMeetingRequested(communicationId: string): void {
+    const task = this.viewingTask();
+    const followUpId = task?.type === 'UPDATE_MEETING_DETAILS' ? task.id : null;
+    this.viewingTask.set(null);
     this.communicationsService.getById(communicationId).subscribe({
-      next: (communication) => this.viewingMeeting.set(communication),
+      next: (communication) => {
+        this.wrapUpTaskId.set(followUpId);
+        this.viewingMeeting.set(communication);
+      },
       error: () => this.errorMessage.set('errors.entities.meetingLoadFailed'),
     });
   }
 
   onCopyMeetingRequested(communication: Communication): void {
+    this.viewingTask.set(null);
+    this.viewingMeeting.set(null);
+    this.wrapUpTaskId.set(null);
     this.copyFromCommunication.set(communication);
     forkJoin({
       users: this.usersService.list(),
@@ -244,10 +254,6 @@ export class EntityTasksPanel implements OnChanges {
     this.load();
   }
 
-  onFollowUpChanged(): void {
-    this.load();
-  }
-
   closeComplete(): void {
     this.taskPendingComplete.set(null);
   }
@@ -268,21 +274,36 @@ export class EntityTasksPanel implements OnChanges {
 
   onSaved(task: Task): void {
     this.showFormModal.set(false);
-    this.tasks.update((list) => [task, ...list]);
+    this.onActionCreated(task);
+  }
+
+  onActionCreated(task: Task): void {
+    const exists = this.tasks().some((t) => t.id === task.id);
+    this.tasks.update((list) => (exists ? list.map((t) => (t.id === task.id ? task : t)) : [task, ...list]));
+  }
+
+  onTaskUpdated(task: Task): void {
+    this.tasks.update((list) => list.map((t) => (t.id === task.id ? task : t)));
+    if (this.viewingTask()?.id === task.id) this.viewingTask.set(task);
   }
 
   onMeetingFollowUpCreated(task: CeoInboxTask): void {
     this.showFormModal.set(false);
     const exists = this.tasks().some((t) => t.id === task.id);
     this.tasks.update((list) => (exists ? list.map((t) => (t.id === task.id ? task : t)) : [task, ...list]));
-    this.meetingFollowUpTask.set(task);
+    const communicationId = task.communicationId ?? task.communication?.id;
+    if (!communicationId) return;
+    this.communicationsService.getById(communicationId).subscribe({
+      next: (communication) => {
+        this.wrapUpTaskId.set(task.id);
+        this.viewingMeeting.set(communication);
+      },
+      error: () => this.errorMessage.set('errors.entities.meetingLoadFailed'),
+    });
   }
 
-  closeMeetingFollowUp(): void {
-    this.meetingFollowUpTask.set(null);
-  }
-
-  onMeetingFollowUpUpdated(): void {
+  onWrapUpSaved(): void {
+    this.closeMeeting();
     this.load();
   }
 

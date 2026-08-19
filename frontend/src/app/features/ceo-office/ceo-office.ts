@@ -2,23 +2,27 @@ import { Component, OnInit, inject, signal } from '@angular/core';
 import { DatePipe } from '@angular/common';
 import { TranslateModule } from '@ngx-translate/core';
 import { CeoInboxTask, CeoOfficeService } from '../../core/services/ceo-office.service';
+import { CommunicationsService } from '../../core/services/communications.service';
 import { LocaleService } from '../../core/services/locale.service';
-import { UpdateMeetingDetailsModal } from './update-meeting-details-modal/update-meeting-details-modal';
+import { Communication } from '../../core/models/communication.model';
+import { CommunicationDetailModal } from '../communications/communication-detail-modal/communication-detail-modal';
 
 @Component({
   selector: 'app-ceo-office',
-  imports: [DatePipe, TranslateModule, UpdateMeetingDetailsModal],
+  imports: [DatePipe, TranslateModule, CommunicationDetailModal],
   templateUrl: './ceo-office.html',
   styleUrl: './ceo-office.scss',
 })
 export class CeoOffice implements OnInit {
   private readonly ceoOffice = inject(CeoOfficeService);
+  private readonly communicationsService = inject(CommunicationsService);
   readonly locale = inject(LocaleService);
 
   readonly loading = signal(true);
   readonly errorMessage = signal<string | null>(null);
   readonly inbox = signal<CeoInboxTask[]>([]);
-  readonly selected = signal<CeoInboxTask | null>(null);
+  readonly viewingMeeting = signal<Communication | null>(null);
+  readonly wrapUpTaskId = signal<string | null>(null);
 
   ngOnInit(): void {
     this.refresh();
@@ -31,13 +35,6 @@ export class CeoOffice implements OnInit {
       next: (tasks) => {
         this.inbox.set(tasks);
         this.loading.set(false);
-        const selectedId = this.selected()?.id;
-        if (selectedId) {
-          // Prefer the refreshed inbox row, but keep the open modal if the
-          // follow-up left the inbox after meeting COMPLETED/CANCELLED.
-          const refreshed = tasks.find((t) => t.id === selectedId);
-          if (refreshed) this.selected.set(refreshed);
-        }
       },
       error: () => {
         this.errorMessage.set('errors.ceoOffice.loadFailed');
@@ -47,14 +44,27 @@ export class CeoOffice implements OnInit {
   }
 
   open(task: CeoInboxTask): void {
-    this.selected.set(task);
+    const communicationId = task.communicationId ?? task.communication?.id;
+    if (!communicationId) {
+      this.errorMessage.set('errors.tasks.meetingLoadFailed');
+      return;
+    }
+    this.communicationsService.getById(communicationId).subscribe({
+      next: (communication) => {
+        this.wrapUpTaskId.set(task.id);
+        this.viewingMeeting.set(communication);
+      },
+      error: () => this.errorMessage.set('errors.tasks.meetingLoadFailed'),
+    });
   }
 
-  closeDetail(): void {
-    this.selected.set(null);
+  closeMeeting(): void {
+    this.viewingMeeting.set(null);
+    this.wrapUpTaskId.set(null);
   }
 
-  onUpdated(): void {
+  onWrapUpSaved(): void {
+    this.closeMeeting();
     this.refresh();
   }
 

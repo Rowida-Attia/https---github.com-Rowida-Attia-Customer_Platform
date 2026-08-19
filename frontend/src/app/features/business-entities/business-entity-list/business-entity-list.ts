@@ -234,6 +234,16 @@ export class BusinessEntityList implements OnInit {
       this.typeFilter.set(type);
       this.filtersOpen.set(true);
     }
+    const classification = this.route.snapshot.queryParamMap.get('classification');
+    if (
+      classification === 'ALL' ||
+      classification === 'Tier 1' ||
+      classification === 'Tier 2' ||
+      classification === 'Tier 3'
+    ) {
+      this.classificationFilter.set(classification);
+      this.filtersOpen.set(true);
+    }
     this.refresh();
     this.loadTiers();
   }

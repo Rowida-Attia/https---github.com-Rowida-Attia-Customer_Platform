@@ -51,10 +51,13 @@
   </div>
 </div>
 
-@if (selected(); as task) {
-  <app-update-meeting-details-modal
-    [task]="task"
-    (closed)="closeDetail()"
-    (updated)="onUpdated()"
+@if (viewingMeeting(); as meeting) {
+  <app-communication-detail-modal
+    [communication]="meeting"
+    [wrapUp]="true"
+    [followUpTaskId]="wrapUpTaskId()"
+    [showCalendarLink]="true"
+    (closed)="closeMeeting()"
+    (wrapUpSaved)="onWrapUpSaved()"
   />
 }

@@ -6,12 +6,28 @@ import { forkJoin } from 'rxjs';
 import { DashboardService } from '../../core/services/dashboard.service';
 import { CommunicationsService } from '../../core/services/communications.service';
 import { DashboardSummary } from '../../core/models/dashboard.model';
+import { BusinessEntityType } from '../../core/models/business-entity.model';
 import { Communication } from '../../core/models/communication.model';
-import { AuthService } from '../../core/services/auth.service';
 import { LocaleService } from '../../core/services/locale.service';
 import { communicationTypeIcon } from '../../core/utils/communication-presentation.util';
-import { MyTasksWidget } from './my-tasks-widget/my-tasks-widget';
 import { CommunicationDetailModal } from '../communications/communication-detail-modal/communication-detail-modal';
+
+const TYPE_METRIC_CARDS: {
+  type: BusinessEntityType;
+  theme: 'partners' | 'clients' | 'end-users';
+  icon: string;
+  labelKey: string;
+}[] = [
+  { type: 'PARTNER', theme: 'partners', icon: 'pi-briefcase', labelKey: 'dashboard.metrics.totalPartners' },
+  { type: 'CLIENT', theme: 'clients', icon: 'pi-user', labelKey: 'dashboard.metrics.totalClients' },
+  { type: 'END_USER', theme: 'end-users', icon: 'pi-users', labelKey: 'dashboard.metrics.totalEndUsers' },
+];
+
+const TIER_BREAKDOWN = [
+  { name: 'Tier 1', labelKey: 'presentation.tier.tier1' },
+  { name: 'Tier 2', labelKey: 'presentation.tier.tier2' },
+  { name: 'Tier 3', labelKey: 'presentation.tier.tier3' },
+] as const;
 
 @Component({
   selector: 'app-dashboard',
@@ -19,7 +35,6 @@ import { CommunicationDetailModal } from '../communications/communication-detail
     RouterLink,
     DatePipe,
     TranslateModule,
-    MyTasksWidget,
     CommunicationDetailModal,
   ],
   templateUrl: './dashboard.html',
@@ -28,8 +43,9 @@ import { CommunicationDetailModal } from '../communications/communication-detail
 export class Dashboard implements OnInit {
   private readonly dashboardService = inject(DashboardService);
   private readonly communicationsService = inject(CommunicationsService);
-  readonly auth = inject(AuthService);
   readonly locale = inject(LocaleService);
+  readonly typeCards = TYPE_METRIC_CARDS;
+  readonly tiers = TIER_BREAKDOWN;
 
   readonly summary = signal<DashboardSummary | null>(null);
   /** Same records as the Communications page — Upcoming is derived from this. */
@@ -77,8 +93,16 @@ export class Dashboard implements OnInit {
     this.selectedCommunication.set(null);
   }
 
-  typeCount(type: string): number {
+  typeCount(type: BusinessEntityType): number {
     return this.summary()?.businessEntitiesByType.find((row) => row.type === type)?.count ?? 0;
+  }
+
+  classificationCount(type: BusinessEntityType, classification: string): number {
+    return (
+      this.summary()?.businessEntitiesByClassification?.find(
+        (row) => row.type === type && row.classification === classification,
+      )?.count ?? 0
+    );
   }
 
   typeIcon(communication: Communication): string {

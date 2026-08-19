@@ -19,6 +19,10 @@ import { RichTextEditor } from '../../../shared/components/rich-text-editor/rich
 })
 export class MeetingMinutesPanel implements OnChanges {
   @Input({ required: true }) communication!: Communication;
+  /** When true, keep the editors open and let a parent Save persist the drafts. */
+  @Input() draftMode = false;
+  /** Section heading. Dashboard upcoming uses the agenda label. */
+  @Input() headingKey = 'communications.minutes.title';
 
   private readonly messagesService = inject(MeetingMessagesService);
   private readonly auth = inject(AuthService);
@@ -52,10 +56,12 @@ export class MeetingMinutesPanel implements OnChanges {
       next: (minute) => {
         this.minute.set(minute);
         this.loading.set(false);
+        if (this.draftMode) this.startEdit();
       },
       error: () => {
         this.errorMessage.set('errors.communications.minutesLoadFailed');
         this.loading.set(false);
+        if (this.draftMode) this.startEdit();
       },
     });
   }

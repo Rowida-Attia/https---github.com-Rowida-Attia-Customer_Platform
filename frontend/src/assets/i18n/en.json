@@ -30,7 +30,7 @@
   },
   "dashboard": {
     "title": "Dashboard",
-    "subtitle": "Overview of your business entities, communications, and tasks.",
+    "subtitle": "Overview of your business entities and communications.",
     "loading": "Loading dashboard…",
     "loadFailedTitle": "Couldn't load the dashboard",
     "metrics": {
@@ -38,7 +38,12 @@
       "partners": "Partners",
       "clients": "Clients",
       "endUsers": "End Users",
-      "tiersConfigured": "Tiers Configured"
+      "tiersConfigured": "Tiers Configured",
+      "totalCustomers": "Total Customers",
+      "allCustomers": "All Customers",
+      "totalPartners": "Total Partners",
+      "totalClients": "Total Clients",
+      "totalEndUsers": "Total End Users"
     },
     "upcoming": {
       "title": "Upcoming",
@@ -157,6 +162,8 @@
     "cards": "Cards",
     "ofSegment": "{{percent}}% of segment",
     "confirmCannotUndo": "This action cannot be undone.",
+    "keepEditing": "Keep editing",
+    "discardChanges": "Discard changes",
     "placeholders": {
       "fullName": "Full name",
       "positionExample": "e.g. Operations Manager",
@@ -464,6 +471,13 @@
       "loadFailedTitle": "Couldn't load this business entity",
       "breadcrumbEntities": "Business Entities",
       "edit": "Edit",
+      "logo": {
+        "alt": "Client picture for {{name}}",
+        "add": "Add client picture",
+        "change": "Change client picture",
+        "remove": "Remove client picture",
+        "hint": "PNG, JPG, WEBP, or GIF up to 5 MB"
+      },
       "signals": {
         "relationshipHealth": "Relationship Health",
         "ownerOverride": "Set manually by account owner",
@@ -482,9 +496,9 @@
         "accountOwner": "Account Owner",
         "assignedOwner": "Assigned",
         "noOwnerAssigned": "No owner assigned",
-        "keyContact": "Key Contact",
+        "keyContact": "Key Decision Maker",
         "noPrimaryContact": "No primary contact",
-        "addAttendeeBelow": "Add an attendee below"
+        "addAttendeeBelow": "Add a contact below"
       },
       "engagement": {
         "title": "Product Engagement",
@@ -638,11 +652,11 @@
       "submit": "Create Business Entity"
     },
     "attendees": {
-      "title": "Attendees",
+      "title": "Contact",
       "hint": "People at this business entity you regularly meet or communicate with.",
-      "add": "Add Attendee",
-      "loading": "Loading attendees…",
-      "emptyTitle": "No attendees yet",
+      "add": "Add Contact",
+      "loading": "Loading contacts…",
+      "emptyTitle": "No contacts yet",
       "columns": {
         "name": "Name",
         "position": "Position",
@@ -651,19 +665,19 @@
         "actions": "Actions"
       },
       "aria": {
-        "edit": "Edit attendee",
-        "delete": "Delete attendee"
+        "edit": "Edit contact",
+        "delete": "Delete contact"
       },
-      "editTitle": "Edit Attendee",
-      "addTitle": "Add Attendee",
+      "editTitle": "Edit Contact",
+      "addTitle": "Add Contact",
       "subtitle": "Key contact for this business entity",
-      "save": "Add Attendee",
-      "saveAttendee": "Save Attendee",
-      "deleteTitle": "Remove Attendee",
-      "deleteMessage": "Remove {{name}} from the attendee list?",
+      "save": "Add Contact",
+      "saveAttendee": "Save Contact",
+      "deleteTitle": "Remove Contact",
+      "deleteMessage": "Remove {{name}} from the contact list?",
       "deleteConfirm": "Remove",
-      "forbidden": "You don't have permission to manage attendees for this business entity.",
-      "alreadyAttendee": "{{name}} is already an attendee."
+      "forbidden": "You don't have permission to manage contacts for this business entity.",
+      "alreadyAttendee": "{{name}} is already a contact."
     },
     "assignGroup": {
       "titleSingle": "Assign to Group",
@@ -888,6 +902,10 @@
       "selectEntityFirst": "Select a business entity first.",
       "elmAttendees": "Elm Attendees",
       "elmAttendeesRequired": "Please add at least one Elm attendee.",
+      "coordinator": "Meeting coordinator",
+      "coordinatorHint": "This person receives an Update Meeting Details task when the meeting is created. The task is due when the meeting ends, so they can add minutes, update status, and create follow-up actions.",
+      "selectCoordinator": "Select a coordinator",
+      "coordinatorRequired": "Please select a meeting coordinator from the Elm attendees.",
       "everyoneInGroupDefault": "Everyone in {{groups}} joins by default. Remove anyone who shouldn't attend.",
       "noGroupShowingAll": "{{name}} has no group, so all Elm members are shown.",
       "removeUserAria": "Remove {{name}}",
@@ -931,7 +949,17 @@
       "close": "Close",
       "delete": "Delete",
       "edit": "Edit",
-      "copyMeeting": "Copy from existing meeting"
+      "copyMeeting": "Copy from existing meeting",
+      "unsavedWrapUp": "You have unsaved wrap-up changes. Discard them?",
+      "ceoTasks": "CEO tasks",
+      "addCeoTask": "Add task",
+      "noCeoTasks": "No CEO tasks yet. Add a call or message for the CEO before or after this meeting.",
+      "meetingTiming": "Meeting timing",
+      "beforeMeetingHint": "This task should be completed before the meeting.",
+      "afterMeetingHint": "This task should be completed after the meeting.",
+      "ceoChannelCallHint": "Assign a phone follow-up for the CEO.",
+      "ceoChannelMessageHint": "Write a message for the CEO.",
+      "noCeoUser": "No CEO user exists to assign this task."
     },
     "copy": {
       "title": "Copy Meeting",
@@ -1010,17 +1038,18 @@
       "createSubtitle": "Create a data update, meeting action, or update meeting details.",
       "meetingActionSubtitle": "Link a meeting, assign an Elm attendee, and choose call or message.",
       "followUpSubtitle": "Create a follow-up action from this meeting and assign it to an Elm attendee.",
-      "updateMeetingDetailsSubtitle": "Open the meeting workspace to update status, minutes, actions, and attachments.",
+      "updateMeetingDetailsSubtitle": "Open the related meeting to update status, minutes, and next actions.",
       "dataUpdate": "Data Update",
       "meetingActionItem": "Meeting Actions",
       "updateMeetingDetails": "Update Meeting Details",
       "updateMeetingDetailsHint": "Select a meeting to update its status and minutes, create assigned follow-up tasks, and add attachments.",
-      "updateMeetingDetailsAssigneeHint": "This follow-up is assigned to the CEO. You can create and assign action tasks in the next step.",
+      "updateMeetingDetailsAssigneeHint": "This follow-up is assigned to the meeting coordinator. You can create and assign action tasks from the meeting.",
       "adminOnlyDataUpdate": "Only administrators can create data update tasks.",
       "title": "Task Name",
       "titlePlaceholder": "e.g. Call client about renewal timing",
       "titleRequired": "Please enter a task name.",
       "description": "Description",
+      "taskDescription": "Task Description",
       "descriptionPlaceholder": "Add any additional details...",
       "message": "Message",
       "messagePlaceholder": "Enter the message to send…",
@@ -1048,6 +1077,7 @@
       "elmAttendeeRequired": "Please select an Elm attendee from this meeting.",
       "chooseMeetingFirst": "Choose a meeting first to see its Elm attendees.",
       "noElmAttendeesOnMeeting": "This meeting has no Elm attendees yet.",
+      "assigneeElmAttendee": "Assignee (Elm attendee)",
       "assignee": "Assignee",
       "selectAssignee": "Select an assignee",
       "assigneeRequired": "Please select an assignee.",
@@ -1084,7 +1114,16 @@
       "createdAt": "Created",
       "completedAt": "Completed",
       "taskStatus": "Task status",
-      "loadingMeeting": "Loading meeting details…"
+      "meetingLink": "Meeting link",
+      "loadingMeeting": "Loading meeting details…",
+      "pendingDraft": "Pending save",
+      "followUpPurpose": "This task is due when the meeting ends. Add meeting minutes and create next actions here. You can also open the related meeting to update its status.",
+      "taskActions": "Task actions",
+      "meetingTasks": "Meeting Tasks",
+      "addTask": "Add task",
+      "backToMeeting": "Back to meeting",
+      "noTaskActions": "No task actions yet. Add a call or message for an Elm attendee.",
+      "noMeetingTasks": "No meeting tasks yet. Add a task for an Elm attendee."
     },
     "linked": {
       "entity": "Business entity",
@@ -1098,7 +1137,7 @@
     "inbox": {
       "loading": "Loading inbox…",
       "emptyTitle": "Inbox is clear",
-      "emptyHint": "When a meeting’s end time passes and it is still scheduled, a follow-up appears here so you can close the meeting and create actions.",
+      "emptyHint": "When a meeting’s end time passes, or its status is marked complete, a follow-up appears here so you can add minutes and create actions.",
       "meetingFallback": "Meeting"
     },
     "detail": {
@@ -1253,6 +1292,8 @@
       "saveFailed": "Failed to save changes. Please try again.",
       "createFailed": "Failed to create the business entity. Please try again.",
       "detailLoadFailed": "Failed to load business entity details. Please try again.",
+      "logoUploadFailed": "Couldn't upload the client picture. Use PNG, JPG, WEBP, or GIF up to 5 MB.",
+      "logoRemoveFailed": "Couldn't remove the client picture. Please try again.",
       "verdictSaveFailed": "Failed to save the CEO brief. Please try again.",
       "sectionSaveFailed": "Failed to save this section. Please try again.",
       "revenueSaveFailed": "Failed to save revenue. Please try again.",
@@ -1307,7 +1348,10 @@
       "optionsLoadFailed": "Failed to load form options.",
       "saveFailed": "Failed to save task.",
       "openAttachmentFailed": "Failed to open the attachment. Please try again.",
-      "meetingLoadFailed": "Failed to load the related meeting."
+      "meetingLoadFailed": "Failed to load the related meeting.",
+      "minutesRequired": "Add meeting minutes before marking the meeting completed.",
+      "followUpSaveFailed": "Failed to save the meeting wrap-up. Please try again.",
+      "actionCreateFailed": "Failed to create the task action. Please try again."
     },
     "ceoOffice": {
       "loadFailed": "Failed to load the CEO Office inbox.",

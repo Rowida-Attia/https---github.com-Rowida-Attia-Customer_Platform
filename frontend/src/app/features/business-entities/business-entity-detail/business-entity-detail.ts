@@ -1,4 +1,4 @@
-import { Component, ElementRef, OnInit, ViewChild, inject, signal } from '@angular/core';
+import { Component, ElementRef, OnDestroy, OnInit, ViewChild, inject, signal } from '@angular/core';
 import { DatePipe, NgTemplateOutlet } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { DomSanitizer, SafeHtml } from '@angular/platform-browser';
@@ -99,7 +99,7 @@ type NarrativeKey =
   templateUrl: './business-entity-detail.html',
   styleUrl: './business-entity-detail.scss',
 })
-export class BusinessEntityDetail implements OnInit {
+export class BusinessEntityDetail implements OnInit, OnDestroy {
   @ViewChild('narrativeEditorEl') narrativeEditorEl?: ElementRef<HTMLDivElement>;
 
   readonly entity = signal<BusinessEntity | null>(null);
@@ -127,11 +127,6 @@ export class BusinessEntityDetail implements OnInit {
   readonly revenueEditing = signal(false);
   readonly revenueDraft = signal({ ytdYear: 0, ytdAmount: 0, priorYear: 0, priorYearAmount: 0 });
 
-  // --- YoY progress editing (percentage input; bar is display-only) ---
-  readonly yoyEditing = signal(false);
-  readonly yoyDraft = signal<number>(0);
-  readonly yoySaveError = signal<string | null>(null);
-
   // --- Revenue history (all last years) ---
   readonly revenueHistoryOpen = signal(false);
   readonly revenueHistory = signal<RevenuePeriod[]>([]);
@@ -141,12 +136,9 @@ export class BusinessEntityDetail implements OnInit {
   readonly revenuePeriodYearDraft = signal<number | null>(null);
   readonly revenuePeriodAddError = signal<string | null>(null);
 
-  // --- Relationship health editing ---
-  readonly healthEditing = signal(false);
-  readonly healthDraft = signal<RelationshipHealth>('STABLE');
-  readonly healthOptions: RelationshipHealth[] = ['GROWING', 'STABLE', 'AT_RISK'];
-
   readonly saving = signal(false);
+  readonly logoObjectUrl = signal<string | null>(null);
+  readonly logoBusy = signal(false);
   /** Profile is Operator-only for now; Exec/Ops toggle is hidden. */
   readonly mode = signal<ProfileMode>('operator');
 
@@ -164,6 +156,10 @@ export class BusinessEntityDetail implements OnInit {
 
   ngOnInit(): void {
     this.refresh();
+  }
+
+  ngOnDestroy(): void {
+    this.revokeLogoUrl();
   }
 
   isExecutive(): boolean {
@@ -200,6 +196,7 @@ export class BusinessEntityDetail implements OnInit {
         this.allGroups.set(groups);
         this.briefing.set(briefing);
         this.loading.set(false);
+        this.loadLogoPreview(entity);
       },
       error: () => {
         this.entity.set(null);
@@ -255,6 +252,63 @@ export class BusinessEntityDetail implements OnInit {
   daysSince(iso: string | null | undefined): number | null {
     if (!iso) return null;
     return Math.floor((Date.now() - new Date(iso).getTime()) / (24 * 60 * 60 * 1000));
+  }
+
+  onLogoSelected(event: Event): void {
+    const input = event.target as HTMLInputElement;
+    const file = input.files?.[0];
+    input.value = '';
+    if (!file || !this.canEdit()) return;
+    if (file.size > 5 * 1024 * 1024) {
+      this.errorMessage.set('errors.entities.logoUploadFailed');
+      return;
+    }
+
+    this.logoBusy.set(true);
+    this.errorMessage.set(null);
+    this.entitiesService.uploadLogo(this.entityId, file).subscribe({
+      next: (entity) => {
+        this.entity.set(entity);
+        this.logoBusy.set(false);
+        this.loadLogoPreview(entity);
+      },
+      error: () => {
+        this.logoBusy.set(false);
+        this.errorMessage.set('errors.entities.logoUploadFailed');
+      },
+    });
+  }
+
+  removeLogo(): void {
+    if (!this.canEdit() || this.logoBusy()) return;
+    this.logoBusy.set(true);
+    this.errorMessage.set(null);
+    this.entitiesService.deleteLogo(this.entityId).subscribe({
+      next: (entity) => {
+        this.entity.set(entity);
+        this.logoBusy.set(false);
+        this.revokeLogoUrl();
+      },
+      error: () => {
+        this.logoBusy.set(false);
+        this.errorMessage.set('errors.entities.logoRemoveFailed');
+      },
+    });
+  }
+
+  private loadLogoPreview(entity: BusinessEntity): void {
+    this.revokeLogoUrl();
+    if (!entity.logoUrl) return;
+    this.entitiesService.getLogoBlob(entity.id).subscribe({
+      next: (blob) => this.logoObjectUrl.set(URL.createObjectURL(blob)),
+      error: () => this.logoObjectUrl.set(null),
+    });
+  }
+
+  private revokeLogoUrl(): void {
+    const current = this.logoObjectUrl();
+    if (current) URL.revokeObjectURL(current);
+    this.logoObjectUrl.set(null);
   }
 
   canEdit(): boolean {
@@ -539,32 +593,6 @@ export class BusinessEntityDetail implements OnInit {
     document.execCommand(command);
   }
 
-  // --- Relationship health ---
-
-  startHealthEdit(): void {
-    this.healthDraft.set(this.briefing()?.health ?? 'STABLE');
-    this.healthEditing.set(true);
-  }
-
-  cancelHealthEdit(): void {
-    this.healthEditing.set(false);
-  }
-
-  saveHealth(): void {
-    this.saving.set(true);
-    this.entitiesService.saveBrief(this.entityId, { healthOverride: this.healthDraft() }).subscribe({
-      next: () => {
-        this.saving.set(false);
-        this.healthEditing.set(false);
-        this.refreshBriefingOnly();
-      },
-      error: () => {
-        this.saving.set(false);
-        this.errorMessage.set('errors.entities.healthSaveFailed');
-      },
-    });
-  }
-
   // --- Revenue ---
 
   startRevenueEdit(): void {
@@ -582,56 +610,6 @@ export class BusinessEntityDetail implements OnInit {
 
   cancelRevenueEdit(): void {
     this.revenueEditing.set(false);
-  }
-
-  /** Progress bar fill (0–100); values above 100% still show a full bar. */
-  yoyBarWidth(): number {
-    const percent = this.briefing()?.yoyProgress ?? 0;
-    return Math.min(100, Math.max(0, percent));
-  }
-
-  /** Live preview while the YoY modal is open. */
-  yoyModalBarWidth(): number {
-    return Math.min(100, Math.max(0, this.yoyDraft()));
-  }
-
-  canEditYoy(): boolean {
-    return this.canEdit();
-  }
-
-  startYoyEdit(): void {
-    const yoy = this.briefing()?.yoyProgress ?? 0;
-    this.yoyDraft.set(yoy);
-    this.yoySaveError.set(null);
-    if (this.errorMessage() === 'errors.entities.yoySaveFailed') {
-      this.errorMessage.set(null);
-    }
-    this.yoyEditing.set(true);
-  }
-
-  cancelYoyEdit(): void {
-    this.yoyEditing.set(false);
-    this.yoySaveError.set(null);
-  }
-
-  saveYoy(): void {
-    const yoy = this.yoyDraft();
-    if (yoy < 0) return;
-
-    this.saving.set(true);
-    this.yoySaveError.set(null);
-    this.entitiesService.saveBrief(this.entityId, { yoyProgressOverride: yoy }).subscribe({
-      next: () => {
-        this.saving.set(false);
-        this.yoyEditing.set(false);
-        this.yoySaveError.set(null);
-        this.refreshBriefingOnly();
-      },
-      error: () => {
-        this.saving.set(false);
-        this.yoySaveError.set('errors.entities.yoySaveFailed');
-      },
-    });
   }
 
   saveRevenue(): void {

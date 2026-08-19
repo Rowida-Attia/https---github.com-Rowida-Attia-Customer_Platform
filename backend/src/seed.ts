@@ -513,6 +513,7 @@ async function main() {
     position: string;
     notes: string;
     participantIds: string[];
+    coordinatorId?: string;
     businessEntityId?: string;
     durationMinutes?: number;
     // Meetings only: online ones carry a link, offline ones a location.
@@ -535,6 +536,7 @@ async function main() {
       meetingLink: "https://teams.microsoft.com/l/meetup-join/sample-client-kickoff",
       notes: "Kickoff meeting with Sample Client Co.",
       participantIds: [omar.id, basem.id],
+      coordinatorId: omar.id,
     },
     {
       id: "seed-communication-2",
@@ -574,6 +576,7 @@ async function main() {
       location: "elm HQ, Riyadh — Meeting Room 3",
       notes: "Contract renewal negotiation.",
       participantIds: [admin.id, khalid.id],
+      coordinatorId: khalid.id,
     },
     {
       id: "seed-communication-5",
@@ -613,6 +616,7 @@ async function main() {
       meetingLink: "https://meet.google.com/silverline-renewal",
       notes: "Renewal discussion postponed by client.",
       participantIds: [yousef.id],
+      coordinatorId: yousef.id,
     },
     {
       id: "seed-communication-8",
@@ -628,6 +632,7 @@ async function main() {
       location: "Crescent Manufacturing plant, Dammam",
       notes: "Onboarding session for the new production line.",
       participantIds: [omar.id, reem.id, tariq.id],
+      coordinatorId: reem.id,
     },
     {
       id: "seed-communication-9",
@@ -657,12 +662,13 @@ async function main() {
 
   // `update: {}`: communications are editable through the app — don't reset their
   // status/notes/schedule back to these demo defaults on every seed re-run.
-  for (const { participantIds, ...comm } of mockCommunications) {
+  for (const { participantIds, coordinatorId, ...comm } of mockCommunications) {
     await prisma.communication.upsert({
       where: { id: comm.id },
-      update: {},
+      update: coordinatorId ? { coordinatorId } : {},
       create: {
         ...comm,
+        coordinatorId: coordinatorId ?? null,
         participants: { connect: participantIds.map((id) => ({ id })) },
       },
     });
@@ -677,6 +683,7 @@ async function main() {
       durationMinutes: 60,
       scheduledAt: atHour(-1, 10, 0),
       status: "SCHEDULED",
+      coordinatorId: omar.id,
     },
   });
   await prisma.communication.update({
@@ -695,6 +702,19 @@ async function main() {
     where: { id: "seed-communication-8" },
     data: { businessEntityId: "seed-business-entity-8", durationMinutes: 120 },
   });
+
+  const meetingsMissingCoordinator = await prisma.communication.findMany({
+    where: { type: "MEETING", coordinatorId: null },
+    include: { participants: { select: { id: true } } },
+  });
+  for (const meeting of meetingsMissingCoordinator) {
+    const first = meeting.participants[0]?.id;
+    if (!first) continue;
+    await prisma.communication.update({
+      where: { id: meeting.id },
+      data: { coordinatorId: first },
+    });
+  }
 
   // Meeting action tasks for existing meetings (assignees are participants).
   const mockMeetingTasks: {
@@ -811,21 +831,9 @@ async function main() {
     });
   }
 
-  // CEO follow-up task for the overdue Sample Client kickoff meeting.
-  await prisma.task.upsert({
-    where: { id: "seed-task-update-meeting-1" },
-    update: {},
-    create: {
-      id: "seed-task-update-meeting-1",
-      type: TaskType.UPDATE_MEETING_DETAILS,
-      title: "Update Meeting Details",
-      status: TaskStatus.OPEN,
-      assigneeId: ceo.id,
-      createdById: ceo.id,
-      communicationId: "seed-communication-1",
-      businessEntityId: "seed-business-entity-1",
-    },
-  });
+  // Leave the overdue Sample Client kickoff without a follow-up task so GET /tasks
+  // auto-creates Update Meeting Details after the meeting end time (Omar is coordinator).
+  await prisma.task.deleteMany({ where: { id: "seed-task-update-meeting-1" } });
 
   // --- Executive Briefing seed data -----------------------------------------
   // Product catalog: real Saudi digital-government/identity services, so the
@@ -993,6 +1001,7 @@ async function main() {
         location: "Atlas Retail HQ, Riyadh",
         notes: "Mid-year business review — revenue tracking ahead of plan; flagged blocked activations.",
         participants: { connect: [{ id: omar.id }] },
+        coordinatorId: omar.id,
       },
     });
 

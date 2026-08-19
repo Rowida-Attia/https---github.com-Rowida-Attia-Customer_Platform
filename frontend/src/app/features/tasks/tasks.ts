@@ -22,7 +22,6 @@ import { TaskDetailModal } from './task-detail-modal/task-detail-modal';
 import { CommunicationDetailModal } from '../communications/communication-detail-modal/communication-detail-modal';
 import { CommunicationCreateModal } from '../communications/communication-create-modal/communication-create-modal';
 import { ConfirmDialog } from '../../shared/components/confirm-dialog/confirm-dialog';
-import { UpdateMeetingDetailsModal } from '../ceo-office/update-meeting-details-modal/update-meeting-details-modal';
 import { CeoInboxTask } from '../../core/services/ceo-office.service';
 
 type StatusFilter = 'ALL' | TaskStatus;
@@ -41,7 +40,6 @@ type TypeFilter = 'ALL' | TaskType;
     CommunicationDetailModal,
     CommunicationCreateModal,
     ConfirmDialog,
-    UpdateMeetingDetailsModal,
   ],
   templateUrl: './tasks.html',
   styleUrl: './tasks.scss',
@@ -61,9 +59,9 @@ export class Tasks implements OnInit {
 
   readonly showFormModal = signal(false);
   readonly editingTask = signal<Task | null>(null);
-  readonly meetingFollowUpTask = signal<CeoInboxTask | null>(null);
   readonly viewingTask = signal<Task | null>(null);
   readonly viewingMeeting = signal<Communication | null>(null);
+  readonly wrapUpTaskId = signal<string | null>(null);
   readonly showCopyMeetingModal = signal(false);
   readonly copyFromCommunication = signal<Communication | null>(null);
   readonly copyModalUsers = signal<User[]>([]);
@@ -79,7 +77,7 @@ export class Tasks implements OnInit {
 
   readonly statuses: TaskStatus[] = ['OPEN', 'IN_PROGRESS', 'DONE', 'CANCELLED'];
   readonly statusOptions: StatusFilter[] = ['ALL', ...this.statuses];
-  readonly typeOptions: TypeFilter[] = ['ALL', 'DATA_UPDATE', 'MEETING_ACTION'];
+  readonly typeOptions: TypeFilter[] = ['ALL', 'DATA_UPDATE', 'MEETING_ACTION', 'UPDATE_MEETING_DETAILS'];
 
   readonly filteredTasks = computed(() => {
     const userId = this.auth.currentUser()?.id;
@@ -211,6 +209,8 @@ export class Tasks implements OnInit {
 
   openMeeting(communicationId: string, event: Event): void {
     event.stopPropagation();
+    this.viewingTask.set(null);
+    this.wrapUpTaskId.set(null);
     this.communicationsService.getById(communicationId).subscribe({
       next: (communication) => this.viewingMeeting.set(communication),
       error: () => this.errorMessage.set('errors.tasks.meetingLoadFailed'),
@@ -219,16 +219,26 @@ export class Tasks implements OnInit {
 
   closeMeeting(): void {
     this.viewingMeeting.set(null);
+    this.wrapUpTaskId.set(null);
   }
 
   onMeetingRequested(communicationId: string): void {
+    const task = this.viewingTask();
+    const followUpId = task?.type === 'UPDATE_MEETING_DETAILS' ? task.id : null;
+    this.viewingTask.set(null);
     this.communicationsService.getById(communicationId).subscribe({
-      next: (communication) => this.viewingMeeting.set(communication),
+      next: (communication) => {
+        this.wrapUpTaskId.set(followUpId);
+        this.viewingMeeting.set(communication);
+      },
       error: () => this.errorMessage.set('errors.tasks.meetingLoadFailed'),
     });
   }
 
   onCopyMeetingRequested(communication: Communication): void {
+    this.viewingTask.set(null);
+    this.viewingMeeting.set(null);
+    this.wrapUpTaskId.set(null);
     this.copyFromCommunication.set(communication);
     forkJoin({
       users: this.usersService.list(),
@@ -255,10 +265,6 @@ export class Tasks implements OnInit {
     this.refresh();
   }
 
-  onFollowUpChanged(): void {
-    this.refresh();
-  }
-
   openCreate(): void {
     this.editingTask.set(null);
     this.showFormModal.set(true);
@@ -278,8 +284,17 @@ export class Tasks implements OnInit {
   onSaved(task: Task): void {
     this.showFormModal.set(false);
     this.editingTask.set(null);
+    this.onActionCreated(task);
+  }
+
+  onActionCreated(task: Task): void {
     const exists = this.tasks().some((t) => t.id === task.id);
     this.tasks.update((list) => (exists ? list.map((t) => (t.id === task.id ? task : t)) : [task, ...list]));
+  }
+
+  onTaskUpdated(task: Task): void {
+    this.tasks.update((list) => list.map((t) => (t.id === task.id ? task : t)));
+    if (this.viewingTask()?.id === task.id) this.viewingTask.set(task);
   }
 
   onMeetingFollowUpCreated(task: CeoInboxTask): void {
@@ -287,14 +302,19 @@ export class Tasks implements OnInit {
     this.editingTask.set(null);
     const exists = this.tasks().some((t) => t.id === task.id);
     this.tasks.update((list) => (exists ? list.map((t) => (t.id === task.id ? task : t)) : [task, ...list]));
-    this.meetingFollowUpTask.set(task);
+    const communicationId = task.communicationId ?? task.communication?.id;
+    if (!communicationId) return;
+    this.communicationsService.getById(communicationId).subscribe({
+      next: (communication) => {
+        this.wrapUpTaskId.set(task.id);
+        this.viewingMeeting.set(communication);
+      },
+      error: () => this.errorMessage.set('errors.tasks.meetingLoadFailed'),
+    });
   }
 
-  closeMeetingFollowUp(): void {
-    this.meetingFollowUpTask.set(null);
-  }
-
-  onMeetingFollowUpUpdated(): void {
+  onWrapUpSaved(): void {
+    this.closeMeeting();
     this.refresh();
   }
 

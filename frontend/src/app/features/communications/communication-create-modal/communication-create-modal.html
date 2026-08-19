@@ -660,6 +660,33 @@
       }
     </section>
 
+    @if (isMeeting) {
+      <section class="form-section">
+        <div class="form-section__header">
+          <h4 class="form-section__title">
+            <i class="pi pi-user-edit" aria-hidden="true"></i>
+            {{ 'communications.form.coordinator' | translate }}
+            <span class="required">{{ 'common.required' | translate }}</span>
+          </h4>
+        </div>
+        <p class="member-hint member-hint--top">{{ 'communications.form.coordinatorHint' | translate }}</p>
+        <div class="input-icon">
+          <i class="pi pi-user" aria-hidden="true"></i>
+          <select id="coordinator" formControlName="coordinatorId">
+            <option [ngValue]="null" disabled>
+              {{ 'communications.form.selectCoordinator' | translate }}
+            </option>
+            @for (user of selectedMembers; track user.id) {
+              <option [ngValue]="user.id">{{ user.name }} ({{ roleLabel(user.role) | translate }})</option>
+            }
+          </select>
+        </div>
+        @if (form.controls.coordinatorId.touched && form.controls.coordinatorId.invalid) {
+          <p class="field-error field-error--tight">{{ 'communications.form.coordinatorRequired' | translate }}</p>
+        }
+      </section>
+    }
+
     <section class="form-section">
       <div class="form-section__header">
         <h4 class="form-section__title">

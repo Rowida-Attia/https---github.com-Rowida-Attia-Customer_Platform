@@ -42,6 +42,20 @@ export class BusinessEntitiesService {
     return this.http.put<BusinessEntity>(`${this.baseUrl}/${id}`, payload);
   }
 
+  uploadLogo(id: string, file: File): Observable<BusinessEntity> {
+    const body = new FormData();
+    body.append('file', file);
+    return this.http.post<BusinessEntity>(`${this.baseUrl}/${id}/logo`, body);
+  }
+
+  deleteLogo(id: string): Observable<BusinessEntity> {
+    return this.http.delete<BusinessEntity>(`${this.baseUrl}/${id}/logo`);
+  }
+
+  getLogoBlob(id: string): Observable<Blob> {
+    return this.http.get(`${this.baseUrl}/${id}/logo`, { responseType: 'blob' });
+  }
+
   delete(id: string): Observable<void> {
     return this.http.delete<void>(`${this.baseUrl}/${id}`);
   }

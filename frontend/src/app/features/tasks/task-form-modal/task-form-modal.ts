@@ -16,6 +16,7 @@ import {
   Task,
   TaskActionType,
   TaskType,
+  MeetingActionDraft,
 } from '../../../core/models/task.model';
 import { User } from '../../../core/models/user.model';
 import { BusinessEntity } from '../../../core/models/business-entity.model';
@@ -38,9 +39,12 @@ export class TaskFormModal implements OnInit {
   @Input() businessEntityId: string | null = null;
   /** Preselects the communication when opened from a communication's detail modal. */
   @Input() communicationId: string | null = null;
+  /** When true, emit a draft instead of POSTing a meeting action. */
+  @Input() deferPersist = false;
 
   @Output() closed = new EventEmitter<void>();
   @Output() saved = new EventEmitter<Task>();
+  @Output() drafted = new EventEmitter<MeetingActionDraft>();
   /** Emitted when CEO/admin starts Update Meeting Details; parent should open the workspace modal. */
   @Output() meetingFollowUpCreated = new EventEmitter<CeoInboxTask>();
 
@@ -439,6 +443,27 @@ export class TaskFormModal implements OnInit {
     const files = this.pendingFiles();
     const title = this.buildMeetingActionTitle(actionType, assigneeId);
     const comm = this.selectedCommunication();
+    const assignee =
+      this.elmAttendeeOptions().find((p) => p.id === assigneeId) ??
+      this.users().find((u) => u.id === assigneeId);
+
+    if (this.deferPersist) {
+      this.drafted.emit({
+        clientId: crypto.randomUUID?.() ?? `draft-${Date.now()}`,
+        title,
+        actionType,
+        description: actionType === 'MESSAGE' ? message : message || null,
+        dueDate,
+        assigneeId,
+        assignee: {
+          id: assigneeId,
+          name: assignee?.name ?? title,
+          email: assignee?.email ?? '',
+        },
+      });
+      this.saving.set(false);
+      return;
+    }
 
     this.tasksService
       .create({

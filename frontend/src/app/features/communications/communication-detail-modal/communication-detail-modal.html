@@ -1,5 +1,6 @@
 @let c = communication;
-@let isSimplifiedMeeting = simplifiedMeeting && c.type === 'MEETING';
+@let isSimplifiedMeeting = simplifiedMeeting && c.type === 'MEETING' && !isWrapUp();
+@let wrapUp = isWrapUp();
 
 <app-modal
   [title]="eventTitle()"
@@ -7,17 +8,21 @@
   [subtitle]="detailSubtitle()"
   [subtitleMeta]="subtitleMeta()"
   [icon]="typeIcon(c.type)"
-  size="md"
+  [size]="modalSize()"
   (closed)="close()"
 >
   <div class="detail-view">
+    @if (wrapUpError(); as err) {
+      <p class="error-text">{{ err | translate }}</p>
+    }
+
     <div class="detail-meta-row">
       <span class="type-badge" [class]="'type-' + c.type.toLowerCase()">
         <i [class]="'pi ' + typeIcon(c.type)" aria-hidden="true"></i>
         {{ typeLabel(c.type) | translate }}
       </span>
-      <span class="status-badge" [class]="'status-' + c.status.toLowerCase()">{{
-        statusLabel(c.status) | translate
+      <span class="status-badge" [class]="'status-' + (wrapUp ? meetingStatusDraft : c.status).toLowerCase()">{{
+        statusLabel(wrapUp ? meetingStatusDraft : c.status) | translate
       }}</span>
       <span class="meta-chip">
         <i class="pi pi-calendar" aria-hidden="true"></i>
@@ -48,14 +53,22 @@
 
     @if (!isSimplifiedMeeting) {
       <section class="detail-section">
-        <h4 class="detail-section__title">
-          <i class="pi pi-flag" aria-hidden="true"></i>
-          {{ 'common.status' | translate }}
-        </h4>
-        @if (canUpdateStatus) {
+        <div class="detail-section__header">
+          <h4 class="detail-section__title">
+            <i class="pi pi-flag" aria-hidden="true"></i>
+            {{ 'common.status' | translate }}
+          </h4>
+          @if (wrapUp && canCopyMeeting) {
+            <button type="button" class="btn btn-secondary" (click)="requestCopyMeeting()">
+              <i class="pi pi-copy" aria-hidden="true"></i>
+              {{ 'communications.detail.copyMeeting' | translate }}
+            </button>
+          }
+        </div>
+        @if (wrapUp || canUpdateStatus) {
           <select
-            [class]="'status-select status-' + c.status.toLowerCase()"
-            [ngModel]="c.status"
+            [class]="'status-select status-' + (wrapUp ? meetingStatusDraft : c.status).toLowerCase()"
+            [ngModel]="wrapUp ? meetingStatusDraft : c.status"
             (ngModelChange)="onStatusChange($event)"
             [ngModelOptions]="{ standalone: true }"
           >
@@ -93,19 +106,164 @@
         </section>
       }
 
-      <section class="detail-section">
-        <h4 class="detail-section__title">
-          <i class="pi pi-align-left" aria-hidden="true"></i>
-          {{ 'communications.detail.meetingAgenda' | translate }}
-        </h4>
-        @if (agendaLoading()) {
-          <p class="detail-hint">{{ 'communications.detail.loadingAgenda' | translate }}</p>
-        } @else if (agendaText(); as agenda) {
-          <p class="detail-value agenda-text">{{ agenda }}</p>
-        } @else {
-          <p class="detail-hint">{{ 'communications.detail.noAgendaYet' | translate }}</p>
-        }
-      </section>
+      <app-meeting-minutes-panel
+        [communication]="c"
+        [draftMode]="wrapUp"
+        [headingKey]="isSimplifiedMeeting ? 'communications.form.meetingAgenda' : 'communications.minutes.title'"
+      />
+
+      @if (showsCeoTasks()) {
+        <section class="detail-section">
+          <div class="detail-section__header">
+            <h4 class="detail-section__title">
+              <i class="pi pi-list-check" aria-hidden="true"></i>
+              {{ 'communications.detail.ceoTasks' | translate }}
+              <span class="detail-count">{{ ceoTasks().length }}</span>
+            </h4>
+            @if (!showCeoTaskComposer()) {
+              <button type="button" class="btn btn-secondary" (click)="openCeoTaskComposer()">
+                <i class="pi pi-plus" aria-hidden="true"></i>
+                {{ 'communications.detail.addCeoTask' | translate }}
+              </button>
+            }
+          </div>
+
+          @if (showCeoTaskComposer()) {
+            <div class="action-composer ceo-task-composer">
+              <div class="form-field">
+                <span class="field-label">
+                  {{ 'communications.detail.meetingTiming' | translate }}
+                  <span class="required">{{ 'common.required' | translate }}</span>
+                </span>
+                <div class="ceo-choice" role="radiogroup" [attr.aria-label]="'communications.detail.meetingTiming' | translate">
+                  <button
+                    type="button"
+                    class="ceo-choice__btn"
+                    role="radio"
+                    [attr.aria-checked]="ceoTaskTiming === 'BEFORE'"
+                    [class.ceo-choice__btn--active]="ceoTaskTiming === 'BEFORE'"
+                    (click)="ceoTaskTiming = 'BEFORE'"
+                  >
+                    <i class="pi pi-clock" aria-hidden="true"></i>
+                    {{ 'communications.messages.beforeMeeting' | translate }}
+                  </button>
+                  <button
+                    type="button"
+                    class="ceo-choice__btn"
+                    role="radio"
+                    [attr.aria-checked]="ceoTaskTiming === 'AFTER'"
+                    [class.ceo-choice__btn--active]="ceoTaskTiming === 'AFTER'"
+                    (click)="ceoTaskTiming = 'AFTER'"
+                  >
+                    <i class="pi pi-flag" aria-hidden="true"></i>
+                    {{ 'communications.messages.afterMeeting' | translate }}
+                  </button>
+                </div>
+              </div>
+              <div class="form-field">
+                <span class="field-label">
+                  {{ 'tasks.form.channel' | translate }}
+                  <span class="required">{{ 'common.required' | translate }}</span>
+                </span>
+                <div class="ceo-choice" role="radiogroup" [attr.aria-label]="'tasks.form.channel' | translate">
+                  <button
+                    type="button"
+                    class="ceo-choice__btn"
+                    role="radio"
+                    [attr.aria-checked]="ceoTaskChannel === 'CALL'"
+                    [class.ceo-choice__btn--active]="ceoTaskChannel === 'CALL'"
+                    (click)="ceoTaskChannel = 'CALL'"
+                  >
+                    <i class="pi pi-phone" aria-hidden="true"></i>
+                    {{ 'presentation.taskActionType.CALL' | translate }}
+                  </button>
+                  <button
+                    type="button"
+                    class="ceo-choice__btn"
+                    role="radio"
+                    [attr.aria-checked]="ceoTaskChannel === 'MESSAGE'"
+                    [class.ceo-choice__btn--active]="ceoTaskChannel === 'MESSAGE'"
+                    (click)="ceoTaskChannel = 'MESSAGE'"
+                  >
+                    <i class="pi pi-comment" aria-hidden="true"></i>
+                    {{ 'presentation.taskActionType.MESSAGE' | translate }}
+                  </button>
+                </div>
+                @if (ceoTaskChannel === 'MESSAGE') {
+                  <div class="channel-message">
+                    <label for="ceo-task-message">
+                      {{ 'tasks.form.message' | translate }}
+                      <span class="required">{{ 'common.required' | translate }}</span>
+                    </label>
+                    <textarea
+                      id="ceo-task-message"
+                      rows="3"
+                      [(ngModel)]="ceoTaskMessage"
+                      [ngModelOptions]="{ standalone: true }"
+                      [placeholder]="'tasks.form.messagePlaceholder' | translate"
+                    ></textarea>
+                  </div>
+                }
+              </div>
+              @if (ceoTaskError) {
+                <p class="error-text">{{ ceoTaskError | translate }}</p>
+              }
+              <div class="ceo-task-composer__footer">
+                <div class="form-field ceo-task-composer__due">
+                  <label for="ceo-task-due">{{ 'tasks.form.dueDate' | translate }}</label>
+                  <input id="ceo-task-due" type="date" [(ngModel)]="ceoTaskDueDate" [ngModelOptions]="{ standalone: true }" />
+                </div>
+                <div class="action-composer__actions">
+                  <button type="button" class="btn btn-secondary" (click)="cancelCeoTaskComposer()" [disabled]="creatingCeoTask()">
+                    {{ 'common.cancel' | translate }}
+                  </button>
+                  <button type="button" class="btn" (click)="addCeoTask()" [disabled]="creatingCeoTask()">
+                    {{ (creatingCeoTask() ? 'common.saving' : 'common.add') | translate }}
+                  </button>
+                </div>
+              </div>
+            </div>
+          }
+
+          @if (ceoTasks().length === 0 && !showCeoTaskComposer()) {
+            <p class="detail-hint">{{ 'communications.detail.noCeoTasks' | translate }}</p>
+          } @else if (ceoTasks().length > 0) {
+            <div class="attendee-cards">
+              @for (task of ceoTasks(); track task.id) {
+                <div class="attendee-card attendee-card--action">
+                  <span
+                    class="avatar"
+                    [style.background]="memberAvatar(task.assignee.id).bg"
+                    [style.color]="memberAvatar(task.assignee.id).color"
+                  >
+                    {{ getInitials(task.assignee.name) }}
+                  </span>
+                  <div class="attendee-card__body">
+                    <div class="attendee-card__head">
+                      <span class="attendee-card__name">{{ task.title }}</span>
+                      @if (task.meetingTiming) {
+                        <span class="badge">{{
+                          (task.meetingTiming === 'BEFORE'
+                            ? 'communications.messages.beforeMeeting'
+                            : 'communications.messages.afterMeeting'
+                          ) | translate
+                        }}</span>
+                      }
+                      @if (task.actionType) {
+                        <span class="badge">{{ 'presentation.taskActionType.' + task.actionType | translate }}</span>
+                      }
+                      <span class="status-badge" [class]="'status-' + task.status.toLowerCase()">{{
+                        'presentation.taskStatus.' + task.status | translate
+                      }}</span>
+                    </div>
+                    <span class="entity-meta">{{ task.assignee.name }}</span>
+                  </div>
+                </div>
+              }
+            </div>
+          }
+        </section>
+      }
     }
 
     @if (c.type === 'MESSAGE' && c.notes) {
@@ -156,6 +314,7 @@
       }
     </section>
 
+    @if (!simplifiedMeeting) {
     @let entityAttendees = c.entityAttendees ?? [];
     <section class="detail-section">
       <h4 class="detail-section__title">
@@ -193,6 +352,38 @@
         <p class="detail-hint">{{ 'communications.detail.noEntityAttendees' | translate }}</p>
       }
     </section>
+    }
+
+    @if (c.type === 'MEETING') {
+      @if (coordinator(); as coordinator) {
+        <section class="detail-section">
+          <h4 class="detail-section__title">
+            <i class="pi pi-user-edit" aria-hidden="true"></i>
+            {{ 'communications.form.coordinator' | translate }}
+          </h4>
+          <div class="attendee-cards">
+            <div class="attendee-card">
+              <span
+                class="avatar"
+                [style.background]="memberAvatar(coordinator.id).bg"
+                [style.color]="memberAvatar(coordinator.id).color"
+              >
+                {{ getInitials(coordinator.name) }}
+              </span>
+              <div class="attendee-card__body">
+                <div class="attendee-card__head">
+                  <span class="attendee-card__name">{{ coordinator.name }}</span>
+                  <span class="badge">{{ 'communications.form.coordinator' | translate }}</span>
+                </div>
+                @if (coordinator.email) {
+                  <span class="entity-meta"><i class="pi pi-envelope" aria-hidden="true"></i>{{ coordinator.email }}</span>
+                }
+              </div>
+            </div>
+          </div>
+        </section>
+      }
+    }
 
     @let attachments = c.attachments ?? [];
     <section class="detail-section">
@@ -228,31 +419,202 @@
         <p class="detail-hint">{{ 'communications.detail.noAttachments' | translate }}</p>
       }
     </section>
+
+    @if (wrapUp) {
+      <section class="detail-section">
+        <div class="detail-section__header">
+          <h4 class="detail-section__title">
+            <i class="pi pi-list-check" aria-hidden="true"></i>
+            {{ 'ceoOffice.detail.actionsSection' | translate }}
+            <span class="detail-count">{{ actionTasks().length + draftedActions().length }}</span>
+          </h4>
+          @if (!showActionComposer()) {
+            <button type="button" class="btn btn-secondary" (click)="openActionComposer()">
+              <i class="pi pi-plus" aria-hidden="true"></i>
+              {{ 'ceoOffice.detail.addAction' | translate }}
+            </button>
+          }
+        </div>
+
+        @if (showActionComposer()) {
+          <div class="action-composer">
+            <div class="form-field">
+              <label for="wrapup-assignee">
+                {{ 'tasks.form.elmAttendee' | translate }}
+                <span class="required">{{ 'common.required' | translate }}</span>
+              </label>
+              <select id="wrapup-assignee" [(ngModel)]="actionAssigneeId" [ngModelOptions]="{ standalone: true }">
+                <option value="">{{ 'tasks.form.selectElmAttendee' | translate }}</option>
+                @for (user of elmAttendeeOptions(); track user.id) {
+                  <option [value]="user.id">{{ user.name }}</option>
+                }
+              </select>
+            </div>
+            <div class="form-field">
+              <span class="field-label">
+                {{ 'tasks.form.channel' | translate }}
+                <span class="required">{{ 'common.required' | translate }}</span>
+              </span>
+              <div class="channel-cards" role="radiogroup" [attr.aria-label]="'tasks.form.channel' | translate">
+                <button
+                  type="button"
+                  class="channel-card"
+                  role="radio"
+                  [attr.aria-checked]="actionChannel === 'CALL'"
+                  [class.channel-card--active]="actionChannel === 'CALL'"
+                  (click)="actionChannel = 'CALL'"
+                >
+                  <span class="channel-card__icon" aria-hidden="true"><i class="pi pi-phone"></i></span>
+                  <span class="channel-card__body">
+                    <span class="channel-card__title">{{ 'presentation.taskActionType.CALL' | translate }}</span>
+                    <span class="channel-card__hint">{{ 'tasks.form.channelCallHint' | translate }}</span>
+                  </span>
+                </button>
+                <button
+                  type="button"
+                  class="channel-card"
+                  role="radio"
+                  [attr.aria-checked]="actionChannel === 'MESSAGE'"
+                  [class.channel-card--active]="actionChannel === 'MESSAGE'"
+                  (click)="actionChannel = 'MESSAGE'"
+                >
+                  <span class="channel-card__icon" aria-hidden="true"><i class="pi pi-comment"></i></span>
+                  <span class="channel-card__body">
+                    <span class="channel-card__title">{{ 'presentation.taskActionType.MESSAGE' | translate }}</span>
+                    <span class="channel-card__hint">{{ 'tasks.form.channelMessageHint' | translate }}</span>
+                  </span>
+                </button>
+              </div>
+              @if (actionChannel === 'MESSAGE') {
+                <div class="channel-message">
+                  <label for="wrapup-message">
+                    {{ 'tasks.form.message' | translate }}
+                    <span class="required">{{ 'common.required' | translate }}</span>
+                  </label>
+                  <textarea
+                    id="wrapup-message"
+                    rows="3"
+                    [(ngModel)]="actionMessage"
+                    [ngModelOptions]="{ standalone: true }"
+                    [placeholder]="'tasks.form.messagePlaceholder' | translate"
+                  ></textarea>
+                </div>
+              }
+            </div>
+            <div class="form-field">
+              <label for="wrapup-due">{{ 'tasks.form.dueDate' | translate }}</label>
+              <input id="wrapup-due" type="date" [(ngModel)]="actionDueDate" [ngModelOptions]="{ standalone: true }" />
+            </div>
+            @if (actionComposerError) {
+              <p class="error-text">{{ actionComposerError | translate }}</p>
+            }
+            <div class="action-composer__actions">
+              <button type="button" class="btn btn-secondary" (click)="cancelActionComposer()">
+                {{ 'common.cancel' | translate }}
+              </button>
+              <button type="button" class="btn" (click)="addDraftedAction()">
+                {{ 'common.add' | translate }}
+              </button>
+            </div>
+          </div>
+        }
+
+        @if (actionTasks().length === 0 && draftedActions().length === 0 && !showActionComposer()) {
+          <p class="detail-hint">{{ 'ceoOffice.detail.noActions' | translate }}</p>
+        } @else if (actionTasks().length > 0 || draftedActions().length > 0) {
+          <div class="attendee-cards">
+            @for (draft of draftedActions(); track draft.clientId) {
+              <div class="attendee-card attendee-card--action">
+                <span
+                  class="avatar"
+                  [style.background]="memberAvatar(draft.assignee.id).bg"
+                  [style.color]="memberAvatar(draft.assignee.id).color"
+                >
+                  {{ getInitials(draft.assignee.name) }}
+                </span>
+                <div class="attendee-card__body">
+                  <div class="attendee-card__head">
+                    <span class="attendee-card__name">{{ draft.title }}</span>
+                    <span class="badge">{{ 'presentation.taskActionType.' + draft.actionType | translate }}</span>
+                    <span class="status-badge status-open">{{ 'tasks.detail.pendingDraft' | translate }}</span>
+                  </div>
+                  <span class="entity-meta">{{ draft.assignee.name }}</span>
+                </div>
+                <button type="button" class="btn-link" (click)="removeDraftedAction(draft.clientId)">
+                  {{ 'common.delete' | translate }}
+                </button>
+              </div>
+            }
+            @for (action of actionTasks(); track action.id) {
+              <div class="attendee-card attendee-card--action">
+                <span
+                  class="avatar"
+                  [style.background]="memberAvatar(action.assignee.id).bg"
+                  [style.color]="memberAvatar(action.assignee.id).color"
+                >
+                  {{ getInitials(action.assignee.name) }}
+                </span>
+                <div class="attendee-card__body">
+                  <div class="attendee-card__head">
+                    <span class="attendee-card__name">{{ action.title }}</span>
+                    @if (action.actionType) {
+                      <span class="badge">{{ 'presentation.taskActionType.' + action.actionType | translate }}</span>
+                    }
+                    <span class="status-badge" [class]="'status-' + action.status.toLowerCase()">{{
+                      'presentation.taskStatus.' + action.status | translate
+                    }}</span>
+                  </div>
+                  <span class="entity-meta">{{ action.assignee.name }}</span>
+                </div>
+              </div>
+            }
+          </div>
+        }
+      </section>
+    }
   </div>
 
   <div modalFooter class="modal-footer-group">
-    <button type="button" class="btn btn-secondary" (click)="close()">
-      {{ 'communications.detail.close' | translate }}
-    </button>
-    @if (showCalendarLink) {
-      <a
-        class="btn btn-secondary"
-        routerLink="/communications"
-        [queryParams]="calendarQueryParams()"
-        (click)="close()"
-      >
-        {{ 'communications.list.calendar' | translate }}
-      </a>
+    @if (showDiscardHint()) {
+      <p class="discard-hint">{{ 'communications.detail.unsavedWrapUp' | translate }}</p>
     }
-    @if (showAdminActions) {
-      <button type="button" class="btn btn-outline-danger" (click)="deleteRequested.emit(c)">
-        <i class="pi pi-trash" aria-hidden="true"></i>
-        {{ 'communications.detail.delete' | translate }}
+    @if (showDiscardHint()) {
+      <button type="button" class="btn btn-secondary" (click)="keepEditing()">
+        {{ 'common.keepEditing' | translate }}
       </button>
-      <button type="button" class="btn" (click)="edit.emit(c)">
-        <i class="pi pi-pencil" aria-hidden="true"></i>
-        {{ 'communications.detail.edit' | translate }}
+      <button type="button" class="btn btn-outline-danger" (click)="closed.emit()">
+        {{ 'common.discardChanges' | translate }}
       </button>
+    } @else {
+      <button type="button" class="btn btn-secondary" (click)="close()">
+        {{ 'communications.detail.close' | translate }}
+      </button>
+      @if (showCalendarLink && !wrapUp) {
+        <a
+          class="btn btn-secondary"
+          routerLink="/communications"
+          [queryParams]="calendarQueryParams()"
+          (click)="close()"
+        >
+          {{ 'communications.list.calendar' | translate }}
+        </a>
+      }
+      @if (showAdminActions && !wrapUp) {
+        <button type="button" class="btn btn-outline-danger" (click)="deleteRequested.emit(c)">
+          <i class="pi pi-trash" aria-hidden="true"></i>
+          {{ 'communications.detail.delete' | translate }}
+        </button>
+        <button type="button" class="btn" (click)="edit.emit(c)">
+          <i class="pi pi-pencil" aria-hidden="true"></i>
+          {{ 'communications.detail.edit' | translate }}
+        </button>
+      }
+      @if (wrapUp) {
+        <button type="button" class="btn" (click)="saveWrapUp()" [disabled]="savingWrapUp()">
+          <i class="pi pi-check" aria-hidden="true"></i>
+          {{ (savingWrapUp() ? 'common.saving' : 'common.save') | translate }}
+        </button>
+      }
     }
   </div>
 </app-modal>
