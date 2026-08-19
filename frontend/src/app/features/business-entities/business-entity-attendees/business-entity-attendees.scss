@@ -1,3 +1,23 @@
+.card {
+  position: relative;
+  overflow: hidden;
+  background: linear-gradient(135deg, #fff 0%, color-mix(in srgb, #00b8ff 12%, #fff) 100%);
+  border: 1px solid color-mix(in srgb, var(--color-primary) 22%, transparent);
+  border-radius: 12px;
+  box-shadow:
+    0 1px 2px color-mix(in srgb, #041043 5%, transparent),
+    0 12px 28px color-mix(in srgb, #00b8ff 12%, transparent),
+    0 8px 22px color-mix(in srgb, #642a91 7%, transparent);
+
+  &::before {
+    content: '';
+    position: absolute;
+    inset: 0 0 auto 0;
+    height: 3px;
+    background: var(--gradient-ocean-dusk);
+  }
+}
+
 .card-header {
   display: flex;
   justify-content: space-between;

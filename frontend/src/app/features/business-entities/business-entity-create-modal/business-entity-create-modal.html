@@ -29,6 +29,15 @@
           <p class="field-error">{{ 'entities.create.typeRequired' | translate }}</p>
         }
       </div>
+      <div class="form-field">
+        <label for="create-account-owner">{{ 'entities.create.accountOwner' | translate }}</label>
+        <select id="create-account-owner" formControlName="accountOwnerId">
+          <option value="">{{ 'entities.create.selectAccountOwner' | translate }}</option>
+          @for (user of elmAttendees(); track user.id) {
+            <option [value]="user.id">{{ user.name }}</option>
+          }
+        </select>
+      </div>
     </div>
 
     <h4>{{ performanceMetricsTitleKey() | translate }}</h4>
@@ -93,6 +102,17 @@
           }
         </div>
       </div>
+      <div class="form-row">
+        <div class="form-field">
+          <label for="create-classification">{{ 'entities.list.columns.classification' | translate }}</label>
+          <input
+            id="create-classification"
+            type="text"
+            [value]="classificationPreview() === '—' ? ('common.emDash' | translate) : (classificationLabel(classificationPreview()) | translate)"
+            disabled
+          />
+        </div>
+      </div>
     } @else if (selectedType() === 'END_USER') {
       <div class="form-row">
         <div class="form-field">
@@ -138,6 +158,15 @@
           @if (form.controls.points.touched && form.controls.points.invalid) {
             <p class="field-error">{{ 'common.validation.range0to100' | translate }}</p>
           }
+        </div>
+        <div class="form-field">
+          <label for="create-classification">{{ 'entities.list.columns.classification' | translate }}</label>
+          <input
+            id="create-classification"
+            type="text"
+            [value]="classificationPreview() === '—' ? ('common.emDash' | translate) : (classificationLabel(classificationPreview()) | translate)"
+            disabled
+          />
         </div>
       </div>
     } @else {
@@ -205,6 +234,17 @@
           @if (form.controls.points.touched && form.controls.points.invalid) {
             <p class="field-error">{{ 'common.validation.range0to100' | translate }}</p>
           }
+        </div>
+      </div>
+      <div class="form-row">
+        <div class="form-field">
+          <label for="create-classification">{{ 'entities.list.columns.classification' | translate }}</label>
+          <input
+            id="create-classification"
+            type="text"
+            [value]="classificationPreview() === '—' ? ('common.emDash' | translate) : (classificationLabel(classificationPreview()) | translate)"
+            disabled
+          />
         </div>
       </div>
     }

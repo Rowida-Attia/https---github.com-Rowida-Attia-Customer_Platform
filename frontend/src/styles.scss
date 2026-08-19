@@ -40,6 +40,17 @@
   --gradient-alert: linear-gradient(135deg, #a32011, #f45233);
   --gradient-clear: linear-gradient(135deg, #459606, #00b8ff);
 
+  // Content-card wash of ocean-dusk — cyan on the start edge, violet on the
+  // end edge, light enough that navy type stays readable.
+  --wash-ocean-dusk:
+    radial-gradient(120% 90% at 0% 0%, color-mix(in srgb, #00b8ff 26%, transparent) 0%, transparent 58%),
+    radial-gradient(110% 95% at 100% 100%, color-mix(in srgb, #642a91 18%, transparent) 0%, transparent 52%),
+    linear-gradient(125deg, #f3fbff 0%, #eef1ff 48%, #f7f1fb 100%);
+  --wash-ocean-dusk-rtl:
+    radial-gradient(120% 90% at 100% 0%, color-mix(in srgb, #00b8ff 26%, transparent) 0%, transparent 58%),
+    radial-gradient(110% 95% at 0% 100%, color-mix(in srgb, #642a91 18%, transparent) 0%, transparent 52%),
+    linear-gradient(235deg, #f3fbff 0%, #eef1ff 48%, #f7f1fb 100%);
+
   // Type scale. --text-xs is the 12px floor and is reserved for column headers,
   // badges and captions; --text-base is the 16px floor for anything read as prose,
   // including form labels, inputs and buttons.
@@ -76,6 +87,8 @@ body {
 // Arabic UI switches to the Arabic-optimized cut of the same type family; Latin
 // names/content inside Arabic pages fall back through the chain unaffected.
 html[dir='rtl'] {
+  --wash-ocean-dusk: var(--wash-ocean-dusk-rtl);
+
   font-family: 'IBM Plex Sans Arabic', 'IBM Plex Sans Variable', 'IBM Plex Sans', 'Segoe UI',
     Roboto, Helvetica, Arial, sans-serif;
 
@@ -539,36 +552,52 @@ th {
   }
 
   .rt-c-blue,
-  .rt-c-cyan {
+  .rt-c-cyan,
+  .rt-c-blue *,
+  .rt-c-cyan * {
     color: #00b8ff;
   }
 
-  .rt-c-navy {
-    color: #041043;
-    font-weight: 600;
-  }
-
-  .rt-c-purple {
-    color: #642a91;
-    font-weight: 600;
-  }
-
-  .rt-c-green {
-    color: #459606;
-    font-weight: 600;
-  }
-
-  .rt-c-orange {
-    color: #f8914f;
-    font-weight: 600;
-  }
-
+  .rt-c-navy,
+  .rt-c-purple,
+  .rt-c-green,
+  .rt-c-orange,
   .rt-c-danger {
-    color: #a32011;
     font-weight: 600;
   }
 
-  .rt-c-muted {
+  .rt-c-navy,
+  .rt-c-navy * {
+    color: #041043;
+  }
+
+  .rt-c-purple,
+  .rt-c-purple * {
+    color: #642a91;
+  }
+
+  .rt-c-green,
+  .rt-c-green * {
+    color: #459606;
+  }
+
+  .rt-c-orange,
+  .rt-c-orange * {
+    color: #f8914f;
+  }
+
+  .rt-c-danger,
+  .rt-c-danger * {
+    color: #a32011;
+  }
+
+  .rt-c-muted,
+  .rt-c-muted * {
     color: #3c4b75;
+  }
+
+  [style*='color'] strong,
+  [style*='color'] b {
+    color: inherit;
   }
 }

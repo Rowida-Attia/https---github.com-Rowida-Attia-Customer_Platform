@@ -32,6 +32,7 @@ const ENTITY_FIELD_LABELS: Record<string, string> = {
   points: 'presentation.fieldLabels.points',
   classification: 'presentation.fieldLabels.classification',
   satisfactionScore: 'presentation.fieldLabels.satisfactionScore',
+  accountOwnerId: 'presentation.fieldLabels.accountOwner',
   data: 'presentation.fieldLabels.maintainedData',
 };
 

@@ -35,6 +35,7 @@ const FIELD_LABELS: Record<string, string> = {
   customerBudgetSize: 'presentation.fieldLabels.customerBudgetSize',
   points: 'presentation.fieldLabels.points',
   classification: 'presentation.fieldLabels.classification',
+  accountOwnerId: 'presentation.fieldLabels.accountOwner',
 };
 
 function parse(changesJson: string): Record<string, unknown> | null {

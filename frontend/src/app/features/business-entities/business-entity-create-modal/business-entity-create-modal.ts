@@ -4,12 +4,15 @@ import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { TranslateModule } from '@ngx-translate/core';
 import { BusinessEntitiesService } from '../../../core/services/business-entities.service';
+import { UsersService } from '../../../core/services/users.service';
 import {
   BusinessEntity,
   BusinessEntityType,
+  calculateClassification,
 } from '../../../core/models/business-entity.model';
+import { User } from '../../../core/models/user.model';
 import { Modal, ModalFooter } from '../../../shared/components/modal/modal';
-import { typeLabel } from '../entity-presentation.util';
+import { classificationLabel, typeLabel } from '../entity-presentation.util';
 
 @Component({
   selector: 'app-business-entity-create-modal',
@@ -24,14 +27,17 @@ export class BusinessEntityCreateModal implements OnInit {
   private readonly fb = inject(FormBuilder);
   private readonly destroyRef = inject(DestroyRef);
   private readonly entitiesService = inject(BusinessEntitiesService);
+  private readonly usersService = inject(UsersService);
 
   readonly saving = signal(false);
   readonly errorMessage = signal<string | null>(null);
   readonly types: BusinessEntityType[] = ['END_USER', 'CLIENT', 'PARTNER'];
+  readonly elmAttendees = signal<User[]>([]);
 
   readonly form = this.fb.group({
     name: ['', [Validators.required]],
     type: ['CLIENT' as BusinessEntityType, [Validators.required]],
+    accountOwnerId: [''],
     totalRevenue: [null as number | null, [Validators.min(0)]],
     successfulOpportunityRate: [null as number | null, [Validators.min(0), Validators.max(100)]],
     partnershipDurationMonths: [null as number | null, [Validators.min(0)]],
@@ -50,6 +56,14 @@ export class BusinessEntityCreateModal implements OnInit {
     initialValue: this.form.controls.type.value,
   });
 
+  private readonly pointsValue = toSignal(this.form.controls.points.valueChanges, {
+    initialValue: this.form.controls.points.value,
+  });
+
+  readonly classificationPreview = computed(
+    () => calculateClassification(this.pointsValue()) ?? '—',
+  );
+
   readonly performanceMetricsTitleKey = computed(() => {
     switch (this.selectedType()) {
       case 'PARTNER':
@@ -62,6 +76,10 @@ export class BusinessEntityCreateModal implements OnInit {
   });
 
   ngOnInit(): void {
+    this.usersService.list().subscribe({
+      next: (users) => this.elmAttendees.set(users),
+      error: () => this.errorMessage.set('errors.entities.elmAttendeesLoadFailed'),
+    });
     this.form.controls.type.valueChanges.pipe(takeUntilDestroyed(this.destroyRef)).subscribe(() => {
       this.resetMetricFields();
     });
@@ -87,6 +105,10 @@ export class BusinessEntityCreateModal implements OnInit {
     return typeLabel(type);
   }
 
+  classificationLabel(classification: string): string {
+    return classificationLabel(classification);
+  }
+
   save(): void {
     if (this.form.invalid) {
       this.form.markAllAsTouched();
@@ -102,6 +124,7 @@ export class BusinessEntityCreateModal implements OnInit {
       email: null,
       type,
       phone: null,
+      accountOwnerId: raw.accountOwnerId || null,
       totalRevenue: null as number | null,
       successfulOpportunityRate: null as number | null,
       partnershipDurationMonths: null as number | null,

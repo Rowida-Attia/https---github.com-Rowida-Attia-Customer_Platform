@@ -31,77 +31,73 @@
       <!-- Zone 0: Hero — identity + 2×2 metrics -->
       <header class="bd-hero">
         <div class="bd-hero__identity">
-          <div class="bd-hero__identity-main">
-            <div class="bd-logo" [class.bd-logo--editable]="canEdit()">
+          <div class="bd-logo" [class.bd-logo--editable]="canEdit()">
+            @if (logoObjectUrl()) {
+              <img class="bd-logo__image" [src]="logoObjectUrl()" [alt]="'entities.detail.logo.alt' | translate:{ name: e.name }" />
+            } @else {
+              <span class="bd-logo__fallback" aria-hidden="true">{{ initials(e.name) }}</span>
+            }
+            @if (canEdit()) {
+              <input
+                #logoInput
+                type="file"
+                accept="image/png,image/jpeg,image/webp,image/gif"
+                hidden
+                (change)="onLogoSelected($event)"
+              />
+              <button
+                type="button"
+                class="bd-logo__action"
+                [disabled]="logoBusy()"
+                (click)="logoInput.click()"
+                [attr.aria-label]="(logoObjectUrl() ? 'entities.detail.logo.change' : 'entities.detail.logo.add') | translate"
+                [title]="'entities.detail.logo.hint' | translate"
+              >
+                <i class="pi {{ logoBusy() ? 'pi-spin pi-spinner' : 'pi-camera' }}" aria-hidden="true"></i>
+              </button>
               @if (logoObjectUrl()) {
-                <img class="bd-logo__image" [src]="logoObjectUrl()" [alt]="'entities.detail.logo.alt' | translate:{ name: e.name }" />
-              } @else {
-                <span class="bd-logo__fallback" aria-hidden="true">{{ initials(e.name) }}</span>
-              }
-              @if (canEdit()) {
-                <input
-                  #logoInput
-                  type="file"
-                  accept="image/png,image/jpeg,image/webp,image/gif"
-                  hidden
-                  (change)="onLogoSelected($event)"
-                />
                 <button
                   type="button"
-                  class="bd-logo__action"
+                  class="bd-logo__remove"
                   [disabled]="logoBusy()"
-                  (click)="logoInput.click()"
-                  [attr.aria-label]="(logoObjectUrl() ? 'entities.detail.logo.change' : 'entities.detail.logo.add') | translate"
-                  [title]="'entities.detail.logo.hint' | translate"
+                  (click)="removeLogo()"
+                  [attr.aria-label]="'entities.detail.logo.remove' | translate"
                 >
-                  <i class="pi {{ logoBusy() ? 'pi-spin pi-spinner' : 'pi-camera' }}" aria-hidden="true"></i>
+                  <i class="pi pi-times" aria-hidden="true"></i>
                 </button>
-                @if (logoObjectUrl()) {
-                  <button
-                    type="button"
-                    class="bd-logo__remove"
-                    [disabled]="logoBusy()"
-                    (click)="removeLogo()"
-                    [attr.aria-label]="'entities.detail.logo.remove' | translate"
-                  >
-                    <i class="pi pi-times" aria-hidden="true"></i>
-                  </button>
-                }
               }
-            </div>
-            <div class="bd-hero__text">
-              <h1>{{ e.name }}</h1>
-              <div class="bd-chips">
-                <span class="bd-chip bd-chip--type">{{ typeLabel(e.type) | translate }}</span>
-                <span class="bd-chip bd-tier bd-tier--{{ tierPresentation().cssClass }}">
-                  {{ tierPresentation().label | translate }} · {{ tierPresentation().track | translate }}
-                </span>
-              </div>
-            </div>
+            }
           </div>
-          <div class="bd-hero__kdm">
-            @if (primaryContact(); as contact) {
-              <span class="bd-avatar">{{ initials(contact.name) }}</span>
-              <div class="bd-rail__text">
+          <div class="bd-hero__text">
+            <h1>{{ e.name }}</h1>
+            <div class="bd-chips">
+              <span class="bd-chip bd-chip--type">
+                <i class="pi pi-user" aria-hidden="true"></i>
+                {{ typeLabel(e.type) | translate }}
+              </span>
+              <span class="bd-chip bd-tier bd-tier--{{ tierPresentation().cssClass }}">
+                <span class="bd-chip__diamond" aria-hidden="true"></span>
+                {{ tierPresentation().label | translate }}
+              </span>
+            </div>
+            <div class="bd-hero__kdm">
+              @if (primaryContact(); as contact) {
                 <p class="bd-rail__name">{{ contact.name }}</p>
                 <p class="bd-rail__meta">
                   {{ 'entities.detail.signals.keyDecisionMakerMeta' | translate }}
                   · {{ contact.position || ('common.primary' | translate) }}
                 </p>
-              </div>
-            } @else {
-              <span class="bd-avatar bd-avatar--empty">{{ initials(e.name) }}</span>
-              <div class="bd-rail__text">
+              } @else {
                 <p class="bd-rail__name">{{ 'entities.detail.signals.noPrimaryContact' | translate }}</p>
                 <p class="bd-rail__meta">{{ 'entities.detail.signals.addAttendeeBelow' | translate }}</p>
-              </div>
-            }
+              }
+            </div>
           </div>
         </div>
 
         <div class="bd-hero__metrics">
           <div
-            class="bd-hero__metric"
+            class="bd-hero__metric bd-hero__metric--revenue"
             [class.bd-hero__metric--clickable]="canEdit()"
             (click)="canEdit() && startRevenueEdit()"
             [attr.role]="canEdit() ? 'button' : null"
@@ -111,7 +107,7 @@
             (keydown.space)="canEdit() && startRevenueEdit(); $event.preventDefault()"
           >
             <p class="bd-hero__metric-label">
-              <span class="bd-hero__metric-icon" aria-hidden="true"><i class="pi pi-wallet"></i></span>
+              <span class="bd-hero__metric-icon" aria-hidden="true"><i class="pi pi-chart-line"></i></span>
               {{ 'entities.detail.signals.revenueYtd' | translate }}
             </p>
             <p class="bd-hero__metric-value">{{ formatSar(b.revenue.ytdAmount).key | translate: formatSar(b.revenue.ytdAmount).params }}</p>
@@ -129,7 +125,7 @@
           </div>
 
           <div
-            class="bd-hero__metric"
+            class="bd-hero__metric bd-hero__metric--budget"
             [class.bd-hero__metric--clickable]="canEdit()"
             (click)="canEdit() && openEdit()"
             [attr.role]="canEdit() ? 'button' : null"
@@ -139,7 +135,7 @@
             (keydown.space)="canEdit() && openEdit(); $event.preventDefault()"
           >
             <p class="bd-hero__metric-label">
-              <span class="bd-hero__metric-icon" aria-hidden="true"><i class="pi pi-tag"></i></span>
+              <span class="bd-hero__metric-icon" aria-hidden="true"><i class="pi pi-wallet"></i></span>
               {{ 'entities.detail.signals.customerBudget' | translate }}
             </p>
             <p class="bd-hero__metric-value">{{ formatSar(e.customerBudgetSize).key | translate: formatSar(e.customerBudgetSize).params }}</p>
@@ -151,29 +147,37 @@
             </p>
           </div>
 
-          <div class="bd-hero__metric">
+          <div class="bd-hero__metric bd-hero__metric--contact">
             <p class="bd-hero__metric-label">
-              <span class="bd-hero__metric-icon bd-hero__metric-icon--muted" aria-hidden="true"><i class="pi pi-phone"></i></span>
+              <span class="bd-hero__metric-icon" aria-hidden="true"><i class="pi pi-phone"></i></span>
               {{ 'entities.detail.signals.lastContact' | translate }}
             </p>
             @if (b.lastContact) {
               <p class="bd-hero__metric-value" [class.bd-stale]="isStale(b.lastContact.days, 30)">{{ formatDeltaDays(b.lastContact.days).key | translate: formatDeltaDays(b.lastContact.days).params }}</p>
-              <p class="bd-hero__metric-delta">{{ ('presentation.communicationType.' + b.lastContact.type) | translate }}</p>
             } @else {
               <p class="bd-hero__metric-value bd-hero__metric-value--empty">{{ 'common.emDash' | translate }}</p>
-              <p class="bd-hero__metric-delta bd-hero__metric-delta--empty">{{ 'entities.detail.signals.noContactRecorded' | translate }}</p>
             }
+            <p class="bd-hero__metric-delta">
+              @if (b.lastContact) {
+                <span>{{ ('presentation.communicationType.' + b.lastContact.type) | translate }}</span>
+              } @else {
+                <span class="bd-hero__metric-delta--empty">{{ 'entities.detail.signals.noContactRecorded' | translate }}</span>
+              }
+              @if (b.nextTouch) {
+                <span class="bd-hero__metric-badge">{{ 'entities.detail.signals.upcoming' | translate }}</span>
+              }
+            </p>
           </div>
 
-          <div class="bd-hero__metric">
+          <div class="bd-hero__metric bd-hero__metric--owner">
             <p class="bd-hero__metric-label">
-              <span class="bd-hero__metric-icon bd-hero__metric-icon--muted" aria-hidden="true"><i class="pi pi-user"></i></span>
+              <span class="bd-hero__metric-icon" aria-hidden="true"><i class="pi pi-user"></i></span>
               {{ 'entities.detail.signals.accountOwner' | translate }}
             </p>
-            <p class="bd-hero__metric-value">{{ b.accountOwner?.name || ('common.emDash' | translate) }}</p>
-            <p class="bd-hero__metric-delta" [class.bd-hero__metric-delta--empty]="!b.accountOwner">
-              {{ (b.accountOwner ? 'entities.detail.signals.assignedOwner' : 'entities.detail.signals.noOwnerAssigned') | translate }}
-            </p>
+            <p class="bd-hero__metric-value" [class.bd-hero__metric-value--empty]="!b.accountOwner">{{ b.accountOwner?.name || ('common.emDash' | translate) }}</p>
+            @if (!b.accountOwner) {
+              <p class="bd-hero__metric-delta bd-hero__metric-delta--empty">{{ 'entities.detail.signals.noOwnerAssigned' | translate }}</p>
+            }
           </div>
         </div>
       </header>

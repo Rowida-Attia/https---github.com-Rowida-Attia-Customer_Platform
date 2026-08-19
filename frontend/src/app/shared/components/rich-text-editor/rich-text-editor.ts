@@ -88,6 +88,7 @@ export class RichTextEditor implements ControlValueAccessor, AfterViewInit {
 
   protected formatColor(color: NarrativeColor): void {
     this.focusEditor();
+    this.expandCollapsedColorRange();
     document.execCommand('styleWithCSS', false, 'true');
     document.execCommand('foreColor', false, NARRATIVE_COLOR_HEX[color]);
     this.emitChange();
@@ -101,6 +102,35 @@ export class RichTextEditor implements ControlValueAccessor, AfterViewInit {
 
   private focusEditor(): void {
     this.editorEl?.nativeElement.focus();
+  }
+
+  /** If nothing is selected, color the current paragraph so the swatch is visible. */
+  private expandCollapsedColorRange(): void {
+    const editor = this.editorEl?.nativeElement;
+    const sel = window.getSelection();
+    if (!editor || !sel || sel.rangeCount === 0) return;
+    const range = sel.getRangeAt(0);
+    if (!range.collapsed || !editor.contains(range.commonAncestorContainer)) return;
+
+    let node: Node | null = range.startContainer;
+    if (node.nodeType === Node.TEXT_NODE) node = node.parentNode;
+    let el = node as HTMLElement | null;
+    while (el && el !== editor) {
+      const tag = el.tagName?.toLowerCase();
+      if (tag === 'p' || tag === 'li' || tag === 'h1' || tag === 'h2' || tag === 'h3') {
+        const next = document.createRange();
+        next.selectNodeContents(el);
+        sel.removeAllRanges();
+        sel.addRange(next);
+        return;
+      }
+      el = el.parentElement;
+    }
+
+    const next = document.createRange();
+    next.selectNodeContents(editor);
+    sel.removeAllRanges();
+    sel.addRange(next);
   }
 
   private renderValue(): void {

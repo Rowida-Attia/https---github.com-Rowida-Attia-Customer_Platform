@@ -551,6 +551,7 @@ export class BusinessEntityDetail implements OnInit, OnDestroy {
 
   formatColor(color: NarrativeColor): void {
     this.focusNarrativeEditor();
+    this.expandCollapsedColorRange();
     document.execCommand('styleWithCSS', false, 'true');
     document.execCommand('foreColor', false, NARRATIVE_COLOR_HEX[color]);
     // Reset immediately so a later Bold click still emits <b>/<strong> (which
@@ -592,6 +593,39 @@ export class BusinessEntityDetail implements OnInit, OnDestroy {
 
   private focusNarrativeEditor(): void {
     this.narrativeEditorEl?.nativeElement.focus();
+  }
+
+  /**
+   * Color swatches look "selected" on click, but execCommand('foreColor') only
+   * paints the current selection. A collapsed caret therefore changes nothing
+   * the user can see — expand to the current paragraph (or the whole editor).
+   */
+  private expandCollapsedColorRange(): void {
+    const editor = this.narrativeEditorEl?.nativeElement;
+    const sel = window.getSelection();
+    if (!editor || !sel || sel.rangeCount === 0) return;
+    const range = sel.getRangeAt(0);
+    if (!range.collapsed || !editor.contains(range.commonAncestorContainer)) return;
+
+    let node: Node | null = range.startContainer;
+    if (node.nodeType === Node.TEXT_NODE) node = node.parentNode;
+    let el = node as HTMLElement | null;
+    while (el && el !== editor) {
+      const tag = el.tagName?.toLowerCase();
+      if (tag === 'p' || tag === 'li' || tag === 'h1' || tag === 'h2' || tag === 'h3') {
+        const next = document.createRange();
+        next.selectNodeContents(el);
+        sel.removeAllRanges();
+        sel.addRange(next);
+        return;
+      }
+      el = el.parentElement;
+    }
+
+    const next = document.createRange();
+    next.selectNodeContents(editor);
+    sel.removeAllRanges();
+    sel.addRange(next);
   }
 
   private runEditorCommand(command: string): void {

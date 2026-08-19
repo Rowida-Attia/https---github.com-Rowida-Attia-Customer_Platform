@@ -75,6 +75,7 @@ export interface BusinessEntityEditPayload {
   annualRenewalRate?: number | null;
   paymentCommitment?: number | null;
   productPortfolio?: number | null;
+  accountOwnerId?: string | null;
 }
 
 /** Tier threshold shape used for live classification previews. */

@@ -30,6 +30,7 @@ const ENTITY_AUDIT_KEYS = [
   "paymentCommitment",
   "productPortfolio",
   "logoUrl",
+  "accountOwnerId",
 ] as const;
 
 const ATTENDEE_AUDIT_KEYS = ["name", "position", "email", "phone"] as const;
@@ -321,13 +322,21 @@ const createSchema = z.object({
   annualRenewalRate: z.coerce.number().min(0).max(100).optional().nullable(),
   paymentCommitment: z.coerce.number().min(0).optional().nullable(),
   productPortfolio: z.coerce.number().int().min(0).optional().nullable(),
+  accountOwnerId: z.string().min(1).optional().nullable(),
 });
+
+async function assertAccountOwnerExists(accountOwnerId: string | null | undefined): Promise<void> {
+  if (!accountOwnerId) return;
+  const owner = await prisma.user.findUnique({ where: { id: accountOwnerId }, select: { id: true } });
+  if (!owner) throw new HttpError(400, "Account owner not found");
+}
 
 router.post(
   "/",
   requireRole(Role.ADMIN),
   asyncHandler(async (req, res) => {
     const parsed = createSchema.parse(req.body);
+    await assertAccountOwnerExists(parsed.accountOwnerId);
     const weightedPoints = await computeWeightedPoints(parsed);
     const points = weightedPoints ?? parsed.points;
     const classification = await calculateClassification(points);
@@ -353,6 +362,7 @@ router.put(
   "/:id",
   asyncHandler(async (req, res) => {
     const parsed = updateSchema.parse(req.body);
+    await assertAccountOwnerExists(parsed.accountOwnerId);
     const existing = await prisma.businessEntity.findUnique({ where: { id: param(req, "id") } });
     if (!existing) throw new HttpError(404, "Business entity not found");
 

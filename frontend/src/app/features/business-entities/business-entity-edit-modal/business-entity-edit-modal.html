@@ -22,17 +22,6 @@
           }
         </div>
         <div class="form-field">
-          <label for="modal-email">{{ 'entities.create.email' | translate }} <span class="required">*</span></label>
-          <input id="modal-email" type="email" formControlName="email" [placeholder]="'common.placeholders.email' | translate" />
-          @if (form.controls.email.touched && form.controls.email.invalid) {
-            <p class="field-error">
-              {{ (form.controls.email.hasError('required') ? 'common.validation.emailRequired' : 'common.validation.emailInvalid') | translate }}
-            </p>
-          }
-        </div>
-      </div>
-      <div class="form-row">
-        <div class="form-field">
           <label for="modal-type">{{ 'entities.create.businessPartnerType' | translate }} <span class="required">*</span></label>
           <select id="modal-type" formControlName="type">
             @for (t of types; track t) {
@@ -44,15 +33,17 @@
           }
         </div>
         <div class="form-field">
-          <label for="modal-phone">{{ 'entities.create.phone' | translate }} <span class="required">*</span></label>
-          <input id="modal-phone" type="text" dir="ltr" formControlName="phone" [placeholder]="'common.placeholders.phone' | translate" />
-          @if (form.controls.phone.touched && form.controls.phone.invalid) {
-            <p class="field-error">{{ 'common.validation.phoneRequired' | translate }}</p>
-          }
+          <label for="modal-accountOwner">{{ 'entities.create.accountOwner' | translate }}</label>
+          <select id="modal-accountOwner" formControlName="accountOwnerId">
+            <option value="">{{ 'entities.create.selectAccountOwner' | translate }}</option>
+            @for (user of elmAttendees(); track user.id) {
+              <option [value]="user.id">{{ user.name }}</option>
+            }
+          </select>
         </div>
       </div>
 
-      <h4>{{ 'entities.create.performanceMetrics' | translate }}</h4>
+      <h4>{{ performanceMetricsTitleKey() | translate }}</h4>
 
       @if (selectedType() === 'PARTNER') {
         <div class="form-row">
@@ -114,6 +105,17 @@
             }
           </div>
         </div>
+        <div class="form-row">
+          <div class="form-field">
+            <label for="modal-classification">{{ 'entities.list.columns.classification' | translate }}</label>
+            <input
+              id="modal-classification"
+              type="text"
+              [value]="classificationPreview() === '—' ? ('common.emDash' | translate) : (classificationLabel(classificationPreview()) | translate)"
+              disabled
+            />
+          </div>
+        </div>
       } @else if (selectedType() === 'END_USER') {
         <div class="form-row">
           <div class="form-field">
@@ -159,6 +161,15 @@
             @if (form.controls.points.touched && form.controls.points.invalid) {
               <p class="field-error">{{ 'common.validation.range0to100' | translate }}</p>
             }
+          </div>
+          <div class="form-field">
+            <label for="modal-classification">{{ 'entities.list.columns.classification' | translate }}</label>
+            <input
+              id="modal-classification"
+              type="text"
+              [value]="classificationPreview() === '—' ? ('common.emDash' | translate) : (classificationLabel(classificationPreview()) | translate)"
+              disabled
+            />
           </div>
         </div>
       } @else {
@@ -228,33 +239,18 @@
             }
           </div>
         </div>
+        <div class="form-row">
+          <div class="form-field">
+            <label for="modal-classification">{{ 'entities.list.columns.classification' | translate }}</label>
+            <input
+              id="modal-classification"
+              type="text"
+              [value]="classificationPreview() === '—' ? ('common.emDash' | translate) : (classificationLabel(classificationPreview()) | translate)"
+              disabled
+            />
+          </div>
+        </div>
       }
-
-      <div class="form-row">
-        <div class="form-field">
-          <label for="modal-satisfactionScore">{{ 'entities.create.satisfactionScore' | translate }}</label>
-          <input
-            id="modal-satisfactionScore"
-            type="number"
-            min="0"
-            max="100"
-            formControlName="satisfactionScore"
-            [placeholder]="'common.placeholders.zeroToHundredEnDash' | translate"
-          />
-          @if (form.controls.satisfactionScore.touched && form.controls.satisfactionScore.invalid) {
-            <p class="field-error">{{ 'common.validation.range0to100' | translate }}</p>
-          }
-        </div>
-      </div>
-
-      <div class="classification-preview">
-        <div class="classification-preview__label">
-          <i class="pi pi-sparkles" aria-hidden="true"></i>
-          <span>{{ 'common.classification' | translate }}</span>
-        </div>
-        <span class="badge" [class]="classificationBadgeClass()">{{ classificationLabel(classificationPreview()) | translate }}</span>
-        <p class="hint">{{ 'presentation.legendDefaults.helpText' | translate: helpParams() }}</p>
-      </div>
     </form>
   }
 
