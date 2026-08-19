@@ -9,7 +9,6 @@ import {
   CommunicationAttachment,
   CommunicationStatus,
   CommunicationType,
-  MeetingMode,
 } from '../../../core/models/communication.model';
 import { MeetingActionDraft, Task, TaskActionType, TaskMeetingTiming } from '../../../core/models/task.model';
 import { Role } from '../../../core/models/user.model';
@@ -18,8 +17,6 @@ import {
   communicationStatusLabel,
   communicationTypeIcon,
   communicationTypeLabel,
-  meetingModeIcon,
-  meetingModeLabel,
 } from '../../../core/utils/communication-presentation.util';
 import { MEMBER_AVATAR_COLORS, type BrandSwatch } from '../../../core/utils/brand-colors.util';
 import { minutesHaveContent } from '../../../core/utils/minutes-content.util';
@@ -199,14 +196,6 @@ export class CommunicationDetailModal implements OnChanges {
 
   statusLabel(status: CommunicationStatus): string {
     return communicationStatusLabel(status);
-  }
-
-  meetingModeIcon(mode: MeetingMode): string {
-    return meetingModeIcon(mode);
-  }
-
-  meetingModeLabel(mode: MeetingMode): string {
-    return meetingModeLabel(mode);
   }
 
   endTimeLabel(scheduledAt: string, durationMinutes: number): string {

@@ -6,7 +6,7 @@
     "overview": "Overview",
     "dashboard": "Dashboard",
     "customerManagement": "Customer Management",
-    "businessEntities": "Business Entities",
+    "businessEntities": "Customer Segment",
     "businessEntityGroups": "Business Entity Groups",
     "engagement": "Engagement",
     "communications": "Communications",
@@ -39,7 +39,7 @@
       "clients": "Clients",
       "endUsers": "End Users",
       "tiersConfigured": "Tiers Configured",
-      "totalCustomers": "Total Entities",
+      "totalCustomers": "Total Customers",
       "totalPartners": "Total Partners",
       "totalClients": "Total Clients",
       "totalEndUsers": "Total End Users"
@@ -422,7 +422,7 @@
   },
   "entities": {
     "list": {
-      "title": "Business Entities",
+      "title": "Customer Segment",
       "subtitle": "Manage your partners, clients, and end users in one place.",
       "assignToGroup": "Assign to Group",
       "add": "Add Business Entity",
@@ -476,7 +476,7 @@
     "detail": {
       "loading": "Loading business entity…",
       "loadFailedTitle": "Couldn't load this business entity",
-      "breadcrumbEntities": "Business Entities",
+      "breadcrumbEntities": "Customer Segment",
       "edit": "Edit",
       "logo": {
         "alt": "Client picture for {{name}}",
@@ -748,7 +748,7 @@
         "name": "Name",
         "description": "Description",
         "members": "Members",
-        "businessEntities": "Business Entities",
+        "businessEntities": "Customer Segment",
         "actions": "Actions"
       },
       "aria": {
@@ -774,7 +774,7 @@
       "membersOf": "Members of {{name}}",
       "memberCount_one": "{{count}} member",
       "memberCount_other": "{{count}} members",
-      "entitiesIn": "Business Entities in {{name}}",
+      "entitiesIn": "Customer Segment in {{name}}",
       "entityCount_one": "{{count}} business entity",
       "entityCount_other": "{{count}} business entities"
     },
@@ -791,7 +791,7 @@
       "searchMembers": "Search members...",
       "searchMembersAria": "Search members",
       "noMembersFound": "No members found.",
-      "businessEntities": "Business Entities",
+      "businessEntities": "Customer Segment",
       "searchEntities": "Search business entities...",
       "searchEntitiesAria": "Search business entities",
       "noEntitiesFound": "No business entities found.",
@@ -814,7 +814,7 @@
       "searchPlaceholder": "Search communications...",
       "allTypes": "All Types",
       "allStatuses": "All Statuses",
-      "allEntities": "All Business Entities",
+      "allEntities": "All Customer Segment",
       "showingEntity": "Showing communications for {{name}}",
       "openEntity": "Open Business Entity",
       "loading": "Loading communications...",
@@ -988,9 +988,9 @@
       "editorHint": "Use bold, bullet lists, and colors to format the minutes.",
       "save": "Save Minutes",
       "byAuthor": "Recorded by {{name}}",
-      "edit": "Edit Minutes",
+      "edit": "Edit",
       "empty": "No minutes recorded yet.",
-      "add": "Add Minutes"
+      "add": "Add"
     },
     "messages": {
       "title": "Messages",
@@ -1192,7 +1192,7 @@
     "sensitivityHint": "Accounts sitting close to this criterion's thresholds, whose classification could shift if it changes.",
     "sensitiveCustomers": "sensitive accounts",
     "ceoVisibilitySection": "CEO Tier Visibility",
-    "ceoVisibilityHint": "Choose which tiers are displayed to the CEO on the Business Entities page.",
+    "ceoVisibilityHint": "Choose which tiers are displayed to the CEO on the Customer Segment page.",
     "thresholdsSection": "Final Tier Thresholds",
     "thresholdsHint": "Set the minimum score required to reach each tier.",
     "tier1Gte": "Minimum score (≥)",

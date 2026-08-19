@@ -43,12 +43,6 @@
           {{ duration.key | translate: duration.params }}
         </span>
       }
-      @if (c.meetingMode; as mode) {
-        <span class="meta-chip">
-          <i [class]="'pi ' + meetingModeIcon(mode)" aria-hidden="true"></i>
-          {{ meetingModeLabel(mode) | translate }}
-        </span>
-      }
     </div>
 
     @if (!isSimplifiedMeeting) {
@@ -85,18 +79,7 @@
     }
 
     @if (c.type === 'MEETING') {
-      @if (c.meetingLink) {
-        <section class="detail-section">
-          <h4 class="detail-section__title">
-            <i class="pi pi-video" aria-hidden="true"></i>
-            {{ 'communications.form.meetingLink' | translate }}
-          </h4>
-          <a class="detail-link" [href]="c.meetingLink" target="_blank" rel="noopener noreferrer">
-            <span class="detail-link__url">{{ c.meetingLink }}</span>
-            <i class="pi pi-external-link" aria-hidden="true"></i>
-          </a>
-        </section>
-      } @else if (c.location && !simplifiedMeeting) {
+      @if (c.location && !simplifiedMeeting) {
         <section class="detail-section">
           <h4 class="detail-section__title">
             <i class="pi pi-map-marker" aria-hidden="true"></i>
@@ -359,7 +342,7 @@
     </section>
     }
 
-    @if (c.type === 'MEETING') {
+    @if (c.type === 'MEETING' && auth.isAdmin()) {
       @if (coordinator(); as coordinator) {
         <section class="detail-section">
           <h4 class="detail-section__title">

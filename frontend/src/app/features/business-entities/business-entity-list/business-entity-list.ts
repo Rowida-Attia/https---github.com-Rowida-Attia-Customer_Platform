@@ -21,18 +21,26 @@ import { classificationLabel, typeLabel } from '../entity-presentation.util';
 
 type SortDirection = 'asc' | 'desc';
 
-interface TierSummaryCard {
-  level: 1 | 2 | 3;
-  labelKey: string;
-  range: string;
-  count: number;
-  percent: number;
-  colorClass: string;
-}
-
 type EntityViewMode = 'table' | 'cards';
 type ClassificationFilter = 'ALL' | 'Tier 1' | 'Tier 2' | 'Tier 3';
 type TypeFilter = BusinessEntityType | 'ALL';
+
+const TYPE_METRIC_CARDS: {
+  type: BusinessEntityType;
+  theme: 'partners' | 'clients' | 'end-users';
+  icon: string;
+  labelKey: string;
+}[] = [
+  { type: 'PARTNER', theme: 'partners', icon: 'pi-briefcase', labelKey: 'dashboard.metrics.totalPartners' },
+  { type: 'CLIENT', theme: 'clients', icon: 'pi-user', labelKey: 'dashboard.metrics.totalClients' },
+  { type: 'END_USER', theme: 'end-users', icon: 'pi-users', labelKey: 'dashboard.metrics.totalEndUsers' },
+];
+
+const TIER_BREAKDOWN = [
+  { name: 'Tier 1', labelKey: 'presentation.tier.tier1' },
+  { name: 'Tier 2', labelKey: 'presentation.tier.tier2' },
+  { name: 'Tier 3', labelKey: 'presentation.tier.tier3' },
+] as const;
 
 @Component({
   selector: 'app-business-entity-list',
@@ -56,6 +64,8 @@ export class BusinessEntityList implements OnInit {
   private readonly route = inject(ActivatedRoute);
   readonly auth = inject(AuthService);
   readonly permissions = inject(PermissionsService);
+  readonly typeCards = TYPE_METRIC_CARDS;
+  readonly tierBreakdown = TIER_BREAKDOWN;
 
   readonly entities = signal<BusinessEntity[]>([]);
   readonly memberGroupIds = signal<Set<string>>(new Set());
@@ -163,61 +173,17 @@ export class BusinessEntityList implements OnInit {
     return start === 0 ? 0 : start + this.pagedEntities().length - 1;
   });
 
-  readonly averagePoints = computed(() => {
-    // Overview cards reflect the role-scoped set, not the Tier 1 default filter.
-    const withPoints = this.scopedEntities().filter((e) => e.points !== null && e.points !== undefined);
-    if (withPoints.length === 0) return null;
-    const total = withPoints.reduce((sum, e) => sum + (e.points ?? 0), 0);
-    return total / withPoints.length;
-  });
+  readonly totalCount = computed(() => this.scopedEntities().length);
+
+  typeCount(type: BusinessEntityType): number {
+    return this.scopedEntities().filter((e) => e.type === type).length;
+  }
+
+  classificationCount(type: BusinessEntityType, classification: string): number {
+    return this.scopedEntities().filter((e) => e.type === type && e.classification === classification).length;
+  }
 
   readonly tiers = signal<Tier[]>([]);
-  readonly tier1MinScore = computed(() => this.tiers().find((t) => t.level === 1)?.minScore ?? 75);
-  readonly tier2MinScore = computed(() => this.tiers().find((t) => t.level === 2)?.minScore ?? 50);
-
-  readonly tierSummary = computed<TierSummaryCard[]>(() => {
-    const withPoints = this.scopedEntities().filter((e) => e.points !== null && e.points !== undefined);
-    const total = withPoints.length;
-    const countInRange = (min: number, max: number) =>
-      withPoints.filter((e) => e.points! >= min && e.points! <= max).length;
-
-    const tier1Min = this.tier1MinScore();
-    const tier2Min = this.tier2MinScore();
-    const ceoVisibleLevels = new Set(
-      this.auth.isCeo()
-        ? this.tiers().filter((t) => t.visibleToCeo).map((t) => t.level)
-        : [1, 2, 3],
-    );
-
-    const buckets: Omit<TierSummaryCard, 'percent'>[] = [
-      {
-        level: 1 as const,
-        labelKey: 'presentation.tier.tier1',
-        range: `≥${tier1Min}`,
-        count: countInRange(tier1Min, Infinity),
-        colorClass: 'tier-1',
-      },
-      {
-        level: 2 as const,
-        labelKey: 'presentation.tier.tier2',
-        range: `${tier2Min}-${tier1Min - 1}`,
-        count: countInRange(tier2Min, tier1Min - 1),
-        colorClass: 'tier-2',
-      },
-      {
-        level: 3 as const,
-        labelKey: 'presentation.tier.tier3',
-        range: `<${tier2Min}`,
-        count: countInRange(-Infinity, tier2Min - 1),
-        colorClass: 'tier-3',
-      },
-    ].filter((bucket) => ceoVisibleLevels.has(bucket.level));
-
-    return buckets.map((bucket) => ({
-      ...bucket,
-      percent: total === 0 ? 0 : Math.round((bucket.count / total) * 100),
-    }));
-  });
 
   readonly viewEntityId = signal<string | null>(null);
   readonly editEntityId = signal<string | null>(null);
@@ -322,6 +288,22 @@ export class BusinessEntityList implements OnInit {
     this.currentPage.set(1);
   }
 
+  /** Overview card click: narrow to a business entity type (or clear it for the hero "total" card). */
+  selectTypeFilter(type: TypeFilter): void {
+    this.typeFilter.set(type);
+    this.classificationFilter.set('ALL');
+    this.filtersOpen.set(true);
+    this.currentPage.set(1);
+  }
+
+  /** Overview card click: narrow to a type + tier combination. */
+  selectTierFilter(type: BusinessEntityType, classification: ClassificationFilter): void {
+    this.typeFilter.set(type);
+    this.classificationFilter.set(classification);
+    this.filtersOpen.set(true);
+    this.currentPage.set(1);
+  }
+
   clearFilters(): void {
     this.searchTerm.set('');
     this.typeFilter.set('ALL');
@@ -365,11 +347,6 @@ export class BusinessEntityList implements OnInit {
 
   groupNames(entity: BusinessEntity): string {
     return entity.groups.map((g) => g.name).join(', ');
-  }
-
-  formatAverage(value: number | null): string {
-    if (value === null) return '—';
-    return value.toFixed(1);
   }
 
   formatNumber(value: number | null | undefined): string {

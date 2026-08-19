@@ -6,7 +6,7 @@
     "overview": "نظرة عامة",
     "dashboard": "لوحة التحكم",
     "customerManagement": "إدارة العملاء",
-    "businessEntities": "الجهات",
+    "businessEntities": "شريحة العملاء",
     "businessEntityGroups": "مجموعات الجهات",
     "engagement": "التواصل",
     "communications": "التواصل",
@@ -39,7 +39,7 @@
       "clients": "العملاء",
       "endUsers": "المستخدمون النهائيون",
       "tiersConfigured": "الفئات المُعدّة",
-      "totalCustomers": "إجمالي الجهات",
+      "totalCustomers": "إجمالي العملاء",
       "totalPartners": "إجمالي الشركاء",
       "totalClients": "إجمالي العملاء",
       "totalEndUsers": "إجمالي المستخدمين النهائيين"
@@ -422,7 +422,7 @@
   },
   "entities": {
     "list": {
-      "title": "الجهات",
+      "title": "شريحة العملاء",
       "subtitle": "إدارة الشركاء والعملاء والمستخدمين النهائيين في مكان واحد.",
       "assignToGroup": "تعيين إلى مجموعة",
       "add": "إضافة جهة",
@@ -476,7 +476,7 @@
     "detail": {
       "loading": "جارٍ تحميل الجهة...",
       "loadFailedTitle": "تعذّر تحميل هذه الجهة",
-      "breadcrumbEntities": "الجهات",
+      "breadcrumbEntities": "شريحة العملاء",
       "edit": "تعديل",
       "logo": {
         "alt": "صورة العميل لـ {{name}}",
@@ -748,7 +748,7 @@
         "name": "الاسم",
         "description": "الوصف",
         "members": "الأعضاء",
-        "businessEntities": "الجهات",
+        "businessEntities": "شريحة العملاء",
         "actions": "الإجراءات"
       },
       "aria": {
@@ -774,7 +774,7 @@
       "membersOf": "أعضاء {{name}}",
       "memberCount_one": "{{count}} عضو",
       "memberCount_other": "{{count}} أعضاء",
-      "entitiesIn": "الجهات ضمن {{name}}",
+      "entitiesIn": "شريحة العملاء ضمن {{name}}",
       "entityCount_one": "{{count}} جهة",
       "entityCount_other": "{{count}} جهات"
     },
@@ -791,7 +791,7 @@
       "searchMembers": "البحث عن الأعضاء...",
       "searchMembersAria": "البحث عن الأعضاء",
       "noMembersFound": "لم يتم العثور على أعضاء.",
-      "businessEntities": "الجهات",
+      "businessEntities": "شريحة العملاء",
       "searchEntities": "البحث عن الجهات...",
       "searchEntitiesAria": "البحث عن الجهات",
       "noEntitiesFound": "لم يتم العثور على جهات.",
@@ -814,7 +814,7 @@
       "searchPlaceholder": "البحث في التواصل...",
       "allTypes": "جميع الأنواع",
       "allStatuses": "جميع الحالات",
-      "allEntities": "جميع الجهات",
+      "allEntities": "جميع شريحة العملاء",
       "showingEntity": "عرض التواصل الخاص بـ {{name}}",
       "openEntity": "فتح الجهة",
       "loading": "جارٍ تحميل التواصل...",
@@ -988,9 +988,9 @@
       "editorHint": "استخدم الخط العريض والقوائم النقطية والألوان لتنسيق المحضر.",
       "save": "حفظ المحضر",
       "byAuthor": "سجّله {{name}}",
-      "edit": "تعديل المحضر",
+      "edit": "تعديل",
       "empty": "لم يتم تسجيل محضر بعد.",
-      "add": "إضافة محضر"
+      "add": "إضافة"
     },
     "messages": {
       "title": "الرسائل",
@@ -1192,7 +1192,7 @@
     "sensitivityHint": "الحسابات القريبة من حدود هذا المعيار والتي قد يتغير تصنيفها في حال تعديله.",
     "sensitiveCustomers": "حساب حساس للتغيير",
     "ceoVisibilitySection": "ظهور الفئات للرئيس التنفيذي",
-    "ceoVisibilityHint": "اختر الفئات التي تظهر للرئيس التنفيذي في صفحة كيانات الأعمال.",
+    "ceoVisibilityHint": "اختر الفئات التي تظهر للرئيس التنفيذي في صفحة شريحة العملاء.",
     "thresholdsSection": "حدود الفئات النهائية",
     "thresholdsHint": "حدد الحد الأدنى للنقاط المطلوبة للوصول إلى كل فئة.",
     "tier1Gte": "الحد الأدنى (≥)",

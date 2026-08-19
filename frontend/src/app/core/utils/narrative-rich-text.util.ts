@@ -194,14 +194,14 @@ function serializeBlocks(root: ParentNode): string {
       if (tag === 'ul' || tag === 'ol') {
         for (const li of Array.from(el.children)) {
           if (li.tagName.toLowerCase() !== 'li') continue;
-          const item = Array.from(li.childNodes).map(serializeInline).join('').trim();
+          const item = Array.from(li.childNodes).map((n) => serializeInline(n)).join('').trim();
           if (item) parts.push(`- ${item}`);
         }
         continue;
       }
 
       if (tag === 'li') {
-        const item = Array.from(el.childNodes).map(serializeInline).join('').trim();
+        const item = Array.from(el.childNodes).map((n) => serializeInline(n)).join('').trim();
         if (item) parts.push(`- ${item}`);
         continue;
       }
@@ -215,7 +215,7 @@ function serializeBlocks(root: ParentNode): string {
           walk(el.childNodes);
           continue;
         }
-        const line = Array.from(el.childNodes).map(serializeInline).join('').trim();
+        const line = Array.from(el.childNodes).map((n) => serializeInline(n)).join('').trim();
         if (line) parts.push(line);
         continue;
       }

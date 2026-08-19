@@ -23,17 +23,32 @@
   }
 
   @if (!loading()) {
-    <div class="tier-grid">
-      <div class="tier-card tier-card--average">
-        <div class="tier-card__value">{{ formatAverage(averagePoints()) }}</div>
-        <div class="tier-card__label">{{ 'entities.list.averagePoints' | translate }}</div>
-        <div class="tier-card__sub">{{ 'entities.list.outOf100Scale' | translate }}</div>
-      </div>
-      @for (tier of tierSummary(); track tier.level) {
-        <div class="tier-card" [class]="tier.colorClass">
-          <div class="tier-card__value">{{ tier.count }}</div>
-          <div class="tier-card__label">{{ tier.labelKey | translate }} ({{ tier.range }})</div>
-          <div class="tier-card__sub">{{ 'common.ofSegment' | translate:{ percent: tier.percent } }}</div>
+    <div class="metric-grid">
+      <button type="button" class="metric-card metric-card--hero" (click)="selectTypeFilter('ALL')">
+        <span class="metric-card__icon" aria-hidden="true"><i class="pi pi-users"></i></span>
+        <span class="metric-card__body">
+          <span class="metric-card__label">{{ 'dashboard.metrics.totalCustomers' | translate }}</span>
+          <span class="metric-card__value">{{ totalCount() }}</span>
+        </span>
+      </button>
+
+      @for (card of typeCards; track card.type) {
+        <div class="metric-card metric-card--split metric-card--{{ card.theme }}">
+          <button type="button" class="metric-card__top" (click)="selectTypeFilter(card.type)">
+            <span class="metric-card__icon" aria-hidden="true"><i class="pi {{ card.icon }}"></i></span>
+            <span class="metric-card__body">
+              <span class="metric-card__label">{{ card.labelKey | translate }}</span>
+              <span class="metric-card__value">{{ typeCount(card.type) }}</span>
+            </span>
+          </button>
+          <div class="metric-card__tiers">
+            @for (tier of tierBreakdown; track tier.name) {
+              <button type="button" class="metric-card__tier" (click)="selectTierFilter(card.type, tier.name)">
+                <span class="metric-card__tier-label">{{ tier.labelKey | translate }}</span>
+                <span class="metric-card__tier-value">{{ classificationCount(card.type, tier.name) }}</span>
+              </button>
+            }
+          </div>
         </div>
       }
     </div>
