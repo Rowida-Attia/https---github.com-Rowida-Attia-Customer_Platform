@@ -179,6 +179,13 @@ async function main() {
     strategicAlignment: number;
     customerBudgetSize: number;
     points: number;
+    // Partner only
+    numberOfProductsInvolved?: number;
+    growthOpportunities?: number;
+    // End User only
+    annualRenewalRate?: number;
+    paymentCommitment?: number;
+    productPortfolio?: number;
   }[] = [
     {
       id: "seed-business-entity-2",
@@ -205,6 +212,8 @@ async function main() {
       strategicAlignment: 3,
       customerBudgetSize: 150,
       points: 55,
+      numberOfProductsInvolved: 4,
+      growthOpportunities: 50,
     },
     {
       id: "seed-business-entity-4",
@@ -231,6 +240,9 @@ async function main() {
       strategicAlignment: 2,
       customerBudgetSize: 60,
       points: 30,
+      annualRenewalRate: 55,
+      paymentCommitment: 25,
+      productPortfolio: 2,
     },
     {
       id: "seed-business-entity-6",
@@ -244,6 +256,8 @@ async function main() {
       strategicAlignment: 7,
       customerBudgetSize: 250,
       points: 80,
+      numberOfProductsInvolved: 7,
+      growthOpportunities: 100,
     },
     {
       id: "seed-business-entity-7",
@@ -270,6 +284,9 @@ async function main() {
       strategicAlignment: 4,
       customerBudgetSize: 180,
       points: 48,
+      annualRenewalRate: 78,
+      paymentCommitment: 50,
+      productPortfolio: 5,
     },
     {
       id: "seed-business-entity-9",
@@ -296,6 +313,8 @@ async function main() {
       strategicAlignment: 3,
       customerBudgetSize: 70,
       points: 42,
+      numberOfProductsInvolved: 3,
+      growthOpportunities: 25,
     },
     {
       id: "seed-business-entity-11",
@@ -309,18 +328,43 @@ async function main() {
       strategicAlignment: 6,
       customerBudgetSize: 160,
       points: 65,
+      annualRenewalRate: 92,
+      paymentCommitment: 100,
+      productPortfolio: 8,
     },
   ];
+
+  /** Demo-only type-specific metrics — safe to backfill on re-seed without touching shared fields. */
+  function typeSpecificDemoFields(customer: (typeof mockCustomers)[number]) {
+    const fields: {
+      numberOfProductsInvolved?: number;
+      growthOpportunities?: number;
+      annualRenewalRate?: number;
+      paymentCommitment?: number;
+      productPortfolio?: number;
+    } = {};
+    if (customer.type === BusinessEntityType.PARTNER) {
+      if (customer.numberOfProductsInvolved !== undefined) fields.numberOfProductsInvolved = customer.numberOfProductsInvolved;
+      if (customer.growthOpportunities !== undefined) fields.growthOpportunities = customer.growthOpportunities;
+    }
+    if (customer.type === BusinessEntityType.END_USER) {
+      if (customer.annualRenewalRate !== undefined) fields.annualRenewalRate = customer.annualRenewalRate;
+      if (customer.paymentCommitment !== undefined) fields.paymentCommitment = customer.paymentCommitment;
+      if (customer.productPortfolio !== undefined) fields.productPortfolio = customer.productPortfolio;
+    }
+    return fields;
+  }
 
   for (const customer of mockCustomers) {
     const { id, name, type, ...fields } = customer;
     const data = { ...fields, classification: classify(fields.points) };
-    // `update: {}`: don't reset an already-seeded entity back to these demo defaults on
-    // every re-run — that would silently wipe out any edits made through the app.
+    const typeSpecific = typeSpecificDemoFields(customer);
+    // Shared metrics use `update: {}` so re-seed never clobbers app edits; type-specific
+    // demo fields are backfilled so Customer Segment columns have data to display.
     const wasCreated = (await prisma.businessEntity.findUnique({ where: { id } })) === null;
     await prisma.businessEntity.upsert({
       where: { id },
-      update: {},
+      update: typeSpecific,
       create: { id, name, type, ...data },
     });
 

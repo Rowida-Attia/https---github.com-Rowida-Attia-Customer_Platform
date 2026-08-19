@@ -24,16 +24,19 @@
 
   @if (!loading()) {
     <div class="metric-grid">
-      <button type="button" class="metric-card metric-card--hero" (click)="selectTypeFilter('ALL')">
+      <div class="metric-card metric-card--hero">
         <span class="metric-card__icon" aria-hidden="true"><i class="pi pi-users"></i></span>
         <span class="metric-card__body">
           <span class="metric-card__label">{{ 'dashboard.metrics.totalCustomers' | translate }}</span>
           <span class="metric-card__value">{{ totalCount() }}</span>
         </span>
-      </button>
+      </div>
 
       @for (card of typeCards; track card.type) {
-        <div class="metric-card metric-card--split metric-card--{{ card.theme }}">
+        <div
+          class="metric-card metric-card--split metric-card--{{ card.theme }}"
+          [class.metric-card--selected]="typeFilter() === card.type"
+        >
           <button type="button" class="metric-card__top" (click)="selectTypeFilter(card.type)">
             <span class="metric-card__icon" aria-hidden="true"><i class="pi {{ card.icon }}"></i></span>
             <span class="metric-card__body">
@@ -43,7 +46,12 @@
           </button>
           <div class="metric-card__tiers">
             @for (tier of tierBreakdown; track tier.name) {
-              <button type="button" class="metric-card__tier" (click)="selectTierFilter(card.type, tier.name)">
+              <button
+                type="button"
+                class="metric-card__tier"
+                [class.metric-card__tier--selected]="typeFilter() === card.type && classificationFilter() === tier.name"
+                (click)="selectTierFilter(card.type, tier.name)"
+              >
                 <span class="metric-card__tier-label">{{ tier.labelKey | translate }}</span>
                 <span class="metric-card__tier-value">{{ classificationCount(card.type, tier.name) }}</span>
               </button>
@@ -68,59 +76,12 @@
               [attr.aria-label]="'entities.list.searchAria' | translate"
             />
           </div>
-          <button
-            type="button"
-            class="btn-filter"
-            [class.active]="hasActiveFilters()"
-            (click)="toggleFilters()"
-            [attr.aria-label]="'common.aria.toggleFilters' | translate"
-          >
-            <i class="pi pi-filter" aria-hidden="true"></i>
-            {{ 'common.filter' | translate }}
-            <i class="pi" [class.pi-chevron-down]="!filtersOpen()" [class.pi-chevron-up]="filtersOpen()" aria-hidden="true"></i>
-          </button>
         </div>
       }
     </div>
 
-    @if (filtersOpen() && !loading() && scopedEntities().length > 0) {
-      <div class="filters-bar">
-        <select [ngModel]="typeFilter()" (ngModelChange)="setTypeFilter($event)" [attr.aria-label]="'common.aria.filterByType' | translate">
-          <option value="ALL">{{ 'common.allTypes' | translate }}</option>
-          <option value="PARTNER">{{ 'presentation.entityType.PARTNER' | translate }}</option>
-          <option value="CLIENT">{{ 'presentation.entityType.CLIENT' | translate }}</option>
-          <option value="END_USER">{{ 'presentation.entityType.END_USER' | translate }}</option>
-        </select>
-        <select [ngModel]="classificationFilter()" (ngModelChange)="setClassificationFilter($event)" [attr.aria-label]="'common.aria.filterByClassification' | translate">
-          <option value="ALL">{{ 'common.allClassifications' | translate }}</option>
-          @for (option of classificationOptions(); track option) {
-            <option [value]="option">{{ classificationLabel(option) | translate }}</option>
-          }
-        </select>
-        <select [ngModel]="groupFilter()" (ngModelChange)="setGroupFilter($event)" [attr.aria-label]="'common.aria.filterByGroup' | translate">
-          <option value="ALL">{{ 'common.allGroups' | translate }}</option>
-          @for (group of groups(); track group.id) {
-            <option [value]="group.id">{{ group.name }}</option>
-          }
-        </select>
-        @if (hasActiveFilters()) {
-          <button type="button" class="btn-link filters-bar__clear" (click)="clearFilters()">{{ 'common.clearFilters' | translate }}</button>
-        }
-      </div>
-    }
-
     @if (!loading() && filteredEntities().length > 0) {
       <div class="view-toggle" role="group" [attr.aria-label]="'common.aria.changeViewType' | translate">
-        <button
-          type="button"
-          class="view-toggle__btn"
-          [class.active]="viewMode() === 'table'"
-          [attr.aria-pressed]="viewMode() === 'table'"
-          (click)="setViewMode('table')"
-        >
-          <i class="pi pi-table" aria-hidden="true"></i>
-          {{ 'common.table' | translate }}
-        </button>
         <button
           type="button"
           class="view-toggle__btn"
@@ -130,6 +91,16 @@
         >
           <i class="pi pi-th-large" aria-hidden="true"></i>
           {{ 'common.cards' | translate }}
+        </button>
+        <button
+          type="button"
+          class="view-toggle__btn"
+          [class.active]="viewMode() === 'table'"
+          [attr.aria-pressed]="viewMode() === 'table'"
+          (click)="setViewMode('table')"
+        >
+          <i class="pi pi-table" aria-hidden="true"></i>
+          {{ 'common.table' | translate }}
         </button>
       </div>
     }
@@ -173,13 +144,9 @@
                 </button>
               </th>
               <th>{{ 'entities.list.columns.type' | translate }}</th>
-              <th>{{ 'entities.list.columns.revenue' | translate }}</th>
-              <th [title]="'entities.list.columnTitles.opportunityRate' | translate">{{ 'entities.list.columns.opportunityRate' | translate }}</th>
-              <th [title]="'entities.list.columnTitles.duration' | translate">{{ 'entities.list.columns.duration' | translate }}</th>
-              <th [title]="'entities.list.columnTitles.alignment' | translate">{{ 'entities.list.columns.alignment' | translate }}</th>
-              <th [title]="'entities.list.columnTitles.budget' | translate">{{ 'entities.list.columns.budget' | translate }}</th>
-              <th>{{ 'entities.list.columns.points' | translate }}</th>
-              <th [title]="'entities.list.columnTitles.tier' | translate">{{ 'entities.list.columns.tier' | translate }}</th>
+              @for (col of activeColumns(); track col.key) {
+                <th [title]="col.titleKey ? (col.titleKey | translate) : null">{{ col.headerKey | translate }}</th>
+              }
               <th class="actions">{{ 'entities.list.columns.actions' | translate }}</th>
             </tr>
           </thead>
@@ -192,36 +159,31 @@
                 <td>
                   <span class="badge">{{ typeLabel(entity.type) | translate }}</span>
                 </td>
-                <td>
-                  <span class="cell-value">{{ formatNumber(entity.totalRevenue) }}</span>
-                </td>
-                <td>
-                  <span class="cell-value">{{ formatPercent(entity.successfulOpportunityRate) }}</span>
-                </td>
-                <td>
-                  <span class="cell-value">{{ formatNumber(entity.partnershipDurationMonths) }}</span>
-                </td>
-                <td>
-                  <span class="cell-value">{{ formatAlignment(entity.strategicAlignment) }}</span>
-                </td>
-                <td>
-                  <span class="cell-value">{{ formatNumber(entity.customerBudgetSize) }}</span>
-                </td>
-                <td>
-                  <span class="cell-value">{{ formatNumber(entity.points) }}</span>
-                </td>
-                <td>
-                  @if (entity.classification; as classification) {
-                    <span class="cell-value">{{ classificationLabel(classification) | translate }}</span>
-                  } @else {
-                    <span class="cell-value">{{ 'common.emDash' | translate }}</span>
-                  }
-                </td>
+                @for (col of activeColumns(); track col.key) {
+                  <td>
+                    @switch (col.format) {
+                      @case ('classification') {
+                        @if (cellAsString(cellRaw(entity, col)); as classification) {
+                          <span class="cell-value">{{ classificationLabel(classification) | translate }}</span>
+                        } @else {
+                          <span class="cell-value">{{ 'common.emDash' | translate }}</span>
+                        }
+                      }
+                      @case ('rating') {
+                        @if (ratingLabel(cellRaw(entity, col)); as ratingKey) {
+                          <span class="badge" [class]="ratingBadgeClass(cellRaw(entity, col))">{{ ratingKey | translate }}</span>
+                        } @else {
+                          <span class="cell-value">{{ 'common.emDash' | translate }}</span>
+                        }
+                      }
+                      @default {
+                        <span class="cell-value">{{ formatCell(entity, col) }}</span>
+                      }
+                    }
+                  </td>
+                }
                 <td class="actions">
                   <div class="actions-inner">
-                    <button type="button" class="btn-circle" (click)="openView(entity)" [attr.aria-label]="'entities.list.aria.view' | translate" [title]="'common.view' | translate">
-                      <i class="pi pi-eye" aria-hidden="true"></i>
-                    </button>
                     @if (canEdit(entity)) {
                       <button type="button" class="btn-circle" (click)="openEdit(entity)" [attr.aria-label]="'entities.list.aria.edit' | translate" [title]="'common.edit' | translate">
                         <i class="pi pi-pencil" aria-hidden="true"></i>
@@ -315,36 +277,33 @@
             </div>
 
             <dl class="entity-card__fields">
-              <div class="entity-card__field">
-                <dt>{{ 'entities.list.cardFields.totalRevenue' | translate }}</dt>
-                <dd>{{ formatNumber(entity.totalRevenue) }}</dd>
-              </div>
-              <div class="entity-card__field">
-                <dt>{{ 'entities.list.cardFields.successfulOpportunityRate' | translate }}</dt>
-                <dd>{{ formatPercent(entity.successfulOpportunityRate) }}</dd>
-              </div>
-              <div class="entity-card__field">
-                <dt>{{ 'entities.list.cardFields.partnershipDuration' | translate }}</dt>
-                <dd>{{ formatNumber(entity.partnershipDurationMonths) }}</dd>
-              </div>
-              <div class="entity-card__field">
-                <dt>{{ 'entities.list.cardFields.strategicAlignment' | translate }}</dt>
-                <dd>{{ formatAlignment(entity.strategicAlignment) }}</dd>
-              </div>
-              <div class="entity-card__field">
-                <dt>{{ 'entities.list.cardFields.customerBudgetSize' | translate }}</dt>
-                <dd>{{ formatNumber(entity.customerBudgetSize) }}</dd>
-              </div>
-              <div class="entity-card__field">
-                <dt>{{ 'entities.list.cardFields.points' | translate }}</dt>
-                <dd>{{ formatNumber(entity.points) }}</dd>
-              </div>
+              @for (col of cardColumnsFor(entity); track col.key) {
+                <div class="entity-card__field">
+                  <dt>{{ col.headerKey | translate }}</dt>
+                  @switch (col.format) {
+                    @case ('classification') {
+                      @if (cellAsString(cellRaw(entity, col)); as classification) {
+                        <dd>{{ classificationLabel(classification) | translate }}</dd>
+                      } @else {
+                        <dd>{{ 'common.emDash' | translate }}</dd>
+                      }
+                    }
+                    @case ('rating') {
+                      @if (ratingLabel(cellRaw(entity, col)); as ratingKey) {
+                        <dd><span class="badge" [class]="ratingBadgeClass(cellRaw(entity, col))">{{ ratingKey | translate }}</span></dd>
+                      } @else {
+                        <dd>{{ 'common.emDash' | translate }}</dd>
+                      }
+                    }
+                    @default {
+                      <dd>{{ formatCell(entity, col) }}</dd>
+                    }
+                  }
+                </div>
+              }
             </dl>
 
             <div class="entity-card__actions">
-              <button type="button" class="btn-circle" (click)="openView(entity)" [attr.aria-label]="'entities.list.aria.view' | translate" [title]="'common.view' | translate">
-                <i class="pi pi-eye" aria-hidden="true"></i>
-              </button>
               @if (canEdit(entity)) {
                 <button type="button" class="btn-circle" (click)="openEdit(entity)" [attr.aria-label]="'entities.list.aria.edit' | translate" [title]="'common.edit' | translate">
                   <i class="pi pi-pencil" aria-hidden="true"></i>

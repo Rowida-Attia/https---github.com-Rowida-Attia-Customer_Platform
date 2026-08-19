@@ -66,20 +66,11 @@
   box-shadow: 0 4px 14px color-mix(in srgb, #00b8ff 30%, transparent);
   color: #fff;
   text-align: start;
-  cursor: pointer;
+  cursor: default;
 
   &:hover {
-    box-shadow: 0 8px 20px color-mix(in srgb, #00b8ff 42%, transparent);
-    filter: brightness(1.04);
-
-    .metric-card__icon {
-      background: rgba(255, 255, 255, 0.28);
-    }
-  }
-
-  &:focus-visible {
-    outline: 2px solid #fff;
-    outline-offset: 2px;
+    transform: none;
+    box-shadow: 0 4px 14px color-mix(in srgb, #00b8ff 30%, transparent);
   }
 
   .metric-card__icon {
@@ -219,6 +210,17 @@
   line-height: 1.2;
 }
 
+.metric-card--selected {
+  border-color: color-mix(in srgb, var(--metric-accent) 55%, var(--color-border));
+  box-shadow:
+    0 4px 14px color-mix(in srgb, var(--color-text) 6%, transparent),
+    0 0 0 2px color-mix(in srgb, var(--metric-accent) 35%, transparent);
+}
+
+.metric-card__tier--selected {
+  background: color-mix(in srgb, var(--metric-soft) 75%, var(--color-surface));
+}
+
 @media (max-width: 1100px) {
   .metric-grid {
     grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -283,50 +285,11 @@
   flex-wrap: nowrap;
 }
 
-.btn-filter {
-  display: inline-flex;
-  align-items: center;
-  flex-shrink: 0;
-  gap: 0.4rem;
-  padding: 0.5rem 0.85rem;
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius);
-  background: var(--color-surface);
-  color: var(--color-text);
-  font-size: var(--text-sm);
-  font-weight: 500;
-  white-space: nowrap;
-  cursor: pointer;
-
-  i {
-    font-size: var(--text-xs);
-    color: var(--color-text-muted);
-  }
-
-  &:hover {
-    background: var(--color-bg);
-  }
-
-  &.active {
-    border-color: var(--color-primary);
-    color: var(--color-primary);
-
-    i {
-      color: var(--color-primary);
-    }
-  }
-}
-
 .entities-card {
   .empty-state,
   .empty-panel {
     padding: 2rem 1.25rem;
     margin: 0;
-  }
-
-  .filters-bar {
-    padding: 1rem 1.25rem 0;
-    margin-bottom: 0;
   }
 
   .view-toggle {
@@ -341,32 +304,6 @@
   .entity-cards {
     padding: 1.25rem;
     margin-top: 1rem;
-  }
-}
-
-.filters-bar {
-  display: flex;
-  align-items: center;
-  gap: 0.75rem;
-  flex-wrap: wrap;
-
-  select {
-    padding: 0.5rem 0.65rem;
-    border: 1px solid var(--color-border);
-    border-radius: var(--radius);
-    font-size: var(--text-sm);
-    font-family: inherit;
-    color: var(--color-text);
-    background: var(--color-surface);
-
-    &:focus {
-      outline: 2px solid var(--color-primary);
-      outline-offset: 1px;
-    }
-  }
-
-  &__clear {
-    white-space: nowrap;
   }
 }
 
@@ -640,7 +577,7 @@
       line-height: 1.2;
     }
 
-    // Points is the last metric — give it a quiet emphasis.
+    // Classification is the last metric for every type — give it a quiet emphasis.
     &:last-child dd {
       color: var(--color-primary-dark);
       font-weight: 700;

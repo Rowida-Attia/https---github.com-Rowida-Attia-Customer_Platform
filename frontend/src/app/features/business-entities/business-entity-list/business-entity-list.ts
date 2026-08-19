@@ -9,7 +9,6 @@ import { PermissionsService } from '../../../core/services/permissions.service';
 import { TiersService } from '../../../core/services/tiers.service';
 import { GroupsService } from '../../../core/services/groups.service';
 import { Tier } from '../../../core/models/tier.model';
-import { Group } from '../../../core/models/group.model';
 import { BusinessEntity, BusinessEntityType } from '../../../core/models/business-entity.model';
 import { BusinessEntityEditModal } from '../business-entity-edit-modal/business-entity-edit-modal';
 import { BusinessEntityViewModal } from '../business-entity-view-modal/business-entity-view-modal';
@@ -18,6 +17,7 @@ import { BusinessEntityAssignGroupModal } from '../business-entity-assign-group-
 import { canEditEntity, myGroupIds } from '../../../core/utils/group-access.util';
 import { ConfirmDialog } from '../../../shared/components/confirm-dialog/confirm-dialog';
 import { classificationLabel, typeLabel } from '../entity-presentation.util';
+import { EntityMetricColumn, metricColumnsForType, ratingBadgeClass, ratingLabel } from '../entity-fields.util';
 
 type SortDirection = 'asc' | 'desc';
 
@@ -67,34 +67,33 @@ export class BusinessEntityList implements OnInit {
   readonly typeCards = TYPE_METRIC_CARDS;
   readonly tierBreakdown = TIER_BREAKDOWN;
 
+  /**
+   * Customer Segment shows a different metric column set per business entity
+   * type. The table (shared columns across rows) follows the active type
+   * filter and falls back to the Client set for "All Types"; the Cards view
+   * follows each entity's own type instead (see cardColumnsFor below).
+   */
+  readonly activeColumns = computed<EntityMetricColumn[]>(() => metricColumnsForType(this.typeFilter()));
+
+  cardColumnsFor(entity: BusinessEntity): EntityMetricColumn[] {
+    return metricColumnsForType(entity.type);
+  }
+
   readonly entities = signal<BusinessEntity[]>([]);
   readonly memberGroupIds = signal<Set<string>>(new Set());
   readonly loading = signal(true);
   readonly errorMessage = signal<string | null>(null);
 
-  readonly viewMode = signal<EntityViewMode>('table');
-
-  readonly groups = signal<Group[]>([]);
+  readonly viewMode = signal<EntityViewMode>('cards');
 
   readonly searchTerm = signal('');
-  readonly typeFilter = signal<TypeFilter>('ALL');
-  /** Default list view focuses on Tier 1 (CEO track). */
-  readonly classificationFilter = signal<ClassificationFilter>('Tier 1');
-  readonly groupFilter = signal<string>('ALL');
-  readonly filtersOpen = signal(false);
+  readonly typeFilter = signal<TypeFilter>('PARTNER');
+  readonly classificationFilter = signal<ClassificationFilter>('ALL');
   readonly sortDirection = signal<SortDirection>('asc');
 
   readonly pageSize = signal(10);
   readonly currentPage = signal(1);
   readonly pageSizeOptions = [10, 25, 50];
-
-  readonly defaultClassificationFilter = computed<ClassificationFilter>(() => {
-    const ceoTiers = this.ceoVisibleClassificationNames();
-    if (this.auth.isCeo() && ceoTiers.length > 0 && !ceoTiers.includes('Tier 1')) {
-      return ceoTiers[0] as ClassificationFilter;
-    }
-    return 'Tier 1';
-  });
 
   /** Classification names the current user may see (all for non-CEO). */
   readonly ceoVisibleClassificationNames = computed(() =>
@@ -103,14 +102,6 @@ export class BusinessEntityList implements OnInit {
       .map((t) => t.name)
       .sort((a, b) => a.localeCompare(b)),
   );
-
-  readonly classificationOptions = computed<ClassificationFilter[]>(() => {
-    if (!this.auth.isCeo()) {
-      return ['Tier 1', 'Tier 2', 'Tier 3'];
-    }
-    const visible = this.ceoVisibleClassificationNames();
-    return (visible.length > 0 ? visible : ['Tier 1']) as ClassificationFilter[];
-  });
 
   /** Entities in scope for the current role (CEO limited by Settings visibility). */
   readonly scopedEntities = computed(() => {
@@ -124,21 +115,18 @@ export class BusinessEntityList implements OnInit {
   readonly hasActiveFilters = computed(
     () =>
       this.searchTerm().trim().length > 0 ||
-      this.typeFilter() !== 'ALL' ||
-      this.classificationFilter() !== this.defaultClassificationFilter() ||
-      this.groupFilter() !== 'ALL'
+      this.typeFilter() !== 'PARTNER' ||
+      this.classificationFilter() !== 'ALL'
   );
 
   readonly filteredEntities = computed(() => {
     const term = this.searchTerm().trim().toLowerCase();
     const type = this.typeFilter();
     const classification = this.classificationFilter();
-    const groupId = this.groupFilter();
 
     const result = this.scopedEntities().filter((entity) => {
       if (type !== 'ALL' && entity.type !== type) return false;
       if (classification !== 'ALL' && entity.classification !== classification) return false;
-      if (groupId !== 'ALL' && !entity.groups.some((g) => g.id === groupId)) return false;
       if (term) {
         const haystack = [entity.name, entity.email, entity.phone]
           .filter(Boolean)
@@ -195,12 +183,9 @@ export class BusinessEntityList implements OnInit {
   readonly entityPendingDelete = signal<BusinessEntity | null>(null);
 
   ngOnInit(): void {
-    // The dashboard cards link here with ?type=, so honour it and open the filter
-    // bar to show why the list is narrowed.
     const type = this.route.snapshot.queryParamMap.get('type');
     if (type === 'PARTNER' || type === 'CLIENT' || type === 'END_USER') {
       this.typeFilter.set(type);
-      this.filtersOpen.set(true);
     }
     const classification = this.route.snapshot.queryParamMap.get('classification');
     if (
@@ -210,23 +195,17 @@ export class BusinessEntityList implements OnInit {
       classification === 'Tier 3'
     ) {
       this.classificationFilter.set(classification);
-      this.filtersOpen.set(true);
     }
     this.refresh();
     this.loadTiers();
   }
 
-  private applyDefaultClassificationFromTiers(): void {
-    const defaultFilter = this.defaultClassificationFilter();
+  private applyClassificationScopeFromTiers(): void {
     const current = this.classificationFilter();
-    const options = this.classificationOptions();
-    if (current !== 'ALL' && !options.includes(current)) {
-      this.classificationFilter.set(defaultFilter);
-      return;
-    }
-    // Keep Tier 1 default unless the user already changed the filter this session.
-    if (current === 'Tier 1' && defaultFilter !== 'Tier 1') {
-      this.classificationFilter.set(defaultFilter);
+    if (current === 'ALL' || !this.auth.isCeo()) return;
+    const visible = this.ceoVisibleClassificationNames();
+    if (visible.length > 0 && !visible.includes(current)) {
+      this.classificationFilter.set('ALL');
     }
   }
 
@@ -238,7 +217,6 @@ export class BusinessEntityList implements OnInit {
     }).subscribe({
       next: ({ entities, groups }) => {
         this.entities.set(entities);
-        this.groups.set(groups);
         const userId = this.auth.currentUser()?.id;
         this.memberGroupIds.set(userId ? myGroupIds(groups, userId) : new Set());
         this.loading.set(false);
@@ -258,7 +236,7 @@ export class BusinessEntityList implements OnInit {
     this.tiersService.list().subscribe({
       next: (tiers) => {
         this.tiers.set(tiers);
-        this.applyDefaultClassificationFromTiers();
+        this.applyClassificationScopeFromTiers();
       },
       error: () => {},
     });
@@ -273,26 +251,10 @@ export class BusinessEntityList implements OnInit {
     this.currentPage.set(1);
   }
 
-  setTypeFilter(value: TypeFilter): void {
-    this.typeFilter.set(value);
-    this.currentPage.set(1);
-  }
-
-  setClassificationFilter(value: ClassificationFilter): void {
-    this.classificationFilter.set(value);
-    this.currentPage.set(1);
-  }
-
-  setGroupFilter(value: string): void {
-    this.groupFilter.set(value);
-    this.currentPage.set(1);
-  }
-
   /** Overview card click: narrow to a business entity type (or clear it for the hero "total" card). */
   selectTypeFilter(type: TypeFilter): void {
     this.typeFilter.set(type);
     this.classificationFilter.set('ALL');
-    this.filtersOpen.set(true);
     this.currentPage.set(1);
   }
 
@@ -300,20 +262,14 @@ export class BusinessEntityList implements OnInit {
   selectTierFilter(type: BusinessEntityType, classification: ClassificationFilter): void {
     this.typeFilter.set(type);
     this.classificationFilter.set(classification);
-    this.filtersOpen.set(true);
     this.currentPage.set(1);
   }
 
   clearFilters(): void {
     this.searchTerm.set('');
-    this.typeFilter.set('ALL');
-    this.classificationFilter.set(this.defaultClassificationFilter());
-    this.groupFilter.set('ALL');
+    this.typeFilter.set('PARTNER');
+    this.classificationFilter.set('ALL');
     this.currentPage.set(1);
-  }
-
-  toggleFilters(): void {
-    this.filtersOpen.set(!this.filtersOpen());
   }
 
   toggleSort(): void {
@@ -362,6 +318,37 @@ export class BusinessEntityList implements OnInit {
   formatAlignment(value: number | null | undefined): string {
     if (value === null || value === undefined) return '—';
     return `${value} / 10`;
+  }
+
+  /** Raw (untranslated, unformatted) value behind a dynamic metric column. */
+  cellRaw(entity: BusinessEntity, column: EntityMetricColumn): unknown {
+    return entity[column.field];
+  }
+
+  /** Coerce a dynamic cell value to string for classification labels. */
+  cellAsString(value: unknown): string | null {
+    return typeof value === 'string' ? value : null;
+  }
+
+  /** Display text for number/percent/alignment columns — rating/classification are handled separately in the template (they need badges + translation). */
+  formatCell(entity: BusinessEntity, column: EntityMetricColumn): string {
+    const raw = this.cellRaw(entity, column) as number | null | undefined;
+    switch (column.format) {
+      case 'percent':
+        return this.formatPercent(raw);
+      case 'alignment':
+        return this.formatAlignment(raw);
+      default:
+        return this.formatNumber(raw);
+    }
+  }
+
+  ratingLabel(rating: unknown): string | null {
+    return ratingLabel(rating as string | null | undefined);
+  }
+
+  ratingBadgeClass(rating: unknown): string {
+    return ratingBadgeClass(rating as string | null | undefined);
   }
 
   askDeleteEntity(entity: BusinessEntity): void {

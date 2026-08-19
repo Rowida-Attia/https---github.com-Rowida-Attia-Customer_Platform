@@ -117,7 +117,7 @@
     "phoneNumber": "Phone Number",
     "group": "Group",
     "groups": "Groups",
-    "businessEntity": "Business Entity",
+    "businessEntity": "Customer Segment",
     "classification": "Classification",
     "status": "Status",
     "by": "By",
@@ -232,6 +232,11 @@
       "tier2": "Tier 2",
       "tier3": "Tier 3",
       "unclassified": "Unclassified"
+    },
+    "rating": {
+      "high": "High",
+      "medium": "Medium",
+      "low": "Low"
     },
     "tierTrack": {
       "tier1": "CEO Track",
@@ -425,7 +430,7 @@
       "title": "Customer Segment",
       "subtitle": "Manage your partners, clients, and end users in one place.",
       "assignToGroup": "Assign to Group",
-      "add": "Add Business Entity",
+      "add": "Add Customer Segment",
       "averagePoints": "Average Points",
       "outOf100Scale": "Out of 100",
       "searchPlaceholder": "Search by name, email, or phone…",
@@ -444,7 +449,17 @@
         "budget": "Budget",
         "points": "Points",
         "tier": "Tier",
-        "actions": "Actions"
+        "actions": "Actions",
+        "financialRevenue": "Financial Revenue",
+        "numberOfProductsInvolved": "Number of Products Involved",
+        "clientBusinessAlignment": "Client Business Alignment with Strategy",
+        "growthOpportunities": "Growth Opportunities",
+        "clientBudgetSize": "Client Budget Size",
+        "score": "Score",
+        "classification": "Classification",
+        "annualRenewalRate": "Annual Renewal Rate",
+        "paymentCommitment": "Payment Commitment",
+        "productPortfolio": "Product Portfolio"
       },
       "columnTitles": {
         "opportunityRate": "Successful Opportunity Rate",
@@ -625,7 +640,7 @@
       "subtitle": "Update business entity details"
     },
     "create": {
-      "title": "New Business Entity",
+      "title": "Customer Segment",
       "subtitle": "Add a new partner, client, or end user",
       "basicInformation": "Basic Information",
       "name": "Name",
@@ -636,6 +651,9 @@
       "phone": "Phone",
       "customerInformation": "Customer Information",
       "performanceMetrics": "Performance Metrics",
+      "performancePartnerMetrics": "Performance Partner Metrics",
+      "performanceClientMetrics": "Performance Client Metrics",
+      "performanceEndUserMetrics": "Performance End User Metrics",
       "totalRevenue": "Total Revenue",
       "successfulOpportunityRate": "Successful Opportunity Rate (%)",
       "partnershipDuration": "Partnership Duration (months)",
@@ -645,7 +663,7 @@
       "customerBudgetSize": "Customer Budget Size",
       "points": "Points",
       "satisfactionScore": "Satisfaction Score",
-      "submit": "Create Business Entity"
+      "submit": "Create Customer Segment"
     },
     "attendees": {
       "title": "Contact",

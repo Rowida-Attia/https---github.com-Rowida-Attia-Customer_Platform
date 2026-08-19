@@ -8,11 +8,13 @@ import { TiersService } from '../../../core/services/tiers.service';
 import {
   BusinessEntity,
   BusinessEntityType,
+  EntityRating,
   calculateClassification,
 } from '../../../core/models/business-entity.model';
 import { Tier } from '../../../core/models/tier.model';
 import { Modal, ModalFooter } from '../../../shared/components/modal/modal';
 import { classificationLabel, typeLabel } from '../entity-presentation.util';
+import { ratingLabel } from '../entity-fields.util';
 
 @Component({
   selector: 'app-business-entity-edit-modal',
@@ -48,10 +50,20 @@ export class BusinessEntityEditModal implements OnInit {
     customerBudgetSize: [null as number | null, [Validators.min(0)]],
     points: [null as number | null, [Validators.min(0), Validators.max(100)]],
     satisfactionScore: [null as number | null, [Validators.min(0), Validators.max(100)]],
+    numberOfProductsInvolved: [null as number | null, [Validators.min(0)]],
+    growthOpportunities: [null as number | null, [Validators.min(0)]],
+    annualRenewalRate: [null as number | null, [Validators.min(0), Validators.max(100)]],
+    paymentCommitment: [null as number | null, [Validators.min(0)]],
+    productPortfolio: [null as number | null, [Validators.min(0)]],
   });
 
   private readonly pointsValue = toSignal(this.form.controls.points.valueChanges, {
     initialValue: this.form.controls.points.value,
+  });
+
+  /** Drives which metric fields are shown — see entities.create.performanceMetrics in the template. */
+  readonly selectedType = toSignal(this.form.controls.type.valueChanges, {
+    initialValue: this.form.controls.type.value,
   });
 
   readonly classificationPreview = computed(
@@ -110,6 +122,11 @@ export class BusinessEntityEditModal implements OnInit {
           customerBudgetSize: entity.customerBudgetSize ?? null,
           points: entity.points ?? null,
           satisfactionScore: entity.satisfactionScore ?? null,
+          numberOfProductsInvolved: entity.numberOfProductsInvolved ?? null,
+          growthOpportunities: entity.growthOpportunities ?? null,
+          annualRenewalRate: entity.annualRenewalRate ?? null,
+          paymentCommitment: entity.paymentCommitment ?? null,
+          productPortfolio: entity.productPortfolio ?? null,
         });
         this.loading.set(false);
       },
@@ -142,6 +159,11 @@ export class BusinessEntityEditModal implements OnInit {
         customerBudgetSize: raw.customerBudgetSize,
         points: raw.points,
         satisfactionScore: raw.satisfactionScore,
+        numberOfProductsInvolved: raw.numberOfProductsInvolved,
+        growthOpportunities: raw.growthOpportunities,
+        annualRenewalRate: raw.annualRenewalRate,
+        paymentCommitment: raw.paymentCommitment,
+        productPortfolio: raw.productPortfolio,
       })
       .subscribe({
         next: (entity) => {

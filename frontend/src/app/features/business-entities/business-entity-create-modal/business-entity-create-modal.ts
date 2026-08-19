@@ -1,17 +1,15 @@
-import { Component, EventEmitter, OnInit, Output, computed, inject, signal } from '@angular/core';
+import { Component, DestroyRef, EventEmitter, OnInit, Output, computed, inject, signal } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { TranslateModule } from '@ngx-translate/core';
 import { BusinessEntitiesService } from '../../../core/services/business-entities.service';
-import { TiersService } from '../../../core/services/tiers.service';
 import {
   BusinessEntity,
   BusinessEntityType,
-  calculateClassification,
 } from '../../../core/models/business-entity.model';
-import { Tier } from '../../../core/models/tier.model';
 import { Modal, ModalFooter } from '../../../shared/components/modal/modal';
-import { classificationLabel, typeLabel } from '../entity-presentation.util';
+import { typeLabel } from '../entity-presentation.util';
 
 @Component({
   selector: 'app-business-entity-create-modal',
@@ -24,64 +22,65 @@ export class BusinessEntityCreateModal implements OnInit {
   @Output() created = new EventEmitter<BusinessEntity>();
 
   private readonly fb = inject(FormBuilder);
+  private readonly destroyRef = inject(DestroyRef);
   private readonly entitiesService = inject(BusinessEntitiesService);
-  private readonly tiersService = inject(TiersService);
 
   readonly saving = signal(false);
   readonly errorMessage = signal<string | null>(null);
   readonly types: BusinessEntityType[] = ['END_USER', 'CLIENT', 'PARTNER'];
-  readonly tiers = signal<Tier[]>([]);
 
   readonly form = this.fb.group({
     name: ['', [Validators.required]],
-    email: ['', [Validators.required, Validators.email]],
     type: ['CLIENT' as BusinessEntityType, [Validators.required]],
-    phone: ['', [Validators.required]],
     totalRevenue: [null as number | null, [Validators.min(0)]],
     successfulOpportunityRate: [null as number | null, [Validators.min(0), Validators.max(100)]],
     partnershipDurationMonths: [null as number | null, [Validators.min(0)]],
     strategicAlignment: [null as number | null, [Validators.min(0), Validators.max(10)]],
     customerBudgetSize: [null as number | null, [Validators.min(0)]],
     points: [null as number | null, [Validators.min(0), Validators.max(100)]],
-    satisfactionScore: [null as number | null, [Validators.min(0), Validators.max(100)]],
+    numberOfProductsInvolved: [null as number | null, [Validators.min(0)]],
+    growthOpportunities: [null as number | null, [Validators.min(0)]],
+    annualRenewalRate: [null as number | null, [Validators.min(0), Validators.max(100)]],
+    paymentCommitment: [null as number | null, [Validators.min(0)]],
+    productPortfolio: [null as number | null, [Validators.min(0)]],
   });
 
-  private readonly pointsValue = toSignal(this.form.controls.points.valueChanges, {
-    initialValue: this.form.controls.points.value,
+  /** Drives which metric fields are shown — see entities.create.performanceMetrics in the template. */
+  readonly selectedType = toSignal(this.form.controls.type.valueChanges, {
+    initialValue: this.form.controls.type.value,
   });
 
-  readonly classificationPreview = computed(
-    () => calculateClassification(this.pointsValue(), this.tiers()) ?? '—',
-  );
-
-  readonly helpParams = computed(() => {
-    const tier1Min = this.tiers().find((t) => t.level === 1)?.minScore ?? 75;
-    const tier2Min = this.tiers().find((t) => t.level === 2)?.minScore ?? 50;
-    return { tier1Min, tier2Min, tier1Max: tier1Min - 1 };
-  });
-
-  ngOnInit(): void {
-    this.tiersService.list().subscribe({
-      next: (tiers) => this.tiers.set(tiers),
-      error: () => {},
-    });
-  }
-
-  readonly classificationBadgeClass = computed(() => {
-    switch (this.classificationPreview()) {
-      case 'Tier 1':
-        return 'badge-success';
-      case 'Tier 2':
-        return 'badge-warning';
-      case 'Tier 3':
-        return 'badge-danger';
+  readonly performanceMetricsTitleKey = computed(() => {
+    switch (this.selectedType()) {
+      case 'PARTNER':
+        return 'entities.create.performancePartnerMetrics';
+      case 'END_USER':
+        return 'entities.create.performanceEndUserMetrics';
       default:
-        return 'badge';
+        return 'entities.create.performanceClientMetrics';
     }
   });
 
-  classificationLabel(classification: string): string {
-    return classificationLabel(classification);
+  ngOnInit(): void {
+    this.form.controls.type.valueChanges.pipe(takeUntilDestroyed(this.destroyRef)).subscribe(() => {
+      this.resetMetricFields();
+    });
+  }
+
+  private resetMetricFields(): void {
+    this.form.patchValue({
+      totalRevenue: null,
+      successfulOpportunityRate: null,
+      partnershipDurationMonths: null,
+      strategicAlignment: null,
+      customerBudgetSize: null,
+      points: null,
+      numberOfProductsInvolved: null,
+      growthOpportunities: null,
+      annualRenewalRate: null,
+      paymentCommitment: null,
+      productPortfolio: null,
+    });
   }
 
   typeLabel(type: BusinessEntityType): string {
@@ -97,20 +96,50 @@ export class BusinessEntityCreateModal implements OnInit {
     this.errorMessage.set(null);
     this.saving.set(true);
     const raw = this.form.getRawValue();
+    const type = raw.type!;
+    const payload = {
+      name: raw.name!,
+      email: null,
+      type,
+      phone: null,
+      totalRevenue: null as number | null,
+      successfulOpportunityRate: null as number | null,
+      partnershipDurationMonths: null as number | null,
+      strategicAlignment: null as number | null,
+      customerBudgetSize: null as number | null,
+      points: raw.points,
+      numberOfProductsInvolved: null as number | null,
+      growthOpportunities: null as number | null,
+      annualRenewalRate: null as number | null,
+      paymentCommitment: null as number | null,
+      productPortfolio: null as number | null,
+    };
+
+    switch (type) {
+      case 'PARTNER':
+        payload.totalRevenue = raw.totalRevenue;
+        payload.numberOfProductsInvolved = raw.numberOfProductsInvolved;
+        payload.strategicAlignment = raw.strategicAlignment;
+        payload.partnershipDurationMonths = raw.partnershipDurationMonths;
+        payload.growthOpportunities = raw.growthOpportunities;
+        break;
+      case 'END_USER':
+        payload.totalRevenue = raw.totalRevenue;
+        payload.annualRenewalRate = raw.annualRenewalRate;
+        payload.paymentCommitment = raw.paymentCommitment;
+        payload.productPortfolio = raw.productPortfolio;
+        break;
+      default:
+        payload.totalRevenue = raw.totalRevenue;
+        payload.successfulOpportunityRate = raw.successfulOpportunityRate;
+        payload.partnershipDurationMonths = raw.partnershipDurationMonths;
+        payload.strategicAlignment = raw.strategicAlignment;
+        payload.customerBudgetSize = raw.customerBudgetSize;
+        break;
+    }
+
     this.entitiesService
-      .create({
-        name: raw.name!,
-        email: raw.email || null,
-        type: raw.type!,
-        phone: raw.phone || null,
-        totalRevenue: raw.totalRevenue,
-        successfulOpportunityRate: raw.successfulOpportunityRate,
-        partnershipDurationMonths: raw.partnershipDurationMonths,
-        strategicAlignment: raw.strategicAlignment,
-        customerBudgetSize: raw.customerBudgetSize,
-        points: raw.points,
-        satisfactionScore: raw.satisfactionScore,
-      })
+      .create(payload)
       .subscribe({
         next: (entity) => {
           this.saving.set(false);

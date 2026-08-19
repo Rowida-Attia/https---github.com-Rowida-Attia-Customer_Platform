@@ -24,6 +24,11 @@ const ENTITY_AUDIT_KEYS = [
   "points",
   "classification",
   "satisfactionScore",
+  "numberOfProductsInvolved",
+  "growthOpportunities",
+  "annualRenewalRate",
+  "paymentCommitment",
+  "productPortfolio",
   "logoUrl",
 ] as const;
 
@@ -309,6 +314,13 @@ const createSchema = z.object({
   customerBudgetSize: z.coerce.number().min(0).optional().nullable(),
   points: z.coerce.number().int().min(0).max(100).optional().nullable(),
   satisfactionScore: z.coerce.number().min(0).max(100).optional().nullable(),
+  // Partner only
+  numberOfProductsInvolved: z.coerce.number().int().min(0).optional().nullable(),
+  growthOpportunities: z.coerce.number().min(0).optional().nullable(),
+  // End User only
+  annualRenewalRate: z.coerce.number().min(0).max(100).optional().nullable(),
+  paymentCommitment: z.coerce.number().min(0).optional().nullable(),
+  productPortfolio: z.coerce.number().int().min(0).optional().nullable(),
 });
 
 router.post(

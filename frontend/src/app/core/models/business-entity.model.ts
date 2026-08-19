@@ -1,5 +1,8 @@
 export type BusinessEntityType = 'PARTNER' | 'CLIENT' | 'END_USER';
 
+/** Rating scale reserved for future categorical fields. */
+export type EntityRating = 'High' | 'Medium' | 'Low';
+
 export interface BusinessEntityAttendee {
   id: string;
   businessEntityId: string;
@@ -38,6 +41,16 @@ export interface BusinessEntity {
   classification?: string | null;
   satisfactionScore?: number | null;
 
+  // Type-specific fields shown on the Customer Segment list — only the subset
+  // relevant to the entity's type is displayed (see entity-fields.util.ts).
+  // Partner only:
+  numberOfProductsInvolved?: number | null;
+  growthOpportunities?: number | null;
+  // End User only:
+  annualRenewalRate?: number | null;
+  paymentCommitment?: number | null;
+  productPortfolio?: number | null;
+
   // Executive Briefing additions (accountOwnerId is a plain scalar column so it
   // comes back on every GET; the resolved owner name lives on the briefing DTO,
   // fetched separately, since the main entity include doesn't join it).
@@ -57,6 +70,11 @@ export interface BusinessEntityEditPayload {
   customerBudgetSize?: number | null;
   points?: number | null;
   satisfactionScore?: number | null;
+  numberOfProductsInvolved?: number | null;
+  growthOpportunities?: number | null;
+  annualRenewalRate?: number | null;
+  paymentCommitment?: number | null;
+  productPortfolio?: number | null;
 }
 
 /** Tier threshold shape used for live classification previews. */

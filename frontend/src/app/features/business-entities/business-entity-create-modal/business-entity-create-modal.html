@@ -19,17 +19,6 @@
         }
       </div>
       <div class="form-field">
-        <label for="create-email">{{ 'entities.create.email' | translate }} <span class="required">*</span></label>
-        <input id="create-email" type="email" formControlName="email" [placeholder]="'common.placeholders.email' | translate" />
-        @if (form.controls.email.touched && form.controls.email.invalid) {
-          <p class="field-error">
-            {{ (form.controls.email.hasError('required') ? 'common.validation.emailRequired' : 'common.validation.emailInvalid') | translate }}
-          </p>
-        }
-      </div>
-    </div>
-    <div class="form-row">
-      <div class="form-field">
         <label for="create-type">{{ 'entities.create.businessPartnerType' | translate }} <span class="required">*</span></label>
         <select id="create-type" formControlName="type">
           @for (t of types; track t) {
@@ -40,105 +29,185 @@
           <p class="field-error">{{ 'entities.create.typeRequired' | translate }}</p>
         }
       </div>
-      <div class="form-field">
-        <label for="create-phone">{{ 'entities.create.phone' | translate }} <span class="required">*</span></label>
-        <input id="create-phone" type="text" dir="ltr" formControlName="phone" [placeholder]="'common.placeholders.phone' | translate" />
-        @if (form.controls.phone.touched && form.controls.phone.invalid) {
-          <p class="field-error">{{ 'common.validation.phoneRequired' | translate }}</p>
-        }
-      </div>
     </div>
 
-    <h4>{{ 'entities.create.performanceMetrics' | translate }}</h4>
-    <div class="form-row">
-      <div class="form-field">
-        <label for="create-totalRevenue">{{ 'entities.create.totalRevenue' | translate }}</label>
-        <input id="create-totalRevenue" type="number" min="0" formControlName="totalRevenue" [placeholder]="'common.placeholders.zero' | translate" />
-        @if (form.controls.totalRevenue.touched && form.controls.totalRevenue.hasError('min')) {
-          <p class="field-error">{{ 'common.validation.mustBeZeroOrGreater' | translate }}</p>
-        }
-      </div>
-      <div class="form-field">
-        <label for="create-successfulOpportunityRate">{{ 'entities.create.successfulOpportunityRate' | translate }}</label>
-        <input
-          id="create-successfulOpportunityRate"
-          type="number"
-          min="0"
-          max="100"
-          formControlName="successfulOpportunityRate"
-          [placeholder]="'common.placeholders.zeroToHundredEnDash' | translate"
-        />
-        @if (form.controls.successfulOpportunityRate.touched && form.controls.successfulOpportunityRate.invalid) {
-          <p class="field-error">{{ 'common.validation.range0to100' | translate }}</p>
-        }
-      </div>
-      <div class="form-field">
-        <label for="create-partnershipDurationMonths">{{ 'entities.create.partnershipDuration' | translate }}</label>
-        <input
-          id="create-partnershipDurationMonths"
-          type="number"
-          min="0"
-          formControlName="partnershipDurationMonths"
-          [placeholder]="'common.placeholders.zero' | translate"
-        />
-        @if (form.controls.partnershipDurationMonths.touched && form.controls.partnershipDurationMonths.hasError('min')) {
-          <p class="field-error">{{ 'common.validation.mustBeZeroOrGreater' | translate }}</p>
-        }
-      </div>
-    </div>
-    <div class="form-row">
-      <div class="form-field">
-        <label for="create-strategicAlignment">{{ 'entities.create.strategicAlignment' | translate }}</label>
-        <input
-          id="create-strategicAlignment"
-          type="number"
-          min="0"
-          max="10"
-          formControlName="strategicAlignment"
-          [placeholder]="'entities.create.strategicAlignmentPlaceholder' | translate"
-        />
-        @if (form.controls.strategicAlignment.touched && form.controls.strategicAlignment.invalid) {
-          <p class="field-error">{{ 'common.validation.range0to10' | translate }}</p>
-        }
-      </div>
-      <div class="form-field">
-        <label for="create-customerBudgetSize">{{ 'entities.create.customerBudgetSize' | translate }}</label>
-        <input id="create-customerBudgetSize" type="number" min="0" formControlName="customerBudgetSize" [placeholder]="'common.placeholders.zero' | translate" />
-        @if (form.controls.customerBudgetSize.touched && form.controls.customerBudgetSize.hasError('min')) {
-          <p class="field-error">{{ 'common.validation.mustBeZeroOrGreater' | translate }}</p>
-        }
-      </div>
-      <div class="form-field">
-        <label for="create-points">{{ 'entities.create.points' | translate }}</label>
-        <input id="create-points" type="number" min="0" max="100" formControlName="points" [placeholder]="'common.placeholders.zeroToHundredEnDash' | translate" />
-        @if (form.controls.points.touched && form.controls.points.invalid) {
-          <p class="field-error">{{ 'common.validation.range0to100' | translate }}</p>
-        }
-      </div>
-      <div class="form-field">
-        <label for="create-satisfactionScore">{{ 'entities.create.satisfactionScore' | translate }}</label>
-        <input
-          id="create-satisfactionScore"
-          type="number"
-          min="0"
-          max="100"
-          formControlName="satisfactionScore"
-          [placeholder]="'common.placeholders.zeroToHundredEnDash' | translate"
-        />
-        @if (form.controls.satisfactionScore.touched && form.controls.satisfactionScore.invalid) {
-          <p class="field-error">{{ 'common.validation.range0to100' | translate }}</p>
-        }
-      </div>
-    </div>
+    <h4>{{ performanceMetricsTitleKey() | translate }}</h4>
 
-    <div class="classification-preview">
-      <div class="classification-preview__label">
-        <i class="pi pi-sparkles" aria-hidden="true"></i>
-        <span>{{ 'common.classification' | translate }}</span>
+    @if (selectedType() === 'PARTNER') {
+      <div class="form-row">
+        <div class="form-field">
+          <label for="create-totalRevenue">{{ 'entities.list.columns.financialRevenue' | translate }}</label>
+          <input id="create-totalRevenue" type="number" min="0" formControlName="totalRevenue" [placeholder]="'common.placeholders.zero' | translate" />
+          @if (form.controls.totalRevenue.touched && form.controls.totalRevenue.hasError('min')) {
+            <p class="field-error">{{ 'common.validation.mustBeZeroOrGreater' | translate }}</p>
+          }
+        </div>
+        <div class="form-field">
+          <label for="create-numberOfProductsInvolved">{{ 'entities.list.columns.numberOfProductsInvolved' | translate }}</label>
+          <input id="create-numberOfProductsInvolved" type="number" min="0" formControlName="numberOfProductsInvolved" [placeholder]="'common.placeholders.zero' | translate" />
+          @if (form.controls.numberOfProductsInvolved.touched && form.controls.numberOfProductsInvolved.hasError('min')) {
+            <p class="field-error">{{ 'common.validation.mustBeZeroOrGreater' | translate }}</p>
+          }
+        </div>
+        <div class="form-field">
+          <label for="create-strategicAlignment">{{ 'entities.list.columns.clientBusinessAlignment' | translate }}</label>
+          <input
+            id="create-strategicAlignment"
+            type="number"
+            min="0"
+            max="10"
+            formControlName="strategicAlignment"
+            [placeholder]="'entities.create.strategicAlignmentPlaceholder' | translate"
+          />
+          @if (form.controls.strategicAlignment.touched && form.controls.strategicAlignment.invalid) {
+            <p class="field-error">{{ 'common.validation.range0to10' | translate }}</p>
+          }
+        </div>
       </div>
-        <span class="badge" [class]="classificationBadgeClass()">{{ classificationLabel(classificationPreview()) | translate }}</span>
-      <p class="hint">{{ 'presentation.legendDefaults.helpText' | translate: helpParams() }}</p>
-    </div>
+      <div class="form-row">
+        <div class="form-field">
+          <label for="create-partnershipDurationMonths">{{ 'entities.create.partnershipDuration' | translate }}</label>
+          <input
+            id="create-partnershipDurationMonths"
+            type="number"
+            min="0"
+            formControlName="partnershipDurationMonths"
+            [placeholder]="'common.placeholders.zero' | translate"
+          />
+          @if (form.controls.partnershipDurationMonths.touched && form.controls.partnershipDurationMonths.hasError('min')) {
+            <p class="field-error">{{ 'common.validation.mustBeZeroOrGreater' | translate }}</p>
+          }
+        </div>
+        <div class="form-field">
+          <label for="create-growthOpportunities">{{ 'entities.list.columns.growthOpportunities' | translate }}</label>
+          <input id="create-growthOpportunities" type="number" min="0" formControlName="growthOpportunities" [placeholder]="'common.placeholders.zero' | translate" />
+          @if (form.controls.growthOpportunities.touched && form.controls.growthOpportunities.hasError('min')) {
+            <p class="field-error">{{ 'common.validation.mustBeZeroOrGreater' | translate }}</p>
+          }
+        </div>
+        <div class="form-field">
+          <label for="create-points">{{ 'entities.list.columns.score' | translate }}</label>
+          <input id="create-points" type="number" min="0" max="100" formControlName="points" [placeholder]="'common.placeholders.zeroToHundredEnDash' | translate" />
+          @if (form.controls.points.touched && form.controls.points.invalid) {
+            <p class="field-error">{{ 'common.validation.range0to100' | translate }}</p>
+          }
+        </div>
+      </div>
+    } @else if (selectedType() === 'END_USER') {
+      <div class="form-row">
+        <div class="form-field">
+          <label for="create-totalRevenue">{{ 'entities.list.columns.financialRevenue' | translate }}</label>
+          <input id="create-totalRevenue" type="number" min="0" formControlName="totalRevenue" [placeholder]="'common.placeholders.zero' | translate" />
+          @if (form.controls.totalRevenue.touched && form.controls.totalRevenue.hasError('min')) {
+            <p class="field-error">{{ 'common.validation.mustBeZeroOrGreater' | translate }}</p>
+          }
+        </div>
+        <div class="form-field">
+          <label for="create-annualRenewalRate">{{ 'entities.list.columns.annualRenewalRate' | translate }}</label>
+          <input
+            id="create-annualRenewalRate"
+            type="number"
+            min="0"
+            max="100"
+            formControlName="annualRenewalRate"
+            [placeholder]="'common.placeholders.zeroToHundredEnDash' | translate"
+          />
+          @if (form.controls.annualRenewalRate.touched && form.controls.annualRenewalRate.invalid) {
+            <p class="field-error">{{ 'common.validation.range0to100' | translate }}</p>
+          }
+        </div>
+        <div class="form-field">
+          <label for="create-paymentCommitment">{{ 'entities.list.columns.paymentCommitment' | translate }}</label>
+          <input id="create-paymentCommitment" type="number" min="0" formControlName="paymentCommitment" [placeholder]="'common.placeholders.zero' | translate" />
+          @if (form.controls.paymentCommitment.touched && form.controls.paymentCommitment.hasError('min')) {
+            <p class="field-error">{{ 'common.validation.mustBeZeroOrGreater' | translate }}</p>
+          }
+        </div>
+      </div>
+      <div class="form-row">
+        <div class="form-field">
+          <label for="create-productPortfolio">{{ 'entities.list.columns.productPortfolio' | translate }}</label>
+          <input id="create-productPortfolio" type="number" min="0" formControlName="productPortfolio" [placeholder]="'common.placeholders.zero' | translate" />
+          @if (form.controls.productPortfolio.touched && form.controls.productPortfolio.hasError('min')) {
+            <p class="field-error">{{ 'common.validation.mustBeZeroOrGreater' | translate }}</p>
+          }
+        </div>
+        <div class="form-field">
+          <label for="create-points">{{ 'entities.list.columns.score' | translate }}</label>
+          <input id="create-points" type="number" min="0" max="100" formControlName="points" [placeholder]="'common.placeholders.zeroToHundredEnDash' | translate" />
+          @if (form.controls.points.touched && form.controls.points.invalid) {
+            <p class="field-error">{{ 'common.validation.range0to100' | translate }}</p>
+          }
+        </div>
+      </div>
+    } @else {
+      <div class="form-row">
+        <div class="form-field">
+          <label for="create-totalRevenue">{{ 'entities.list.columns.revenue' | translate }}</label>
+          <input id="create-totalRevenue" type="number" min="0" formControlName="totalRevenue" [placeholder]="'common.placeholders.zero' | translate" />
+          @if (form.controls.totalRevenue.touched && form.controls.totalRevenue.hasError('min')) {
+            <p class="field-error">{{ 'common.validation.mustBeZeroOrGreater' | translate }}</p>
+          }
+        </div>
+        <div class="form-field">
+          <label for="create-successfulOpportunityRate">{{ 'entities.create.successfulOpportunityRate' | translate }}</label>
+          <input
+            id="create-successfulOpportunityRate"
+            type="number"
+            min="0"
+            max="100"
+            formControlName="successfulOpportunityRate"
+            [placeholder]="'common.placeholders.zeroToHundredEnDash' | translate"
+          />
+          @if (form.controls.successfulOpportunityRate.touched && form.controls.successfulOpportunityRate.invalid) {
+            <p class="field-error">{{ 'common.validation.range0to100' | translate }}</p>
+          }
+        </div>
+        <div class="form-field">
+          <label for="create-partnershipDurationMonths">{{ 'entities.create.partnershipDuration' | translate }}</label>
+          <input
+            id="create-partnershipDurationMonths"
+            type="number"
+            min="0"
+            formControlName="partnershipDurationMonths"
+            [placeholder]="'common.placeholders.zero' | translate"
+          />
+          @if (form.controls.partnershipDurationMonths.touched && form.controls.partnershipDurationMonths.hasError('min')) {
+            <p class="field-error">{{ 'common.validation.mustBeZeroOrGreater' | translate }}</p>
+          }
+        </div>
+      </div>
+      <div class="form-row">
+        <div class="form-field">
+          <label for="create-strategicAlignment">{{ 'entities.list.columns.alignment' | translate }}</label>
+          <input
+            id="create-strategicAlignment"
+            type="number"
+            min="0"
+            max="10"
+            formControlName="strategicAlignment"
+            [placeholder]="'entities.create.strategicAlignmentPlaceholder' | translate"
+          />
+          @if (form.controls.strategicAlignment.touched && form.controls.strategicAlignment.invalid) {
+            <p class="field-error">{{ 'common.validation.range0to10' | translate }}</p>
+          }
+        </div>
+        <div class="form-field">
+          <label for="create-customerBudgetSize">{{ 'entities.list.columns.clientBudgetSize' | translate }}</label>
+          <input id="create-customerBudgetSize" type="number" min="0" formControlName="customerBudgetSize" [placeholder]="'common.placeholders.zero' | translate" />
+          @if (form.controls.customerBudgetSize.touched && form.controls.customerBudgetSize.hasError('min')) {
+            <p class="field-error">{{ 'common.validation.mustBeZeroOrGreater' | translate }}</p>
+          }
+        </div>
+        <div class="form-field">
+          <label for="create-points">{{ 'entities.list.columns.score' | translate }}</label>
+          <input id="create-points" type="number" min="0" max="100" formControlName="points" [placeholder]="'common.placeholders.zeroToHundredEnDash' | translate" />
+          @if (form.controls.points.touched && form.controls.points.invalid) {
+            <p class="field-error">{{ 'common.validation.range0to100' | translate }}</p>
+          }
+        </div>
+      </div>
+    }
   </form>
 
   <button modalFooter type="button" class="btn btn-secondary" (click)="close()">{{ 'common.cancel' | translate }}</button>

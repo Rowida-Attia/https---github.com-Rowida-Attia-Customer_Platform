@@ -176,6 +176,16 @@ model BusinessEntity {
   // satisfaction widget (see notes §4 "Output" phase).
   satisfactionScore          Float?
 
+  // Type-specific fields — Customer Segment shows only the subset relevant to
+  // each BusinessEntityType (see business-entity-list + entity-fields.util.ts).
+  // Partner only:
+  numberOfProductsInvolved   Int?
+  growthOpportunities        Float?
+  // End User only:
+  annualRenewalRate          Float?
+  paymentCommitment          Float?
+  productPortfolio           Int?
+
   // Executive Briefing additions (docs/design/customer-profile-executive-briefing.md §8)
   logoUrl        String?
   accountOwnerId String?
