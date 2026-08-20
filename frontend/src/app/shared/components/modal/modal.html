@@ -1,9 +1,15 @@
-<div class="modal-backdrop" (click)="close()" (keydown.escape)="onEscape($event)">
+<div
+  class="modal-backdrop"
+  [class.modal-backdrop--fit]="fitContent"
+  (click)="close()"
+  (keydown.escape)="onEscape($event)"
+>
   <div
     class="modal-card"
     [class.modal-card--sm]="size === 'sm'"
     [class.modal-card--md]="size === 'md'"
     [class.modal-card--lg]="size === 'lg'"
+    [class.modal-card--fit]="fitContent"
     role="dialog"
     aria-modal="true"
     [attr.aria-labelledby]="titleId"
@@ -32,6 +38,9 @@
               {{ title | translate }}
             }
           </h3>
+          <div class="modal-header-meta">
+            <ng-content select="[modalHeaderMeta]"></ng-content>
+          </div>
           @if (subtitle || subtitleMeta) {
             <div class="modal-subtitle-row">
               @if (subtitle) {
@@ -77,7 +86,7 @@
       </button>
     </header>
 
-    <div class="modal-body" #modalBody>
+    <div class="modal-body" [class.modal-body--fit]="fitContent" #modalBody>
       <ng-content></ng-content>
     </div>
 

@@ -698,15 +698,21 @@
 
 .attachment-dropzone {
   flex-direction: row;
+  align-items: center;
+  justify-content: center;
+  gap: 0.65rem;
   border-style: dashed;
   margin-bottom: 0.65rem;
+
+  .attendee-card__body {
+    flex: 0 1 auto;
+  }
 
   .member-hint {
     margin: 0;
   }
 
   > .pi-plus {
-    margin-inline-start: auto;
     color: var(--color-primary);
   }
 

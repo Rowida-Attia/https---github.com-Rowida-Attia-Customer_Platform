@@ -246,13 +246,61 @@
       </section>
     }
 
-    @if (c.type === 'MEETING' && auth.isAdmin()) {
-      @if (coordinator(); as coordinator) {
-        <section class="detail-section">
-          <h4 class="detail-section__title">
-            <i class="pi pi-user-edit" aria-hidden="true"></i>
-            {{ 'communications.form.coordinator' | translate }}
-          </h4>
+    @if (c.type === 'MEETING') {
+      <section class="detail-section">
+        <h4 class="detail-section__title">
+          <i class="pi pi-pencil" aria-hidden="true"></i>
+          {{ 'communications.form.afterMessageSender' | translate }}
+        </h4>
+        @if (afterMessageWriter(); as department) {
+          <div class="attendee-cards">
+            <div class="attendee-card">
+              <span class="avatar avatar--icon" aria-hidden="true">
+                <i [class]="'pi ' + departmentIcon(department)"></i>
+              </span>
+              <div class="attendee-card__body">
+                <div class="attendee-card__head">
+                  <span class="attendee-card__name">{{ departmentLabel(department) | translate }}</span>
+                  <span class="badge">{{ 'communications.messages.afterMeeting' | translate }}</span>
+                </div>
+              </div>
+            </div>
+          </div>
+        } @else {
+          <p class="detail-hint">{{ 'communications.detail.noMessageWriter' | translate }}</p>
+        }
+      </section>
+
+      <section class="detail-section">
+        <h4 class="detail-section__title">
+          <i class="pi pi-pencil" aria-hidden="true"></i>
+          {{ 'communications.form.beforeMessageSender' | translate }}
+        </h4>
+        @if (beforeMessageWriter(); as department) {
+          <div class="attendee-cards">
+            <div class="attendee-card">
+              <span class="avatar avatar--icon" aria-hidden="true">
+                <i [class]="'pi ' + departmentIcon(department)"></i>
+              </span>
+              <div class="attendee-card__body">
+                <div class="attendee-card__head">
+                  <span class="attendee-card__name">{{ departmentLabel(department) | translate }}</span>
+                  <span class="badge">{{ 'communications.messages.beforeMeeting' | translate }}</span>
+                </div>
+              </div>
+            </div>
+          </div>
+        } @else {
+          <p class="detail-hint">{{ 'communications.detail.noMessageWriter' | translate }}</p>
+        }
+      </section>
+
+      <section class="detail-section">
+        <h4 class="detail-section__title">
+          <i class="pi pi-user-edit" aria-hidden="true"></i>
+          {{ 'communications.form.coordinator' | translate }}
+        </h4>
+        @if (coordinator(); as coordinator) {
           <div class="attendee-cards">
             <div class="attendee-card">
               <span
@@ -270,8 +318,10 @@
               </div>
             </div>
           </div>
-        </section>
-      }
+        } @else {
+          <p class="detail-hint">{{ 'communications.detail.noCoordinator' | translate }}</p>
+        }
+      </section>
     }
 
     @let attachments = c.attachments ?? [];

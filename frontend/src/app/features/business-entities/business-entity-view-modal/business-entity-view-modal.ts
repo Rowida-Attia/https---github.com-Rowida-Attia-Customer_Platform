@@ -8,29 +8,47 @@ import { LocaleService } from '../../../core/services/locale.service';
 import { PermissionsService } from '../../../core/services/permissions.service';
 import { BusinessEntity, BusinessEntityAudit } from '../../../core/models/business-entity.model';
 import { Modal, ModalFooter } from '../../../shared/components/modal/modal';
+import { EntityMetricColumn, metricColumnsForType } from '../entity-fields.util';
 import { classificationLabel, rowStyleFor, typeLabel } from '../entity-presentation.util';
 import {
   FieldHistoryEntry,
   HistoryFieldKey,
+  TRACKED_HISTORY_FIELDS,
   buildFieldEntries,
   fieldHistoryCount,
   formatHistoryValue,
 } from '../field-history.util';
 
-type FieldTone = 'indigo' | 'blue' | 'green' | 'purple' | 'teal' | 'amber';
+type FieldTone = 'blue' | 'green' | 'purple' | 'teal' | 'amber';
 
 interface ViewField {
+  key: string;
   labelKey: string;
   value: string;
+  suffixKey: string | null;
   icon: string;
   tone: FieldTone;
   /** Set on the audited metrics, which can open their timeline inside the popup. */
   historyField: HistoryFieldKey | null;
   /** Number of recorded values; 1 means the value has never changed. */
   historyCount: number;
-  /** `value` is an i18n key (e.g. classification) rather than literal display text. */
-  translateValue?: boolean;
 }
+
+const METRIC_APPEARANCE: Record<string, { icon: string; tone: FieldTone }> = {
+  financialRevenue: { icon: 'pi-wallet', tone: 'green' },
+  revenue: { icon: 'pi-wallet', tone: 'green' },
+  opportunityRate: { icon: 'pi-chart-line', tone: 'blue' },
+  duration: { icon: 'pi-calendar', tone: 'teal' },
+  alignment: { icon: 'pi-bullseye', tone: 'blue' },
+  clientBusinessAlignment: { icon: 'pi-bullseye', tone: 'blue' },
+  clientBudgetSize: { icon: 'pi-wallet', tone: 'green' },
+  growthOpportunities: { icon: 'pi-chart-line', tone: 'green' },
+  paymentCommitment: { icon: 'pi-credit-card', tone: 'green' },
+  productPortfolio: { icon: 'pi-box', tone: 'purple' },
+  numberOfProductsInvolved: { icon: 'pi-th-large', tone: 'purple' },
+  annualRenewalRate: { icon: 'pi-refresh', tone: 'teal' },
+  score: { icon: 'pi-star', tone: 'amber' },
+};
 
 interface OpenHistory {
   labelKey: string;
@@ -75,133 +93,66 @@ export class BusinessEntityViewModal implements OnInit {
     return entity ? typeLabel(entity.type) : '';
   });
 
-  readonly fields = computed<ViewField[]>(() => {
+  readonly classificationKey = computed(() => {
+    const classification = this.entity()?.classification;
+    return classification ? classificationLabel(classification) : null;
+  });
+
+  readonly canViewGroups = computed(() => this.permissions.canView('entityGroups'));
+
+  readonly groups = computed(() => this.entity()?.groups ?? []);
+
+  readonly peopleFields = computed<ViewField[]>(() => {
     const entity = this.entity();
     if (!entity) return [];
-    const audits = this.audits();
-
-    const metric = (
-      labelKey: string,
-      value: number | null | undefined,
-      icon: string,
-      tone: FieldTone,
-      field: HistoryFieldKey,
-      format?: 'percent' | 'alignment',
-    ): ViewField => {
-      let display = '—';
-      if (value !== null && value !== undefined) {
-        if (format === 'percent') display = `${value}%`;
-        else if (format === 'alignment') display = `${value} / 10`;
-        else display = `${value}`;
-      }
-      return {
-        labelKey,
-        value: display,
-        icon,
-        tone,
-        historyField: field,
-        historyCount: fieldHistoryCount(entity, field, audits),
-      };
-    };
-
-    const plain = (
-      labelKey: string,
-      value: string,
-      icon: string,
-      tone: FieldTone,
-      opts?: { translateValue?: boolean },
-    ): ViewField => ({
-      labelKey,
-      value,
-      icon,
-      tone,
-      historyField: null,
-      historyCount: 0,
-      translateValue: opts?.translateValue,
-    });
-
     const keyDecisionMaker = entity.attendees?.[0] ?? null;
 
-    const fields: ViewField[] = [
-      plain(
+    return [
+      this.plain(
+        'accountOwner',
         'presentation.fieldLabels.accountOwner',
         entity.accountOwner?.name?.trim() || '—',
         'pi-user',
         'blue',
       ),
-      plain(
+      this.plain(
+        'keyDecisionMaker',
         'presentation.fieldLabels.keyDecisionMaker',
         keyDecisionMaker?.name?.trim() || '—',
         'pi-users',
-        'indigo',
+        'purple',
       ),
-      plain(
+      this.plain(
+        'position',
         'presentation.fieldLabels.position',
         keyDecisionMaker?.position?.trim() || '—',
-        'pi-id-card',
-        'teal',
-      ),
-      metric('presentation.fieldLabels.totalRevenue', entity.totalRevenue, 'pi-dollar', 'green', 'totalRevenue'),
-      metric(
-        'presentation.fieldLabels.successfulOpportunityRate',
-        entity.successfulOpportunityRate,
-        'pi-chart-line',
-        'blue',
-        'successfulOpportunityRate',
-        'percent',
-      ),
-      metric(
-        'presentation.fieldLabels.partnershipDurationMonths',
-        entity.partnershipDurationMonths,
-        'pi-calendar',
-        'purple',
-        'partnershipDurationMonths',
-      ),
-      metric(
-        'presentation.fieldLabels.strategicAlignment',
-        entity.strategicAlignment,
-        'pi-compass',
-        'teal',
-        'strategicAlignment',
-        'alignment',
-      ),
-      metric(
-        'presentation.fieldLabels.customerBudgetSize',
-        entity.customerBudgetSize,
         'pi-briefcase',
         'amber',
-        'customerBudgetSize',
-      ),
-      metric('presentation.fieldLabels.points', entity.points, 'pi-star', 'amber', 'points'),
-      plain(
-        'presentation.fieldLabels.classification',
-        entity.classification ? classificationLabel(entity.classification) : '—',
-        'pi-tag',
-        'indigo',
-        { translateValue: true },
       ),
     ];
+  });
 
-    if (this.permissions.canView('entityGroups')) {
-      fields.push(
-        plain(
-          'common.groups',
-          entity.groups.length > 0 ? entity.groups.map((g) => g.name).join(', ') : '—',
-          'pi-users',
-          'green',
-        ),
-      );
-    }
-
-    return fields;
+  /** Type-specific metrics (Partner / Client / End User). Classification stays a header badge. */
+  readonly performanceFields = computed<ViewField[]>(() => {
+    const entity = this.entity();
+    if (!entity) return [];
+    return metricColumnsForType(entity.type)
+      .filter((column) => column.key !== 'classification')
+      .map((column) => {
+        const look = METRIC_APPEARANCE[column.key] ?? { icon: 'pi-chart-bar', tone: 'blue' as FieldTone };
+        return this.metricFromColumn(entity, column, look.icon, look.tone);
+      });
   });
 
   readonly openHistory = computed<OpenHistory | null>(() => {
     const entity = this.entity();
     const field = this.activeHistoryField();
     if (!entity || !field) return null;
+    const labeled = [...this.peopleFields(), ...this.performanceFields()].find(
+      (item) => item.historyField === field,
+    );
     return {
-      labelKey: this.fields().find((f) => f.historyField === field)?.labelKey ?? '',
+      labelKey: labeled?.labelKey ?? '',
       entries: buildFieldEntries(entity, field, this.audits()),
     };
   });
@@ -224,7 +175,7 @@ export class BusinessEntityViewModal implements OnInit {
   }
 
   hasHistory(field: ViewField): boolean {
-    return field.historyField !== null && field.historyCount > 1;
+    return field.historyField !== null;
   }
 
   isHistoryOpen(field: ViewField): boolean {
@@ -248,4 +199,49 @@ export class BusinessEntityViewModal implements OnInit {
   openEdit(): void {
     this.edit.emit();
   }
+
+  private metricFromColumn(
+    entity: BusinessEntity,
+    column: EntityMetricColumn,
+    icon = '',
+    tone: FieldTone = 'blue',
+  ): ViewField {
+    const raw = entity[column.field];
+    let display = '—';
+    let suffixKey: string | null = null;
+    if (raw !== null && raw !== undefined && raw !== '') {
+      if (column.format === 'percent') display = `${raw}%`;
+      else if (column.format === 'alignment') display = `${raw} / 10`;
+      else display = `${raw}`;
+      if (column.key === 'duration') suffixKey = 'presentation.metricUnits.months';
+    }
+    const historyField = isTrackedHistoryField(column.field) ? column.field : null;
+    return {
+      key: column.key,
+      labelKey: column.headerKey,
+      value: display,
+      suffixKey,
+      icon,
+      tone,
+      historyField,
+      historyCount: historyField ? fieldHistoryCount(entity, historyField, this.audits()) : 0,
+    };
+  }
+
+  private plain(key: string, labelKey: string, value: string, icon: string, tone: FieldTone): ViewField {
+    return {
+      key,
+      labelKey,
+      value,
+      suffixKey: null,
+      icon,
+      tone,
+      historyField: null,
+      historyCount: 0,
+    };
+  }
+}
+
+function isTrackedHistoryField(field: string): field is HistoryFieldKey {
+  return (TRACKED_HISTORY_FIELDS as readonly string[]).includes(field);
 }

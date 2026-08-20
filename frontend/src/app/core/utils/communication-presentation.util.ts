@@ -36,6 +36,13 @@ const MESSAGE_DEPARTMENT_LABEL_KEYS: Record<MessageDepartment, string> = {
   CEO_OFFICE: 'presentation.messageDepartment.CEO_OFFICE',
 };
 
+const MESSAGE_DEPARTMENT_ICONS: Record<MessageDepartment, string> = {
+  GOVERNMENT_PRODUCTS: 'pi-building',
+  INTEGRATED_SOLUTION: 'pi-sitemap',
+  MARKETING: 'pi-megaphone',
+  CEO_OFFICE: 'pi-briefcase',
+};
+
 export function communicationTypeIcon(type: CommunicationType): string {
   return TYPE_ICONS[type] ?? 'pi-calendar';
 }
@@ -62,4 +69,8 @@ export function meetingModeLabel(mode: MeetingMode): string {
 /** ngx-translate key under `presentation.messageDepartment.*`. */
 export function messageDepartmentLabel(department: MessageDepartment): string {
   return MESSAGE_DEPARTMENT_LABEL_KEYS[department] ?? department;
+}
+
+export function messageDepartmentIcon(department: MessageDepartment): string {
+  return MESSAGE_DEPARTMENT_ICONS[department] ?? 'pi-users';
 }

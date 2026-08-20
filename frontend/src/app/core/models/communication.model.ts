@@ -1,4 +1,5 @@
 import { BusinessEntityAttendee, BusinessEntityType } from './business-entity.model';
+import { MessageDepartment, TaskActionType, TaskMeetingTiming, TaskStatus } from './task.model';
 import { User } from './user.model';
 
 export type CommunicationType = 'MEETING' | 'CALL' | 'MESSAGE';
@@ -20,6 +21,17 @@ export interface CommunicationAttachment {
   mimeType: string;
   sizeBytes: number;
   createdAt: string;
+}
+
+/** Department-tagged message task created with a meeting, call, or message. */
+export interface CommunicationWriterTask {
+  id: string;
+  title: string;
+  description?: string | null;
+  status: TaskStatus;
+  actionType?: TaskActionType | null;
+  department?: MessageDepartment | null;
+  meetingTiming?: TaskMeetingTiming | null;
 }
 
 export interface Communication {
@@ -48,6 +60,8 @@ export interface Communication {
   /** Who joins from the business entity's side, picked from that entity's attendees. */
   entityAttendees?: BusinessEntityAttendee[];
   attachments?: CommunicationAttachment[];
+  /** Before/after meeting (or call/message) department writers. */
+  tasks?: CommunicationWriterTask[];
   createdAt?: string;
   updatedAt?: string;
 }

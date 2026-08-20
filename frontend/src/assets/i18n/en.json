@@ -732,7 +732,18 @@
       "historyTitle": "History: {{label}}",
       "initialValue": "Initial Value",
       "updated": "Updated",
-      "attendees": "Attendees"
+      "attendees": "Attendees",
+      "people": "People",
+      "performance": "Performance",
+      "highlightMetrics": "Key metrics",
+      "metrics": {
+        "revenue": "Revenue",
+        "successRate": "Success rate",
+        "points": "Points"
+      },
+      "details": {
+        "budgetSize": "Budget size"
+      }
     },
     "legend": {
       "title": "Final Classifications",
@@ -883,7 +894,7 @@
       "createTitle": "Schedule Communication",
       "editSubtitle": "Update the details of this communication.",
       "createSubtitle": "Schedule a meeting, call, or message.",
-      "scheduleSection": "Schedule",
+      "scheduleSection": "Communication details",
       "type": "Type",
       "communicationTypeAria": "Communication type",
       "meetingFormat": "Meeting Format",
@@ -1006,7 +1017,9 @@
       "afterMeetingHint": "This task should be completed after the meeting.",
       "ceoChannelCallHint": "Assign a phone follow-up for the CEO.",
       "ceoChannelMessageHint": "Write a message for the CEO.",
-      "noCeoUser": "No CEO user exists to assign this task."
+      "noCeoUser": "No CEO user exists to assign this task.",
+      "noMessageWriter": "No message writer assigned.",
+      "noCoordinator": "No communication coordinator assigned."
     },
     "copy": {
       "title": "Copy Meeting",

@@ -286,3 +286,103 @@ describe('CommunicationDetailModal CEO tasks', () => {
     expect(component.ceoTasks()[0].id).toBe('ceo-task-1');
   });
 });
+
+describe('CommunicationDetailModal assignments', () => {
+  let component: CommunicationDetailModal;
+  let fixture: ComponentFixture<CommunicationDetailModal>;
+  let tasks: TasksService;
+
+  function writerTask(id: string, timing: 'BEFORE' | 'AFTER', department: Task['department']): Task {
+    return {
+      id,
+      type: 'MEETING_ACTION',
+      actionType: 'MESSAGE',
+      meetingTiming: timing,
+      department,
+      title: `Message – ${department} (${timing === 'BEFORE' ? 'before' : 'after'} meeting)`,
+      status: 'OPEN',
+      createdAt: '2026-08-13T12:00:00.000Z',
+      updatedAt: '2026-08-13T12:00:00.000Z',
+      assigneeId: 'user-1',
+      assignee: { id: 'user-1', name: 'Omar', email: 'omar@elm.sa' },
+      createdById: 'user-1',
+      createdBy: { id: 'user-1', name: 'Omar' },
+      communicationId: 'comm-1',
+    } as Task;
+  }
+
+  beforeEach(async () => {
+    await TestBed.configureTestingModule({
+      imports: [CommunicationDetailModal, TranslateModule.forRoot()],
+      providers: [provideHttpClient(), provideHttpClientTesting(), provideRouter([])],
+    }).compileComponents();
+  });
+
+  function build(list: Task[] = [], communication: Communication = MEETING): void {
+    fixture = TestBed.createComponent(CommunicationDetailModal);
+    component = fixture.componentInstance;
+    component.communication = communication;
+    tasks = TestBed.inject(TasksService);
+    vi.spyOn(TestBed.inject(MeetingMessagesService), 'getMinute').mockReturnValue(of(null));
+    vi.spyOn(tasks, 'list').mockReturnValue(of(list));
+    fixture.detectChanges();
+  }
+
+  it('shows after/before message writers and the communication coordinator', () => {
+    TestBed.inject(AuthService).currentUser.set({
+      id: 'admin-1',
+      name: 'Admin',
+      email: 'admin@elm.sa',
+      role: 'ADMIN',
+    });
+    const after = writerTask('writer-after', 'AFTER', 'MARKETING');
+    const before = writerTask('writer-before', 'BEFORE', 'GOVERNMENT_PRODUCTS');
+    build([], { ...MEETING, tasks: [after, before] });
+
+    expect(component.afterMessageWriter()).toBe('MARKETING');
+    expect(component.beforeMessageWriter()).toBe('GOVERNMENT_PRODUCTS');
+
+    const text = fixture.nativeElement.textContent as string;
+    expect(text).toContain('communications.form.afterMessageSender');
+    expect(text).toContain('communications.form.beforeMessageSender');
+    expect(text).toContain('communications.form.coordinator');
+    expect(text).toContain('presentation.messageDepartment.MARKETING');
+    expect(text).toContain('presentation.messageDepartment.GOVERNMENT_PRODUCTS');
+    expect(text).toContain('Omar');
+  });
+
+  it('shows writers for the CEO from the meeting payload without calling Tasks', () => {
+    TestBed.inject(AuthService).currentUser.set({
+      id: 'ceo-1',
+      name: 'CEO User',
+      email: 'ceo@elm.sa',
+      role: 'CEO',
+    });
+    const after = writerTask('writer-after', 'AFTER', 'MARKETING');
+    const before = writerTask('writer-before', 'BEFORE', 'CEO_OFFICE');
+    build([], { ...MEETING, tasks: [after, before] });
+
+    const text = fixture.nativeElement.textContent as string;
+    expect(text).toContain('presentation.messageDepartment.MARKETING');
+    expect(text).toContain('presentation.messageDepartment.CEO_OFFICE');
+    expect(text).toContain('Omar');
+    expect(text).not.toContain('communications.detail.noMessageWriter');
+    expect(tasks.list).not.toHaveBeenCalled();
+  });
+
+  it('shows empty assignment hints when writers and coordinator are missing', () => {
+    fixture = TestBed.createComponent(CommunicationDetailModal);
+    component = fixture.componentInstance;
+    component.communication = { ...MEETING, coordinatorId: null, coordinator: null };
+    vi.spyOn(TestBed.inject(MeetingMessagesService), 'getMinute').mockReturnValue(of(null));
+    vi.spyOn(TestBed.inject(TasksService), 'list').mockReturnValue(of([]));
+    fixture.detectChanges();
+
+    const text = fixture.nativeElement.textContent as string;
+    expect(text).toContain('communications.form.afterMessageSender');
+    expect(text).toContain('communications.form.beforeMessageSender');
+    expect(text).toContain('communications.form.coordinator');
+    expect(text).toContain('communications.detail.noMessageWriter');
+    expect(text).toContain('communications.detail.noCoordinator');
+  });
+});

@@ -41,6 +41,21 @@ const communicationInclude = {
     select: { id: true, fileName: true, mimeType: true, sizeBytes: true, createdAt: true },
     orderBy: { createdAt: "asc" },
   },
+  // Before/after (and call/message) department writers — returned here so the
+  // CEO dashboard can show them without granting Tasks-module access.
+  tasks: {
+    where: { actionType: TaskActionType.MESSAGE, department: { not: null } },
+    select: {
+      id: true,
+      title: true,
+      description: true,
+      status: true,
+      actionType: true,
+      department: true,
+      meetingTiming: true,
+    },
+    orderBy: { createdAt: "asc" as const },
+  },
 } as const;
 
 router.get(

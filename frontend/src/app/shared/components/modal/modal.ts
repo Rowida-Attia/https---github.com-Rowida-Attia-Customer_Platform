@@ -65,6 +65,8 @@ export class Modal implements OnInit, AfterViewInit, OnDestroy {
   @Input() size: ModalSize = 'md';
   /** `danger` tints the header icon red for destructive confirmations. */
   @Input() tone: ModalTone = 'default';
+  /** Grow with content instead of scrolling the body (no inner scrollbar). */
+  @Input() fitContent = false;
 
   @Output() closed = new EventEmitter<void>();
 

@@ -22,6 +22,7 @@ type MetricKey = (typeof METRIC_FIELDS)[number]["key"];
 
 const communicationInclude = {
   participants: { select: { id: true, name: true, email: true, role: true } },
+  coordinator: { select: { id: true, name: true, email: true, role: true } },
   businessEntity: { select: { id: true, name: true, type: true, email: true, phone: true } },
   entityAttendees: {
     select: { id: true, name: true, position: true, email: true, phone: true, businessEntityId: true },

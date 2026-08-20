@@ -732,7 +732,18 @@
       "historyTitle": "السجل: {{label}}",
       "initialValue": "القيمة الأولية",
       "updated": "محدّث",
-      "attendees": "الحاضرون"
+      "attendees": "الحاضرون",
+      "people": "الأشخاص",
+      "performance": "الأداء",
+      "highlightMetrics": "المؤشرات الرئيسية",
+      "metrics": {
+        "revenue": "الإيرادات",
+        "successRate": "معدل النجاح",
+        "points": "النقاط"
+      },
+      "details": {
+        "budgetSize": "حجم الميزانية"
+      }
     },
     "legend": {
       "title": "التصنيفات النهائية",
@@ -883,7 +894,7 @@
       "createTitle": "جدولة تواصل",
       "editSubtitle": "تحديث تفاصيل هذا التواصل.",
       "createSubtitle": "جدولة اجتماع أو مكالمة أو رسالة.",
-      "scheduleSection": "الجدولة",
+      "scheduleSection": "تفاصيل التواصل",
       "type": "النوع",
       "communicationTypeAria": "نوع التواصل",
       "meetingFormat": "صيغة الاجتماع",
@@ -1006,7 +1017,9 @@
       "afterMeetingHint": "يجب إنجاز هذه المهمة بعد الاجتماع.",
       "ceoChannelCallHint": "تعيين متابعة هاتفية للرئيس التنفيذي.",
       "ceoChannelMessageHint": "كتابة رسالة للرئيس التنفيذي.",
-      "noCeoUser": "لا يوجد مستخدم بمنصب الرئيس التنفيذي لتعيين هذه المهمة."
+      "noCeoUser": "لا يوجد مستخدم بمنصب الرئيس التنفيذي لتعيين هذه المهمة.",
+      "noMessageWriter": "لم يتم تعيين كاتب رسالة.",
+      "noCoordinator": "لم يتم تعيين منسق تواصل."
     },
     "copy": {
       "title": "نسخ الاجتماع",

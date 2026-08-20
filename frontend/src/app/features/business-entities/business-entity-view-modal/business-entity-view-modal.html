@@ -2,27 +2,66 @@
   [title]="title() || (titleFallbackKey | translate)"
   [icon]="headerIcon()"
   size="md"
+  [fitContent]="true"
   (closed)="close()"
 >
+  @if (entity()) {
+    <div modalHeaderMeta class="view-badges">
+      <span class="view-badge view-badge--type">{{ typeName() | translate }}</span>
+      @if (classificationKey(); as key) {
+        <span class="view-badge view-badge--tier">{{ key | translate }}</span>
+      }
+    </div>
+  }
+
   @if (loading()) {
     <p class="empty-state">{{ 'common.loading' | translate }}</p>
   } @else if (errorMessage()) {
     <p class="error-text">{{ errorMessage()! | translate }}</p>
   } @else if (entity()) {
-    <div class="view-badges">
-      <span class="badge">{{ typeName() | translate }}</span>
-    </div>
-
-    <dl class="view-grid">
-      @for (field of fields(); track field.labelKey) {
-        <div class="view-grid__item">
-          <span class="view-grid__icon view-grid__icon--{{ field.tone }}">
-            <i class="pi {{ field.icon }}" aria-hidden="true"></i>
-          </span>
-          <div class="view-grid__text">
-            <dt>{{ field.labelKey | translate }}</dt>
+    <section class="view-block">
+      <h4 class="view-block__title">
+        <i class="pi pi-user" aria-hidden="true"></i>
+        {{ 'entities.view.people' | translate }}
+      </h4>
+      <dl class="view-list">
+        @for (field of peopleFields(); track field.key) {
+          <div class="view-list__row">
+            <dt>
+              <span class="view-list__icon view-list__icon--{{ field.tone }}">
+                <i class="pi {{ field.icon }}" aria-hidden="true"></i>
+              </span>
+              {{ field.labelKey | translate }}
+            </dt>
             <dd>
-              <span class="view-grid__value">{{ field.translateValue ? (field.value | translate) : field.value }}</span>
+              <span class="view-list__value">{{ field.value }}</span>
+            </dd>
+          </div>
+        }
+      </dl>
+    </section>
+
+    <section class="view-block">
+      <h4 class="view-block__title">
+        <i class="pi pi-chart-bar" aria-hidden="true"></i>
+        {{ 'entities.view.performance' | translate }}
+      </h4>
+      <dl class="view-list">
+        @for (field of performanceFields(); track field.key) {
+          <div class="view-list__row">
+            <dt>
+              <span class="view-list__icon view-list__icon--{{ field.tone }}">
+                <i class="pi {{ field.icon }}" aria-hidden="true"></i>
+              </span>
+              {{ field.labelKey | translate }}
+            </dt>
+            <dd>
+              <span class="view-list__value">
+                {{ field.value }}
+                @if (field.suffixKey && field.value !== '—') {
+                  {{ field.suffixKey | translate }}
+                }
+              </span>
               @if (hasHistory(field)) {
                 <button
                   type="button"
@@ -38,17 +77,35 @@
               }
             </dd>
           </div>
-        </div>
-      }
-    </dl>
+        }
+      </dl>
+    </section>
+
+    @if (canViewGroups()) {
+      <section class="view-block">
+        <h4 class="view-block__title">
+          <i class="pi pi-users" aria-hidden="true"></i>
+          {{ 'common.groups' | translate }}
+        </h4>
+        @if (groups().length > 0) {
+          <ul class="view-groups__tags">
+            @for (group of groups(); track group.id) {
+              <li>{{ group.name }}</li>
+            }
+          </ul>
+        } @else {
+          <p class="view-groups__empty">{{ 'common.emDash' | translate }}</p>
+        }
+      </section>
+    }
 
     @if (openHistory(); as history) {
-      <section class="view-section">
-        <div class="view-section__header">
+      <section class="view-history">
+        <div class="view-history__header">
           <h4>{{ 'entities.view.historyTitle' | translate:{ label: (history.labelKey | translate) } }}</h4>
           <span class="badge">{{ 'entities.view.recordedValues' | translate:{ count: history.entries.length } }}</span>
         </div>
-        <div class="view-section__scroll">
+        <div class="view-history__scroll">
           <table>
             <thead>
               <tr>
@@ -71,7 +128,7 @@
                   <td>{{ formatHistoryValue(entry.value) }}</td>
                   <td>{{ entry.changedBy | translate }}</td>
                   <td>
-                    <i class="pi pi-calendar view-section__cell-icon" aria-hidden="true"></i>
+                    <i class="pi pi-calendar view-history__cell-icon" aria-hidden="true"></i>
                     {{ entry.timestamp | date: 'short' : undefined : locale.dateLocale() }}
                   </td>
                 </tr>
@@ -81,7 +138,6 @@
         </div>
       </section>
     }
-
   }
 
   @if (showFullPageLink) {

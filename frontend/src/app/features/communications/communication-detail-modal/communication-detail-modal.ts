@@ -11,12 +11,20 @@ import {
   CommunicationStatus,
   CommunicationType,
 } from '../../../core/models/communication.model';
-import { MeetingActionDraft, Task, TaskActionType, TaskMeetingTiming } from '../../../core/models/task.model';
+import {
+  MeetingActionDraft,
+  MessageDepartment,
+  Task,
+  TaskActionType,
+  TaskMeetingTiming,
+} from '../../../core/models/task.model';
 import { AuthService } from '../../../core/services/auth.service';
 import {
   communicationStatusLabel,
   communicationTypeIcon,
   communicationTypeLabel,
+  messageDepartmentIcon,
+  messageDepartmentLabel,
 } from '../../../core/utils/communication-presentation.util';
 import { MEMBER_AVATAR_COLORS, type BrandSwatch } from '../../../core/utils/brand-colors.util';
 import { minutesHaveContent } from '../../../core/utils/minutes-content.util';
@@ -117,8 +125,14 @@ export class CommunicationDetailModal implements OnChanges {
       } else {
         this.actionTasks.set([]);
       }
-      if (this.showsCeoTasks()) {
-        this.loadCeoTasks();
+      if (this.communication.type === 'MEETING') {
+        if (this.showsCeoTasks()) {
+          this.loadMeetingAssignmentTasks();
+        } else {
+          this.ceoTasks.set([]);
+          this.showCeoTaskComposer.set(false);
+          this.resetCeoTaskComposer();
+        }
       } else {
         this.ceoTasks.set([]);
         this.showCeoTaskComposer.set(false);
@@ -219,6 +233,22 @@ export class CommunicationDetailModal implements OnChanges {
 
   coordinator() {
     return this.communication.coordinator ?? null;
+  }
+
+  afterMessageWriter(): MessageDepartment | null {
+    return this.writerDepartment(this.communication.tasks ?? [], 'AFTER');
+  }
+
+  beforeMessageWriter(): MessageDepartment | null {
+    return this.writerDepartment(this.communication.tasks ?? [], 'BEFORE');
+  }
+
+  departmentLabel(department: MessageDepartment): string {
+    return messageDepartmentLabel(department);
+  }
+
+  departmentIcon(department: MessageDepartment): string {
+    return messageDepartmentIcon(department);
   }
 
   elmAttendeeOptions() {
@@ -426,11 +456,36 @@ export class CommunicationDetailModal implements OnChanges {
     });
   }
 
-  private loadCeoTasks(): void {
+  private loadMeetingAssignmentTasks(): void {
     this.tasksService.list({ communicationId: this.communication.id, type: 'MEETING_ACTION' }).subscribe({
-      next: (tasks) => this.ceoTasks.set(tasks.filter((t) => !!t.meetingTiming)),
-      error: () => this.ceoTasks.set([]),
+      next: (tasks) => {
+        this.ceoTasks.set(tasks.filter((t) => !!t.meetingTiming && !this.isDepartmentWriterTask(t)));
+      },
+      error: () => {
+        this.ceoTasks.set([]);
+        this.showCeoTaskComposer.set(false);
+        this.resetCeoTaskComposer();
+      },
     });
+  }
+
+  private writerDepartment(
+    tasks: Array<{
+      actionType?: string | null;
+      department?: MessageDepartment | null;
+      meetingTiming?: TaskMeetingTiming | null;
+    }>,
+    timing: TaskMeetingTiming,
+  ): MessageDepartment | null {
+    return tasks.find((t) => this.isDepartmentWriterTask(t) && t.meetingTiming === timing)?.department ?? null;
+  }
+
+  private isDepartmentWriterTask(task: {
+    actionType?: string | null;
+    department?: MessageDepartment | null;
+    meetingTiming?: TaskMeetingTiming | null;
+  }): boolean {
+    return task.actionType === 'MESSAGE' && !!task.department && !!task.meetingTiming;
   }
 
   private resetActionComposer(): void {
