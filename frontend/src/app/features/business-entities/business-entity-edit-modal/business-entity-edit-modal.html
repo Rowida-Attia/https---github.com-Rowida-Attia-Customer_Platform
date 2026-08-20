@@ -23,23 +23,39 @@
         </div>
         <div class="form-field">
           <label for="modal-type">{{ 'entities.create.businessPartnerType' | translate }} <span class="required">*</span></label>
-          <select id="modal-type" formControlName="type">
-            @for (t of types; track t) {
-              <option [value]="t">{{ typeLabel(t) | translate }}</option>
-            }
-          </select>
+          <app-type-picker id="modal-type" formControlName="type" />
           @if (form.controls.type.touched && form.controls.type.invalid) {
             <p class="field-error">{{ 'entities.create.typeRequired' | translate }}</p>
           }
         </div>
         <div class="form-field">
           <label for="modal-accountOwner">{{ 'entities.create.accountOwner' | translate }}</label>
-          <select id="modal-accountOwner" formControlName="accountOwnerId">
-            <option value="">{{ 'entities.create.selectAccountOwner' | translate }}</option>
-            @for (user of elmAttendees(); track user.id) {
-              <option [value]="user.id">{{ user.name }}</option>
-            }
-          </select>
+          <app-user-picker
+            id="modal-accountOwner"
+            formControlName="accountOwnerId"
+            [users]="elmAttendees()"
+            [placeholder]="'entities.create.selectAccountOwner'"
+          />
+        </div>
+      </div>
+      <div class="form-row">
+        <div class="form-field">
+          <label for="modal-kdm">{{ 'entities.create.keyDecisionMaker' | translate }}</label>
+          <input
+            id="modal-kdm"
+            type="text"
+            formControlName="keyDecisionMaker"
+            [placeholder]="'entities.create.keyDecisionMakerPlaceholder' | translate"
+          />
+        </div>
+        <div class="form-field">
+          <label for="modal-kdm-position">{{ 'entities.create.position' | translate }}</label>
+          <input
+            id="modal-kdm-position"
+            type="text"
+            formControlName="keyDecisionMakerPosition"
+            [placeholder]="'entities.create.positionPlaceholder' | translate"
+          />
         </div>
       </div>
 
@@ -98,22 +114,9 @@
             }
           </div>
           <div class="form-field">
-            <label for="modal-points">{{ 'entities.list.columns.score' | translate }}</label>
-            <input id="modal-points" type="number" min="0" max="100" formControlName="points" [placeholder]="'common.placeholders.zeroToHundredEnDash' | translate" />
-            @if (form.controls.points.touched && form.controls.points.invalid) {
-              <p class="field-error">{{ 'common.validation.range0to100' | translate }}</p>
-            }
-          </div>
-        </div>
-        <div class="form-row">
-          <div class="form-field">
-            <label for="modal-classification">{{ 'entities.list.columns.classification' | translate }}</label>
-            <input
-              id="modal-classification"
-              type="text"
-              [value]="classificationPreview() === '—' ? ('common.emDash' | translate) : (classificationLabel(classificationPreview()) | translate)"
-              disabled
-            />
+            <label for="modal-points">{{ 'entities.create.points' | translate }}</label>
+            <input id="modal-points" type="text" [value]="pointsDisplay()" disabled />
+            <p class="hint">{{ 'entities.create.pointsHint' | translate }}</p>
           </div>
         </div>
       } @else if (selectedType() === 'END_USER') {
@@ -156,20 +159,9 @@
             }
           </div>
           <div class="form-field">
-            <label for="modal-points">{{ 'entities.list.columns.score' | translate }}</label>
-            <input id="modal-points" type="number" min="0" max="100" formControlName="points" [placeholder]="'common.placeholders.zeroToHundredEnDash' | translate" />
-            @if (form.controls.points.touched && form.controls.points.invalid) {
-              <p class="field-error">{{ 'common.validation.range0to100' | translate }}</p>
-            }
-          </div>
-          <div class="form-field">
-            <label for="modal-classification">{{ 'entities.list.columns.classification' | translate }}</label>
-            <input
-              id="modal-classification"
-              type="text"
-              [value]="classificationPreview() === '—' ? ('common.emDash' | translate) : (classificationLabel(classificationPreview()) | translate)"
-              disabled
-            />
+            <label for="modal-points">{{ 'entities.create.points' | translate }}</label>
+            <input id="modal-points" type="text" [value]="pointsDisplay()" disabled />
+            <p class="hint">{{ 'entities.create.pointsHint' | translate }}</p>
           </div>
         </div>
       } @else {
@@ -232,22 +224,9 @@
             }
           </div>
           <div class="form-field">
-            <label for="modal-points">{{ 'entities.list.columns.score' | translate }}</label>
-            <input id="modal-points" type="number" min="0" max="100" formControlName="points" [placeholder]="'common.placeholders.zeroToHundredEnDash' | translate" />
-            @if (form.controls.points.touched && form.controls.points.invalid) {
-              <p class="field-error">{{ 'common.validation.range0to100' | translate }}</p>
-            }
-          </div>
-        </div>
-        <div class="form-row">
-          <div class="form-field">
-            <label for="modal-classification">{{ 'entities.list.columns.classification' | translate }}</label>
-            <input
-              id="modal-classification"
-              type="text"
-              [value]="classificationPreview() === '—' ? ('common.emDash' | translate) : (classificationLabel(classificationPreview()) | translate)"
-              disabled
-            />
+            <label for="modal-points">{{ 'entities.create.points' | translate }}</label>
+            <input id="modal-points" type="text" [value]="pointsDisplay()" disabled />
+            <p class="hint">{{ 'entities.create.pointsHint' | translate }}</p>
           </div>
         </div>
       }

@@ -6,8 +6,8 @@
   [title]="eventTitle()"
   [titleLink]="titleLink()"
   [subtitle]="detailSubtitle()"
-  [subtitleMeta]="subtitleMeta()"
   [icon]="typeIcon(c.type)"
+  [iconTone]="c.type"
   [size]="modalSize()"
   (closed)="close()"
 >
@@ -45,50 +45,34 @@
       }
     </div>
 
-    @if (!isSimplifiedMeeting) {
+    @if (wrapUp) {
       <section class="detail-section">
         <div class="detail-section__header">
           <h4 class="detail-section__title">
             <i class="pi pi-flag" aria-hidden="true"></i>
             {{ 'common.status' | translate }}
           </h4>
-          @if (wrapUp && canCopyMeeting) {
+          @if (canCopyMeeting) {
             <button type="button" class="btn btn-secondary" (click)="requestCopyMeeting()">
               <i class="pi pi-copy" aria-hidden="true"></i>
               {{ 'communications.detail.copyMeeting' | translate }}
             </button>
           }
         </div>
-        @if (wrapUp || canUpdateStatus) {
-          <select
-            [class]="'status-select status-' + (wrapUp ? meetingStatusDraft : c.status).toLowerCase()"
-            [ngModel]="wrapUp ? meetingStatusDraft : c.status"
-            (ngModelChange)="onStatusChange($event)"
-            [ngModelOptions]="{ standalone: true }"
-          >
-            @for (s of statuses; track s) {
-              <option [value]="s">{{ statusLabel(s) | translate }}</option>
-            }
-          </select>
-        } @else {
-          <span class="status-badge" [class]="'status-' + c.status.toLowerCase()">{{
-            statusLabel(c.status) | translate
-          }}</span>
-        }
+        <select
+          [class]="'status-select status-' + meetingStatusDraft.toLowerCase()"
+          [ngModel]="meetingStatusDraft"
+          (ngModelChange)="onStatusChange($event)"
+          [ngModelOptions]="{ standalone: true }"
+        >
+          @for (s of statuses; track s) {
+            <option [value]="s">{{ statusLabel(s) | translate }}</option>
+          }
+        </select>
       </section>
     }
 
     @if (c.type === 'MEETING') {
-      @if (c.location && !simplifiedMeeting) {
-        <section class="detail-section">
-          <h4 class="detail-section__title">
-            <i class="pi pi-map-marker" aria-hidden="true"></i>
-            {{ 'communications.form.location' | translate }}
-          </h4>
-          <p class="detail-value">{{ c.location }}</p>
-        </section>
-      }
-
       <app-meeting-minutes-panel
         [communication]="c"
         [draftMode]="wrapUp"
@@ -252,94 +236,14 @@
       }
     }
 
-    @if (c.type === 'MESSAGE' && c.notes) {
+    @if (c.notes) {
       <section class="detail-section">
         <h4 class="detail-section__title">
-          <i class="pi pi-comment" aria-hidden="true"></i>
+          <i [class]="'pi ' + (c.type === 'CALL' ? 'pi-phone' : 'pi-comment')" aria-hidden="true"></i>
           {{ 'communications.form.message' | translate }}
         </h4>
-        <div class="detail-notes">
-          <i class="pi pi-align-left" aria-hidden="true"></i>
-          <p>{{ c.notes }}</p>
-        </div>
+        <div class="detail-prose rich-text-content" [innerHTML]="notesHtml()"></div>
       </section>
-    } @else if (c.notes) {
-      <div class="detail-notes">
-        <i class="pi pi-align-left" aria-hidden="true"></i>
-        <p>{{ c.notes }}</p>
-      </div>
-    }
-
-    @if (!simplifiedMeeting) {
-      <section class="detail-section">
-        <h4 class="detail-section__title">
-          <i class="pi pi-users" aria-hidden="true"></i>
-          {{ 'communications.detail.elmAttendees' | translate }}
-          <span class="detail-count">{{ c.participants.length }}</span>
-        </h4>
-        @if (c.participants.length > 0) {
-          <div class="attendee-cards">
-            @for (p of c.participants; track p.id) {
-              <div class="attendee-card">
-                <span class="avatar" [style.background]="memberAvatar(p.id).bg" [style.color]="memberAvatar(p.id).color">
-                  {{ getInitials(p.name) }}
-                </span>
-                <div class="attendee-card__body">
-                  <div class="attendee-card__head">
-                    <span class="attendee-card__name">{{ p.name }}</span>
-                    <span class="badge">{{ roleLabel(p.role) | translate }}</span>
-                  </div>
-                  @if (p.email) {
-                    <span class="entity-meta"><i class="pi pi-envelope" aria-hidden="true"></i>{{ p.email }}</span>
-                  }
-                </div>
-              </div>
-            }
-          </div>
-        } @else {
-          <p class="detail-hint">{{ 'communications.detail.noElmAttendees' | translate }}</p>
-        }
-      </section>
-    }
-
-    @if (!simplifiedMeeting) {
-    @let entityAttendees = c.entityAttendees ?? [];
-    <section class="detail-section">
-      <h4 class="detail-section__title">
-        <i class="pi pi-briefcase" aria-hidden="true"></i>
-        {{ 'communications.detail.entityAttendees' | translate }}
-        <span class="detail-count">{{ entityAttendees.length }}</span>
-      </h4>
-      @if (entityAttendees.length > 0) {
-        <div class="attendee-cards">
-          @for (a of entityAttendees; track a.id) {
-            <div class="attendee-card attendee-card--entity">
-              <span class="avatar" [style.background]="memberAvatar(a.id).bg" [style.color]="memberAvatar(a.id).color">
-                {{ getInitials(a.name) }}
-              </span>
-              <div class="attendee-card__body">
-                <div class="attendee-card__head">
-                  <span class="attendee-card__name">{{ a.name }}</span>
-                  @if (a.position) {
-                    <span class="badge badge--entity">{{ a.position }}</span>
-                  }
-                </div>
-                <div class="attendee-card__meta">
-                  @if (a.email) {
-                    <span class="entity-meta"><i class="pi pi-envelope" aria-hidden="true"></i>{{ a.email }}</span>
-                  }
-                  @if (a.phone) {
-                    <span class="entity-meta"><i class="pi pi-phone" aria-hidden="true"></i><span dir="ltr">{{ a.phone }}</span></span>
-                  }
-                </div>
-              </div>
-            </div>
-          }
-        </div>
-      } @else {
-        <p class="detail-hint">{{ 'communications.detail.noEntityAttendees' | translate }}</p>
-      }
-    </section>
     }
 
     @if (c.type === 'MEETING' && auth.isAdmin()) {
@@ -363,9 +267,6 @@
                   <span class="attendee-card__name">{{ coordinator.name }}</span>
                   <span class="badge">{{ 'communications.form.coordinator' | translate }}</span>
                 </div>
-                @if (coordinator.email) {
-                  <span class="entity-meta"><i class="pi pi-envelope" aria-hidden="true"></i>{{ coordinator.email }}</span>
-                }
               </div>
             </div>
           </div>

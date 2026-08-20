@@ -46,7 +46,7 @@ const PERMISSION_MATRIX: Record<Role, RolePermissions> = {
   CEO: {
     dashboard: { view: true },
     businessEntities: { view: true },
-    entityGroups: { view: true },
+    entityGroups: {},
     communications: { view: true },
     tasks: {},
     classificationSettings: {},

@@ -522,7 +522,15 @@ th {
 // Shared read-only rendering for text saved via <app-rich-text-editor> (bold,
 // bullet lists, and named brand colors). Keep in sync with the color set in
 // core/utils/narrative-rich-text.util.ts and the editor's own toolbar swatches.
-.rich-text-content {
+// Typography matches the customer-profile narrative cards.
+.rich-text-content,
+.bd-narrative__body {
+  color: var(--color-text-muted);
+  font-size: var(--text-sm);
+  line-height: 1.7;
+  letter-spacing: 0.01em;
+  word-break: break-word;
+
   p {
     margin: 0 0 0.55rem;
 
@@ -544,6 +552,10 @@ th {
   li {
     margin: 0.15rem 0;
     padding-inline-start: 0.15rem;
+
+    &::marker {
+      color: var(--color-primary);
+    }
   }
 
   strong {
@@ -555,7 +567,7 @@ th {
   .rt-c-cyan,
   .rt-c-blue *,
   .rt-c-cyan * {
-    color: #00b8ff;
+    color: #00b8ff !important;
   }
 
   .rt-c-navy,
@@ -568,32 +580,32 @@ th {
 
   .rt-c-navy,
   .rt-c-navy * {
-    color: #041043;
+    color: #041043 !important;
   }
 
   .rt-c-purple,
   .rt-c-purple * {
-    color: #642a91;
+    color: #642a91 !important;
   }
 
   .rt-c-green,
   .rt-c-green * {
-    color: #459606;
+    color: #459606 !important;
   }
 
   .rt-c-orange,
   .rt-c-orange * {
-    color: #f8914f;
+    color: #f8914f !important;
   }
 
   .rt-c-danger,
   .rt-c-danger * {
-    color: #a32011;
+    color: #a32011 !important;
   }
 
   .rt-c-muted,
   .rt-c-muted * {
-    color: #3c4b75;
+    color: #3c4b75 !important;
   }
 
   [style*='color'] strong,

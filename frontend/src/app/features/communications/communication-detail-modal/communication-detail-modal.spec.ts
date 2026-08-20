@@ -114,7 +114,7 @@ describe('CommunicationDetailModal wrap-up', () => {
   });
 });
 
-describe('CommunicationDetailModal dashboard upcoming', () => {
+describe('CommunicationDetailModal view', () => {
   let fixture: ComponentFixture<CommunicationDetailModal>;
 
   beforeEach(async () => {
@@ -122,6 +122,51 @@ describe('CommunicationDetailModal dashboard upcoming', () => {
       imports: [CommunicationDetailModal, TranslateModule.forRoot()],
       providers: [provideHttpClient(), provideHttpClientTesting(), provideRouter([])],
     }).compileComponents();
+  });
+
+  it('hides attendees, status editor, and contact details from the view', () => {
+    fixture = TestBed.createComponent(CommunicationDetailModal);
+    fixture.componentInstance.communication = {
+      ...MEETING,
+      type: 'CALL',
+      contactEmail: 'nawal@harbor.com',
+      contactPhone: '+966 50 000 0000',
+      participants: [{ id: 'user-1', name: 'Basem', email: 'basem@elm.sa', role: 'MEMBER' }],
+      entityAttendees: [{ id: 'att-1', name: 'Mona', email: 'mona@harbor.com', phone: '+966 55 111 1111', businessEntityId: 'entity-1' }],
+    };
+    fixture.componentInstance.canUpdateStatus = true;
+    vi.spyOn(TestBed.inject(MeetingMessagesService), 'getMinute').mockReturnValue(of(null));
+    vi.spyOn(TestBed.inject(TasksService), 'list').mockReturnValue(of([]));
+    fixture.detectChanges();
+
+    const text = fixture.nativeElement.textContent as string;
+    expect(text).not.toContain('communications.detail.elmAttendees');
+    expect(text).not.toContain('communications.detail.entityAttendees');
+    expect(text).not.toContain('basem@elm.sa');
+    expect(text).not.toContain('nawal@harbor.com');
+    expect(text).not.toContain('mona@harbor.com');
+    expect(text).not.toContain('+966 50 000 0000');
+    expect(text).not.toContain('+966 55 111 1111');
+    expect(fixture.nativeElement.querySelector('.status-select')).toBeNull();
+  });
+
+  it('renders call and message notes as narrative prose instead of a gray field', () => {
+    fixture = TestBed.createComponent(CommunicationDetailModal);
+    fixture.componentInstance.communication = {
+      ...MEETING,
+      type: 'MESSAGE',
+      notes: 'Send updated shipment schedule.\nFollow up with logistics.',
+    };
+    vi.spyOn(TestBed.inject(MeetingMessagesService), 'getMinute').mockReturnValue(of(null));
+    vi.spyOn(TestBed.inject(TasksService), 'list').mockReturnValue(of([]));
+    fixture.detectChanges();
+
+    const prose = fixture.nativeElement.querySelector('.detail-prose.rich-text-content') as HTMLElement | null;
+    expect(prose).not.toBeNull();
+    expect(prose?.querySelectorAll('p').length).toBe(2);
+    expect(prose?.textContent).toContain('Send updated shipment schedule.');
+    expect(fixture.nativeElement.querySelector('.detail-notes')).toBeNull();
+    expect(fixture.nativeElement.querySelector('.pi-align-left')).toBeNull();
   });
 
   it('hides business partner attendees and labels minutes as the agenda', () => {
@@ -139,6 +184,23 @@ describe('CommunicationDetailModal dashboard upcoming', () => {
     expect(text).toContain('communications.form.meetingAgenda');
     expect(text).not.toContain('communications.minutes.title');
     expect(text).not.toContain('communications.detail.entityAttendees');
+  });
+
+  it('does not show location or meeting link on the view popup', () => {
+    fixture = TestBed.createComponent(CommunicationDetailModal);
+    fixture.componentInstance.communication = {
+      ...MEETING,
+      location: 'elm',
+      meetingLink: 'https://meet.example.com/blue-horizon',
+    };
+    vi.spyOn(TestBed.inject(MeetingMessagesService), 'getMinute').mockReturnValue(of(null));
+    vi.spyOn(TestBed.inject(TasksService), 'list').mockReturnValue(of([]));
+    fixture.detectChanges();
+
+    const text = fixture.nativeElement.textContent as string;
+    expect(text).not.toContain('communications.form.location');
+    expect(text).not.toContain('communications.form.meetingLink');
+    expect(text).not.toContain('https://meet.example.com/blue-horizon');
   });
 });
 

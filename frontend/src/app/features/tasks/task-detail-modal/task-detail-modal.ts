@@ -14,11 +14,9 @@ import { AuthService } from '../../../core/services/auth.service';
 import { CommunicationsService } from '../../../core/services/communications.service';
 import { LocaleService } from '../../../core/services/locale.service';
 import { TasksService } from '../../../core/services/tasks.service';
-import { MEMBER_AVATAR_COLORS, type BrandSwatch } from '../../../core/utils/brand-colors.util';
 import {
   Modal,
   ModalFooter,
-  ModalSubtitleMetaItem,
 } from '../../../shared/components/modal/modal';
 import { MeetingMinutesPanel } from '../../communications/meeting-minutes-panel/meeting-minutes-panel';
 
@@ -35,7 +33,6 @@ export class TaskDetailModal implements OnChanges {
   @Output() statusChange = new EventEmitter<TaskStatus>();
   @Output() meetingRequested = new EventEmitter<string>();
   @Output() saved = new EventEmitter<Task>();
-  @Output() actionCreated = new EventEmitter<Task>();
 
   readonly auth = inject(AuthService);
   readonly locale = inject(LocaleService);
@@ -47,21 +44,12 @@ export class TaskDetailModal implements OnChanges {
 
   readonly meeting = signal<Communication | null>(null);
   readonly followUpTask = signal<Task | null>(null);
-  readonly actionTasks = signal<Task[]>([]);
   readonly selectedAction = signal<Task | null>(null);
   readonly loadingMeeting = signal(false);
   readonly meetingError = signal<string | null>(null);
-  readonly showActionComposer = signal(false);
-  readonly creatingAction = signal(false);
   readonly showActionComplete = signal(false);
   readonly completingAction = signal(false);
 
-  actionTitle = '';
-  actionDescription = '';
-  actionAssigneeId = '';
-  actionDueDate = '';
-  actionComposerError: string | null = null;
-  actionStatusError: string | null = null;
   actionCompleteError: string | null = null;
   actionResolution = '';
   actionProofFiles: File[] = [];
@@ -105,71 +93,6 @@ export class TaskDetailModal implements OnChanges {
     return this.followUpTask();
   }
 
-  canAddAction(): boolean {
-    const meeting = this.meeting();
-    if (!meeting || meeting.type !== 'MEETING') return false;
-    if (this.auth.isAdmin() || this.auth.isCeoOffice()) return true;
-    const userId = this.auth.currentUser()?.id;
-    return !!userId && meeting.participants.some((p) => p.id === userId);
-  }
-
-  elmAttendeeOptions() {
-    return this.meeting()?.participants ?? [];
-  }
-
-  openActionComposer(): void {
-    this.resetActionComposer();
-    this.showActionComposer.set(true);
-  }
-
-  cancelActionComposer(): void {
-    this.showActionComposer.set(false);
-    this.resetActionComposer();
-  }
-
-  addAction(): void {
-    const meeting = this.meeting();
-    const communicationId = meeting?.id ?? this.task.communicationId ?? this.task.communication?.id;
-    const title = this.actionTitle.trim();
-    const assignee = this.elmAttendeeOptions().find((p) => p.id === this.actionAssigneeId);
-    if (!title) {
-      this.actionComposerError = 'tasks.form.titleRequired';
-      return;
-    }
-    if (!communicationId || !assignee) {
-      this.actionComposerError = 'tasks.form.elmAttendeeRequired';
-      return;
-    }
-
-    this.creatingAction.set(true);
-    this.actionComposerError = null;
-    const dueDate = this.actionDueDate ? new Date(`${this.actionDueDate}T00:00:00`).toISOString() : null;
-    this.tasksService
-      .create({
-        type: 'MEETING_ACTION',
-        actionType: 'OTHER',
-        title,
-        description: this.actionDescription.trim() || null,
-        dueDate,
-        assigneeId: assignee.id,
-        businessEntityId: this.task.businessEntityId ?? meeting?.businessEntityId ?? null,
-        communicationId,
-      })
-      .subscribe({
-        next: (created) => {
-          this.actionTasks.update((list) => [created, ...list]);
-          this.creatingAction.set(false);
-          this.showActionComposer.set(false);
-          this.resetActionComposer();
-          this.actionCreated.emit(created);
-        },
-        error: () => {
-          this.actionComposerError = 'errors.tasks.actionCreateFailed';
-          this.creatingAction.set(false);
-        },
-      });
-  }
-
   statusKey(status: TaskStatus): string {
     return `presentation.taskStatus.${status}`;
   }
@@ -201,36 +124,14 @@ export class TaskDetailModal implements OnChanges {
     return this.task.title;
   }
 
-  subtitleMeta(): ModalSubtitleMetaItem[] | null {
-    const items: ModalSubtitleMetaItem[] = [];
-    if (this.task.assignee?.email) {
-      items.push({
-        icon: 'pi-envelope',
-        text: this.task.assignee.email,
-        href: `mailto:${this.task.assignee.email}`,
-      });
-    }
-    if (this.task.createdBy?.name) {
-      items.push({
-        icon: 'pi-user',
-        text: this.task.createdBy.name,
-        titleKey: 'tasks.detail.createdBy',
-      });
-    }
-    return items.length > 0 ? items : null;
-  }
-
-  getInitials(name: string): string {
-    const parts = name.trim().split(/\s+/).filter(Boolean);
-    if (parts.length === 0) return '?';
-    if (parts.length === 1) return parts[0][0].toUpperCase();
-    return (parts[0][0] + parts[1][0]).toUpperCase();
-  }
-
-  memberAvatar(userId: string): BrandSwatch {
-    let hash = 0;
-    for (let i = 0; i < userId.length; i++) hash = (hash * 31 + userId.charCodeAt(i)) | 0;
-    return MEMBER_AVATAR_COLORS[Math.abs(hash) % MEMBER_AVATAR_COLORS.length];
+  meetingLinkLabel(): string {
+    const communication = this.meeting() ?? this.task.communication;
+    return (
+      communication?.businessEntity?.name ||
+      communication?.organization ||
+      this.task.businessEntity?.name ||
+      ''
+    );
   }
 
   isOverdue(task: Task = this.workspaceFollowUp() ?? this.task): boolean {
@@ -256,33 +157,9 @@ export class TaskDetailModal implements OnChanges {
     );
   }
 
-  openMeetingAction(action: Task): void {
-    this.showActionComposer.set(false);
-    this.resetActionComplete();
-    this.actionStatusError = null;
-    this.selectedAction.set(action);
-  }
-
   backToMeeting(): void {
     this.selectedAction.set(null);
     this.resetActionComplete();
-    this.actionStatusError = null;
-  }
-
-  actionStatusModel(action: Task): TaskStatus {
-    return this.showActionComplete() ? 'DONE' : action.status;
-  }
-
-  onActionStatusChange(status: TaskStatus): void {
-    const action = this.selectedAction();
-    if (!action) return;
-    if (status === 'DONE') {
-      this.showActionComplete.set(true);
-      this.actionCompleteError = null;
-      return;
-    }
-    this.showActionComplete.set(false);
-    this.updateSelectedActionStatus(status);
   }
 
   onActionProofSelected(event: Event): void {
@@ -420,35 +297,9 @@ export class TaskDetailModal implements OnChanges {
       },
       error: () => this.followUpTask.set(this.isMeetingFollowUp() ? this.task : null),
     });
-
-    this.tasksService.list({ communicationId: id, type: 'MEETING_ACTION' }).subscribe({
-      next: (tasks) => {
-        this.actionTasks.set(tasks.filter((t) => t.type === 'MEETING_ACTION' && !t.meetingTiming));
-        if (this.isLinkedMeetingAction()) {
-          this.selectedAction.set(tasks.find((t) => t.id === this.task.id) ?? this.task);
-        }
-      },
-      error: () => this.actionTasks.set([]),
-    });
-  }
-
-  private updateSelectedActionStatus(status: TaskStatus): void {
-    const action = this.selectedAction();
-    if (!action) return;
-    this.actionStatusError = null;
-    this.tasksService.updateStatus(action.id, status).subscribe({
-      next: (updated) => {
-        this.replaceAction(updated);
-        this.saved.emit(updated);
-      },
-      error: () => {
-        this.actionStatusError = 'errors.tasks.statusFailed';
-      },
-    });
   }
 
   private replaceAction(updated: Task): void {
-    this.actionTasks.update((list) => list.map((t) => (t.id === updated.id ? updated : t)));
     if (this.selectedAction()?.id === updated.id) this.selectedAction.set(updated);
   }
 
@@ -463,22 +314,9 @@ export class TaskDetailModal implements OnChanges {
   private resetFollowUpState(): void {
     this.meeting.set(null);
     this.followUpTask.set(null);
-    this.actionTasks.set([]);
     this.selectedAction.set(this.isLinkedMeetingAction() ? this.task : null);
     this.loadingMeeting.set(false);
     this.meetingError.set(null);
-    this.showActionComposer.set(false);
-    this.creatingAction.set(false);
-    this.actionStatusError = null;
     this.resetActionComplete();
-    this.resetActionComposer();
-  }
-
-  private resetActionComposer(): void {
-    this.actionTitle = '';
-    this.actionDescription = '';
-    this.actionAssigneeId = this.elmAttendeeOptions()[0]?.id ?? '';
-    this.actionDueDate = '';
-    this.actionComposerError = null;
   }
 }

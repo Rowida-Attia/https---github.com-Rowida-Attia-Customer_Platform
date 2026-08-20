@@ -1,7 +1,7 @@
 <div class="page">
   <div class="page-header">
     <h1>{{ 'communications.list.title' | translate }}</h1>
-    @if (permissions.canCreateMeeting()) {
+    @if (auth.isAdmin()) {
       <div class="header-actions">
         <button type="button" class="btn" (click)="openCreate()">
           <i class="pi pi-plus" aria-hidden="true"></i>
@@ -137,29 +137,57 @@
         <div class="nav-buttons">
           <button
             type="button"
-            class="btn btn-secondary"
+            class="calendar-nav__arrow"
             (click)="prevMonth()"
             [attr.aria-label]="'communications.list.previousMonth' | translate"
           >
-            ‹
+            <i class="pi pi-chevron-left" aria-hidden="true"></i>
           </button>
+          <h2 class="calendar-nav__month">{{ monthLabel() }}</h2>
           <button
             type="button"
-            class="btn btn-secondary"
-            (click)="goToday()"
-            [attr.aria-label]="'communications.list.goToMonth' | translate: { month: monthLabel() }"
-          >
-            {{ monthLabel() }}
-          </button>
-          <button
-            type="button"
-            class="btn btn-secondary"
+            class="calendar-nav__arrow"
             (click)="nextMonth()"
             [attr.aria-label]="'communications.list.nextMonth' | translate"
           >
-            ›
+            <i class="pi pi-chevron-right" aria-hidden="true"></i>
+          </button>
+          <button
+            type="button"
+            class="calendar-nav__today"
+            (click)="goToday()"
+            [disabled]="isCurrentMonth()"
+            [attr.aria-label]="'communications.list.goToday' | translate"
+          >
+            {{ 'common.today' | translate }}
           </button>
         </div>
+        <ul class="calendar-legend" [attr.aria-label]="'communications.list.legendAria' | translate">
+          <li class="calendar-legend__label">{{ 'communications.list.legend' | translate }}</li>
+          @for (t of types; track t) {
+            <li class="calendar-legend__item">
+              <span
+                class="calendar-legend__swatch"
+                [class.type-meeting]="t === 'MEETING'"
+                [class.type-call]="t === 'CALL'"
+                [class.type-message]="t === 'MESSAGE'"
+                aria-hidden="true"
+              >
+                <i [class]="'pi ' + typeIcon(t)"></i>
+              </span>
+              {{ typeLabel(t) | translate }}
+            </li>
+          }
+          <li class="calendar-legend__divider" aria-hidden="true"></li>
+          <li class="calendar-legend__item">
+            <span class="calendar-legend__swatch type-meeting status-completed" aria-hidden="true"></span>
+            {{ 'presentation.communicationStatus.COMPLETED' | translate }}
+          </li>
+          <li class="calendar-legend__item calendar-legend__item--cancelled">
+            <span class="calendar-legend__swatch type-meeting status-cancelled" aria-hidden="true"></span>
+            {{ 'presentation.communicationStatus.CANCELLED' | translate }}
+          </li>
+        </ul>
       </div>
 
       <div class="calendar-grid">
@@ -167,10 +195,19 @@
           <div class="calendar-weekday">{{ label | translate }}</div>
         }
         @for (day of calendarDays(); track day.date.getTime()) {
-          <div class="calendar-cell" [class.out-of-month]="!day.inCurrentMonth" [class.is-today]="day.isToday">
+          <div
+            class="calendar-cell"
+            [class.out-of-month]="!day.inCurrentMonth"
+            [class.is-today]="day.isToday"
+          >
             <div class="calendar-cell-header">
-              <span class="day-number">{{ day.date.getDate() }}</span>
-              @if (permissions.canCreateMeeting()) {
+              <span class="day-number-wrap">
+                <span class="day-number">{{ day.date.getDate() }}</span>
+                @if (day.communications.length > 1) {
+                  <span class="day-count">{{ day.communications.length }}</span>
+                }
+              </span>
+              @if (auth.isAdmin()) {
                 <button
                   type="button"
                   class="day-add-btn"
@@ -185,12 +222,15 @@
                 </button>
               }
             </div>
-            @if (day.communications.length > 0) {
+            @if (day.visibleCommunications.length > 0) {
               <div class="calendar-events">
-                @for (c of day.communications; track c.id) {
+                @for (c of day.visibleCommunications; track c.id) {
                   <button
                     type="button"
                     class="calendar-event"
+                    [class.type-meeting]="c.type === 'MEETING'"
+                    [class.type-call]="c.type === 'CALL'"
+                    [class.type-message]="c.type === 'MESSAGE'"
                     [class.status-completed]="c.status === 'COMPLETED'"
                     [class.status-cancelled]="c.status === 'CANCELLED'"
                     (click)="selectCommunication(c)"
@@ -200,6 +240,23 @@
                     }}</span>
                     <i [class]="'pi ' + typeIcon(c.type)" aria-hidden="true"></i>
                     <span class="calendar-event__title">{{ eventTitle(c) | translate }}</span>
+                  </button>
+                }
+                @if (day.hiddenCount > 0) {
+                  <button
+                    type="button"
+                    class="calendar-more"
+                    (click)="expandDay(day)"
+                    [attr.aria-label]="
+                      'communications.list.moreEventsAria'
+                        | translate
+                          : {
+                              count: day.hiddenCount,
+                              date: (day.date | date: 'mediumDate' : undefined : locale.dateLocale()),
+                            }
+                    "
+                  >
+                    {{ 'communications.list.moreEvents' | translate: { count: day.hiddenCount } }}
                   </button>
                 }
               </div>
@@ -213,7 +270,7 @@
           <span class="empty-panel__icon"><i class="pi pi-calendar" aria-hidden="true"></i></span>
           <p class="empty-panel__title">{{ 'communications.list.emptyTitle' | translate }}</p>
           <p class="empty-panel__hint">{{ 'communications.list.emptyHintCalendar' | translate }}</p>
-          @if (permissions.canCreateMeeting()) {
+          @if (auth.isAdmin()) {
             <button type="button" class="btn" (click)="openCreate()">
               <i class="pi pi-plus" aria-hidden="true"></i>
               {{ 'communications.list.scheduleCta' | translate }}
@@ -246,7 +303,7 @@
               ) | translate
             }}
           </p>
-          @if (permissions.canCreateMeeting() && communications().length === 0) {
+          @if (auth.isAdmin() && communications().length === 0) {
             <button type="button" class="btn" (click)="openCreate()">
               <i class="pi pi-plus" aria-hidden="true"></i>
               {{ 'communications.list.scheduleCta' | translate }}

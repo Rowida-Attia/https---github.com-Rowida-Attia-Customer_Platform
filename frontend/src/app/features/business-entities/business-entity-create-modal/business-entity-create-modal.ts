@@ -3,20 +3,25 @@ import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { TranslateModule } from '@ngx-translate/core';
+import { Observable, of } from 'rxjs';
+import { catchError, map, switchMap } from 'rxjs/operators';
 import { BusinessEntitiesService } from '../../../core/services/business-entities.service';
+import { ScoringCriteriaService } from '../../../core/services/scoring-criteria.service';
 import { UsersService } from '../../../core/services/users.service';
 import {
   BusinessEntity,
   BusinessEntityType,
-  calculateClassification,
+  computeWeightedPoints,
 } from '../../../core/models/business-entity.model';
+import { ScoringCriterion } from '../../../core/models/scoring-criterion.model';
 import { User } from '../../../core/models/user.model';
 import { Modal, ModalFooter } from '../../../shared/components/modal/modal';
-import { classificationLabel, typeLabel } from '../entity-presentation.util';
+import { TypePicker } from '../../../shared/components/type-picker/type-picker';
+import { UserPicker } from '../../../shared/components/user-picker/user-picker';
 
 @Component({
   selector: 'app-business-entity-create-modal',
-  imports: [ReactiveFormsModule, Modal, ModalFooter, TranslateModule],
+  imports: [ReactiveFormsModule, Modal, ModalFooter, TranslateModule, UserPicker, TypePicker],
   templateUrl: './business-entity-create-modal.html',
   styleUrl: './business-entity-create-modal.scss',
 })
@@ -27,23 +32,25 @@ export class BusinessEntityCreateModal implements OnInit {
   private readonly fb = inject(FormBuilder);
   private readonly destroyRef = inject(DestroyRef);
   private readonly entitiesService = inject(BusinessEntitiesService);
+  private readonly scoringCriteriaService = inject(ScoringCriteriaService);
   private readonly usersService = inject(UsersService);
 
   readonly saving = signal(false);
   readonly errorMessage = signal<string | null>(null);
-  readonly types: BusinessEntityType[] = ['END_USER', 'CLIENT', 'PARTNER'];
   readonly elmAttendees = signal<User[]>([]);
+  readonly scoringCriteria = signal<ScoringCriterion[]>([]);
 
   readonly form = this.fb.group({
     name: ['', [Validators.required]],
     type: ['CLIENT' as BusinessEntityType, [Validators.required]],
     accountOwnerId: [''],
+    keyDecisionMaker: [''],
+    keyDecisionMakerPosition: [''],
     totalRevenue: [null as number | null, [Validators.min(0)]],
     successfulOpportunityRate: [null as number | null, [Validators.min(0), Validators.max(100)]],
     partnershipDurationMonths: [null as number | null, [Validators.min(0)]],
     strategicAlignment: [null as number | null, [Validators.min(0), Validators.max(10)]],
     customerBudgetSize: [null as number | null, [Validators.min(0)]],
-    points: [null as number | null, [Validators.min(0), Validators.max(100)]],
     numberOfProductsInvolved: [null as number | null, [Validators.min(0)]],
     growthOpportunities: [null as number | null, [Validators.min(0)]],
     annualRenewalRate: [null as number | null, [Validators.min(0), Validators.max(100)]],
@@ -56,13 +63,16 @@ export class BusinessEntityCreateModal implements OnInit {
     initialValue: this.form.controls.type.value,
   });
 
-  private readonly pointsValue = toSignal(this.form.controls.points.valueChanges, {
-    initialValue: this.form.controls.points.value,
+  private readonly formValue = toSignal(this.form.valueChanges, {
+    initialValue: this.form.getRawValue(),
   });
 
-  readonly classificationPreview = computed(
-    () => calculateClassification(this.pointsValue()) ?? '—',
-  );
+  readonly pointsPreview = computed(() => computeWeightedPoints(this.formValue(), this.scoringCriteria()));
+
+  readonly pointsDisplay = computed(() => {
+    const points = this.pointsPreview();
+    return points === null ? '—' : String(points);
+  });
 
   readonly performanceMetricsTitleKey = computed(() => {
     switch (this.selectedType()) {
@@ -80,6 +90,10 @@ export class BusinessEntityCreateModal implements OnInit {
       next: (users) => this.elmAttendees.set(users),
       error: () => this.errorMessage.set('errors.entities.elmAttendeesLoadFailed'),
     });
+    this.scoringCriteriaService.list().subscribe({
+      next: (res) => this.scoringCriteria.set(res.criteria),
+      error: () => this.scoringCriteria.set([]),
+    });
     this.form.controls.type.valueChanges.pipe(takeUntilDestroyed(this.destroyRef)).subscribe(() => {
       this.resetMetricFields();
     });
@@ -92,21 +106,12 @@ export class BusinessEntityCreateModal implements OnInit {
       partnershipDurationMonths: null,
       strategicAlignment: null,
       customerBudgetSize: null,
-      points: null,
       numberOfProductsInvolved: null,
       growthOpportunities: null,
       annualRenewalRate: null,
       paymentCommitment: null,
       productPortfolio: null,
     });
-  }
-
-  typeLabel(type: BusinessEntityType): string {
-    return typeLabel(type);
-  }
-
-  classificationLabel(classification: string): string {
-    return classificationLabel(classification);
   }
 
   save(): void {
@@ -130,7 +135,6 @@ export class BusinessEntityCreateModal implements OnInit {
       partnershipDurationMonths: null as number | null,
       strategicAlignment: null as number | null,
       customerBudgetSize: null as number | null,
-      points: raw.points,
       numberOfProductsInvolved: null as number | null,
       growthOpportunities: null as number | null,
       annualRenewalRate: null as number | null,
@@ -163,6 +167,7 @@ export class BusinessEntityCreateModal implements OnInit {
 
     this.entitiesService
       .create(payload)
+      .pipe(switchMap((entity) => this.saveKeyDecisionMaker(entity)))
       .subscribe({
         next: (entity) => {
           this.saving.set(false);
@@ -173,6 +178,16 @@ export class BusinessEntityCreateModal implements OnInit {
           this.saving.set(false);
         },
       });
+  }
+
+  private saveKeyDecisionMaker(entity: BusinessEntity): Observable<BusinessEntity> {
+    const name = this.form.controls.keyDecisionMaker.value?.trim();
+    if (!name) return of(entity);
+    const position = this.form.controls.keyDecisionMakerPosition.value?.trim() || null;
+    return this.entitiesService.createAttendee(entity.id, { name, position }).pipe(
+      map(() => entity),
+      catchError(() => of(entity)),
+    );
   }
 
   close(): void {

@@ -51,11 +51,9 @@ export interface BusinessEntity {
   paymentCommitment?: number | null;
   productPortfolio?: number | null;
 
-  // Executive Briefing additions (accountOwnerId is a plain scalar column so it
-  // comes back on every GET; the resolved owner name lives on the briefing DTO,
-  // fetched separately, since the main entity include doesn't join it).
   logoUrl?: string | null;
   accountOwnerId?: string | null;
+  accountOwner?: { id: string; name: string } | null;
 }
 
 export interface BusinessEntityEditPayload {
@@ -112,6 +110,49 @@ export function calculateClassification(
     if (points >= tier.minScore!) return tier.name;
   }
   return 'Tier 3';
+}
+
+const WEIGHT_TOTAL_EPSILON = 0.001;
+const WEIGHTABLE_METRIC_KEYS = [
+  'totalRevenue',
+  'successfulOpportunityRate',
+  'partnershipDurationMonths',
+  'strategicAlignment',
+  'customerBudgetSize',
+] as const;
+
+export type WeightableMetricKey = (typeof WEIGHTABLE_METRIC_KEYS)[number];
+
+export interface WeightedPointsCriterion {
+  key: string;
+  weight: number;
+  maxValue: number;
+  isActive?: boolean;
+}
+
+/**
+ * Mirrors backend computeWeightedPoints: once active criteria weights sum to
+ * 100, Points is derived from the weighted metrics. Returns null otherwise.
+ */
+export function computeWeightedPoints(
+  entity: Partial<Record<WeightableMetricKey, number | null | undefined>>,
+  criteria: WeightedPointsCriterion[],
+): number | null {
+  const active = criteria.filter((c) => c.isActive !== false);
+  if (active.length === 0) return null;
+
+  const weightTotal = active.reduce((sum, c) => sum + c.weight, 0);
+  if (Math.abs(weightTotal - 100) > WEIGHT_TOTAL_EPSILON) return null;
+
+  let score = 0;
+  for (const criterion of active) {
+    if (!(WEIGHTABLE_METRIC_KEYS as readonly string[]).includes(criterion.key)) continue;
+    const raw = entity[criterion.key as WeightableMetricKey];
+    if (raw === null || raw === undefined || criterion.maxValue <= 0) continue;
+    const normalized = Math.max(0, Math.min(1, raw / criterion.maxValue));
+    score += normalized * 100 * (criterion.weight / 100);
+  }
+  return Math.round(score);
 }
 
 /** Human-readable hint for forms that show a live classification preview. */

@@ -36,11 +36,7 @@
       <div class="form-row">
         <div class="form-field">
           <label for="type">{{ 'entities.create.businessPartnerType' | translate }} <span class="required">*</span></label>
-          <select id="type" formControlName="type">
-            @for (t of types; track t) {
-              <option [value]="t">{{ typeLabel(t) | translate }}</option>
-            }
-          </select>
+          <app-type-picker id="type" formControlName="type" />
           @if (form.controls.type.touched && form.controls.type.invalid) {
             <p class="field-error">{{ 'entities.create.typeRequired' | translate }}</p>
           }

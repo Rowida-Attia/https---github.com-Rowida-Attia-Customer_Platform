@@ -4,7 +4,6 @@
   [title]="headerTitle()"
   [titleLink]="titleLink()"
   [subtitle]="headerSubtitle()"
-  [subtitleMeta]="subtitleMeta()"
   icon="pi-check-square"
   size="md"
   (closed)="close()"
@@ -15,9 +14,6 @@
         <i class="pi pi-flag" aria-hidden="true"></i>
         {{ typeKey(headerType()) | translate }}
       </span>
-      <span class="status-badge" [class]="'status-' + statusClass(headerStatus())">{{
-        statusKey(headerStatus()) | translate
-      }}</span>
       @if (!isMeetingWorkspace() && t.actionType) {
         <span class="meta-chip">
           <i class="pi pi-bolt" aria-hidden="true"></i>
@@ -31,14 +27,40 @@
         </span>
       }
       @if (hasLinkedMeeting()) {
-        <button type="button" class="meta-chip meta-chip--action" (click)="openMeeting()">
-          <i class="pi pi-external-link" aria-hidden="true"></i>
-          {{ 'tasks.detail.meetingLink' | translate }}
-        </button>
+        <a
+          class="meta-meeting-link"
+          href="#"
+          (click)="$event.preventDefault(); openMeeting()"
+        >
+          {{ meetingLinkLabel() || ('tasks.detail.meetingLink' | translate) }}
+        </a>
       }
-      @if (isOverdue()) {
-        <span class="status-badge status-overdue">{{ 'tasks.list.overdue' | translate }}</span>
-      }
+      <div class="detail-meta-status">
+        @if (selectedAction()) {
+          <span class="status-badge" [class]="'status-' + statusClass(headerStatus())">{{
+            statusKey(headerStatus()) | translate
+          }}</span>
+        } @else if (canUpdateStatus()) {
+          <select
+            [class]="'status-select status-select--header status-' + statusClass(headerStatus())"
+            [ngModel]="headerStatus()"
+            (ngModelChange)="onStatusChange($event)"
+            [ngModelOptions]="{ standalone: true }"
+            [attr.aria-label]="'common.status' | translate"
+          >
+            @for (s of statuses; track s) {
+              <option [value]="s">{{ statusKey(s) | translate }}</option>
+            }
+          </select>
+        } @else {
+          <span class="status-badge" [class]="'status-' + statusClass(headerStatus())">{{
+            statusKey(headerStatus()) | translate
+          }}</span>
+        }
+        @if (isOverdue()) {
+          <span class="status-badge status-overdue">{{ 'tasks.list.overdue' | translate }}</span>
+        }
+      </div>
     </div>
 
     @if (selectedAction(); as action) {
@@ -53,32 +75,6 @@
           {{ action.title }}
         </h4>
         <p class="entity-meta">{{ action.assignee.name }}</p>
-      </section>
-
-      <section class="detail-section">
-        <h4 class="detail-section__title">
-          <i class="pi pi-flag" aria-hidden="true"></i>
-          {{ 'common.status' | translate }}
-        </h4>
-        @if (canUpdateTaskStatus(action)) {
-          <select
-            [class]="'status-select status-' + statusClass(actionStatusModel(action))"
-            [ngModel]="actionStatusModel(action)"
-            (ngModelChange)="onActionStatusChange($event)"
-            [ngModelOptions]="{ standalone: true }"
-          >
-            @for (s of statuses; track s) {
-              <option [value]="s">{{ statusKey(s) | translate }}</option>
-            }
-          </select>
-        } @else {
-          <span class="status-badge" [class]="'status-' + statusClass(action.status)">{{
-            statusKey(action.status) | translate
-          }}</span>
-        }
-        @if (actionStatusError) {
-          <p class="error-text">{{ actionStatusError | translate }}</p>
-        }
       </section>
 
       <section class="detail-section">
@@ -202,29 +198,6 @@
         </section>
       }
     } @else {
-      <section class="detail-section">
-        <h4 class="detail-section__title">
-          <i class="pi pi-flag" aria-hidden="true"></i>
-          {{ 'common.status' | translate }}
-        </h4>
-        @if (canUpdateStatus()) {
-          <select
-            [class]="'status-select status-' + statusClass(headerStatus())"
-            [ngModel]="headerStatus()"
-            (ngModelChange)="onStatusChange($event)"
-            [ngModelOptions]="{ standalone: true }"
-          >
-            @for (s of statuses; track s) {
-              <option [value]="s">{{ statusKey(s) | translate }}</option>
-            }
-          </select>
-        } @else {
-          <span class="status-badge" [class]="'status-' + statusClass(headerStatus())">{{
-            statusKey(headerStatus()) | translate
-          }}</span>
-        }
-      </section>
-
       @if (!isMeetingWorkspace()) {
         <section class="detail-section">
           <h4 class="detail-section__title">
@@ -259,104 +232,6 @@
         } @else if (meeting(); as meeting) {
           <app-meeting-minutes-panel [communication]="meeting" />
         }
-
-        <section class="detail-section">
-          <div class="detail-section__header">
-            <h4 class="detail-section__title">
-              <i class="pi pi-list-check" aria-hidden="true"></i>
-              {{ 'tasks.detail.meetingTasks' | translate }}
-              <span class="detail-count">{{ actionTasks().length }}</span>
-            </h4>
-            @if (canAddAction() && !showActionComposer()) {
-              <button type="button" class="btn btn-secondary" (click)="openActionComposer()">
-                <i class="pi pi-plus" aria-hidden="true"></i>
-                {{ 'tasks.detail.addTask' | translate }}
-              </button>
-            }
-          </div>
-
-          @if (showActionComposer()) {
-            <div class="action-composer">
-              <div class="form-field">
-                <label for="task-action-name">
-                  {{ 'tasks.form.title' | translate }}
-                  <span class="required">{{ 'common.required' | translate }}</span>
-                </label>
-                <input
-                  id="task-action-name"
-                  type="text"
-                  [(ngModel)]="actionTitle"
-                  [ngModelOptions]="{ standalone: true }"
-                  [placeholder]="'tasks.form.titlePlaceholder' | translate"
-                />
-              </div>
-              <div class="form-field">
-                <label for="task-action-description">{{ 'tasks.form.taskDescription' | translate }}</label>
-                <textarea
-                  id="task-action-description"
-                  rows="3"
-                  [(ngModel)]="actionDescription"
-                  [ngModelOptions]="{ standalone: true }"
-                  [placeholder]="'tasks.form.descriptionPlaceholder' | translate"
-                ></textarea>
-              </div>
-              <div class="form-field">
-                <label for="task-action-assignee">
-                  {{ 'tasks.form.assigneeElmAttendee' | translate }}
-                  <span class="required">{{ 'common.required' | translate }}</span>
-                </label>
-                <select id="task-action-assignee" [(ngModel)]="actionAssigneeId" [ngModelOptions]="{ standalone: true }">
-                  <option value="">{{ 'tasks.form.selectElmAttendee' | translate }}</option>
-                  @for (user of elmAttendeeOptions(); track user.id) {
-                    <option [value]="user.id">{{ user.name }}</option>
-                  }
-                </select>
-              </div>
-              <div class="form-field">
-                <label for="task-action-due">{{ 'tasks.form.dueDate' | translate }}</label>
-                <input id="task-action-due" type="date" [(ngModel)]="actionDueDate" [ngModelOptions]="{ standalone: true }" />
-              </div>
-              @if (actionComposerError) {
-                <p class="error-text">{{ actionComposerError | translate }}</p>
-              }
-              <div class="action-composer__actions">
-                <button type="button" class="btn btn-secondary" (click)="cancelActionComposer()" [disabled]="creatingAction()">
-                  {{ 'common.cancel' | translate }}
-                </button>
-                <button type="button" class="btn" (click)="addAction()" [disabled]="creatingAction()">
-                  {{ (creatingAction() ? 'common.saving' : 'common.add') | translate }}
-                </button>
-              </div>
-            </div>
-          }
-
-          @if (actionTasks().length === 0 && !showActionComposer()) {
-            <p class="detail-hint">{{ 'tasks.detail.noMeetingTasks' | translate }}</p>
-          } @else if (actionTasks().length > 0) {
-            <div class="attendee-cards">
-              @for (action of actionTasks(); track action.id) {
-                <button type="button" class="attendee-card attendee-card--action" (click)="openMeetingAction(action)">
-                  <span
-                    class="avatar"
-                    [style.background]="memberAvatar(action.assignee.id).bg"
-                    [style.color]="memberAvatar(action.assignee.id).color"
-                  >
-                    {{ getInitials(action.assignee.name) }}
-                  </span>
-                  <div class="attendee-card__body">
-                    <div class="attendee-card__head">
-                      <span class="attendee-card__name">{{ action.title }}</span>
-                      <span class="status-badge" [class]="'status-' + action.status.toLowerCase()">{{
-                        'presentation.taskStatus.' + action.status | translate
-                      }}</span>
-                    </div>
-                    <span class="entity-meta">{{ action.assignee.name }}</span>
-                  </div>
-                </button>
-              }
-            </div>
-          }
-        </section>
       }
 
       @if (t.resolutionDescription) {

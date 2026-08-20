@@ -35,19 +35,9 @@
   font-size: var(--text-sm);
 }
 
-.detail-value {
+.minutes-body {
   margin: 0;
-  color: var(--color-text);
-  font-size: var(--text-sm);
-  line-height: 1.45;
-
-  &:not(.rich-text-content) {
-    white-space: pre-wrap;
-  }
-}
-
-.detail-value.rich-text-content {
-  white-space: normal;
+  max-width: 52rem;
 
   :first-child {
     margin-top: 0;
@@ -120,25 +110,7 @@
 .minutes-view {
   display: flex;
   flex-direction: column;
-  gap: 0.55rem;
-}
-
-.minutes-card {
-  display: flex;
-  flex-direction: column;
-  gap: 0.3rem;
-  padding: 0.65rem 0.8rem;
-  background: var(--color-bg);
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius);
-}
-
-.minutes-card__label {
-  font-size: var(--text-xs);
-  font-weight: 600;
-  color: var(--color-text-muted);
-  text-transform: uppercase;
-  letter-spacing: 0.02em;
+  gap: 0.7rem;
 }
 
 .error-text {

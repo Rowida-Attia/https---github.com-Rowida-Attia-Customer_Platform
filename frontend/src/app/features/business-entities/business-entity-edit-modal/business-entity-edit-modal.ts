@@ -2,25 +2,26 @@ import { Component, EventEmitter, Input, OnInit, Output, computed, inject, signa
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { TranslateModule } from '@ngx-translate/core';
-import { forkJoin, of } from 'rxjs';
-import { catchError } from 'rxjs/operators';
+import { Observable, forkJoin, of } from 'rxjs';
+import { catchError, map, switchMap } from 'rxjs/operators';
 import { BusinessEntitiesService } from '../../../core/services/business-entities.service';
-import { TiersService } from '../../../core/services/tiers.service';
+import { ScoringCriteriaService } from '../../../core/services/scoring-criteria.service';
 import { UsersService } from '../../../core/services/users.service';
 import {
   BusinessEntity,
   BusinessEntityEditPayload,
   BusinessEntityType,
-  calculateClassification,
+  computeWeightedPoints,
 } from '../../../core/models/business-entity.model';
-import { Tier } from '../../../core/models/tier.model';
+import { ScoringCriterion } from '../../../core/models/scoring-criterion.model';
 import { User } from '../../../core/models/user.model';
 import { Modal, ModalFooter } from '../../../shared/components/modal/modal';
-import { classificationLabel, typeLabel } from '../entity-presentation.util';
+import { TypePicker } from '../../../shared/components/type-picker/type-picker';
+import { UserPicker } from '../../../shared/components/user-picker/user-picker';
 
 @Component({
   selector: 'app-business-entity-edit-modal',
-  imports: [ReactiveFormsModule, Modal, ModalFooter, TranslateModule],
+  imports: [ReactiveFormsModule, Modal, ModalFooter, TranslateModule, UserPicker, TypePicker],
   templateUrl: './business-entity-edit-modal.html',
   styleUrl: './business-entity-edit-modal.scss',
 })
@@ -31,27 +32,29 @@ export class BusinessEntityEditModal implements OnInit {
 
   private readonly fb = inject(FormBuilder);
   private readonly entitiesService = inject(BusinessEntitiesService);
-  private readonly tiersService = inject(TiersService);
+  private readonly scoringCriteriaService = inject(ScoringCriteriaService);
   private readonly usersService = inject(UsersService);
 
   readonly loading = signal(true);
   readonly saving = signal(false);
   readonly errorMessage = signal<string | null>(null);
   readonly entityName = signal('');
-  readonly types: BusinessEntityType[] = ['END_USER', 'CLIENT', 'PARTNER'];
-  readonly tiers = signal<Tier[]>([]);
   readonly elmAttendees = signal<User[]>([]);
+  readonly scoringCriteria = signal<ScoringCriterion[]>([]);
+  private readonly storedPoints = signal<number | null>(null);
+  private readonly primaryAttendeeId = signal<string | null>(null);
 
   readonly form = this.fb.group({
     name: ['', [Validators.required]],
     type: ['CLIENT' as BusinessEntityType, [Validators.required]],
     accountOwnerId: [''],
+    keyDecisionMaker: [''],
+    keyDecisionMakerPosition: [''],
     totalRevenue: [null as number | null, [Validators.min(0)]],
     successfulOpportunityRate: [null as number | null, [Validators.min(0), Validators.max(100)]],
     partnershipDurationMonths: [null as number | null, [Validators.min(0)]],
     strategicAlignment: [null as number | null, [Validators.min(0), Validators.max(10)]],
     customerBudgetSize: [null as number | null, [Validators.min(0)]],
-    points: [null as number | null, [Validators.min(0), Validators.max(100)]],
     numberOfProductsInvolved: [null as number | null, [Validators.min(0)]],
     growthOpportunities: [null as number | null, [Validators.min(0)]],
     annualRenewalRate: [null as number | null, [Validators.min(0), Validators.max(100)]],
@@ -59,13 +62,20 @@ export class BusinessEntityEditModal implements OnInit {
     productPortfolio: [null as number | null, [Validators.min(0)]],
   });
 
-  private readonly pointsValue = toSignal(this.form.controls.points.valueChanges, {
-    initialValue: this.form.controls.points.value,
-  });
-
   /** Drives which metric fields and title are shown. */
   readonly selectedType = toSignal(this.form.controls.type.valueChanges, {
     initialValue: this.form.controls.type.value,
+  });
+
+  private readonly formValue = toSignal(this.form.valueChanges, {
+    initialValue: this.form.getRawValue(),
+  });
+
+  readonly pointsPreview = computed(() => computeWeightedPoints(this.formValue(), this.scoringCriteria()));
+
+  readonly pointsDisplay = computed(() => {
+    const points = this.pointsPreview() ?? this.storedPoints();
+    return points === null ? '—' : String(points);
   });
 
   readonly performanceMetricsTitleKey = computed(() => {
@@ -79,43 +89,37 @@ export class BusinessEntityEditModal implements OnInit {
     }
   });
 
-  readonly classificationPreview = computed(
-    () => calculateClassification(this.pointsValue(), this.tiers()) ?? '—',
-  );
-
   ngOnInit(): void {
     this.refresh();
-  }
-
-  classificationLabel(classification: string): string {
-    return classificationLabel(classification);
-  }
-
-  typeLabel(type: BusinessEntityType): string {
-    return typeLabel(type);
   }
 
   refresh(): void {
     this.loading.set(true);
     forkJoin({
       entity: this.entitiesService.get(this.entityId),
-      tiers: this.tiersService.list(),
+      scoring: this.scoringCriteriaService.list().pipe(
+        catchError(() => of({ criteria: [] as ScoringCriterion[], activeWeightTotal: 0, metricKeys: [] })),
+      ),
       users: this.usersService.list().pipe(catchError(() => of([] as User[]))),
     }).subscribe({
-      next: ({ entity, tiers, users }) => {
-        this.tiers.set(tiers);
+      next: ({ entity, scoring, users }) => {
+        this.scoringCriteria.set(scoring.criteria);
         this.elmAttendees.set(users);
         this.entityName.set(entity.name);
+        this.storedPoints.set(entity.points ?? null);
+        const kdm = entity.attendees?.[0] ?? null;
+        this.primaryAttendeeId.set(kdm?.id ?? null);
         this.form.setValue({
           name: entity.name,
           type: entity.type,
           accountOwnerId: entity.accountOwnerId ?? '',
+          keyDecisionMaker: kdm?.name ?? '',
+          keyDecisionMakerPosition: kdm?.position ?? '',
           totalRevenue: entity.totalRevenue ?? null,
           successfulOpportunityRate: entity.successfulOpportunityRate ?? null,
           partnershipDurationMonths: entity.partnershipDurationMonths ?? null,
           strategicAlignment: entity.strategicAlignment ?? null,
           customerBudgetSize: entity.customerBudgetSize ?? null,
-          points: entity.points ?? null,
           numberOfProductsInvolved: entity.numberOfProductsInvolved ?? null,
           growthOpportunities: entity.growthOpportunities ?? null,
           annualRenewalRate: entity.annualRenewalRate ?? null,
@@ -150,7 +154,6 @@ export class BusinessEntityEditModal implements OnInit {
       partnershipDurationMonths: null,
       strategicAlignment: null,
       customerBudgetSize: null,
-      points: raw.points,
       numberOfProductsInvolved: null,
       growthOpportunities: null,
       annualRenewalRate: null,
@@ -181,16 +184,35 @@ export class BusinessEntityEditModal implements OnInit {
         break;
     }
 
-    this.entitiesService.update(this.entityId, payload).subscribe({
-      next: (entity) => {
-        this.saving.set(false);
-        this.saved.emit(entity);
-      },
-      error: () => {
-        this.errorMessage.set('errors.entities.saveFailed');
-        this.saving.set(false);
-      },
-    });
+    this.entitiesService
+      .update(this.entityId, payload)
+      .pipe(switchMap((entity) => this.saveKeyDecisionMaker(entity)))
+      .subscribe({
+        next: (entity) => {
+          this.saving.set(false);
+          this.saved.emit(entity);
+        },
+        error: () => {
+          this.errorMessage.set('errors.entities.saveFailed');
+          this.saving.set(false);
+        },
+      });
+  }
+
+  private saveKeyDecisionMaker(entity: BusinessEntity): Observable<BusinessEntity> {
+    const name = this.form.controls.keyDecisionMaker.value?.trim();
+    const position = this.form.controls.keyDecisionMakerPosition.value?.trim() || null;
+    const attendeeId = this.primaryAttendeeId();
+    if (!name) return of(entity);
+
+    const request = attendeeId
+      ? this.entitiesService.updateAttendee(entity.id, attendeeId, { name, position })
+      : this.entitiesService.createAttendee(entity.id, { name, position });
+
+    return request.pipe(
+      map(() => entity),
+      catchError(() => of(entity)),
+    );
   }
 
   close(): void {

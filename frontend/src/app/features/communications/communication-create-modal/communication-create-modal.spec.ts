@@ -2,6 +2,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { provideHttpClient } from '@angular/common/http';
 import { provideHttpClientTesting } from '@angular/common/http/testing';
+import { TranslateModule } from '@ngx-translate/core';
 import { of, throwError } from 'rxjs';
 import { BusinessEntitiesService } from '../../../core/services/business-entities.service';
 import { CommunicationsService } from '../../../core/services/communications.service';
@@ -62,10 +63,6 @@ describe('CommunicationCreateModal', () => {
     fixture.detectChanges();
   }
 
-  function pickerRow(): HTMLElement | null {
-    return fixture.nativeElement.querySelector('.member-add-row #entityAttendee');
-  }
-
   function fillNewAttendee(values: { name: string; position?: string; email?: string; phone?: string }): void {
     component.openNewAttendee();
     component.newAttendeeForm.setValue({
@@ -82,35 +79,85 @@ describe('CommunicationCreateModal', () => {
     component.setType('CALL');
     component.form.controls.scheduledDate.setValue('2026-08-10');
     component.form.controls.scheduledTime.setValue('10:00');
-    component.form.controls.endTime.setValue('11:00');
     component.form.controls.participantIds.setValue([MEMBER.id]);
+    component.form.controls.coordinatorId.setValue(MEMBER.id);
   }
 
   beforeEach(async () => {
     await TestBed.configureTestingModule({
-      imports: [CommunicationCreateModal],
+      imports: [CommunicationCreateModal, TranslateModule.forRoot()],
       providers: [provideHttpClient(), provideHttpClientTesting()],
     }).compileComponents();
   });
 
-  it('hides the attendee picker when there is no one left to add', () => {
-    // Selecting the entity opts everyone in, so nothing is left to pick.
+  it('does not show attendee sections in the schedule form', () => {
     build({}, (c) => c.selectEntity(entity()));
 
-    expect(component.availableEntityAttendees).toHaveLength(0);
-    expect(pickerRow()).toBeNull();
-    // The add trigger stays visible so a new person can still be created.
-    expect(fixture.nativeElement.querySelector('.attendee-add-trigger')).toBeTruthy();
+    expect(fixture.nativeElement.querySelector('#entityAttendee')).toBeNull();
+    expect(fixture.nativeElement.querySelector('.attendee-add-trigger')).toBeNull();
+    expect(fixture.nativeElement.querySelector('#member')).toBeNull();
+    expect(fixture.nativeElement.querySelector('#coordinator')).toBeTruthy();
   });
 
-  it('shows the attendee picker once someone is available to add', () => {
-    build({}, (c) => {
-      c.selectEntity(entity());
-      c.removeEntityAttendee('attendee-1');
-    });
+  it('shows a single time field for calls, not start and end', () => {
+    build({}, (c) => c.setType('CALL'));
 
-    expect(component.availableEntityAttendees).toHaveLength(1);
-    expect(pickerRow()).toBeTruthy();
+    expect(fixture.nativeElement.querySelector('#scheduledDate')).toBeTruthy();
+    expect(fixture.nativeElement.querySelector('#scheduledTime')).toBeTruthy();
+    expect(fixture.nativeElement.querySelector('#endTime')).toBeNull();
+  });
+
+  it('shows date, start time, and end time when scheduling a meeting', () => {
+    build();
+
+    expect(component.isMeeting).toBe(true);
+    expect(fixture.nativeElement.querySelector('#scheduledDate')).toBeTruthy();
+    expect(fixture.nativeElement.querySelector('#scheduledTime')).toBeTruthy();
+    expect(fixture.nativeElement.querySelector('#endTime')).toBeTruthy();
+    expect(fixture.nativeElement.querySelector('#meetingLink')).toBeNull();
+    expect(fixture.nativeElement.querySelector('#location')).toBeNull();
+    expect(fixture.nativeElement.querySelector('#beforeMessage')).toBeNull();
+    expect(fixture.nativeElement.querySelector('#afterMessage')).toBeNull();
+    expect(fixture.nativeElement.querySelector('#beforeMessageDepartment')).toBeTruthy();
+    expect(fixture.nativeElement.querySelector('#afterMessageDepartment')).toBeTruthy();
+    expect(fixture.nativeElement.querySelector('#coordinator')).toBeTruthy();
+    expect(fixture.nativeElement.querySelector('#businessEntity')).toBeTruthy();
+    expect(fixture.nativeElement.querySelector('.entity-results')).toBeNull();
+    expect(fixture.nativeElement.querySelector('.rte__hint')).toBeNull();
+  });
+
+  it('hides the message body and keeps the writer for messages', () => {
+    build({}, (c) => c.setType('MESSAGE'));
+
+    expect(fixture.nativeElement.querySelector('#notes')).toBeNull();
+    expect(fixture.nativeElement.querySelector('#messageSenderDepartment')).toBeTruthy();
+    expect(fixture.nativeElement.querySelector('#scheduledDate')).toBeTruthy();
+    expect(fixture.nativeElement.querySelector('#scheduledTime')).toBeTruthy();
+    expect(fixture.nativeElement.querySelector('#endTime')).toBeNull();
+    expect(fixture.nativeElement.querySelector('#coordinator')).toBeTruthy();
+  });
+
+  it('hides attachments and shows a message writer for calls', () => {
+    build({}, (c) => c.setType('CALL'));
+
+    expect(fixture.nativeElement.querySelector('#messageSenderDepartment')).toBeTruthy();
+    expect(fixture.nativeElement.querySelector('.attachment-dropzone')).toBeNull();
+  });
+
+  it('sends duration from start and end time for meetings', () => {
+    build();
+    component.selectEntity(entity());
+    component.form.controls.scheduledDate.setValue('2026-08-10');
+    component.form.controls.scheduledTime.setValue('10:00');
+    component.form.controls.endTime.setValue('11:30');
+    component.form.controls.coordinatorId.setValue(MEMBER.id);
+    const create = vi
+      .spyOn(communications, 'create')
+      .mockReturnValue(of({ id: 'comm-1' } as unknown as Communication));
+
+    component.save();
+
+    expect(create.mock.calls[0][0]).toMatchObject({ durationMinutes: 90 });
   });
 
   it('adds a created attendee to the contact list and selects them', () => {
@@ -172,7 +219,7 @@ describe('CommunicationCreateModal', () => {
     fillNewAttendee({ name: '  ruba al-nasser  ' });
     component.saveNewAttendee();
     expect(createAttendee).not.toHaveBeenCalled();
-    expect(component.attendeeError()).toContain('already an attendee');
+    expect(component.attendeeError()).toBe('entities.attendees.alreadyAttendee');
 
     fillNewAttendee({ name: 'Someone Else', email: 'RUBA@bluehorizon.com' });
     component.saveNewAttendee();
@@ -197,7 +244,7 @@ describe('CommunicationCreateModal', () => {
 
     fillNewAttendee({ name: 'Ruba Al-Nasser' });
     component.saveNewAttendee();
-    expect(component.attendeeError()).toContain('already an attendee');
+    expect(component.attendeeError()).toBe('entities.attendees.alreadyAttendee');
 
     component.newAttendeeForm.controls.name.setValue('Nora Al-Fahad');
     component.newAttendeeForm.controls.email.setValue('not-an-email');
@@ -215,7 +262,7 @@ describe('CommunicationCreateModal', () => {
     component.saveNewAttendee();
 
     expect(component.newAttendeeOpen()).toBe(true);
-    expect(component.attendeeError()).toContain('not allowed');
+    expect(component.attendeeError()).toBe('errors.communications.addAttendeeForbidden');
     expect(component.savingAttendee()).toBe(false);
   });
 

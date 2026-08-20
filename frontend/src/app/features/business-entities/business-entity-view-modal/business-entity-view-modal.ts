@@ -5,11 +5,8 @@ import { TranslateModule } from '@ngx-translate/core';
 import { forkJoin } from 'rxjs';
 import { BusinessEntitiesService } from '../../../core/services/business-entities.service';
 import { LocaleService } from '../../../core/services/locale.service';
-import {
-  BusinessEntity,
-  BusinessEntityAttendee,
-  BusinessEntityAudit,
-} from '../../../core/models/business-entity.model';
+import { PermissionsService } from '../../../core/services/permissions.service';
+import { BusinessEntity, BusinessEntityAudit } from '../../../core/models/business-entity.model';
 import { Modal, ModalFooter } from '../../../shared/components/modal/modal';
 import { classificationLabel, rowStyleFor, typeLabel } from '../entity-presentation.util';
 import {
@@ -33,8 +30,6 @@ interface ViewField {
   historyCount: number;
   /** `value` is an i18n key (e.g. classification) rather than literal display text. */
   translateValue?: boolean;
-  /** Forces LTR rendering — for values like phone numbers whose grouped digits reorder under RTL bidi. */
-  valueDir?: 'ltr';
 }
 
 interface OpenHistory {
@@ -50,9 +45,15 @@ interface OpenHistory {
 })
 export class BusinessEntityViewModal implements OnInit {
   @Input({ required: true }) entityId!: string;
+  /** When true, the footer shows Edit so the caller can open the edit popup. */
+  @Input() canEdit = false;
+  /** Hide "Open full page" when this popup is already opened from the profile. */
+  @Input() showFullPageLink = true;
   @Output() closed = new EventEmitter<void>();
+  @Output() edit = new EventEmitter<void>();
 
   private readonly entitiesService = inject(BusinessEntitiesService);
+  private readonly permissions = inject(PermissionsService);
   readonly locale = inject(LocaleService);
 
   readonly entity = signal<BusinessEntity | null>(null);
@@ -73,8 +74,6 @@ export class BusinessEntityViewModal implements OnInit {
     const entity = this.entity();
     return entity ? typeLabel(entity.type) : '';
   });
-
-  readonly attendees = computed<BusinessEntityAttendee[]>(() => this.entity()?.attendees ?? []);
 
   readonly fields = computed<ViewField[]>(() => {
     const entity = this.entity();
@@ -110,7 +109,7 @@ export class BusinessEntityViewModal implements OnInit {
       value: string,
       icon: string,
       tone: FieldTone,
-      opts?: { translateValue?: boolean; valueDir?: 'ltr' },
+      opts?: { translateValue?: boolean },
     ): ViewField => ({
       labelKey,
       value,
@@ -119,12 +118,29 @@ export class BusinessEntityViewModal implements OnInit {
       historyField: null,
       historyCount: 0,
       translateValue: opts?.translateValue,
-      valueDir: opts?.valueDir,
     });
 
-    return [
-      plain('presentation.fieldLabels.email', entity.email || '—', 'pi-envelope', 'indigo'),
-      plain('presentation.fieldLabels.phone', entity.phone || '—', 'pi-phone', 'blue', { valueDir: 'ltr' }),
+    const keyDecisionMaker = entity.attendees?.[0] ?? null;
+
+    const fields: ViewField[] = [
+      plain(
+        'presentation.fieldLabels.accountOwner',
+        entity.accountOwner?.name?.trim() || '—',
+        'pi-user',
+        'blue',
+      ),
+      plain(
+        'presentation.fieldLabels.keyDecisionMaker',
+        keyDecisionMaker?.name?.trim() || '—',
+        'pi-users',
+        'indigo',
+      ),
+      plain(
+        'presentation.fieldLabels.position',
+        keyDecisionMaker?.position?.trim() || '—',
+        'pi-id-card',
+        'teal',
+      ),
       metric('presentation.fieldLabels.totalRevenue', entity.totalRevenue, 'pi-dollar', 'green', 'totalRevenue'),
       metric(
         'presentation.fieldLabels.successfulOpportunityRate',
@@ -164,13 +180,20 @@ export class BusinessEntityViewModal implements OnInit {
         'indigo',
         { translateValue: true },
       ),
-      plain(
-        'common.groups',
-        entity.groups.length > 0 ? entity.groups.map((g) => g.name).join(', ') : '—',
-        'pi-users',
-        'green',
-      ),
     ];
+
+    if (this.permissions.canView('entityGroups')) {
+      fields.push(
+        plain(
+          'common.groups',
+          entity.groups.length > 0 ? entity.groups.map((g) => g.name).join(', ') : '—',
+          'pi-users',
+          'green',
+        ),
+      );
+    }
+
+    return fields;
   });
 
   readonly openHistory = computed<OpenHistory | null>(() => {
@@ -220,5 +243,9 @@ export class BusinessEntityViewModal implements OnInit {
 
   close(): void {
     this.closed.emit();
+  }
+
+  openEdit(): void {
+    this.edit.emit();
   }
 }

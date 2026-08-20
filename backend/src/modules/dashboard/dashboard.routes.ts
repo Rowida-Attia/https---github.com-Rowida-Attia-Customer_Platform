@@ -35,12 +35,17 @@ const communicationInclude = {
 /**
  * Members only see accounts in groups they belong to, plus communications
  * they're a participant on or that are tied to those accounts. Admins see
- * everything. CEO Office and Customer Experience Group also see everything —
+ * everything. CEO, CEO Office, and Customer Experience Group also see everything —
  * unlike a MEMBER they aren't expected to belong to a business-entity group
  * by default, and their oversight role spans the whole customer base.
  */
 function isUnscopedDashboardRole(role: Role): boolean {
-  return role === Role.ADMIN || role === Role.CEO_OFFICE || role === Role.CUSTOMER_EXPERIENCE_GROUP;
+  return (
+    role === Role.ADMIN ||
+    role === Role.CEO ||
+    role === Role.CEO_OFFICE ||
+    role === Role.CUSTOMER_EXPERIENCE_GROUP
+  );
 }
 
 async function memberEntityIds(userId: string): Promise<string[]> {

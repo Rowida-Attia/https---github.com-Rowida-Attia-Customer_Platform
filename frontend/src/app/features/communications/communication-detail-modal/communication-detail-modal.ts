@@ -2,6 +2,7 @@ import { DatePipe } from '@angular/common';
 import { Component, EventEmitter, Input, OnChanges, Output, SimpleChanges, ViewChild, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { HttpErrorResponse } from '@angular/common/http';
+import { DomSanitizer, SafeHtml } from '@angular/platform-browser';
 import { RouterLink } from '@angular/router';
 import { TranslateModule } from '@ngx-translate/core';
 import {
@@ -11,7 +12,6 @@ import {
   CommunicationType,
 } from '../../../core/models/communication.model';
 import { MeetingActionDraft, Task, TaskActionType, TaskMeetingTiming } from '../../../core/models/task.model';
-import { Role } from '../../../core/models/user.model';
 import { AuthService } from '../../../core/services/auth.service';
 import {
   communicationStatusLabel,
@@ -20,10 +20,11 @@ import {
 } from '../../../core/utils/communication-presentation.util';
 import { MEMBER_AVATAR_COLORS, type BrandSwatch } from '../../../core/utils/brand-colors.util';
 import { minutesHaveContent } from '../../../core/utils/minutes-content.util';
+import { formatNarrativeToHtml } from '../../../core/utils/narrative-rich-text.util';
 import { CommunicationsService } from '../../../core/services/communications.service';
 import { TasksService } from '../../../core/services/tasks.service';
 import { LocaleService } from '../../../core/services/locale.service';
-import { Modal, ModalFooter, ModalSize, ModalSubtitleMetaItem } from '../../../shared/components/modal/modal';
+import { Modal, ModalFooter, ModalSize } from '../../../shared/components/modal/modal';
 import { MeetingMinutesPanel } from '../meeting-minutes-panel/meeting-minutes-panel';
 
 @Component({
@@ -43,6 +44,7 @@ import { MeetingMinutesPanel } from '../meeting-minutes-panel/meeting-minutes-pa
 export class CommunicationDetailModal implements OnChanges {
   private readonly communicationsService = inject(CommunicationsService);
   private readonly tasksService = inject(TasksService);
+  private readonly sanitizer = inject(DomSanitizer);
   readonly auth = inject(AuthService);
   readonly locale = inject(LocaleService);
 
@@ -55,8 +57,8 @@ export class CommunicationDetailModal implements OnChanges {
   /** When set, footer shows a link into the calendar for this event. */
   @Input() showCalendarLink = false;
   /**
-   * Simplified layout used by the Dashboard's Upcoming popup: drops the status
-   * editor and business-partner attendees, and labels minutes as the agenda.
+   * Simplified layout used by the Dashboard's Upcoming popup: labels minutes as
+   * the agenda.
    */
   @Input() simplifiedMeeting = false;
   /**
@@ -160,28 +162,6 @@ export class CommunicationDetailModal implements OnChanges {
     return parts.length > 0 ? parts.join(' — ') : null;
   }
 
-  subtitleMeta(): ModalSubtitleMetaItem[] | null {
-    if (this.simplifiedMeeting) return null;
-    const items: ModalSubtitleMetaItem[] = [];
-    if (this.communication.contactEmail) {
-      items.push({
-        icon: 'pi-envelope',
-        text: this.communication.contactEmail,
-        href: `mailto:${this.communication.contactEmail}`,
-      });
-    }
-    if (this.communication.contactPhone) {
-      items.push({
-        icon: 'pi-phone',
-        text: this.communication.contactPhone,
-        dir: 'ltr',
-        action: 'copy',
-        titleKey: 'communications.form.primaryContact',
-      });
-    }
-    return items.length > 0 ? items : null;
-  }
-
   calendarQueryParams(): { date: string; highlight: string } {
     return { date: this.communication.scheduledAt, highlight: this.communication.id };
   }
@@ -214,10 +194,6 @@ export class CommunicationDetailModal implements OnChanges {
     return { key: 'presentation.relative.minutes', params: { count: durationMinutes } };
   }
 
-  roleLabel(role: Role): string {
-    return `presentation.role.${role.toLowerCase()}`;
-  }
-
   getInitials(name: string): string {
     const parts = name.trim().split(/\s+/).filter(Boolean);
     if (parts.length === 0) return '?';
@@ -235,6 +211,10 @@ export class CommunicationDetailModal implements OnChanges {
       return { key: 'presentation.fileSize.kb', count: (bytes / 1024).toFixed(1) };
     }
     return { key: 'presentation.fileSize.mb', count: (bytes / (1024 * 1024)).toFixed(1) };
+  }
+
+  notesHtml(): SafeHtml {
+    return this.sanitizer.bypassSecurityTrustHtml(formatNarrativeToHtml(this.communication.notes ?? ''));
   }
 
   coordinator() {

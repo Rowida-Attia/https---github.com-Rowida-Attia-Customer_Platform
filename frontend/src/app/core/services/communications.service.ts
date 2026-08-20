@@ -36,7 +36,7 @@ export interface CommunicationPayload {
   /** Meetings only. Creates an after-meeting message task assigned to the scheduler, tagged to a department. */
   afterMessage?: string | null;
   afterMessageDepartment?: MessageDepartment | null;
-  /** Messages only. Creates a message task assigned to the scheduler, tagged to a department. */
+  /** Messages and calls. Creates a message task assigned to the scheduler, tagged to a department. */
   messageSenderDepartment?: MessageDepartment | null;
 }
 

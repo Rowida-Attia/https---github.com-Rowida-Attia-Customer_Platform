@@ -20,25 +20,41 @@
       </div>
       <div class="form-field">
         <label for="create-type">{{ 'entities.create.businessPartnerType' | translate }} <span class="required">*</span></label>
-        <select id="create-type" formControlName="type">
-          @for (t of types; track t) {
-            <option [value]="t">{{ typeLabel(t) | translate }}</option>
-          }
-        </select>
+        <app-type-picker id="create-type" formControlName="type" />
         @if (form.controls.type.touched && form.controls.type.invalid) {
           <p class="field-error">{{ 'entities.create.typeRequired' | translate }}</p>
         }
       </div>
-      <div class="form-field">
-        <label for="create-account-owner">{{ 'entities.create.accountOwner' | translate }}</label>
-        <select id="create-account-owner" formControlName="accountOwnerId">
-          <option value="">{{ 'entities.create.selectAccountOwner' | translate }}</option>
-          @for (user of elmAttendees(); track user.id) {
-            <option [value]="user.id">{{ user.name }}</option>
-          }
-        </select>
+        <div class="form-field">
+          <label for="create-account-owner">{{ 'entities.create.accountOwner' | translate }}</label>
+          <app-user-picker
+            id="create-account-owner"
+            formControlName="accountOwnerId"
+            [users]="elmAttendees()"
+            [placeholder]="'entities.create.selectAccountOwner'"
+          />
+        </div>
       </div>
-    </div>
+      <div class="form-row">
+        <div class="form-field">
+          <label for="create-kdm">{{ 'entities.create.keyDecisionMaker' | translate }}</label>
+          <input
+            id="create-kdm"
+            type="text"
+            formControlName="keyDecisionMaker"
+            [placeholder]="'entities.create.keyDecisionMakerPlaceholder' | translate"
+          />
+        </div>
+        <div class="form-field">
+          <label for="create-kdm-position">{{ 'entities.create.position' | translate }}</label>
+          <input
+            id="create-kdm-position"
+            type="text"
+            formControlName="keyDecisionMakerPosition"
+            [placeholder]="'entities.create.positionPlaceholder' | translate"
+          />
+        </div>
+      </div>
 
     <h4>{{ performanceMetricsTitleKey() | translate }}</h4>
 
@@ -95,22 +111,9 @@
           }
         </div>
         <div class="form-field">
-          <label for="create-points">{{ 'entities.list.columns.score' | translate }}</label>
-          <input id="create-points" type="number" min="0" max="100" formControlName="points" [placeholder]="'common.placeholders.zeroToHundredEnDash' | translate" />
-          @if (form.controls.points.touched && form.controls.points.invalid) {
-            <p class="field-error">{{ 'common.validation.range0to100' | translate }}</p>
-          }
-        </div>
-      </div>
-      <div class="form-row">
-        <div class="form-field">
-          <label for="create-classification">{{ 'entities.list.columns.classification' | translate }}</label>
-          <input
-            id="create-classification"
-            type="text"
-            [value]="classificationPreview() === '—' ? ('common.emDash' | translate) : (classificationLabel(classificationPreview()) | translate)"
-            disabled
-          />
+          <label for="create-points">{{ 'entities.create.points' | translate }}</label>
+          <input id="create-points" type="text" [value]="pointsDisplay()" disabled />
+          <p class="hint">{{ 'entities.create.pointsHint' | translate }}</p>
         </div>
       </div>
     } @else if (selectedType() === 'END_USER') {
@@ -153,20 +156,9 @@
           }
         </div>
         <div class="form-field">
-          <label for="create-points">{{ 'entities.list.columns.score' | translate }}</label>
-          <input id="create-points" type="number" min="0" max="100" formControlName="points" [placeholder]="'common.placeholders.zeroToHundredEnDash' | translate" />
-          @if (form.controls.points.touched && form.controls.points.invalid) {
-            <p class="field-error">{{ 'common.validation.range0to100' | translate }}</p>
-          }
-        </div>
-        <div class="form-field">
-          <label for="create-classification">{{ 'entities.list.columns.classification' | translate }}</label>
-          <input
-            id="create-classification"
-            type="text"
-            [value]="classificationPreview() === '—' ? ('common.emDash' | translate) : (classificationLabel(classificationPreview()) | translate)"
-            disabled
-          />
+          <label for="create-points">{{ 'entities.create.points' | translate }}</label>
+          <input id="create-points" type="text" [value]="pointsDisplay()" disabled />
+          <p class="hint">{{ 'entities.create.pointsHint' | translate }}</p>
         </div>
       </div>
     } @else {
@@ -229,22 +221,9 @@
           }
         </div>
         <div class="form-field">
-          <label for="create-points">{{ 'entities.list.columns.score' | translate }}</label>
-          <input id="create-points" type="number" min="0" max="100" formControlName="points" [placeholder]="'common.placeholders.zeroToHundredEnDash' | translate" />
-          @if (form.controls.points.touched && form.controls.points.invalid) {
-            <p class="field-error">{{ 'common.validation.range0to100' | translate }}</p>
-          }
-        </div>
-      </div>
-      <div class="form-row">
-        <div class="form-field">
-          <label for="create-classification">{{ 'entities.list.columns.classification' | translate }}</label>
-          <input
-            id="create-classification"
-            type="text"
-            [value]="classificationPreview() === '—' ? ('common.emDash' | translate) : (classificationLabel(classificationPreview()) | translate)"
-            disabled
-          />
+          <label for="create-points">{{ 'entities.create.points' | translate }}</label>
+          <input id="create-points" type="text" [value]="pointsDisplay()" disabled />
+          <p class="hint">{{ 'entities.create.pointsHint' | translate }}</p>
         </div>
       </div>
     }

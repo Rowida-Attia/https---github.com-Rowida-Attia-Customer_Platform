@@ -31,6 +31,7 @@ export const routes: Routes = [
       {
         path: 'groups',
         loadComponent: () => import('./features/groups/groups').then((m) => m.Groups),
+        canActivate: [permissionGuard('entityGroups', 'view')],
       },
       {
         path: 'business-entities',

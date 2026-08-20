@@ -15,11 +15,12 @@ import {
 } from '../../../core/models/business-entity.model';
 import { Group } from '../../../core/models/group.model';
 import { Tier } from '../../../core/models/tier.model';
-import { classificationLabel, typeLabel as formatTypeLabel } from '../entity-presentation.util';
+import { classificationLabel } from '../entity-presentation.util';
+import { TypePicker } from '../../../shared/components/type-picker/type-picker';
 
 @Component({
   selector: 'app-business-entity-edit',
-  imports: [ReactiveFormsModule, FormsModule, RouterLink, TranslateModule],
+  imports: [ReactiveFormsModule, FormsModule, RouterLink, TranslateModule, TypePicker],
   templateUrl: './business-entity-edit.html',
   styleUrl: './business-entity-edit.scss',
 })
@@ -39,7 +40,6 @@ export class BusinessEntityEdit implements OnInit {
   readonly saving = signal(false);
   readonly errorMessage = signal<string | null>(null);
   readonly entityName = signal('');
-  readonly types: BusinessEntityType[] = ['END_USER', 'CLIENT', 'PARTNER'];
 
   readonly entityGroups = signal<{ id: string; name: string }[]>([]);
   readonly allGroups = signal<Group[]>([]);
@@ -85,10 +85,6 @@ export class BusinessEntityEdit implements OnInit {
   ngOnInit(): void {
     this.loading.set(true);
     this.refresh();
-  }
-
-  typeLabel(type: BusinessEntityType): string {
-    return formatTypeLabel(type);
   }
 
   refresh(): void {

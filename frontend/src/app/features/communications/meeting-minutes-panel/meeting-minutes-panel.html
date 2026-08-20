@@ -10,7 +10,6 @@
     } @else if (editing()) {
       <div class="minutes-form">
         <div class="form-field">
-          <label for="minute-summary">{{ headingKey | translate }}</label>
           <app-rich-text-editor
             id="minute-summary"
             [(ngModel)]="summaryDraft"
@@ -37,10 +36,7 @@
       <p class="error-text">{{ err | translate }}</p>
     } @else if (minute(); as m) {
       <div class="minutes-view">
-        <div class="minutes-card">
-          <span class="minutes-card__label">{{ headingKey | translate }}</span>
-          <div class="detail-value rich-text-content" [innerHTML]="richHtml(m.summary)"></div>
-        </div>
+        <div class="minutes-body rich-text-content" [innerHTML]="richHtml(m.summary)"></div>
         <p class="detail-hint">
           {{ 'communications.minutes.byAuthor' | translate: { name: m.createdBy.name } }}
           · {{ m.updatedAt | date: 'short' : undefined : locale.dateLocale() }}

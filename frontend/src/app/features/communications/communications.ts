@@ -33,7 +33,11 @@ interface CalendarDay {
   inCurrentMonth: boolean;
   isToday: boolean;
   communications: Communication[];
+  visibleCommunications: Communication[];
+  hiddenCount: number;
 }
+
+const MAX_VISIBLE_EVENTS = 3;
 
 type ViewMode = 'calendar' | 'list';
 
@@ -114,6 +118,14 @@ export class Communications implements OnInit {
     this.viewDate().toLocaleDateString(this.locale.dateLocale(), { month: 'long', year: 'numeric' }),
   );
 
+  readonly isCurrentMonth = computed(() => {
+    const view = this.viewDate();
+    const today = new Date();
+    return view.getFullYear() === today.getFullYear() && view.getMonth() === today.getMonth();
+  });
+
+  readonly expandedDayKeys = signal<ReadonlySet<string>>(new Set());
+
   readonly filteredCommunications = computed(() => {
     const term = this.searchTerm().trim().toLowerCase();
     const status = this.statusFilter();
@@ -173,15 +185,21 @@ export class Communications implements OnInit {
     const startDate = new Date(year, month, 1 - startOffset);
     const byDay = this.communicationsByDay();
     const todayKey = dateKey(new Date());
+    const expanded = this.expandedDayKeys();
 
     const days: CalendarDay[] = [];
     for (let i = 0; i < 42; i++) {
       const date = new Date(startDate.getFullYear(), startDate.getMonth(), startDate.getDate() + i);
+      const key = dateKey(date);
+      const communications = byDay.get(key) ?? [];
+      const showAll = expanded.has(key) || communications.length <= MAX_VISIBLE_EVENTS;
       days.push({
         date,
         inCurrentMonth: date.getMonth() === month,
-        isToday: dateKey(date) === todayKey,
-        communications: byDay.get(dateKey(date)) ?? [],
+        isToday: key === todayKey,
+        communications,
+        visibleCommunications: showAll ? communications : communications.slice(0, MAX_VISIBLE_EVENTS),
+        hiddenCount: showAll ? 0 : communications.length - MAX_VISIBLE_EVENTS,
       });
     }
     return days;
@@ -264,7 +282,12 @@ export class Communications implements OnInit {
   }
 
   goToday(): void {
-    this.viewDate.set(new Date(this.now.getFullYear(), this.now.getMonth(), 1));
+    const today = new Date();
+    this.viewDate.set(new Date(today.getFullYear(), today.getMonth(), 1));
+  }
+
+  expandDay(day: CalendarDay): void {
+    this.expandedDayKeys.update((keys) => new Set([...keys, dateKey(day.date)]));
   }
 
   selectCommunication(communication: Communication): void {

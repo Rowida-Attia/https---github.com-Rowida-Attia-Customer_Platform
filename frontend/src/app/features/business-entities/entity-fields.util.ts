@@ -43,7 +43,7 @@ const PARTNER_COLUMNS: EntityMetricColumn[] = [
     format: 'number',
     field: 'growthOpportunities',
   },
-  { key: 'score', headerKey: 'entities.list.columns.score', format: 'number', field: 'points' },
+  { key: 'score', headerKey: 'entities.list.columns.points', format: 'number', field: 'points' },
   { key: 'classification', headerKey: 'entities.list.columns.classification', format: 'classification', field: 'classification' },
 ];
 
@@ -70,7 +70,7 @@ const CLIENT_COLUMNS: EntityMetricColumn[] = [
     format: 'number',
     field: 'customerBudgetSize',
   },
-  { key: 'score', headerKey: 'entities.list.columns.score', format: 'number', field: 'points' },
+  { key: 'score', headerKey: 'entities.list.columns.points', format: 'number', field: 'points' },
   { key: 'classification', headerKey: 'entities.list.columns.classification', format: 'classification', field: 'classification' },
 ];
 
@@ -94,7 +94,7 @@ const END_USER_COLUMNS: EntityMetricColumn[] = [
     format: 'number',
     field: 'productPortfolio',
   },
-  { key: 'score', headerKey: 'entities.list.columns.score', format: 'number', field: 'points' },
+  { key: 'score', headerKey: 'entities.list.columns.points', format: 'number', field: 'points' },
   { key: 'classification', headerKey: 'entities.list.columns.classification', format: 'classification', field: 'classification' },
 ];
 

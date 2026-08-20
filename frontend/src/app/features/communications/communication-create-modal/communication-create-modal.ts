@@ -1,5 +1,5 @@
-import { Component, EventEmitter, Input, OnInit, Output, inject, signal } from '@angular/core';
-import { DatePipe } from '@angular/common';
+import { OverlayModule } from '@angular/cdk/overlay';
+import { Component, ElementRef, EventEmitter, Input, OnDestroy, OnInit, Output, ViewChild, inject, signal } from '@angular/core';
 import {
   AbstractControl,
   FormBuilder,
@@ -22,8 +22,7 @@ import {
 import { BusinessEntity, BusinessEntityAttendee, BusinessEntityType } from '../../../core/models/business-entity.model';
 import { Group } from '../../../core/models/group.model';
 import { Role, User } from '../../../core/models/user.model';
-import { MESSAGE_DEPARTMENTS, MessageDepartment } from '../../../core/models/task.model';
-import { messageDepartmentLabel } from '../../../core/utils/communication-presentation.util';
+import { MessageDepartment } from '../../../core/models/task.model';
 import {
   ATTENDEE_EMAIL_VALIDATORS,
   findDuplicateAttendee,
@@ -38,6 +37,7 @@ import {
 import { Modal, ModalFooter } from '../../../shared/components/modal/modal';
 import { DatePicker } from '../../../shared/components/date-picker/date-picker';
 import { TimePicker } from '../../../shared/components/time-picker/time-picker';
+import { DepartmentPicker } from '../../../shared/components/department-picker/department-picker';
 import { RichTextEditor } from '../../../shared/components/rich-text-editor/rich-text-editor';
 
 function toDateInputValue(date: Date): string {
@@ -53,27 +53,36 @@ function toTimeInputValue(date: Date): string {
   return `${hours}:${minutes}`;
 }
 
-/** Minutes between two same-day `HH:mm` values, or null when end is not after start. */
-function minutesBetween(startTime: string, endTime: string): number | null {
-  const [startHours, startMinutes] = startTime.split(':').map(Number);
-  const [endHours, endMinutes] = endTime.split(':').map(Number);
-  if (
-    !Number.isFinite(startHours) ||
-    !Number.isFinite(startMinutes) ||
-    !Number.isFinite(endHours) ||
-    !Number.isFinite(endMinutes)
-  ) {
-    return null;
-  }
-  const minutes = endHours * 60 + endMinutes - (startHours * 60 + startMinutes);
-  return minutes > 0 ? minutes : null;
-}
-
 function endTimeFromStart(scheduledAt: Date, durationMinutes: number | null | undefined): string {
   if (!durationMinutes || durationMinutes <= 0) return '';
   const end = new Date(scheduledAt);
   end.setMinutes(end.getMinutes() + durationMinutes);
   return toTimeInputValue(end);
+}
+
+function timeToMinutes(value: string): number | null {
+  const match = /^(\d{2}):(\d{2})$/.exec(value);
+  if (!match) return null;
+  return Number(match[1]) * 60 + Number(match[2]);
+}
+
+/** Minutes between two same-day `HH:mm` values, or null when end is not after start. */
+function durationMinutesBetween(startTime: string, endTime: string): number | null {
+  const start = timeToMinutes(startTime);
+  const end = timeToMinutes(endTime);
+  if (start == null || end == null) return null;
+  const minutes = end - start;
+  return minutes > 0 ? minutes : null;
+}
+
+function endAfterStartValidator(control: AbstractControl): ValidationErrors | null {
+  const start = control.parent?.get('scheduledTime')?.value;
+  const end = control.value;
+  if (!start || !end) return null;
+  const startMinutes = timeToMinutes(start);
+  const endMinutes = timeToMinutes(end);
+  if (startMinutes == null || endMinutes == null) return null;
+  return endMinutes > startMinutes ? null : { endTimeAfterStart: true };
 }
 
 interface ContactDetails {
@@ -139,7 +148,7 @@ interface LocalAttachment {
 @Component({
   selector: 'app-communication-create-modal',
   imports: [
-    DatePipe,
+    OverlayModule,
     ReactiveFormsModule,
     FormsModule,
     TranslateModule,
@@ -147,12 +156,13 @@ interface LocalAttachment {
     ModalFooter,
     DatePicker,
     TimePicker,
+    DepartmentPicker,
     RichTextEditor,
   ],
   templateUrl: './communication-create-modal.html',
   styleUrl: './communication-create-modal.scss',
 })
-export class CommunicationCreateModal implements OnInit {
+export class CommunicationCreateModal implements OnInit, OnDestroy {
   @Input() users: User[] = [];
   @Input() businessEntities: BusinessEntity[] = [];
   @Input() groups: Group[] = [];
@@ -201,15 +211,19 @@ export class CommunicationCreateModal implements OnInit {
   /** CEO Office may only create meetings; everyone else with create access keeps the full set. */
   readonly types: CommunicationType[] = this.auth.isCeoOffice() ? ['MEETING'] : this.allTypes;
   readonly meetingModes: MeetingMode[] = ['ONLINE', 'OFFLINE'];
-  readonly messageDepartments: MessageDepartment[] = MESSAGE_DEPARTMENTS;
-  readonly entityTypes: BusinessEntityType[] = ['PARTNER', 'CLIENT', 'END_USER'];
   readonly acceptedFileTypes = [...ACCEPTED_EXTENSIONS].join(',');
 
   selectedUserId = '';
   selectedAttendeeId = '';
-  entitySearch = '';
-  entityTypeFilter: BusinessEntityType | '' = '';
   copySourceId = '';
+  coordinatorPanelWidth = 0;
+  entityPanelWidth = 0;
+  readonly coordinatorMenuOpen = signal(false);
+  readonly coordinatorQuery = signal('');
+  readonly entityMenuOpen = signal(false);
+  readonly entityQuery = signal('');
+  @ViewChild('coordinatorSearch') private coordinatorSearch?: ElementRef<HTMLInputElement>;
+  @ViewChild('entitySearchInput') private entitySearchInput?: ElementRef<HTMLInputElement>;
 
   readonly newAttendeeOpen = signal(false);
   readonly savingAttendee = signal(false);
@@ -245,9 +259,9 @@ export class CommunicationCreateModal implements OnInit {
     scheduledDate: ['', [Validators.required]],
     scheduledTime: ['', [Validators.required]],
     endTime: ['', [Validators.required]],
-    participantIds: this.fb.control<string[]>([], [Validators.required]),
+    participantIds: this.fb.control<string[]>([]),
     entityAttendeeIds: this.fb.control<string[]>([]),
-    coordinatorId: this.fb.control<string | null>(null),
+    coordinatorId: this.fb.control<string | null>(null, [Validators.required]),
   });
 
   ngOnInit(): void {
@@ -319,6 +333,12 @@ export class CommunicationCreateModal implements OnInit {
       this.form.controls.afterMessage.updateValueAndValidity({ emitEvent: false }),
     );
     this.syncMeetingValidators();
+    this.ensureCoordinatorSelection();
+  }
+
+  ngOnDestroy(): void {
+    document.removeEventListener('keydown', this.onCoordinatorKeydown, true);
+    document.removeEventListener('keydown', this.onEntityKeydown, true);
   }
 
   /**
@@ -367,6 +387,7 @@ export class CommunicationCreateModal implements OnInit {
     this.attachments.set([]);
     this.entityRepicked = false;
     this.syncMeetingValidators();
+    this.ensureCoordinatorSelection();
   }
 
   onCopySourcePicked(): void {
@@ -387,16 +408,13 @@ export class CommunicationCreateModal implements OnInit {
   }
 
   get filteredEntities(): BusinessEntity[] {
-    const term = this.entitySearch.trim().toLowerCase();
-    return this.businessEntities.filter((entity) => {
-      if (this.entityTypeFilter && entity.type !== this.entityTypeFilter) return false;
-      if (!term) return true;
-      return (
+    const term = this.entityQuery().trim().toLowerCase();
+    if (!term) return this.businessEntities;
+    return this.businessEntities.filter(
+      (entity) =>
         entity.name.toLowerCase().includes(term) ||
-        (entity.email ?? '').toLowerCase().includes(term) ||
-        entity.groups.some((g) => g.name.toLowerCase().includes(term))
-      );
-    });
+        entity.type.toLowerCase().replace(/_/g, ' ').includes(term),
+    );
   }
 
   entityTypeLabel(type: BusinessEntityType): string {
@@ -405,7 +423,7 @@ export class CommunicationCreateModal implements OnInit {
 
   selectEntity(entity: BusinessEntity): void {
     this.form.controls.businessEntityId.setValue(entity.id);
-    this.entitySearch = '';
+    this.entityQuery.set('');
     this.entityRepicked = true;
     this.cancelNewAttendee();
     const contact = this.defaultContactFor(entity);
@@ -429,7 +447,45 @@ export class CommunicationCreateModal implements OnInit {
     this.form.controls.participantIds.setValue([]);
     this.form.controls.coordinatorId.setValue(null);
     this.selectedUserId = '';
+    this.ensureCoordinatorSelection();
   }
+
+  pickEntity(entity: BusinessEntity): void {
+    this.selectEntity(entity);
+    this.closeEntityMenu();
+  }
+
+  toggleEntityMenu(originEl: HTMLElement): void {
+    if (this.entityMenuOpen()) {
+      this.closeEntityMenu();
+      return;
+    }
+    this.openEntityMenu(originEl);
+  }
+
+  openEntityMenu(originEl: HTMLElement): void {
+    this.closeCoordinatorMenu();
+    this.entityPanelWidth = originEl.offsetWidth;
+    this.entityQuery.set('');
+    this.entityMenuOpen.set(true);
+    document.addEventListener('keydown', this.onEntityKeydown, true);
+    setTimeout(() => this.entitySearchInput?.nativeElement.focus(), 0);
+  }
+
+  closeEntityMenu(): void {
+    if (!this.entityMenuOpen()) return;
+    this.entityMenuOpen.set(false);
+    this.entityQuery.set('');
+    document.removeEventListener('keydown', this.onEntityKeydown, true);
+    this.form.controls.businessEntityId.markAsTouched();
+  }
+
+  private readonly onEntityKeydown = (event: KeyboardEvent): void => {
+    if (event.key !== 'Escape' || !this.entityMenuOpen()) return;
+    event.preventDefault();
+    event.stopPropagation();
+    this.closeEntityMenu();
+  };
 
   // --- Entity contacts ------------------------------------------------------
 
@@ -588,6 +644,65 @@ export class CommunicationCreateModal implements OnInit {
     return this.users.filter((u) => this.selectedIds.includes(u.id));
   }
 
+  /** Coordinator can be anyone in the entity's groups, or any Elm user if the entity has none. */
+  get coordinatorCandidates(): User[] {
+    return this.entityGroupUsers.length > 0 ? this.entityGroupUsers : this.users;
+  }
+
+  get selectedCoordinator(): User | null {
+    const id = this.form.controls.coordinatorId.value;
+    return this.users.find((u) => u.id === id) ?? null;
+  }
+
+  get filteredCoordinatorCandidates(): User[] {
+    const query = this.coordinatorQuery().trim().toLowerCase();
+    const list = this.coordinatorCandidates;
+    if (!query) return list;
+    return list.filter(
+      (user) =>
+        user.name.toLowerCase().includes(query) ||
+        user.email.toLowerCase().includes(query) ||
+        user.role.toLowerCase().replace(/_/g, ' ').includes(query),
+    );
+  }
+
+  toggleCoordinatorMenu(originEl: HTMLElement): void {
+    if (this.coordinatorMenuOpen()) {
+      this.closeCoordinatorMenu();
+      return;
+    }
+    this.openCoordinatorMenu(originEl);
+  }
+
+  openCoordinatorMenu(originEl: HTMLElement): void {
+    this.closeEntityMenu();
+    this.coordinatorPanelWidth = originEl.offsetWidth;
+    this.coordinatorQuery.set('');
+    this.coordinatorMenuOpen.set(true);
+    document.addEventListener('keydown', this.onCoordinatorKeydown, true);
+    setTimeout(() => this.coordinatorSearch?.nativeElement.focus(), 0);
+  }
+
+  closeCoordinatorMenu(): void {
+    if (!this.coordinatorMenuOpen()) return;
+    this.coordinatorMenuOpen.set(false);
+    this.coordinatorQuery.set('');
+    document.removeEventListener('keydown', this.onCoordinatorKeydown, true);
+    this.form.controls.coordinatorId.markAsTouched();
+  }
+
+  pickCoordinator(user: User): void {
+    this.form.controls.coordinatorId.setValue(user.id);
+    this.closeCoordinatorMenu();
+  }
+
+  private readonly onCoordinatorKeydown = (event: KeyboardEvent): void => {
+    if (event.key !== 'Escape' || !this.coordinatorMenuOpen()) return;
+    event.preventDefault();
+    event.stopPropagation();
+    this.closeCoordinatorMenu();
+  };
+
   /** elm members who own the selected entity through its groups, resolved against our user list for roles. */
   get entityGroupUsers(): User[] {
     const entity = this.selectedEntity;
@@ -681,14 +796,17 @@ export class CommunicationCreateModal implements OnInit {
       this.form.controls.beforeMessageDepartment.setValue(null);
       this.form.controls.afterMessage.setValue('');
       this.form.controls.afterMessageDepartment.setValue(null);
+      this.form.controls.endTime.setValue('');
     }
     if (type !== 'MESSAGE') {
-      // Message body only applies to messages.
       this.form.controls.notes.setValue('');
+    }
+    if (type !== 'MESSAGE' && type !== 'CALL') {
       this.form.controls.messageSenderDepartment.setValue(null);
-    } else {
-      // Messages are a single point in time — no end time / duration.
-      this.form.controls.endTime.setValue('');
+    }
+    if (type === 'CALL') {
+      this.attachments.set([]);
+      this.clearAttachmentError();
     }
     this.syncMeetingValidators();
     this.ensureCoordinatorSelection();
@@ -702,6 +820,10 @@ export class CommunicationCreateModal implements OnInit {
 
   get isMeeting(): boolean {
     return this.form.controls.type.value === 'MEETING';
+  }
+
+  get isCall(): boolean {
+    return this.form.controls.type.value === 'CALL';
   }
 
   get isMessage(): boolean {
@@ -731,73 +853,33 @@ export class CommunicationCreateModal implements OnInit {
     return meetingModeLabel(mode);
   }
 
-  departmentLabel(department: MessageDepartment): string {
-    return messageDepartmentLabel(department);
-  }
-
-  /** A meeting needs a mode, and each mode needs its own detail; a message needs its body. */
+  /** Meetings need a date plus start/end; calls and messages need a date and a single time. */
   private syncMeetingValidators(): void {
-    const {
-      meetingMode,
-      meetingLink,
-      location,
-      notes,
-      endTime,
-      beforeMessage,
-      beforeMessageDepartment,
-      afterMessage,
-      afterMessageDepartment,
-    } = this.form.controls;
-    const isMeeting = this.isMeeting;
-    const isMessage = this.isMessage;
-    meetingMode.setValidators(isMeeting ? [Validators.required] : []);
-    meetingLink.setValidators(isMeeting && meetingMode.value === 'ONLINE' ? [Validators.required] : []);
-    location.setValidators(isMeeting && meetingMode.value === 'OFFLINE' ? [Validators.required] : []);
-    // Messages use a single "Message Time"; meetings/calls keep start + end.
-    endTime.setValidators(isMessage ? [] : [Validators.required, this.endAfterStartValidator]);
-    notes.setValidators(isMessage ? [Validators.required] : []);
-    this.form.controls.coordinatorId.setValidators(isMeeting ? [Validators.required] : []);
-    // Before/after meeting message + sender department: each is only required once its pair has content.
-    beforeMessage.setValidators(isMeeting ? [this.pairedMessageValidator('beforeMessageDepartment')] : []);
-    beforeMessageDepartment.setValidators(isMeeting ? [this.pairedMessageValidator('beforeMessage')] : []);
-    afterMessage.setValidators(isMeeting ? [this.pairedMessageValidator('afterMessageDepartment')] : []);
-    afterMessageDepartment.setValidators(isMeeting ? [this.pairedMessageValidator('afterMessage')] : []);
+    const { meetingMode, meetingLink, location, notes, endTime, scheduledDate, scheduledTime } = this.form.controls;
+    meetingMode.setValidators([]);
+    meetingLink.setValidators([]);
+    location.setValidators([]);
+    scheduledDate.setValidators([Validators.required]);
+    scheduledTime.setValidators([Validators.required]);
+    endTime.setValidators(this.isMeeting ? [Validators.required, endAfterStartValidator] : []);
+    notes.setValidators([]);
+    this.form.controls.coordinatorId.setValidators([Validators.required]);
+    this.form.controls.beforeMessage.setValidators([]);
+    this.form.controls.beforeMessageDepartment.setValidators([]);
+    this.form.controls.afterMessage.setValidators([]);
+    this.form.controls.afterMessageDepartment.setValidators([]);
     meetingMode.updateValueAndValidity({ emitEvent: false });
     meetingLink.updateValueAndValidity({ emitEvent: false });
     location.updateValueAndValidity({ emitEvent: false });
+    scheduledDate.updateValueAndValidity({ emitEvent: false });
+    scheduledTime.updateValueAndValidity({ emitEvent: false });
     endTime.updateValueAndValidity({ emitEvent: false });
     notes.updateValueAndValidity({ emitEvent: false });
     this.form.controls.coordinatorId.updateValueAndValidity({ emitEvent: false });
-    beforeMessage.updateValueAndValidity({ emitEvent: false });
-    beforeMessageDepartment.updateValueAndValidity({ emitEvent: false });
-    afterMessage.updateValueAndValidity({ emitEvent: false });
-    afterMessageDepartment.updateValueAndValidity({ emitEvent: false });
-    if (!isMeeting) this.form.controls.coordinatorId.setValue(null, { emitEvent: false });
-  }
-
-  private readonly endAfterStartValidator = (control: AbstractControl): ValidationErrors | null => {
-    const endTime = typeof control.value === 'string' ? control.value : '';
-    const startTime = this.form?.controls.scheduledTime.value ?? '';
-    if (!endTime || !startTime) return null;
-    return minutesBetween(startTime, endTime) == null ? { endBeforeStart: true } : null;
-  };
-
-  /**
-   * A before/after message and its sender department must be filled in together —
-   * neither is required alone, but once one has a value the other becomes required.
-   */
-  private pairedMessageValidator(
-    siblingControlName: 'beforeMessage' | 'beforeMessageDepartment' | 'afterMessage' | 'afterMessageDepartment',
-  ) {
-    return (control: AbstractControl): ValidationErrors | null => {
-      const siblingValue = this.form?.controls[siblingControlName]?.value;
-      const siblingHasValue =
-        typeof siblingValue === 'string' ? siblingValue.trim().length > 0 : !!siblingValue;
-      if (!siblingHasValue) return null;
-      const value = control.value;
-      const hasValue = typeof value === 'string' ? value.trim().length > 0 : !!value;
-      return hasValue ? null : { required: true };
-    };
+    this.form.controls.beforeMessage.updateValueAndValidity({ emitEvent: false });
+    this.form.controls.beforeMessageDepartment.updateValueAndValidity({ emitEvent: false });
+    this.form.controls.afterMessage.updateValueAndValidity({ emitEvent: false });
+    this.form.controls.afterMessageDepartment.updateValueAndValidity({ emitEvent: false });
   }
 
   formatType(type: CommunicationType): string {
@@ -838,13 +920,11 @@ export class CommunicationCreateModal implements OnInit {
   }
 
   ensureCoordinatorSelection(): void {
-    if (!this.isMeeting) {
-      this.form.controls.coordinatorId.setValue(null);
-      return;
-    }
+    const candidates = this.coordinatorCandidates;
     const current = this.form.controls.coordinatorId.value;
-    if (current && this.selectedIds.includes(current)) return;
-    this.form.controls.coordinatorId.setValue(this.selectedIds[0] ?? null);
+    if (current && candidates.some((u) => u.id === current)) return;
+    const next = this.selectedIds.find((id) => candidates.some((u) => u.id === id)) ?? candidates[0]?.id ?? null;
+    this.form.controls.coordinatorId.setValue(next);
   }
 
   // --- Attachments (client-side only for this pass) --------------------------
@@ -1020,7 +1100,6 @@ export class CommunicationCreateModal implements OnInit {
       meetingMode,
       meetingLink,
       location,
-      notes,
       beforeMessage,
       beforeMessageDepartment,
       afterMessage,
@@ -1036,17 +1115,26 @@ export class CommunicationCreateModal implements OnInit {
     const { contactPerson, position, contactEmail, contactPhone } = this.contactDetails;
     const isMeeting = type === 'MEETING';
     const isMessage = type === 'MESSAGE';
-    const durationMinutes = isMessage ? null : minutesBetween(scheduledTime!, endTime!);
+    const isCall = type === 'CALL';
+    const coordinator = coordinatorId ?? null;
+    const nextParticipantIds = [...(participantIds ?? [])];
+    if (coordinator && !nextParticipantIds.includes(coordinator)) {
+      nextParticipantIds.push(coordinator);
+    }
+    const scheduledAt =
+      scheduledDate && scheduledTime
+        ? new Date(`${scheduledDate}T${scheduledTime}`).toISOString()
+        : this.editing?.scheduledAt ?? new Date().toISOString();
     const payload = {
       type: type!,
       businessEntityId: businessEntityId!,
-      scheduledAt: new Date(`${scheduledDate}T${scheduledTime}`).toISOString(),
-      meetingMode: isMeeting ? meetingMode : null,
-      meetingLink: isMeeting && meetingMode === 'ONLINE' ? meetingLink!.trim() : null,
-      location: isMeeting && meetingMode === 'OFFLINE' ? location!.trim() : null,
-      // Persist length so end time can be restored on edit (not used for messages).
-      durationMinutes,
-      notes: isMessage ? notes!.trim() : null,
+      scheduledAt,
+      meetingMode: isMeeting ? (meetingMode ?? this.editing?.meetingMode ?? null) : null,
+      meetingLink: isMeeting ? (meetingLink?.trim() || this.editing?.meetingLink || null) : null,
+      location: isMeeting ? (location?.trim() || this.editing?.location || null) : null,
+      durationMinutes:
+        isMeeting && scheduledTime && endTime ? durationMinutesBetween(scheduledTime, endTime) : null,
+      notes: isMessage ? (this.editing?.notes ?? null) : null,
       // Snapshot of the entity name and type so past communications keep their labels if the entity changes.
       organization: this.selectedEntity?.name ?? null,
       businessPartnerType: this.selectedEntity?.type ?? null,
@@ -1054,11 +1142,11 @@ export class CommunicationCreateModal implements OnInit {
       position: position || null,
       contactEmail: contactEmail || null,
       contactPhone: contactPhone || null,
-      participantIds: participantIds!,
-      coordinatorId: isMeeting ? coordinatorId : null,
+      participantIds: nextParticipantIds,
+      coordinatorId: coordinator,
       // Resolved against the entity's current attendees so removed ones are never sent.
       entityAttendeeIds: this.selectedEntityAttendees.map((a) => a.id),
-      // One-off before/after message tasks only apply when scheduling a brand-new meeting.
+      // Writer departments still create one-off tasks when scheduling a brand-new meeting.
       ...(isMeeting && !this.editing
         ? {
             beforeMessage: beforeMessage?.trim() || null,
@@ -1067,8 +1155,9 @@ export class CommunicationCreateModal implements OnInit {
             afterMessageDepartment: afterMessageDepartment ?? null,
           }
         : {}),
-      // Same idea for a plain message: who sends it, as a one-off task at scheduling time.
-      ...(isMessage && !this.editing ? { messageSenderDepartment: messageSenderDepartment ?? null } : {}),
+      ...((isMessage || isCall) && !this.editing
+        ? { messageSenderDepartment: messageSenderDepartment ?? null }
+        : {}),
     };
 
     const request = this.editing
@@ -1127,7 +1216,7 @@ export class CommunicationCreateModal implements OnInit {
    * `save()` above once this is reached.
    */
   private uploadPendingAttachments(communication: Communication): void {
-    const pending = this.attachments();
+    const pending = communication.type === 'CALL' ? [] : this.attachments();
     if (pending.length === 0) {
       this.emitSaved(communication);
       return;
@@ -1172,6 +1261,8 @@ export class CommunicationCreateModal implements OnInit {
   }
 
   close(): void {
+    this.closeEntityMenu();
+    this.closeCoordinatorMenu();
     this.attachments.set([]);
     this.clearAttachmentError();
     this.dragOver.set(false);

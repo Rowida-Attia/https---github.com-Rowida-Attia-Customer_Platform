@@ -13,11 +13,11 @@
   --bd-r-md: var(--radius);
   --bd-r-lg: 12px;
   --bd-shadow: var(--shadow);
-  --bd-card-border: color-mix(in srgb, var(--color-primary) 22%, transparent);
+  --bd-card-border: color-mix(in srgb, var(--color-primary) 18%, transparent);
   --bd-card-shadow:
     0 1px 2px color-mix(in srgb, #041043 5%, transparent),
-    0 12px 28px color-mix(in srgb, #00b8ff 12%, transparent),
-    0 8px 22px color-mix(in srgb, #642a91 7%, transparent);
+    0 10px 24px color-mix(in srgb, #00b8ff 10%, transparent);
+  --bd-card-accent: var(--gradient-ocean-dusk);
 }
 
 @mixin bd-ocean-wash {
@@ -73,14 +73,6 @@
 .success-text {
   color: var(--color-success);
   font-size: var(--text-sm);
-}
-
-.bd-section-title {
-  margin: 0 0 1rem;
-  font-size: var(--text-lg);
-  font-weight: 600;
-  color: var(--bd-ink);
-  letter-spacing: -0.01em;
 }
 
 // --- Zone 0: Toolbar + identity/metrics hero ---------------------------------
@@ -229,6 +221,46 @@
     --metric-icon-bg: color-mix(in srgb, #f8914f 16%, #fff);
     --metric-icon-fg: #e07a38;
   }
+
+  &--title-only {
+    flex-direction: row;
+    align-items: center;
+    justify-content: flex-start;
+    gap: 0.65rem;
+    padding-block: 0.55rem;
+    padding-inline: 0.7rem 0.65rem;
+    background: linear-gradient(
+      165deg,
+      color-mix(in srgb, var(--color-success) 9%, #fff) 0%,
+      #fff 62%
+    );
+
+    .bd-hero__metric-icon {
+      width: 2.15rem;
+      height: 2.15rem;
+      border-radius: 9px;
+      font-size: 0.95rem;
+      box-shadow: 0 1px 2px color-mix(in srgb, var(--color-success) 16%, transparent);
+      transition: transform 0.18s ease;
+    }
+
+    .bd-hero__metric-label {
+      flex: 1;
+      min-width: 0;
+      font-size: 0.75rem;
+      letter-spacing: 0.05em;
+      color: var(--bd-ink);
+      line-height: 1.25;
+    }
+
+    .bd-hero__metric-go {
+      flex-shrink: 0;
+      font-size: 0.7rem;
+      color: var(--metric-icon-fg);
+      opacity: 0.55;
+      transition: transform 0.18s ease, opacity 0.18s ease;
+    }
+  }
 }
 
 .bd-hero__metric--clickable {
@@ -244,6 +276,42 @@
     outline: 2px solid var(--color-primary);
     outline-offset: 2px;
   }
+
+  &.bd-hero__metric--title-only:hover,
+  &.bd-hero__metric--title-only:focus-visible {
+    background: linear-gradient(
+      165deg,
+      color-mix(in srgb, var(--color-success) 16%, #fff) 0%,
+      color-mix(in srgb, var(--color-success) 5%, #fff) 100%
+    );
+    border-color: color-mix(in srgb, var(--color-success) 32%, transparent);
+    box-shadow: 0 4px 12px color-mix(in srgb, var(--color-success) 16%, transparent);
+
+    .bd-hero__metric-icon {
+      transform: scale(1.04);
+    }
+
+    .bd-hero__metric-go {
+      opacity: 1;
+      transform: translateX(3px);
+    }
+  }
+}
+
+:dir(rtl) .bd-hero__metric--title-only .bd-hero__metric-go {
+  transform: scaleX(-1);
+}
+
+:dir(rtl) .bd-hero__metric--clickable.bd-hero__metric--title-only:hover .bd-hero__metric-go,
+:dir(rtl) .bd-hero__metric--clickable.bd-hero__metric--title-only:focus-visible .bd-hero__metric-go {
+  transform: scaleX(-1) translateX(3px);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .bd-hero__metric--title-only .bd-hero__metric-go,
+  .bd-hero__metric--title-only .bd-hero__metric-icon {
+    transition: none;
+  }
 }
 
 .bd-hero__metric-label {
@@ -256,6 +324,13 @@
   letter-spacing: 0.06em;
   text-transform: uppercase;
   color: var(--bd-neutral);
+
+  .bd-edit-link {
+    margin-inline-start: auto;
+    letter-spacing: 0;
+    text-transform: none;
+    font-weight: 600;
+  }
 }
 
 .bd-hero__metric-icon {
@@ -600,82 +675,59 @@
 }
 
 // --- Zone 1: CEO Brief (restyled verdict) ------------------------------------
-// Same "one editable read for leadership" data as before (verdictEn), just
-// framed as a brief with a health-colored icon + heading instead of a plain
-// uppercase label, and tinted to the entity's relationship health rather than
-// always the primary accent.
+// Same "one editable read for leadership" data as before (verdictEn), framed
+// as a brief with an uppercase label on a white card.
 
 .bd-verdict {
-  @include bd-ocean-wash;
-  border-inline-start: 4px solid var(--verdict-accent, var(--color-primary));
+  position: relative;
+  overflow: hidden;
+  background: #fff;
+  border: 1px solid var(--bd-card-border);
+  box-shadow: var(--bd-card-shadow);
   border-radius: var(--bd-r-lg);
-  padding: 1.35rem 1.5rem;
+  padding: 1.25rem 1.5rem 1.15rem;
+  padding-inline-start: 1.6rem;
 
-  &--health-growing {
-    --verdict-accent: var(--color-success);
-  }
-
-  &--health-stable {
-    --verdict-accent: var(--color-text-muted);
-  }
-
-  &--health-at-risk {
-    --verdict-accent: var(--color-danger);
+  &::before {
+    content: '';
+    position: absolute;
+    inset-block: 0;
+    inset-inline-start: 0;
+    width: 5px;
+    background: var(--bd-card-accent);
+    z-index: 1;
   }
 
   &__head {
     display: flex;
-    align-items: flex-start;
+    align-items: center;
     justify-content: space-between;
     gap: 0.75rem;
-    margin-bottom: 0.75rem;
-  }
-
-  &__brand {
-    display: flex;
-    align-items: center;
-    gap: 0.75rem;
-  }
-
-  &__icon {
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    width: 2.75rem;
-    height: 2.75rem;
-    flex-shrink: 0;
-    border-radius: 50%;
-    background: var(--verdict-accent, var(--color-primary));
-    color: #fff;
-    font-size: 1.15rem;
-  }
-
-  &__brand-text {
-    min-width: 0;
+    margin-bottom: 0.7rem;
   }
 
   &__label {
-    font-size: 0.6875rem;
-    text-transform: uppercase;
-    letter-spacing: 0.06em;
-    color: var(--bd-neutral);
-    font-weight: 700;
+    display: inline-flex;
+    align-items: center;
+    gap: 0.45rem;
     margin: 0;
+    text-align: start;
   }
 
-  &__health {
-    margin: 0.1rem 0 0;
-    font-size: 1.0625rem;
-    font-weight: 700;
-    color: var(--verdict-accent, var(--color-primary));
-    letter-spacing: -0.01em;
+  &__title {
+    font-size: 1.25rem;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    font-weight: 800;
+    line-height: 1.2;
+    color: var(--color-primary);
   }
 
   &__text {
-    margin: 0 0 0.65rem;
-    font-size: 1.125rem;
+    margin: 0 0 0.7rem;
+    font-size: 1.0625rem;
     color: var(--bd-ink);
-    line-height: 1.55;
+    line-height: 1.6;
     max-width: 58rem;
   }
 
@@ -736,20 +788,33 @@
 }
 
 .bd-narrative {
-  @include bd-ocean-wash;
+  position: relative;
+  overflow: hidden;
   display: flex;
   flex-direction: column;
   min-height: 13.5rem;
+  max-height: 13.5rem;
   border-radius: var(--bd-r-lg, 12px);
-  padding: 1.15rem 1.25rem 0.95rem;
-  transition: box-shadow 0.2s ease, transform 0.2s ease, border-color 0.2s ease;
+  padding: 1.15rem 1.25rem 1rem;
+  background: #fff;
+  border: 1px solid var(--bd-card-border);
+  box-shadow: var(--bd-card-shadow);
+  transition: box-shadow 0.2s ease, border-color 0.2s ease;
+
+  &::before {
+    content: '';
+    position: absolute;
+    inset: 0 0 auto 0;
+    height: 3px;
+    background: var(--bd-card-accent);
+    z-index: 1;
+  }
 
   &:hover {
-    border-color: color-mix(in srgb, var(--color-primary) 34%, transparent);
+    border-color: color-mix(in srgb, var(--color-primary) 32%, transparent);
     box-shadow:
-      0 2px 4px color-mix(in srgb, #041043 5%, transparent),
-      0 14px 28px color-mix(in srgb, #00b8ff 14%, transparent);
-    transform: translateY(-2px);
+      0 2px 4px color-mix(in srgb, #041043 6%, transparent),
+      0 12px 28px color-mix(in srgb, #00b8ff 14%, transparent);
   }
 
   &__head {
@@ -758,11 +823,20 @@
     justify-content: space-between;
     gap: 0.65rem;
     margin-bottom: 0.85rem;
-    padding-bottom: 0.75rem;
-    border-bottom: 1px solid color-mix(in srgb, var(--color-primary) 12%, transparent);
 
     h3 {
       margin: 0;
+    }
+
+    .history-toggle {
+      width: 1.6rem;
+      height: 1.6rem;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      border-radius: 999px;
+      color: var(--color-primary);
+      background: color-mix(in srgb, var(--color-primary) 10%, #fff);
     }
   }
 
@@ -777,14 +851,13 @@
     display: inline-flex;
     align-items: center;
     justify-content: center;
-    width: 2.1rem;
-    height: 2.1rem;
+    width: 2.15rem;
+    height: 2.15rem;
     flex-shrink: 0;
     border-radius: 10px;
-    background: #fff;
+    background: color-mix(in srgb, var(--color-primary) 12%, #fff);
     color: var(--color-primary);
     font-size: 0.95rem;
-    box-shadow: 0 2px 8px color-mix(in srgb, #00b8ff 16%, transparent);
   }
 
   h3 {
@@ -802,6 +875,83 @@
   &__content {
     flex: 1 1 auto;
     min-height: 0;
+    overflow: hidden;
+    position: relative;
+  }
+
+  &__more {
+    position: absolute;
+    inset-inline-end: 1.15rem;
+    bottom: 0.55rem;
+    z-index: 2;
+    border: none;
+    background: none;
+    padding: 0;
+    font: inherit;
+    font-size: 0.75rem;
+    font-weight: 700;
+    color: var(--color-primary-dark);
+    cursor: pointer;
+
+    &:hover {
+      text-decoration: underline;
+    }
+  }
+
+  &--expandable:not(&--editing) {
+    cursor: pointer;
+
+    .bd-narrative__content::after {
+      content: '';
+      position: absolute;
+      inset-inline: 0;
+      bottom: 0;
+      height: 2.75rem;
+      background: linear-gradient(180deg, color-mix(in srgb, #fff 0%, transparent), #fff 72%);
+      pointer-events: none;
+    }
+  }
+
+  &--editing {
+    .bd-narrative__content {
+      display: flex;
+      flex-direction: column;
+      gap: 0.35rem;
+      overflow: hidden;
+    }
+
+    .bd-rt-toolbar,
+    .bd-rt-hint,
+    .bd-inline-actions {
+      flex-shrink: 0;
+    }
+
+    .bd-rt-toolbar {
+      margin-bottom: 0;
+    }
+
+    .bd-rt-hint {
+      margin: 0;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .bd-inline-actions {
+      margin-top: 0;
+    }
+
+    .bd-rt-editor {
+      flex: 1 1 auto;
+      min-height: 0;
+      overflow-y: auto;
+      scrollbar-width: none;
+      -ms-overflow-style: none;
+
+      &::-webkit-scrollbar {
+        display: none;
+      }
+    }
   }
 
   &__lead {
@@ -814,7 +964,18 @@
   }
 
   &__icon--alert {
-    color: var(--color-danger);
+    background: color-mix(in srgb, #f8914f 16%, #fff);
+    color: #e07a38;
+  }
+
+  &__icon--trophy {
+    background: color-mix(in srgb, var(--color-success) 12%, #fff);
+    color: var(--color-success);
+  }
+
+  &__icon--heart {
+    background: color-mix(in srgb, var(--color-accent) 12%, #fff);
+    color: var(--color-accent);
   }
 
   &__body {
@@ -847,6 +1008,10 @@
     li {
       margin: 0.15rem 0;
       padding-inline-start: 0.15rem;
+
+      &::marker {
+        color: var(--color-primary);
+      }
     }
 
     strong {
@@ -854,15 +1019,11 @@
       color: #041043;
     }
 
-    // innerHTML / contenteditable spans are not in the template, so :deep()
-    // is required or Angular encapsulation drops the color. Descendants
-    // (especially strong) must inherit too — otherwise the bold ink above
-    // paints over the swatch color.
     :deep(.rt-c-blue),
     :deep(.rt-c-cyan),
     :deep(.rt-c-blue *),
     :deep(.rt-c-cyan *) {
-      color: #00b8ff;
+      color: #00b8ff !important;
     }
 
     :deep(.rt-c-blue),
@@ -876,32 +1037,32 @@
 
     :deep(.rt-c-navy),
     :deep(.rt-c-navy *) {
-      color: #041043;
+      color: #041043 !important;
     }
 
     :deep(.rt-c-purple),
     :deep(.rt-c-purple *) {
-      color: #642a91;
+      color: #642a91 !important;
     }
 
     :deep(.rt-c-green),
     :deep(.rt-c-green *) {
-      color: #459606;
+      color: #459606 !important;
     }
 
     :deep(.rt-c-orange),
     :deep(.rt-c-orange *) {
-      color: #f8914f;
+      color: #f8914f !important;
     }
 
     :deep(.rt-c-danger),
     :deep(.rt-c-danger *) {
-      color: #a32011;
+      color: #a32011 !important;
     }
 
     :deep(.rt-c-muted),
     :deep(.rt-c-muted *) {
-      color: #3c4b75;
+      color: #3c4b75 !important;
     }
 
     :deep([style*='color'] strong),
@@ -956,34 +1117,6 @@
     letter-spacing: -0.03em;
     color: #041043;
     line-height: 1.2;
-  }
-
-  // Experience notes shown in place of "Not reported" — same weight as the score.
-  &__metric-value {
-    display: block;
-    font-size: 1.125rem;
-    font-weight: 700;
-    letter-spacing: -0.03em;
-    color: #041043;
-    line-height: 1.35;
-
-    :deep(p) {
-      margin: 0;
-      font-weight: 700;
-      color: #041043;
-    }
-
-    :deep(strong),
-    :deep(li),
-    :deep(span) {
-      font-weight: 700;
-      color: #041043;
-    }
-
-    :deep(ul) {
-      margin: 0;
-      padding-inline-start: 1.1rem;
-    }
   }
 
   &__foot {
@@ -1046,6 +1179,10 @@
     margin-bottom: 0.4rem;
     background: #fff;
   }
+}
+
+.bd-narrative-preview {
+  max-width: none;
 }
 
 .bd-inline-actions {
@@ -1229,16 +1366,7 @@
   }
 }
 
-// --- Entity details + operator -----------------------------------------------
-
-.bd-entity-details {
-  @include bd-ocean-wash;
-  border-radius: var(--bd-r-lg);
-
-  h2.bd-section-title {
-    margin-bottom: 1.1rem;
-  }
-}
+// --- Operator ----------------------------------------------------------------
 
 .bd-operator {
   display: flex;
@@ -1248,6 +1376,7 @@
   .card {
     @include bd-ocean-wash;
     border-radius: var(--bd-r-lg);
+    background: var(--bd-surface);
   }
 }
 
@@ -1272,54 +1401,6 @@
   }
 }
 
-.detail-grid {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
-  gap: 1rem 1.5rem;
-  margin: 0;
-
-  dt {
-    font-size: 0.75rem;
-    text-transform: uppercase;
-    letter-spacing: 0.04em;
-    font-weight: 600;
-    color: var(--color-text-muted);
-    margin-bottom: 0.25rem;
-  }
-
-  dd {
-    margin: 0;
-    font-size: var(--text-base);
-    font-weight: 500;
-    color: var(--bd-ink);
-  }
-}
-
-.cell-value {
-  margin-inline-end: 0.35rem;
-}
-
-.cell-value--metric {
-  display: inline-flex;
-  align-items: baseline;
-  gap: 0.35em;
-}
-
-.cell-value--ltr {
-  display: inline-block;
-  direction: ltr;
-  unicode-bidi: isolate;
-}
-
-// Arabic: keep values on the reading side. Phone/ratios keep LTR digit order
-// via .cell-value--ltr, but still sit under the right-aligned labels.
-:host-context(html[dir='rtl']) {
-  .detail-grid dd,
-  .cell-value--ltr {
-    text-align: right;
-  }
-}
-
 .history-toggle {
   background: none;
   border: none;
@@ -1335,11 +1416,6 @@
     color: var(--color-primary-dark);
     background: color-mix(in srgb, var(--color-primary) 8%, #fff);
   }
-}
-
-.group-assign-toggle {
-  font-size: 1.15rem;
-  padding: 0.2rem 0.3rem;
 }
 
 .bd-edit-link {
@@ -1373,18 +1449,18 @@
 
     .bd-verdict,
     .bd-hero,
-    .bd-narrative,
-    .bd-entity-details {
+    .bd-narrative {
       box-shadow: none;
       break-inside: avoid;
       background: var(--bd-surface) !important;
       border-color: var(--bd-line) !important;
+      max-height: none !important;
+      overflow: visible !important;
     }
 
-    .bd-verdict::before,
     .bd-hero::before,
     .bd-narrative::before,
-    .bd-entity-details::before {
+    .bd-verdict::before {
       display: none;
     }
 
@@ -1400,14 +1476,6 @@
 
     .bd-hero__metric {
       box-shadow: none;
-    }
-
-    // Same backgrounds-get-dropped concern applies to the CEO Brief's solid
-    // icon circle — fall back to an outlined, colored-glyph badge.
-    .bd-verdict__icon {
-      background: var(--color-bg) !important;
-      color: var(--verdict-accent, var(--color-primary)) !important;
-      border: 1.5px solid var(--verdict-accent, var(--color-primary));
     }
 
     .bd-narratives {

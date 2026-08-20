@@ -34,19 +34,23 @@ function escapeHtml(value: string): string {
     .replace(/"/g, '&quot;');
 }
 
+function colorSpanHtml(key: string, inner: string): string {
+  if (!COLOR_SET.has(key)) return inner;
+  const hex = NARRATIVE_COLOR_HEX[key as NarrativeColor];
+  // Inline style so the color still shows when Angular encapsulation or a
+  // parent `strong { color }` rule would otherwise ignore `.rt-c-*` classes.
+  return `<span class="rt-c-${key}" style="color: ${hex}">${inner}</span>`;
+}
+
 function formatInline(raw: string): string {
   let html = escapeHtml(raw);
 
   // Named colors: {blue}text{/blue} or {blue}text{/}
   html = html.replace(/\{([a-z]+)\}([\s\S]*?)\{\/\1\}/gi, (_match, name: string, inner: string) => {
-    const key = name.toLowerCase();
-    if (!COLOR_SET.has(key)) return inner;
-    return `<span class="rt-c-${key}">${inner}</span>`;
+    return colorSpanHtml(name.toLowerCase(), inner);
   });
   html = html.replace(/\{([a-z]+)\}([\s\S]*?)\{\/\}/gi, (_match, name: string, inner: string) => {
-    const key = name.toLowerCase();
-    if (!COLOR_SET.has(key)) return inner;
-    return `<span class="rt-c-${key}">${inner}</span>`;
+    return colorSpanHtml(name.toLowerCase(), inner);
   });
 
   // Bold: **text**
@@ -96,7 +100,10 @@ export function formatNarrativeToHtml(source: string): string {
 
 function normalizeHex(color: string): string {
   const value = color.trim().toLowerCase();
-  const rgb = value.match(/^rgba?\(\s*(\d+)\s*,\s*(\d+)\s*,\s*(\d+)/i);
+  // Comma syntax (legacy) and space syntax (modern css Color 4), optional alpha.
+  const rgb = value.match(
+    /^rgba?\(\s*(\d+)\s*[, ]\s*(\d+)\s*[, ]\s*(\d+)(?:\s*[,/]\s*[\d.]+%?)?\s*\)/i,
+  );
   if (rgb) {
     const toHex = (n: string) => Number(n).toString(16).padStart(2, '0');
     return `#${toHex(rgb[1])}${toHex(rgb[2])}${toHex(rgb[3])}`;
@@ -194,14 +201,14 @@ function serializeBlocks(root: ParentNode): string {
       if (tag === 'ul' || tag === 'ol') {
         for (const li of Array.from(el.children)) {
           if (li.tagName.toLowerCase() !== 'li') continue;
-          const item = Array.from(li.childNodes).map((n) => serializeInline(n)).join('').trim();
+          const item = serializeInline(li).trim();
           if (item) parts.push(`- ${item}`);
         }
         continue;
       }
 
       if (tag === 'li') {
-        const item = Array.from(el.childNodes).map((n) => serializeInline(n)).join('').trim();
+        const item = serializeInline(el).trim();
         if (item) parts.push(`- ${item}`);
         continue;
       }
@@ -215,7 +222,9 @@ function serializeBlocks(root: ParentNode): string {
           walk(el.childNodes);
           continue;
         }
-        const line = Array.from(el.childNodes).map((n) => serializeInline(n)).join('').trim();
+        // serializeInline keeps color/bold on the block itself (execCommand
+        // often paints the <p>, not a child span).
+        const line = serializeInline(el).trim();
         if (line) parts.push(line);
         continue;
       }
@@ -225,7 +234,8 @@ function serializeBlocks(root: ParentNode): string {
         continue;
       }
 
-      walk(el.childNodes);
+      const inline = serializeInline(el).trim();
+      if (inline) parts.push(inline);
     }
   };
 
@@ -249,6 +259,79 @@ export function htmlToNarrativeMarkup(html: string): string {
     return root ? serializeBlocks(root) : '';
   }
   return html.replace(/<[^>]+>/g, '').trim();
+}
+
+/**
+ * Serialize a live contenteditable. Also keeps a color that execCommand
+ * sometimes paints onto the editor host (which is not part of innerHTML).
+ */
+export function elementToNarrativeMarkup(el: HTMLElement): string {
+  const inner = serializeBlocks(el);
+  const hostColor = colorNameFromValue(el.getAttribute('color') || el.style.color, el.className);
+  if (!hostColor || !inner || /\{[a-z]+\}/.test(inner)) return inner;
+  return `{${hostColor}}${inner}{/}`;
+}
+
+function expandCollapsedRangeToBlock(editor: HTMLElement): void {
+  const sel = window.getSelection();
+  if (!sel || sel.rangeCount === 0) return;
+  const range = sel.getRangeAt(0);
+  if (!range.collapsed || !editor.contains(range.commonAncestorContainer)) return;
+
+  let node: Node | null = range.startContainer;
+  if (node.nodeType === Node.TEXT_NODE) node = node.parentNode;
+  let block = node as HTMLElement | null;
+  while (block && block !== editor) {
+    const tag = block.tagName?.toLowerCase();
+    if (tag === 'p' || tag === 'li' || tag === 'h1' || tag === 'h2' || tag === 'h3') {
+      const next = document.createRange();
+      next.selectNodeContents(block);
+      sel.removeAllRanges();
+      sel.addRange(next);
+      return;
+    }
+    block = block.parentElement;
+  }
+
+  const next = document.createRange();
+  next.selectNodeContents(editor);
+  sel.removeAllRanges();
+  sel.addRange(next);
+}
+
+function wrapRangeWithColor(range: Range, color: NarrativeColor): void {
+  const span = document.createElement('span');
+  span.className = `rt-c-${color}`;
+  span.style.color = NARRATIVE_COLOR_HEX[color];
+  try {
+    range.surroundContents(span);
+  } catch {
+    span.appendChild(range.extractContents());
+    range.insertNode(span);
+  }
+  const sel = window.getSelection();
+  if (!sel) return;
+  const next = document.createRange();
+  next.selectNodeContents(span);
+  sel.removeAllRanges();
+  sel.addRange(next);
+}
+
+/**
+ * Paint the current selection (or the current paragraph) with a named color.
+ * Uses an explicit `rt-c-*` span so Save can round-trip the color; execCommand
+ * often only styles the host or next typed character.
+ */
+export function applyNarrativeColor(editor: HTMLElement, color: NarrativeColor): void {
+  editor.focus();
+  expandCollapsedRangeToBlock(editor);
+  const sel = window.getSelection();
+  if (!sel || sel.rangeCount === 0) return;
+  const range = sel.getRangeAt(0);
+  if (!editor.contains(range.commonAncestorContainer) && range.commonAncestorContainer !== editor) {
+    return;
+  }
+  wrapRangeWithColor(range, color);
 }
 
 /** Wrap selected text (or placeholder) with a marker pair. */

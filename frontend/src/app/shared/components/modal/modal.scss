@@ -73,6 +73,21 @@
     background: var(--color-danger-soft);
     color: var(--color-danger);
   }
+
+  &--meeting {
+    background: var(--color-soft-blue);
+    color: var(--color-primary-dark);
+  }
+
+  &--call {
+    background: var(--color-success-soft);
+    color: var(--color-success);
+  }
+
+  &--message {
+    background: var(--color-accent-soft);
+    color: var(--color-accent);
+  }
 }
 
 .modal-title-link {

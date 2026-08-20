@@ -1,11 +1,8 @@
 <div class="card">
   <div class="entity-tasks__header">
     <h2>{{ 'entities.tasksPanel.title' | translate }}</h2>
-    @if (permissions.canEdit('tasks')) {
-      <button type="button" class="btn btn-secondary" (click)="openCreate()">
-        <i class="pi pi-plus" aria-hidden="true"></i>
-        {{ 'entities.tasksPanel.newTask' | translate }}
-      </button>
+    @if (!loading() && tasks().length > 0) {
+      <span class="badge">{{ tasks().length }}</span>
     }
   </div>
 
@@ -18,111 +15,77 @@
   } @else if (tasks().length === 0) {
     <p class="empty-state">{{ 'entities.tasksPanel.empty' | translate }}</p>
   } @else {
-    <div class="entity-tasks__groups">
-      @for (group of groups(); track group.key) {
-        <section class="entity-tasks__group">
-          @if (isOtherGroup(group)) {
-            <div class="entity-tasks__group-header entity-tasks__group-header--static">
-              <i class="pi pi-list" aria-hidden="true"></i>
-              <span>{{ group.meetingLabel | translate }}</span>
-            </div>
-          } @else {
-            <button
-              type="button"
-              class="entity-tasks__group-header"
-              (click)="openMeeting(group.communicationId!, $event)"
-            >
-              <i class="pi pi-calendar" aria-hidden="true"></i>
-              <span class="entity-tasks__group-title">
-                {{
-                  isMeetingLabelKey(group.meetingLabel)
-                    ? (group.meetingLabel | translate)
-                    : group.meetingLabel
-                }}
-              </span>
-              @if (group.scheduledAt) {
-                <span class="entity-tasks__group-date">
-                  {{ group.scheduledAt | date: 'MMM d, y' : undefined : locale.dateLocale() }}
-                </span>
-              }
-              @if (group.status) {
-                <span class="badge">{{ 'presentation.communicationStatus.' + group.status | translate }}</span>
-              }
-            </button>
-          }
-
-          <ul class="entity-tasks__list">
-            @for (task of group.tasks; track task.id) {
-              <li class="entity-tasks__item" (click)="openView(task)">
-                <div class="entity-tasks__info">
-                  <span class="entity-tasks__breadcrumb">
-                    <span>{{ entityName || ('entities.tasksPanel.entityFallback' | translate) }}</span>
-                    <i class="pi pi-angle-right" aria-hidden="true"></i>
-                    @if (task.communication) {
-                      <button
-                        type="button"
-                        class="entity-tasks__crumb-link"
-                        (click)="openMeeting(task.communication.id, $event)"
-                      >
-                        {{
-                          meetingLabelForTask(task) || ('entities.tasksPanel.meetingFallback' | translate)
-                        }}
-                      </button>
-                      <i class="pi pi-angle-right" aria-hidden="true"></i>
-                    }
-                    <span class="entity-tasks__crumb-task">{{ task.title }}</span>
+    <div class="entity-tasks__table-wrap">
+      <table class="entity-tasks__table">
+        <thead>
+          <tr>
+            <th>{{ 'tasks.list.columns.task' | translate }}</th>
+            <th>{{ 'tasks.list.columns.type' | translate }}</th>
+            <th>{{ 'tasks.list.columns.assignee' | translate }}</th>
+            <th>{{ 'tasks.list.columns.due' | translate }}</th>
+            <th>{{ 'tasks.linked.meeting' | translate }}</th>
+            <th>{{ 'tasks.list.columns.status' | translate }}</th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (task of sortedTasks(); track task.id) {
+            <tr class="entity-tasks__row" (click)="openView(task)">
+              <td>
+                <span class="entity-tasks__title">{{ task.title }}</span>
+              </td>
+              <td>
+                <div class="entity-tasks__type">
+                  <span class="badge" [class.badge-warning]="task.type === 'MEETING_ACTION'">
+                    {{ typeLabel(task.type) | translate }}
                   </span>
-                  <span class="entity-tasks__title">{{ task.title }}</span>
-                  <span class="entity-tasks__meta">
-                    <span class="badge" [class.badge-warning]="task.type === 'MEETING_ACTION'">
-                      {{ typeLabel(task.type) | translate }}
-                    </span>
-                    @if (task.actionType) {
-                      <span class="badge">{{ 'presentation.taskActionType.' + task.actionType | translate }}</span>
-                    }
-                    · {{ task.assignee.name }}
-                    @if (task.dueDate) {
-                      ·
-                      {{
-                        'entities.tasksPanel.due'
-                          | translate
-                            : { date: (task.dueDate | date: 'MMM d' : undefined : locale.dateLocale()) }
-                      }}
-                    }
-                  </span>
+                  @if (task.actionType) {
+                    <span class="badge">{{ actionTypeLabel(task.actionType) | translate }}</span>
+                  }
                 </div>
-                @if (canUpdateStatus(task)) {
-                  <select
-                    class="entity-tasks__status"
-                    [ngModel]="task.status"
-                    (ngModelChange)="updateStatus(task, $event)"
-                    [ngModelOptions]="{ standalone: true }"
-                    (click)="$event.stopPropagation()"
-                  >
-                    @for (s of statuses; track s) {
-                      <option [value]="s">{{ statusLabel(s) | translate }}</option>
-                    }
-                  </select>
+              </td>
+              <td>{{ task.assignee.name }}</td>
+              <td [class.entity-tasks__due--overdue]="isOverdue(task)">
+                @if (task.dueDate) {
+                  {{ task.dueDate | date: 'MMM d' : undefined : locale.dateLocale() }}
+                  @if (isOverdue(task)) {
+                    <span class="badge badge-danger">{{ 'tasks.list.overdue' | translate }}</span>
+                  }
                 } @else {
-                  <span class="badge">{{ statusLabel(task.status) | translate }}</span>
+                  {{ 'common.emDash' | translate }}
                 }
-              </li>
-            }
-          </ul>
-        </section>
-      }
+              </td>
+              <td (click)="$event.stopPropagation()">
+                @if (task.communication) {
+                  <button
+                    type="button"
+                    class="entity-tasks__meeting-link"
+                    (click)="openMeeting(task.communication.id, $event)"
+                  >
+                    @if (task.communication.scheduledAt) {
+                      {{
+                        task.communication.scheduledAt
+                          | date: 'MMM d, y' : undefined : locale.dateLocale()
+                      }}
+                    } @else {
+                      {{ 'entities.tasksPanel.meetingFallback' | translate }}
+                    }
+                  </button>
+                } @else {
+                  <span class="entity-tasks__muted">{{ 'common.emDash' | translate }}</span>
+                }
+              </td>
+              <td>
+                <span [class]="'status-badge status-' + statusClass(task.status)">
+                  {{ statusLabel(task.status) | translate }}
+                </span>
+              </td>
+            </tr>
+          }
+        </tbody>
+      </table>
     </div>
   }
 </div>
-
-@if (showFormModal()) {
-  <app-task-form-modal
-    [businessEntityId]="entityId"
-    (closed)="closeForm()"
-    (saved)="onSaved($event)"
-    (meetingFollowUpCreated)="onMeetingFollowUpCreated($event)"
-  />
-}
 
 @if (taskPendingComplete(); as task) {
   <app-task-complete-modal [task]="task" (closed)="closeComplete()" (completed)="onCompleted($event)" />
@@ -134,7 +97,6 @@
     (closed)="closeView()"
     (statusChange)="updateStatus(task, $event)"
     (meetingRequested)="onMeetingRequested($event)"
-    (actionCreated)="onActionCreated($event)"
     (saved)="onTaskUpdated($event)"
   />
 }

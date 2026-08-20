@@ -1,4 +1,18 @@
-import { Component, ElementRef, OnDestroy, OnInit, ViewChild, inject, signal } from '@angular/core';
+import {
+  AfterViewInit,
+  Component,
+  ElementRef,
+  NgZone,
+  OnDestroy,
+  OnInit,
+  QueryList,
+  ViewChild,
+  ViewChildren,
+  effect,
+  inject,
+  signal,
+  untracked,
+} from '@angular/core';
 import { DatePipe, NgTemplateOutlet } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { DomSanitizer, SafeHtml } from '@angular/platform-browser';
@@ -16,21 +30,19 @@ import {
   BusinessEntityBriefing,
   BusinessEntityType,
   Product,
-  RelationshipHealth,
   RevenuePeriod,
 } from '../../../core/models/business-entity.model';
 import { Group } from '../../../core/models/group.model';
 import { canEditEntity, myGroupIds } from '../../../core/utils/group-access.util';
 import {
-  NARRATIVE_COLOR_HEX,
   NarrativeColor,
+  applyNarrativeColor,
+  elementToNarrativeMarkup,
   formatNarrativeToHtml,
-  htmlToNarrativeMarkup,
 } from '../../../core/utils/narrative-rich-text.util';
 import { BusinessEntityEditModal } from '../business-entity-edit-modal/business-entity-edit-modal';
-import { BusinessEntityAssignGroupModal } from '../business-entity-assign-group-modal/business-entity-assign-group-modal';
+import { BusinessEntityViewModal } from '../business-entity-view-modal/business-entity-view-modal';
 import { Modal, ModalFooter } from '../../../shared/components/modal/modal';
-import { BusinessEntityAttendees } from '../business-entity-attendees/business-entity-attendees';
 import { EntityTasksPanel } from '../entity-tasks-panel/entity-tasks-panel';
 import {
   FieldHistoryEntry,
@@ -44,7 +56,7 @@ import {
   buildAuditDiffRows,
   buildComponentHistoryEntries,
 } from '../audit-diff.util';
-import { EntityRowStyle, classificationLabel, rowStyleFor, typeLabel } from '../entity-presentation.util';
+import { EntityRowStyle, rowStyleFor, typeLabel } from '../entity-presentation.util';
 import {
   previousSnapshot,
   summarizeAudit,
@@ -53,7 +65,6 @@ import {
 import {
   formatDeltaDays,
   formatSar,
-  healthCopy,
   initialsFor,
   I18nLabel,
   ProfileMode,
@@ -67,6 +78,21 @@ interface FieldHistoryModalState {
 }
 
 type NarrativeSection = 'achievements' | 'challenges' | 'growth' | 'experience' | 'cadence' | 'engagement';
+
+interface NarrativePreviewState {
+  section: NarrativeSection;
+  titleKey: string;
+  icon: string;
+}
+
+const NARRATIVE_META: Record<NarrativeSection, { titleKey: string; icon: string }> = {
+  engagement: { titleKey: 'entities.detail.engagement.title', icon: 'pi-box' },
+  achievements: { titleKey: 'entities.detail.narrative.keyAchievements', icon: 'pi-trophy' },
+  challenges: { titleKey: 'entities.detail.narrative.challenges', icon: 'pi-exclamation-triangle' },
+  growth: { titleKey: 'entities.detail.narrative.growth', icon: 'pi-chart-line' },
+  experience: { titleKey: 'entities.detail.narrative.experience', icon: 'pi-heart' },
+  cadence: { titleKey: 'entities.detail.narrative.cadence', icon: 'pi-calendar' },
+};
 
 type NarrativeKey =
   | 'achievementsEn'
@@ -90,18 +116,18 @@ type NarrativeKey =
     DatePipe,
     NgTemplateOutlet,
     TranslateModule,
+    BusinessEntityViewModal,
     BusinessEntityEditModal,
-    BusinessEntityAttendees,
     EntityTasksPanel,
     Modal,
     ModalFooter,
-    BusinessEntityAssignGroupModal,
   ],
   templateUrl: './business-entity-detail.html',
   styleUrl: './business-entity-detail.scss',
 })
-export class BusinessEntityDetail implements OnInit, OnDestroy {
+export class BusinessEntityDetail implements OnInit, AfterViewInit, OnDestroy {
   @ViewChild('narrativeEditorEl') narrativeEditorEl?: ElementRef<HTMLDivElement>;
+  @ViewChildren('narrativeContent') private narrativeContents?: QueryList<ElementRef<HTMLElement>>;
 
   readonly entity = signal<BusinessEntity | null>(null);
   readonly briefing = signal<BusinessEntityBriefing | null>(null);
@@ -110,11 +136,13 @@ export class BusinessEntityDetail implements OnInit, OnDestroy {
   readonly loading = signal(true);
   readonly errorMessage = signal<string | null>(null);
   readonly successMessage = signal<string | null>(null);
+  readonly viewModalOpen = signal(false);
   readonly editModalOpen = signal(false);
-  readonly assignGroupModalOpen = signal(false);
   readonly entityId: string;
 
   readonly historyModal = signal<FieldHistoryModalState | null>(null);
+  readonly narrativePreview = signal<NarrativePreviewState | null>(null);
+  readonly overflowingNarratives = signal<ReadonlySet<NarrativeSection>>(new Set());
 
   // --- Verdict editing ---
   readonly verdictEditing = signal(false);
@@ -147,20 +175,42 @@ export class BusinessEntityDetail implements OnInit, OnDestroy {
   private readonly groupsService = inject(GroupsService);
   private readonly sanitizer = inject(DomSanitizer);
   private readonly translate = inject(TranslateService);
+  private readonly zone = inject(NgZone);
   readonly auth = inject(AuthService);
   readonly permissions = inject(PermissionsService);
   readonly locale = inject(LocaleService);
+  private overflowObserver: ResizeObserver | null = null;
+  private narrativeContentsSub: { unsubscribe(): void } | null = null;
 
   constructor(route: ActivatedRoute) {
     this.entityId = route.snapshot.params['id'];
     storeMode('operator');
+    effect(() => {
+      this.briefing();
+      this.locale.locale();
+      this.narrativeEditing();
+      this.loading();
+      untracked(() => {
+        queueMicrotask(() => this.measureNarrativeOverflow());
+      });
+    });
   }
 
   ngOnInit(): void {
     this.refresh();
   }
 
+  ngAfterViewInit(): void {
+    this.bindNarrativeOverflowWatchers();
+    this.narrativeContentsSub = this.narrativeContents?.changes.subscribe(() => {
+      this.bindNarrativeOverflowWatchers();
+      this.measureNarrativeOverflow();
+    }) ?? null;
+  }
+
   ngOnDestroy(): void {
+    this.narrativeContentsSub?.unsubscribe();
+    this.overflowObserver?.disconnect();
     this.revokeLogoUrl();
   }
 
@@ -218,16 +268,8 @@ export class BusinessEntityDetail implements OnInit, OnDestroy {
     return typeLabel(type);
   }
 
-  classificationLabel(classification: string): string {
-    return classificationLabel(classification);
-  }
-
   tierPresentation() {
     return tierPresentationFor(this.entity()?.classification ?? null);
-  }
-
-  healthCopy(health: RelationshipHealth) {
-    return healthCopy(health);
   }
 
   formatSar(amount: number | null | undefined): I18nLabel {
@@ -322,19 +364,6 @@ export class BusinessEntityDetail implements OnInit, OnDestroy {
     return canEditEntity(entity, this.auth.isAdmin(), memberGroupIds);
   }
 
-  openAssignGroupModal(): void {
-    this.assignGroupModalOpen.set(true);
-  }
-
-  closeAssignGroupModal(): void {
-    this.assignGroupModalOpen.set(false);
-  }
-
-  onGroupAssigned(): void {
-    this.assignGroupModalOpen.set(false);
-    this.refresh();
-  }
-
   describeChange(audit: BusinessEntityAudit): string {
     this.locale.locale();
     return translateAuditSummary(
@@ -410,7 +439,17 @@ export class BusinessEntityDetail implements OnInit, OnDestroy {
     return formatHistoryValue(value);
   }
 
+  openView(): void {
+    this.editModalOpen.set(false);
+    this.viewModalOpen.set(true);
+  }
+
+  closeView(): void {
+    this.viewModalOpen.set(false);
+  }
+
   openEdit(): void {
+    this.viewModalOpen.set(false);
     this.editModalOpen.set(true);
   }
 
@@ -502,6 +541,59 @@ export class BusinessEntityDetail implements OnInit, OnDestroy {
     return this.sanitizer.bypassSecurityTrustHtml(formatNarrativeToHtml(this.engagementMarkup()));
   }
 
+  isNarrativeOverflowing(section: NarrativeSection): boolean {
+    return this.overflowingNarratives().has(section);
+  }
+
+  onNarrativeCardClick(section: NarrativeSection, event: Event): void {
+    if (this.narrativeEditing() === this.narrativeKey(section)) return;
+    const target = event.target as HTMLElement | null;
+    if (target?.closest('button, a, input, textarea, [contenteditable="true"]')) return;
+    if (!this.isNarrativeOverflowing(section)) return;
+    event.preventDefault();
+    this.openNarrativePreview(section);
+  }
+
+  openNarrativePreview(section: NarrativeSection): void {
+    const meta = NARRATIVE_META[section];
+    this.narrativePreview.set({ section, titleKey: meta.titleKey, icon: meta.icon });
+  }
+
+  closeNarrativePreview(): void {
+    this.narrativePreview.set(null);
+  }
+
+  previewHtml(section: NarrativeSection): SafeHtml {
+    return section === 'engagement' ? this.engagementHtml() : this.narrativeHtml(section);
+  }
+
+  private bindNarrativeOverflowWatchers(): void {
+    this.overflowObserver?.disconnect();
+    if (typeof ResizeObserver === 'undefined') return;
+    this.overflowObserver = new ResizeObserver(() => {
+      this.zone.run(() => this.measureNarrativeOverflow());
+    });
+    this.narrativeContents?.forEach((ref) => this.overflowObserver?.observe(ref.nativeElement));
+  }
+
+  private measureNarrativeOverflow(): void {
+    const contents = this.narrativeContents;
+    if (!contents || contents.length === 0) return;
+    const next = new Set<NarrativeSection>();
+    contents.forEach((ref) => {
+      const el = ref.nativeElement;
+      const section = el.dataset['section'] as NarrativeSection | undefined;
+      if (!section || !NARRATIVE_META[section]) return;
+      if (this.narrativeEditing() === this.narrativeKey(section)) return;
+      if (el.scrollHeight > el.clientHeight + 2) {
+        next.add(section);
+      }
+    });
+    const prev = this.overflowingNarratives();
+    if (prev.size === next.size && [...next].every((section) => prev.has(section))) return;
+    this.overflowingNarratives.set(next);
+  }
+
   startNarrativeEdit(section: NarrativeSection): void {
     this.narrativeEditing.set(this.narrativeKey(section));
     // Wait for the contenteditable view to mount inside the ng-template outlet.
@@ -514,19 +606,8 @@ export class BusinessEntityDetail implements OnInit, OnDestroy {
 
   saveNarrative(key: NarrativeKey | string): void {
     const narrativeKey = key as NarrativeKey;
-    const html = this.narrativeEditorEl?.nativeElement.innerHTML ?? '';
-    let markup = htmlToNarrativeMarkup(html);
-    // Experience text replaces "Not reported" — keep it bold by default when plain.
-    if (narrativeKey.startsWith('experience') && markup && !/\*\*[^*]+\*\*/.test(markup)) {
-      markup = markup
-        .split('\n')
-        .map((line) => {
-          const trimmed = line.trim();
-          if (!trimmed || trimmed.startsWith('- ')) return line;
-          return `**${trimmed}**`;
-        })
-        .join('\n');
-    }
+    const el = this.narrativeEditorEl?.nativeElement;
+    const markup = el ? elementToNarrativeMarkup(el) : '';
     this.saving.set(true);
     this.entitiesService.saveBrief(this.entityId, { [narrativeKey]: markup || null }).subscribe({
       next: () => {
@@ -550,13 +631,8 @@ export class BusinessEntityDetail implements OnInit, OnDestroy {
   }
 
   formatColor(color: NarrativeColor): void {
-    this.focusNarrativeEditor();
-    this.expandCollapsedColorRange();
-    document.execCommand('styleWithCSS', false, 'true');
-    document.execCommand('foreColor', false, NARRATIVE_COLOR_HEX[color]);
-    // Reset immediately so a later Bold click still emits <b>/<strong> (which
-    // htmlToNarrativeMarkup understands) instead of a CSS font-weight span.
-    document.execCommand('styleWithCSS', false, 'false');
+    const el = this.narrativeEditorEl?.nativeElement;
+    if (el) applyNarrativeColor(el, color);
   }
 
   /** Localized product catalog label (Arabic name when UI is Arabic). */
@@ -593,39 +669,6 @@ export class BusinessEntityDetail implements OnInit, OnDestroy {
 
   private focusNarrativeEditor(): void {
     this.narrativeEditorEl?.nativeElement.focus();
-  }
-
-  /**
-   * Color swatches look "selected" on click, but execCommand('foreColor') only
-   * paints the current selection. A collapsed caret therefore changes nothing
-   * the user can see — expand to the current paragraph (or the whole editor).
-   */
-  private expandCollapsedColorRange(): void {
-    const editor = this.narrativeEditorEl?.nativeElement;
-    const sel = window.getSelection();
-    if (!editor || !sel || sel.rangeCount === 0) return;
-    const range = sel.getRangeAt(0);
-    if (!range.collapsed || !editor.contains(range.commonAncestorContainer)) return;
-
-    let node: Node | null = range.startContainer;
-    if (node.nodeType === Node.TEXT_NODE) node = node.parentNode;
-    let el = node as HTMLElement | null;
-    while (el && el !== editor) {
-      const tag = el.tagName?.toLowerCase();
-      if (tag === 'p' || tag === 'li' || tag === 'h1' || tag === 'h2' || tag === 'h3') {
-        const next = document.createRange();
-        next.selectNodeContents(el);
-        sel.removeAllRanges();
-        sel.addRange(next);
-        return;
-      }
-      el = el.parentElement;
-    }
-
-    const next = document.createRange();
-    next.selectNodeContents(editor);
-    sel.removeAllRanges();
-    sel.addRange(next);
   }
 
   private runEditorCommand(command: string): void {

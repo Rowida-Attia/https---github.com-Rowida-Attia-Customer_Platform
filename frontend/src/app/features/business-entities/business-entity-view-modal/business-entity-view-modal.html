@@ -22,7 +22,7 @@
           <div class="view-grid__text">
             <dt>{{ field.labelKey | translate }}</dt>
             <dd>
-              <span class="view-grid__value" [attr.dir]="field.valueDir">{{ field.translateValue ? (field.value | translate) : field.value }}</span>
+              <span class="view-grid__value">{{ field.translateValue ? (field.value | translate) : field.value }}</span>
               @if (hasHistory(field)) {
                 <button
                   type="button"
@@ -82,38 +82,13 @@
       </section>
     }
 
-    @if (attendees().length > 0) {
-      <section class="view-section">
-        <div class="view-section__header">
-          <h4>{{ 'entities.view.attendees' | translate }}</h4>
-          <span class="badge">{{ attendees().length }}</span>
-        </div>
-        <div class="view-section__scroll">
-          <table>
-            <thead>
-              <tr>
-                <th>{{ 'entities.attendees.columns.name' | translate }}</th>
-                <th>{{ 'entities.attendees.columns.position' | translate }}</th>
-                <th>{{ 'entities.attendees.columns.email' | translate }}</th>
-                <th>{{ 'entities.attendees.columns.phoneNumber' | translate }}</th>
-              </tr>
-            </thead>
-            <tbody>
-              @for (attendee of attendees(); track attendee.id) {
-                <tr>
-                  <td class="view-section__name">{{ attendee.name }}</td>
-                  <td>{{ attendee.position || ('common.emDash' | translate) }}</td>
-                  <td>{{ attendee.email || ('common.emDash' | translate) }}</td>
-                  <td dir="ltr">{{ attendee.phone || ('common.emDash' | translate) }}</td>
-                </tr>
-              }
-            </tbody>
-          </table>
-        </div>
-      </section>
-    }
   }
 
-  <a modalFooter class="btn-link" [routerLink]="['/business-entities', entityId]">{{ 'common.openFullPage' | translate }}</a>
+  @if (showFullPageLink) {
+    <a modalFooter class="btn-link" [routerLink]="['/business-entities', entityId]">{{ 'common.openFullPage' | translate }}</a>
+  }
   <button modalFooter type="button" class="btn btn-secondary" (click)="close()">{{ 'common.close' | translate }}</button>
+  @if (canEdit) {
+    <button modalFooter type="button" class="btn" (click)="openEdit()">{{ 'common.edit' | translate }}</button>
+  }
 </app-modal>

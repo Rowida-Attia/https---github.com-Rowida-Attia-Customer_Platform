@@ -83,13 +83,11 @@
             <div class="bd-hero__kdm">
               @if (primaryContact(); as contact) {
                 <p class="bd-rail__name">{{ contact.name }}</p>
-                <p class="bd-rail__meta">
-                  {{ 'entities.detail.signals.keyDecisionMakerMeta' | translate }}
-                  · {{ contact.position || ('common.primary' | translate) }}
-                </p>
+                @if (contact.position) {
+                  <p class="bd-rail__meta">{{ contact.position }}</p>
+                }
               } @else {
                 <p class="bd-rail__name">{{ 'entities.detail.signals.noPrimaryContact' | translate }}</p>
-                <p class="bd-rail__meta">{{ 'entities.detail.signals.addAttendeeBelow' | translate }}</p>
               }
             </div>
           </div>
@@ -125,26 +123,17 @@
           </div>
 
           <div
-            class="bd-hero__metric bd-hero__metric--budget"
-            [class.bd-hero__metric--clickable]="canEdit()"
-            (click)="canEdit() && openEdit()"
-            [attr.role]="canEdit() ? 'button' : null"
-            [attr.tabindex]="canEdit() ? 0 : null"
-            [attr.aria-label]="canEdit() ? ('common.edit' | translate) : null"
-            (keydown.enter)="canEdit() && openEdit()"
-            (keydown.space)="canEdit() && openEdit(); $event.preventDefault()"
+            class="bd-hero__metric bd-hero__metric--budget bd-hero__metric--clickable bd-hero__metric--title-only"
+            (click)="openView()"
+            role="button"
+            tabindex="0"
+            [attr.aria-label]="'entities.list.aria.view' | translate"
+            (keydown.enter)="openView()"
+            (keydown.space)="openView(); $event.preventDefault()"
           >
-            <p class="bd-hero__metric-label">
-              <span class="bd-hero__metric-icon" aria-hidden="true"><i class="pi pi-wallet"></i></span>
-              {{ 'entities.detail.signals.customerBudget' | translate }}
-            </p>
-            <p class="bd-hero__metric-value">{{ formatSar(e.customerBudgetSize).key | translate: formatSar(e.customerBudgetSize).params }}</p>
-            <p class="bd-hero__metric-delta">
-              {{ e.updatedAt ? (e.updatedAt | date: 'MMM d, y' : undefined : locale.dateLocale()) : ('common.emDash' | translate) }}
-              @if (hasFieldHistory('customerBudgetSize')) {
-                <button type="button" class="history-toggle bd-no-print" (click)="openHistory('customerBudgetSize', 'presentation.fieldLabels.customerBudgetSize'); $event.stopPropagation()" [attr.aria-label]="'entities.detail.details.viewHistory' | translate"><i class="pi pi-history" aria-hidden="true"></i></button>
-              }
-            </p>
+            <span class="bd-hero__metric-icon" aria-hidden="true"><i class="pi pi-id-card"></i></span>
+            <span class="bd-hero__metric-label">{{ 'entities.detail.signals.customerBudget' | translate }}</span>
+            <i class="pi pi-arrow-right bd-hero__metric-go bd-no-print" aria-hidden="true"></i>
           </div>
 
           <div class="bd-hero__metric bd-hero__metric--contact">
@@ -163,9 +152,6 @@
               } @else {
                 <span class="bd-hero__metric-delta--empty">{{ 'entities.detail.signals.noContactRecorded' | translate }}</span>
               }
-              @if (b.nextTouch) {
-                <span class="bd-hero__metric-badge">{{ 'entities.detail.signals.upcoming' | translate }}</span>
-              }
             </p>
           </div>
 
@@ -182,11 +168,6 @@
         </div>
       </header>
 
-      @if (!canEdit()) {
-        <p class="hint permission-hint bd-no-print">
-          {{ 'entities.attendees.forbidden' | translate }}
-        </p>
-      }
       @if (errorMessage()) {
         <p class="error-text bd-no-print">{{ errorMessage()! | translate }}</p>
       }
@@ -198,7 +179,12 @@
         <div class="bd-main">
           <!-- Zone 3: Narrative sections -->
           <section class="bd-narratives">
-            <article class="bd-narrative">
+            <article
+              class="bd-narrative"
+              [class.bd-narrative--expandable]="isNarrativeOverflowing('engagement')"
+              [class.bd-narrative--editing]="narrativeEditing() === narrativeKey('engagement')"
+              (click)="onNarrativeCardClick('engagement', $event)"
+            >
               <div class="bd-narrative__head">
                 <div class="bd-narrative__title">
                   <span class="bd-narrative__icon"><i class="pi pi-box" aria-hidden="true"></i></span>
@@ -213,7 +199,7 @@
                   </button>
                 }
               </div>
-              <div class="bd-narrative__content">
+              <div class="bd-narrative__content" #narrativeContent data-section="engagement">
                 @if (narrativeEditing() !== narrativeKey('engagement') && hasComponentHistory('product')) {
                   <p class="bd-narrative__lead">
                     <button type="button" class="history-toggle bd-no-print" (click)="openComponentHistory('product', 'presentation.fieldLabels.product')" [attr.aria-label]="'entities.detail.details.viewHistory' | translate"><i class="pi pi-history" aria-hidden="true"></i></button>
@@ -222,17 +208,27 @@
                 @if (narrativeEditing() === narrativeKey('engagement')) {
                   <ng-container *ngTemplateOutlet="narrativeEditor; context: { key: narrativeKey('engagement') }" />
                 } @else if (engagementMarkup()) {
-                  <div class="bd-narrative__body" [innerHTML]="engagementHtml()"></div>
+                  <div class="bd-narrative__body rich-text-content" [innerHTML]="engagementHtml()"></div>
                 } @else {
                   <p class="bd-narrative__empty">{{ 'entities.detail.engagement.emptyProducts' | translate }}</p>
                 }
               </div>
+              @if (isNarrativeOverflowing('engagement')) {
+                <button type="button" class="bd-narrative__more bd-no-print" (click)="openNarrativePreview('engagement'); $event.stopPropagation()">
+                  {{ 'entities.detail.narrative.readMore' | translate }}
+                </button>
+              }
             </article>
 
-            <article class="bd-narrative">
+            <article
+              class="bd-narrative"
+              [class.bd-narrative--expandable]="isNarrativeOverflowing('achievements')"
+              [class.bd-narrative--editing]="narrativeEditing() === narrativeKey('achievements')"
+              (click)="onNarrativeCardClick('achievements', $event)"
+            >
               <div class="bd-narrative__head">
                 <div class="bd-narrative__title">
-                  <span class="bd-narrative__icon"><i class="pi pi-trophy" aria-hidden="true"></i></span>
+                  <span class="bd-narrative__icon bd-narrative__icon--trophy"><i class="pi pi-trophy" aria-hidden="true"></i></span>
                   <h3>{{ 'entities.detail.narrative.keyAchievements' | translate }}</h3>
                   @if (hasNarrativeHistory('achievements')) {
                     <button type="button" class="history-toggle bd-no-print" (click)="openNarrativeHistory('achievements')" [attr.aria-label]="'entities.detail.details.viewHistory' | translate"><i class="pi pi-history" aria-hidden="true"></i></button>
@@ -244,20 +240,30 @@
                   </button>
                 }
               </div>
-              <div class="bd-narrative__content">
+              <div class="bd-narrative__content" #narrativeContent data-section="achievements">
                 @if (narrativeEditing() === narrativeKey('achievements')) {
                   <ng-container *ngTemplateOutlet="narrativeEditor; context: { key: narrativeKey('achievements') }" />
                 } @else if (narrativeValue('achievements')) {
-                  <div class="bd-narrative__body" [innerHTML]="narrativeHtml('achievements')"></div>
+                  <div class="bd-narrative__body rich-text-content" [innerHTML]="narrativeHtml('achievements')"></div>
                 } @else {
                   <p class="bd-narrative__body bd-narrative__body--empty">
                     {{ 'entities.detail.narrative.emptyAchievements' | translate }}
                   </p>
                 }
               </div>
+              @if (isNarrativeOverflowing('achievements')) {
+                <button type="button" class="bd-narrative__more bd-no-print" (click)="openNarrativePreview('achievements'); $event.stopPropagation()">
+                  {{ 'entities.detail.narrative.readMore' | translate }}
+                </button>
+              }
             </article>
 
-            <article class="bd-narrative">
+            <article
+              class="bd-narrative"
+              [class.bd-narrative--expandable]="isNarrativeOverflowing('challenges')"
+              [class.bd-narrative--editing]="narrativeEditing() === narrativeKey('challenges')"
+              (click)="onNarrativeCardClick('challenges', $event)"
+            >
               <div class="bd-narrative__head">
                 <div class="bd-narrative__title">
                   <span class="bd-narrative__icon bd-narrative__icon--alert"><i class="pi pi-exclamation-triangle" aria-hidden="true"></i></span>
@@ -272,20 +278,30 @@
                   </button>
                 }
               </div>
-              <div class="bd-narrative__content">
+              <div class="bd-narrative__content" #narrativeContent data-section="challenges">
                 @if (narrativeEditing() === narrativeKey('challenges')) {
                   <ng-container *ngTemplateOutlet="narrativeEditor; context: { key: narrativeKey('challenges') }" />
                 } @else if (narrativeValue('challenges')) {
-                  <div class="bd-narrative__body" [innerHTML]="narrativeHtml('challenges')"></div>
+                  <div class="bd-narrative__body rich-text-content" [innerHTML]="narrativeHtml('challenges')"></div>
                 } @else {
                   <p class="bd-narrative__body bd-narrative__body--empty">
                     {{ 'entities.detail.narrative.emptyChallenges' | translate }}
                   </p>
                 }
               </div>
+              @if (isNarrativeOverflowing('challenges')) {
+                <button type="button" class="bd-narrative__more bd-no-print" (click)="openNarrativePreview('challenges'); $event.stopPropagation()">
+                  {{ 'entities.detail.narrative.readMore' | translate }}
+                </button>
+              }
             </article>
 
-            <article class="bd-narrative">
+            <article
+              class="bd-narrative"
+              [class.bd-narrative--expandable]="isNarrativeOverflowing('growth')"
+              [class.bd-narrative--editing]="narrativeEditing() === narrativeKey('growth')"
+              (click)="onNarrativeCardClick('growth', $event)"
+            >
               <div class="bd-narrative__head">
                 <div class="bd-narrative__title">
                   <span class="bd-narrative__icon"><i class="pi pi-chart-line" aria-hidden="true"></i></span>
@@ -300,23 +316,33 @@
                   </button>
                 }
               </div>
-              <div class="bd-narrative__content">
+              <div class="bd-narrative__content" #narrativeContent data-section="growth">
                 @if (narrativeEditing() === narrativeKey('growth')) {
                   <ng-container *ngTemplateOutlet="narrativeEditor; context: { key: narrativeKey('growth') }" />
                 } @else if (narrativeValue('growth')) {
-                  <div class="bd-narrative__body" [innerHTML]="narrativeHtml('growth')"></div>
+                  <div class="bd-narrative__body rich-text-content" [innerHTML]="narrativeHtml('growth')"></div>
                 } @else {
                   <p class="bd-narrative__body bd-narrative__body--empty">
                     {{ 'entities.detail.narrative.emptyGrowth' | translate }}
                   </p>
                 }
               </div>
+              @if (isNarrativeOverflowing('growth')) {
+                <button type="button" class="bd-narrative__more bd-no-print" (click)="openNarrativePreview('growth'); $event.stopPropagation()">
+                  {{ 'entities.detail.narrative.readMore' | translate }}
+                </button>
+              }
             </article>
 
-            <article class="bd-narrative">
+            <article
+              class="bd-narrative"
+              [class.bd-narrative--expandable]="isNarrativeOverflowing('experience')"
+              [class.bd-narrative--editing]="narrativeEditing() === narrativeKey('experience')"
+              (click)="onNarrativeCardClick('experience', $event)"
+            >
               <div class="bd-narrative__head">
                 <div class="bd-narrative__title">
-                  <span class="bd-narrative__icon"><i class="pi pi-heart" aria-hidden="true"></i></span>
+                  <span class="bd-narrative__icon bd-narrative__icon--heart"><i class="pi pi-heart" aria-hidden="true"></i></span>
                   <h3>{{ 'entities.detail.narrative.experience' | translate }}</h3>
                   @if (hasNarrativeHistory('experience')) {
                     <button type="button" class="history-toggle bd-no-print" (click)="openNarrativeHistory('experience')" [attr.aria-label]="'entities.detail.details.viewHistory' | translate"><i class="pi pi-history" aria-hidden="true"></i></button>
@@ -328,30 +354,38 @@
                   </button>
                 }
               </div>
-              <div class="bd-narrative__content">
+              <div class="bd-narrative__content" #narrativeContent data-section="experience">
                 <p class="bd-narrative__metric">
                   <span class="bd-narrative__metric-label">{{ 'entities.detail.narrative.satisfactionScore' | translate }}</span>
                   @if (e.satisfactionScore !== null && e.satisfactionScore !== undefined) {
                     <strong>{{ e.satisfactionScore }}</strong>{{ 'entities.detail.narrative.outOf100' | translate }}
-                  } @else if (narrativeValue('experience') && narrativeEditing() !== narrativeKey('experience')) {
-                    <span class="bd-narrative__metric-value" [innerHTML]="narrativeHtml('experience')"></span>
                   } @else if (narrativeEditing() !== narrativeKey('experience')) {
                     <strong>{{ 'entities.detail.narrative.notReported' | translate }}</strong>
                   }
                 </p>
                 @if (narrativeEditing() === narrativeKey('experience')) {
                   <ng-container *ngTemplateOutlet="narrativeEditor; context: { key: narrativeKey('experience') }" />
-                } @else if (e.satisfactionScore !== null && e.satisfactionScore !== undefined && narrativeValue('experience')) {
-                  <div class="bd-narrative__body" [innerHTML]="narrativeHtml('experience')"></div>
-                } @else if (!narrativeValue('experience') && (e.satisfactionScore === null || e.satisfactionScore === undefined)) {
+                } @else if (narrativeValue('experience')) {
+                  <div class="bd-narrative__body rich-text-content" [innerHTML]="narrativeHtml('experience')"></div>
+                } @else {
                   <p class="bd-narrative__body bd-narrative__body--empty">
                     {{ 'entities.detail.narrative.emptyExperience' | translate }}
                   </p>
                 }
               </div>
+              @if (isNarrativeOverflowing('experience')) {
+                <button type="button" class="bd-narrative__more bd-no-print" (click)="openNarrativePreview('experience'); $event.stopPropagation()">
+                  {{ 'entities.detail.narrative.readMore' | translate }}
+                </button>
+              }
             </article>
 
-            <article class="bd-narrative">
+            <article
+              class="bd-narrative"
+              [class.bd-narrative--expandable]="isNarrativeOverflowing('cadence')"
+              [class.bd-narrative--editing]="narrativeEditing() === narrativeKey('cadence')"
+              (click)="onNarrativeCardClick('cadence', $event)"
+            >
               <div class="bd-narrative__head">
                 <div class="bd-narrative__title">
                   <span class="bd-narrative__icon"><i class="pi pi-calendar" aria-hidden="true"></i></span>
@@ -366,47 +400,48 @@
                   </button>
                 }
               </div>
-              <div class="bd-narrative__content">
+              <div class="bd-narrative__content" #narrativeContent data-section="cadence">
                 @if (narrativeEditing() === narrativeKey('cadence')) {
                   <ng-container *ngTemplateOutlet="narrativeEditor; context: { key: narrativeKey('cadence') }" />
                 } @else if (narrativeValue('cadence')) {
-                  <div class="bd-narrative__body" [innerHTML]="narrativeHtml('cadence')"></div>
+                  <div class="bd-narrative__body rich-text-content" [innerHTML]="narrativeHtml('cadence')"></div>
                 } @else {
                   <p class="bd-narrative__body bd-narrative__body--empty">
                     {{ 'entities.detail.narrative.emptyCadence' | translate }}
                   </p>
                 }
               </div>
+              @if (isNarrativeOverflowing('cadence')) {
+                <button type="button" class="bd-narrative__more bd-no-print" (click)="openNarrativePreview('cadence'); $event.stopPropagation()">
+                  {{ 'entities.detail.narrative.readMore' | translate }}
+                </button>
+              }
             </article>
           </section>
 
-          <!-- Zone 1: CEO Brief — after the six narrative cards -->
-          <section class="bd-verdict bd-verdict--{{ healthCopy(b.health).cssClass }}">
-            <div class="bd-verdict__head">
-              <div class="bd-verdict__brand">
-                <span class="bd-verdict__icon" aria-hidden="true"><i class="pi pi-heart-fill"></i></span>
-                <div class="bd-verdict__brand-text">
-                  <p class="bd-verdict__label">
-                    {{ 'entities.detail.verdict.ceoBrief' | translate }}
-                    @if (hasNarrativeHistory('verdict')) {
-                      <button type="button" class="history-toggle bd-no-print" (click)="openNarrativeHistory('verdict')" [attr.aria-label]="'entities.detail.details.viewHistory' | translate"><i class="pi pi-history" aria-hidden="true"></i></button>
-                    }
-                  </p>
-                  <p class="bd-verdict__health">{{ healthCopy(b.health).label | translate }}</p>
+          <!-- Zone 1: CEO Brief — after the six narrative cards; hidden when empty -->
+          @if (verdictText() || verdictEditing()) {
+            <section class="bd-verdict">
+              <div class="bd-verdict__head">
+                <p class="bd-verdict__label">
+                  <span class="bd-verdict__title">{{ 'entities.detail.verdict.ceoBrief' | translate }}</span>
+                  @if (hasNarrativeHistory('verdict')) {
+                    <button type="button" class="history-toggle bd-no-print" (click)="openNarrativeHistory('verdict')" [attr.aria-label]="'entities.detail.details.viewHistory' | translate"><i class="pi pi-history" aria-hidden="true"></i></button>
+                  }
+                </p>
+                @if (canEdit() && !verdictEditing()) {
+                  <button type="button" class="btn-link bd-edit-link bd-no-print" (click)="startVerdictEdit()">
+                    <i class="pi pi-pencil" aria-hidden="true"></i>{{ 'entities.detail.verdict.edit' | translate }}
+                  </button>
+                }
+              </div>
+              @if (verdictEditing()) {
+                <textarea rows="3" [ngModel]="verdictDraft()" (ngModelChange)="verdictDraft.set($event)" name="verdictDraft" [placeholder]="'entities.detail.verdict.placeholder' | translate" class="bd-no-print"></textarea>
+                <div class="bd-inline-actions bd-no-print">
+                  <button type="button" class="btn bd-btn-primary" (click)="saveVerdict()" [disabled]="saving()">{{ 'entities.detail.verdict.save' | translate }}</button>
+                  <button type="button" class="btn-link" (click)="cancelVerdictEdit()">{{ 'entities.detail.verdict.cancel' | translate }}</button>
                 </div>
-              </div>
-              @if (canEdit() && !verdictEditing()) {
-                <button type="button" class="btn-link bd-edit-link bd-no-print" (click)="startVerdictEdit()">{{ 'entities.detail.verdict.edit' | translate }}</button>
-              }
-            </div>
-            @if (verdictEditing()) {
-              <textarea rows="3" [ngModel]="verdictDraft()" (ngModelChange)="verdictDraft.set($event)" name="verdictDraft" [placeholder]="'entities.detail.verdict.placeholder' | translate" class="bd-no-print"></textarea>
-              <div class="bd-inline-actions bd-no-print">
-                <button type="button" class="btn bd-btn-primary" (click)="saveVerdict()" [disabled]="saving()">{{ 'entities.detail.verdict.save' | translate }}</button>
-                <button type="button" class="btn-link" (click)="cancelVerdictEdit()">{{ 'entities.detail.verdict.cancel' | translate }}</button>
-              </div>
-            } @else {
-              @if (verdictText()) {
+              } @else {
                 <p class="bd-verdict__text">{{ verdictText() }}</p>
                 <p class="bd-verdict__meta">
                   @if (b.brief?.updatedBy) {
@@ -416,13 +451,13 @@
                     <span class="bd-stale-chip">{{ 'entities.detail.verdict.stale' | translate }}</span>
                   }
                 </p>
-              } @else {
-                <p class="bd-verdict__text bd-verdict__text--empty">
-                  {{ 'entities.detail.verdict.empty' | translate }}
-                </p>
               }
-            }
-          </section>
+            </section>
+          } @else if (canEdit()) {
+            <button type="button" class="btn-link bd-edit-link bd-verdict-add bd-no-print" (click)="startVerdictEdit()">
+              <i class="pi pi-plus" aria-hidden="true"></i>{{ 'common.add' | translate }} {{ 'entities.detail.verdict.ceoBrief' | translate }}
+            </button>
+          }
 
           <ng-template #narrativeEditor let-key="key">
             <div class="bd-rt-toolbar bd-no-print" role="toolbar" [attr.aria-label]="'common.aria.textFormatting' | translate">
@@ -446,7 +481,7 @@
             </div>
             <div
               #narrativeEditorEl
-              class="bd-rt-editor bd-no-print bd-narrative__body"
+              class="bd-rt-editor bd-no-print bd-narrative__body rich-text-content"
               contenteditable="true"
               role="textbox"
               aria-multiline="true"
@@ -460,95 +495,6 @@
             </div>
           </ng-template>
 
-          <div class="card bd-entity-details bd-no-print">
-            <h2 class="bd-section-title">{{ 'entities.detail.details.title' | translate }}</h2>
-            <dl class="detail-grid">
-              <div><dt>{{ 'entities.detail.details.email' | translate }}</dt><dd>{{ e.email || ('common.emDash' | translate) }}</dd></div>
-              <div><dt>{{ 'entities.detail.details.phoneNumber' | translate }}</dt><dd><span class="cell-value cell-value--ltr">{{ e.phone || ('common.emDash' | translate) }}</span></dd></div>
-              <div>
-                <dt>{{ 'entities.detail.details.totalRevenueLegacy' | translate }}</dt>
-                <dd>
-                  <span class="cell-value">{{ e.totalRevenue ?? ('common.emDash' | translate) }}</span>
-                  @if (hasFieldHistory('totalRevenue')) {
-                    <button type="button" class="history-toggle" (click)="openHistory('totalRevenue', 'presentation.fieldLabels.totalRevenue')" [attr.aria-label]="'entities.detail.details.viewHistoryFor' | translate:{ label: ('presentation.fieldLabels.totalRevenue' | translate) }"><i class="pi pi-history" aria-hidden="true"></i></button>
-                  }
-                </dd>
-              </div>
-              <div>
-                <dt>{{ 'entities.detail.details.successfulOpportunityRate' | translate }}</dt>
-                <dd>
-                  <span class="cell-value">{{ e.successfulOpportunityRate !== null && e.successfulOpportunityRate !== undefined ? e.successfulOpportunityRate + '%' : ('common.emDash' | translate) }}</span>
-                  @if (hasFieldHistory('successfulOpportunityRate')) {
-                    <button type="button" class="history-toggle" (click)="openHistory('successfulOpportunityRate', 'presentation.fieldLabels.successfulOpportunityRate')" [attr.aria-label]="'entities.detail.details.viewHistoryFor' | translate:{ label: ('presentation.fieldLabels.successfulOpportunityRate' | translate) }"><i class="pi pi-history" aria-hidden="true"></i></button>
-                  }
-                </dd>
-              </div>
-              <div>
-                <dt>{{ 'entities.detail.details.partnershipDuration' | translate }}</dt>
-                <dd>
-                  @if (e.partnershipDurationMonths !== null && e.partnershipDurationMonths !== undefined) {
-                    <span class="cell-value cell-value--metric">
-                      <span class="cell-value__number">{{ e.partnershipDurationMonths }}</span>
-                      <span>{{ 'presentation.metricUnits.months' | translate }}</span>
-                    </span>
-                  } @else {
-                    <span class="cell-value">{{ 'common.emDash' | translate }}</span>
-                  }
-                  @if (hasFieldHistory('partnershipDurationMonths')) {
-                    <button type="button" class="history-toggle" (click)="openHistory('partnershipDurationMonths', 'presentation.fieldLabels.partnershipDurationMonths')" [attr.aria-label]="'entities.detail.details.viewHistory' | translate"><i class="pi pi-history" aria-hidden="true"></i></button>
-                  }
-                </dd>
-              </div>
-              <div>
-                <dt>{{ 'entities.detail.details.strategicAlignment' | translate }}</dt>
-                <dd>
-                  <span class="cell-value cell-value--ltr">{{ e.strategicAlignment !== null && e.strategicAlignment !== undefined ? ('presentation.metricUnits.outOfTen' | translate:{ value: e.strategicAlignment }) : ('common.emDash' | translate) }}</span>
-                  @if (hasFieldHistory('strategicAlignment')) {
-                    <button type="button" class="history-toggle" (click)="openHistory('strategicAlignment', 'presentation.fieldLabels.strategicAlignment')" [attr.aria-label]="'entities.detail.details.viewHistory' | translate"><i class="pi pi-history" aria-hidden="true"></i></button>
-                  }
-                </dd>
-              </div>
-              <div>
-                <dt>{{ 'entities.detail.details.points' | translate }}</dt>
-                <dd>
-                  <span class="cell-value">{{ e.points ?? ('common.emDash' | translate) }}</span>
-                  @if (hasFieldHistory('points')) {
-                    <button type="button" class="history-toggle" (click)="openHistory('points', 'presentation.fieldLabels.points')" [attr.aria-label]="'entities.detail.details.viewHistory' | translate"><i class="pi pi-history" aria-hidden="true"></i></button>
-                  }
-                </dd>
-              </div>
-              <div><dt>{{ 'entities.detail.details.classification' | translate }}</dt><dd>
-                @if (e.classification; as classification) {
-                  {{ classificationLabel(classification) | translate }}
-                } @else {
-                  {{ 'common.emDash' | translate }}
-                }
-              </dd></div>
-              <div>
-                <dt>{{ 'entities.detail.details.group' | translate }}</dt>
-                <dd>
-                  <span class="cell-value">{{ e.groups.length ? e.groups.map(g => g.name).join(', ') : ('common.emDash' | translate) }}</span>
-                  @if (permissions.canCreate('businessEntities')) {
-                    <button
-                      type="button"
-                      class="history-toggle group-assign-toggle"
-                      (click)="openAssignGroupModal()"
-                      [attr.aria-label]="'entities.detail.details.assignToGroup' | translate"
-                      [title]="'entities.detail.details.assignToGroup' | translate"
-                    >
-                      <i class="pi pi-users" aria-hidden="true"></i>
-                    </button>
-                  }
-                </dd>
-              </div>
-            </dl>
-          </div>
-
-          <!-- Zone 4: Relationships (visible in both modes; omitted from print brief) -->
-          <div class="bd-no-print">
-            <app-business-entity-attendees [entityId]="entityId" [canEdit]="canEdit()" />
-          </div>
-
           <!-- Zone 5: Operator surface -->
           @if (isOperator()) {
             <div class="bd-operator bd-no-print">
@@ -556,44 +502,46 @@
                 <app-entity-tasks-panel [entityId]="entityId" [entityName]="e.name" />
               }
 
-              <div class="card">
-                <h2>{{ 'entities.detail.audit.title' | translate }}</h2>
-                @if (auditDiffRows().length === 0) {
-                  <p class="empty-state">{{ 'entities.detail.audit.empty' | translate }}</p>
-                } @else {
-                  <div class="bd-audit-table-wrap">
-                    <table class="bd-audit-table">
-                      <thead>
-                        <tr>
-                          <th>{{ 'entities.detail.audit.action' | translate }}</th>
-                          <th>{{ 'entities.detail.audit.change' | translate }}</th>
-                          <th>{{ 'entities.detail.audit.previous' | translate }}</th>
-                          <th>{{ 'entities.detail.audit.updated' | translate }}</th>
-                          <th>{{ 'entities.detail.audit.changedBy' | translate }}</th>
-                          <th>{{ 'entities.detail.audit.when' | translate }}</th>
-                        </tr>
-                      </thead>
-                      <tbody>
-                        @for (row of auditDiffRows(); track row.id) {
+              @if (auth.isAdmin()) {
+                <div class="card">
+                  <h2>{{ 'entities.detail.audit.title' | translate }}</h2>
+                  @if (auditDiffRows().length === 0) {
+                    <p class="empty-state">{{ 'entities.detail.audit.empty' | translate }}</p>
+                  } @else {
+                    <div class="bd-audit-table-wrap">
+                      <table class="bd-audit-table">
+                        <thead>
                           <tr>
-                            <td><span class="badge">{{ row.action }}</span></td>
-                            <td>
-                              {{
-                                row.fieldLabelKey
-                                  | translate: (row.fieldLabelParams ?? {})
-                              }}
-                            </td>
-                            <td class="bd-audit-table__value">{{ row.previousDisplay }}</td>
-                            <td class="bd-audit-table__value">{{ row.updatedDisplay }}</td>
-                            <td>{{ row.changedBy }}</td>
-                            <td>{{ row.when | date: 'short' : undefined : locale.dateLocale() }}</td>
+                            <th>{{ 'entities.detail.audit.action' | translate }}</th>
+                            <th>{{ 'entities.detail.audit.change' | translate }}</th>
+                            <th>{{ 'entities.detail.audit.previous' | translate }}</th>
+                            <th>{{ 'entities.detail.audit.updated' | translate }}</th>
+                            <th>{{ 'entities.detail.audit.changedBy' | translate }}</th>
+                            <th>{{ 'entities.detail.audit.when' | translate }}</th>
                           </tr>
-                        }
-                      </tbody>
-                    </table>
-                  </div>
-                }
-              </div>
+                        </thead>
+                        <tbody>
+                          @for (row of auditDiffRows(); track row.id) {
+                            <tr>
+                              <td><span class="badge">{{ row.action }}</span></td>
+                              <td>
+                                {{
+                                  row.fieldLabelKey
+                                    | translate: (row.fieldLabelParams ?? {})
+                                }}
+                              </td>
+                              <td class="bd-audit-table__value">{{ row.previousDisplay }}</td>
+                              <td class="bd-audit-table__value">{{ row.updatedDisplay }}</td>
+                              <td>{{ row.changedBy }}</td>
+                              <td>{{ row.when | date: 'short' : undefined : locale.dateLocale() }}</td>
+                            </tr>
+                          }
+                        </tbody>
+                      </table>
+                    </div>
+                  }
+                </div>
+              }
             </div>
           }
         </div>
@@ -604,17 +552,18 @@
   }
 </div>
 
-@if (editModalOpen()) {
-  <app-business-entity-edit-modal [entityId]="entityId" (closed)="closeEdit()" (saved)="onEditSaved()" />
+@if (viewModalOpen()) {
+  <app-business-entity-view-modal
+    [entityId]="entityId"
+    [canEdit]="canEdit()"
+    [showFullPageLink]="false"
+    (closed)="closeView()"
+    (edit)="openEdit()"
+  />
 }
 
-@if (assignGroupModalOpen() && entity()) {
-  <app-business-entity-assign-group-modal
-    [entities]="[entity()!]"
-    mode="single"
-    (closed)="closeAssignGroupModal()"
-    (assigned)="onGroupAssigned()"
-  />
+@if (editModalOpen()) {
+  <app-business-entity-edit-modal [entityId]="entityId" (closed)="closeEdit()" (saved)="onEditSaved()" />
 }
 
 @if (revenueEditing()) {
@@ -808,5 +757,28 @@
     }
 
     <button modalFooter type="button" class="btn btn-secondary" (click)="closeHistory()">{{ 'entities.detail.historyModal.close' | translate }}</button>
+  </app-modal>
+}
+
+@if (narrativePreview(); as preview) {
+  <app-modal
+    [title]="preview.titleKey"
+    [subtitle]="entity()?.name ?? null"
+    [icon]="preview.icon"
+    size="md"
+    (closed)="closeNarrativePreview()"
+  >
+    @if (preview.section === 'experience') {
+      <p class="bd-narrative__metric">
+        <span class="bd-narrative__metric-label">{{ 'entities.detail.narrative.satisfactionScore' | translate }}</span>
+        @if (entity()?.satisfactionScore !== null && entity()?.satisfactionScore !== undefined) {
+          <strong>{{ entity()?.satisfactionScore }}</strong>{{ 'entities.detail.narrative.outOf100' | translate }}
+        } @else {
+          <strong>{{ 'entities.detail.narrative.notReported' | translate }}</strong>
+        }
+      </p>
+    }
+    <div class="bd-narrative__body bd-narrative-preview rich-text-content" [innerHTML]="previewHtml(preview.section)"></div>
+    <button modalFooter type="button" class="btn btn-secondary" (click)="closeNarrativePreview()">{{ 'common.close' | translate }}</button>
   </app-modal>
 }

@@ -1,0 +1,88 @@
+<div class="picker-field">
+  <div
+    class="department-picker__field"
+    [class.department-picker__field--open]="open()"
+    [class.department-picker__field--filled]="value()"
+    cdkOverlayOrigin
+    #origin="cdkOverlayOrigin"
+  >
+    <button
+      #triggerBtn
+      type="button"
+      class="department-picker__trigger"
+      [id]="id"
+      [disabled]="disabled()"
+      [attr.aria-expanded]="open()"
+      aria-haspopup="listbox"
+      (click)="toggle()"
+    >
+      @if (value(); as department) {
+        <span class="department-picker__icon" aria-hidden="true">
+          <i [class]="'pi ' + departmentIcon(department)"></i>
+        </span>
+        <span class="department-picker__value">{{ departmentLabel(department) | translate }}</span>
+      } @else {
+        <span class="department-picker__icon department-picker__icon--empty" aria-hidden="true">
+          <i class="pi pi-pencil"></i>
+        </span>
+        <span class="department-picker__value department-picker__value--placeholder">
+          {{ placeholder || ('communications.form.selectSender' | translate) }}
+        </span>
+      }
+      <i
+        class="pi"
+        [class.pi-chevron-up]="open()"
+        [class.pi-chevron-down]="!open()"
+        aria-hidden="true"
+      ></i>
+    </button>
+    @if (value()) {
+      <button
+        type="button"
+        class="department-picker__clear"
+        [disabled]="disabled()"
+        [attr.aria-label]="'common.clear' | translate"
+        (click)="clear($event)"
+      >
+        <i class="pi pi-times" aria-hidden="true"></i>
+      </button>
+    }
+  </div>
+
+  <ng-template
+    cdkConnectedOverlay
+    [cdkConnectedOverlayOrigin]="origin"
+    [cdkConnectedOverlayOpen]="open()"
+    [cdkConnectedOverlayHasBackdrop]="true"
+    cdkConnectedOverlayBackdropClass="picker-backdrop"
+    [cdkConnectedOverlayPush]="true"
+    [cdkConnectedOverlayViewportMargin]="8"
+    [cdkConnectedOverlayWidth]="panelWidth() ?? 'auto'"
+    (backdropClick)="close()"
+  >
+    <div
+      class="department-picker__menu"
+      role="listbox"
+      [attr.aria-label]="placeholder || ('communications.form.selectSender' | translate)"
+    >
+      @for (department of departments; track department) {
+        <button
+          type="button"
+          class="department-picker__option"
+          role="option"
+          [class.department-picker__option--active]="value() === department"
+          [attr.aria-selected]="value() === department"
+          (click)="pick(department, $event)"
+        >
+          <span class="department-picker__icon" aria-hidden="true">
+            <i [class]="'pi ' + departmentIcon(department)"></i>
+          </span>
+          <span class="department-picker__option-label">{{ departmentLabel(department) | translate }}</span>
+          @if (value() === department) {
+            <i class="pi pi-check" aria-hidden="true"></i>
+          }
+        </button>
+      }
+    </div>
+  </ng-template>
+</div>

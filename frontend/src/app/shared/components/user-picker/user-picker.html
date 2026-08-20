@@ -1,0 +1,97 @@
+<div class="picker-field">
+  <div
+    class="user-picker__field"
+    [class.user-picker__field--open]="open()"
+    [class.user-picker__field--filled]="value()"
+    cdkOverlayOrigin
+    #origin="cdkOverlayOrigin"
+  >
+    <button
+      #triggerBtn
+      type="button"
+      class="user-picker__trigger"
+      [id]="id"
+      [disabled]="disabled()"
+      [attr.aria-expanded]="open()"
+      aria-haspopup="listbox"
+      (click)="toggle()"
+    >
+      @if (selectedUser(); as user) {
+        <span class="user-picker__avatar" aria-hidden="true">{{ initials(user.name) }}</span>
+        <span class="user-picker__value">{{ user.name }}</span>
+      } @else {
+        <span class="user-picker__avatar user-picker__avatar--empty" aria-hidden="true">
+          <i class="pi pi-user"></i>
+        </span>
+        <span class="user-picker__value user-picker__value--placeholder">
+          {{ placeholder | translate }}
+        </span>
+      }
+      <i
+        class="pi"
+        [class.pi-chevron-up]="open()"
+        [class.pi-chevron-down]="!open()"
+        aria-hidden="true"
+      ></i>
+    </button>
+    @if (value()) {
+      <button
+        type="button"
+        class="user-picker__clear"
+        [disabled]="disabled()"
+        [attr.aria-label]="'common.clear' | translate"
+        (click)="clear($event)"
+      >
+        <i class="pi pi-times" aria-hidden="true"></i>
+      </button>
+    }
+  </div>
+
+  <ng-template
+    cdkConnectedOverlay
+    [cdkConnectedOverlayOrigin]="origin"
+    [cdkConnectedOverlayOpen]="open()"
+    [cdkConnectedOverlayHasBackdrop]="true"
+    cdkConnectedOverlayBackdropClass="picker-backdrop"
+    [cdkConnectedOverlayPush]="true"
+    [cdkConnectedOverlayViewportMargin]="8"
+    [cdkConnectedOverlayWidth]="panelWidth() ?? 'auto'"
+    (backdropClick)="close()"
+  >
+    <div class="user-picker__menu" role="listbox" [attr.aria-label]="placeholder | translate">
+      <div class="user-picker__search">
+        <i class="pi pi-search" aria-hidden="true"></i>
+        <input
+          #searchInput
+          type="search"
+          [value]="query()"
+          (input)="setQuery($any($event.target).value)"
+          [placeholder]="searchPlaceholder | translate"
+          [attr.aria-label]="searchPlaceholder | translate"
+          autocomplete="off"
+        />
+      </div>
+
+      <div class="user-picker__options">
+        @for (user of filteredUsers(); track user.id) {
+          <button
+            type="button"
+            class="user-picker__option"
+            role="option"
+            [class.user-picker__option--active]="value() === user.id"
+            [attr.aria-selected]="value() === user.id"
+            (click)="pick(user.id, $event)"
+          >
+            <span class="user-picker__avatar" aria-hidden="true">{{ initials(user.name) }}</span>
+            <span class="user-picker__option-label">{{ user.name }}</span>
+            @if (value() === user.id) {
+              <i class="pi pi-check" aria-hidden="true"></i>
+            }
+          </button>
+        } @empty {
+          <p class="user-picker__empty">{{ 'entities.create.noAccountOwnerMatch' | translate }}</p>
+        }
+      </div>
+    </div>
+  </ng-template>
+</div>

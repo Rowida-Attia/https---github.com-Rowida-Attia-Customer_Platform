@@ -131,14 +131,6 @@ export class MyTasksWidget implements OnInit {
     this.load();
   }
 
-  onActionCreated(task: Task): void {
-    const userId = this.auth.currentUser()?.id;
-    if (!userId || task.assigneeId !== userId) return;
-    if (task.status !== 'OPEN' && task.status !== 'IN_PROGRESS') return;
-    const exists = this.tasks().some((t) => t.id === task.id);
-    this.tasks.update((list) => (exists ? list.map((t) => (t.id === task.id ? task : t)) : [task, ...list]));
-  }
-
   onTaskUpdated(task: Task): void {
     this.applyTaskUpdate(task);
   }

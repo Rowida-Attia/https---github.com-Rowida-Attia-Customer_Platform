@@ -42,6 +42,7 @@ router.use(authenticate);
 const entityInclude = {
   groups: { select: { id: true, name: true } },
   attendees: { orderBy: { createdAt: "asc" } },
+  accountOwner: { select: { id: true, name: true } },
 } as const;
 
 const WEIGHT_TOTAL_EPSILON = 0.001;

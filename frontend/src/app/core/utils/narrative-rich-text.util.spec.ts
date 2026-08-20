@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest';
 import {
   formatNarrativeToHtml,
   htmlToNarrativeMarkup,
+  elementToNarrativeMarkup,
   toggleBulletLines,
   wrapWithMarkers,
 } from './narrative-rich-text.util';
@@ -11,7 +12,7 @@ describe('formatNarrativeToHtml', () => {
   it('renders bold, bullets, and named colors', () => {
     const html = formatNarrativeToHtml('- **Win** with {blue}Nafath{/}\nKeep growing');
     expect(html).toContain('<ul>');
-    expect(html).toContain('<li><strong>Win</strong> with <span class="rt-c-blue">Nafath</span></li>');
+    expect(html).toContain('<span class="rt-c-blue" style="color: #00b8ff">Nafath</span>');
     expect(html).toContain('<p>Keep growing</p>');
   });
 
@@ -49,9 +50,19 @@ describe('htmlToNarrativeMarkup', () => {
     expect(htmlToNarrativeMarkup(html)).toBe('{blue}**Nafath**{/}');
   });
 
-  it('keeps color when execCommand merges it onto the same <strong> tag as bold', () => {
-    const html = '<p><strong style="color: rgb(163, 32, 17)">Risk</strong></p>';
-    expect(htmlToNarrativeMarkup(html)).toBe('{danger}**Risk**{/}');
+  it('keeps color when execCommand paints the paragraph itself', () => {
+    const html = '<p style="color: rgb(163, 32, 17)">good</p>';
+    expect(htmlToNarrativeMarkup(html)).toBe('{danger}good{/}');
+  });
+
+  it('maps modern space-separated rgb() colors', () => {
+    const html = '<p><span style="color: rgb(163 32 17)">good</span></p>';
+    expect(htmlToNarrativeMarkup(html)).toBe('{danger}good{/}');
+  });
+
+  it('keeps color on a top-level span with no wrapping paragraph', () => {
+    const html = '<span style="color: #a32011">good</span>';
+    expect(htmlToNarrativeMarkup(html)).toBe('{danger}good{/}');
   });
 
   it('collapses a re-applied color into a single balanced marker instead of nesting duplicates', () => {
@@ -65,6 +76,21 @@ describe('htmlToNarrativeMarkup', () => {
   it('collapses re-applied bold the same way (nested <strong> inside <strong>)', () => {
     const html = '<p><strong>Win <strong>big</strong> today</strong></p>';
     expect(htmlToNarrativeMarkup(html)).toBe('**Win big today**');
+  });
+
+  it('keeps color when execCommand merges it onto the same <strong> tag as bold', () => {
+    const html = '<p><strong style="color: rgb(163, 32, 17)">Risk</strong></p>';
+    expect(htmlToNarrativeMarkup(html)).toBe('{danger}**Risk**{/}');
+  });
+});
+
+describe('elementToNarrativeMarkup', () => {
+  it('keeps a color painted on the editor host itself', () => {
+    const root = document.createElement('div');
+    root.className = 'rt-c-danger';
+    root.style.color = '#a32011';
+    root.innerHTML = '<p>res</p>';
+    expect(elementToNarrativeMarkup(root)).toBe('{danger}res{/}');
   });
 });
 

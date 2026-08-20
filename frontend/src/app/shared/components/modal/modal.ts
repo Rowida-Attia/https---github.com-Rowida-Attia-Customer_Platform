@@ -60,6 +60,8 @@ export class Modal implements OnInit, AfterViewInit, OnDestroy {
   @Input() subtitleMeta: ModalSubtitleMetaItem[] | null = null;
   /** PrimeIcons class for the header ornament, e.g. `pi-users`. Omit for none. */
   @Input() icon: string | null = null;
+  /** Tints the header icon to match a communication type. */
+  @Input() iconTone: 'MEETING' | 'CALL' | 'MESSAGE' | null = null;
   @Input() size: ModalSize = 'md';
   /** `danger` tints the header icon red for destructive confirmations. */
   @Input() tone: ModalTone = 'default';

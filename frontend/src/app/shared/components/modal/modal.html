@@ -14,7 +14,13 @@
     <header class="modal-header">
       <div class="modal-header__title">
         @if (icon) {
-          <span class="modal-icon" [class.modal-icon--danger]="tone === 'danger'">
+          <span
+            class="modal-icon"
+            [class.modal-icon--danger]="tone === 'danger'"
+            [class.modal-icon--meeting]="iconTone === 'MEETING'"
+            [class.modal-icon--call]="iconTone === 'CALL'"
+            [class.modal-icon--message]="iconTone === 'MESSAGE'"
+          >
             <i class="pi {{ icon }}" aria-hidden="true"></i>
           </span>
         }

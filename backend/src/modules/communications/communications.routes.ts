@@ -95,7 +95,7 @@ const createSchema = z.object({
   beforeMessageDepartment: z.nativeEnum(MessageDepartment).optional().nullable(),
   afterMessage: z.string().optional().nullable(),
   afterMessageDepartment: z.nativeEnum(MessageDepartment).optional().nullable(),
-  // One-off "who sends this" task, created alongside a new plain message only.
+  // One-off "who writes this" task, created alongside a new message or call.
   messageSenderDepartment: z.nativeEnum(MessageDepartment).optional().nullable(),
 });
 
@@ -120,7 +120,7 @@ function resolveMeetingFields(
   if (type !== CommunicationType.MEETING) return NO_MEETING_FIELDS;
 
   const mode = input.meetingMode ?? current.meetingMode;
-  if (!mode) throw new HttpError(400, "Meetings must be marked as online or offline");
+  if (!mode) return { meetingMode: null, meetingLink: null, location: null };
 
   if (mode === MeetingMode.ONLINE) {
     const meetingLink = (input.meetingLink ?? current.meetingLink)?.trim() || null;
@@ -153,29 +153,24 @@ function unique(ids: string[]): string[] {
   return [...new Set(ids)];
 }
 
-function assertMeetingCoordinator(
-  type: CommunicationType,
+function assertCoordinator(
   coordinatorId: string | null | undefined,
   participantIds: string[]
-): string | null {
-  if (type !== CommunicationType.MEETING) return null;
-  if (!coordinatorId) throw new HttpError(400, "Meetings need a coordinator");
+): string {
+  if (!coordinatorId) throw new HttpError(400, "A coordinator is required");
   if (!participantIds.includes(coordinatorId)) {
-    throw new HttpError(400, "The coordinator must be an Elm attendee on this meeting");
+    throw new HttpError(400, "The coordinator must be a participant");
   }
   return coordinatorId;
 }
 
-/** Meetings need a duration so follow-up tasks fire at end time, not at start. */
+/** Duration is optional; follow-up tasks use it when present. */
 function assertMeetingDuration(
   type: CommunicationType,
   durationMinutes: number | null | undefined
 ): number | null {
-  if (type !== CommunicationType.MEETING) return durationMinutes ?? null;
-  if (durationMinutes == null || durationMinutes < 1) {
-    throw new HttpError(400, "Meetings need a duration");
-  }
-  return durationMinutes;
+  if (type !== CommunicationType.MEETING) return null;
+  return durationMinutes ?? null;
 }
 
 // --- Before/after message tasks ---------------------------------------------
@@ -196,7 +191,7 @@ function buildDepartmentMessageTitle(timing: TaskMeetingTiming, department: Mess
   return `Message – ${DEPARTMENT_LABELS[department]} (${when})`;
 }
 
-/** A message and its sender department must be provided together, or not at all. */
+/** A writer department may be chosen without a message body; a body still needs a writer. */
 function assertMessagePairing(
   type: CommunicationType,
   label: "before" | "after",
@@ -206,12 +201,12 @@ function assertMessagePairing(
   if (type !== CommunicationType.MEETING) return;
   const hasMessage = !!message?.trim();
   const hasDepartment = !!department;
-  if (hasMessage !== hasDepartment) {
+  if (hasMessage && !hasDepartment) {
     throw new HttpError(
       400,
       label === "before"
-        ? "Enter both the before-meeting message and who will send it."
-        : "Enter both the after-meeting message and who will send it."
+        ? "Select who will write the before-meeting message."
+        : "Select who will write the after-meeting message."
     );
   }
 }
@@ -229,7 +224,7 @@ async function createDepartmentMessageTasks(
   input: DepartmentMessageInput
 ): Promise<void> {
   const jobs: Promise<unknown>[] = [];
-  if (input.beforeMessage?.trim() && input.beforeMessageDepartment) {
+  if (input.beforeMessageDepartment) {
     jobs.push(
       prisma.task.create({
         data: {
@@ -238,7 +233,7 @@ async function createDepartmentMessageTasks(
           meetingTiming: TaskMeetingTiming.BEFORE,
           department: input.beforeMessageDepartment,
           title: buildDepartmentMessageTitle(TaskMeetingTiming.BEFORE, input.beforeMessageDepartment),
-          description: input.beforeMessage.trim(),
+          description: input.beforeMessage?.trim() || null,
           assigneeId: creatorId,
           createdById: creatorId,
           businessEntityId: communication.businessEntityId,
@@ -247,7 +242,7 @@ async function createDepartmentMessageTasks(
       })
     );
   }
-  if (input.afterMessage?.trim() && input.afterMessageDepartment) {
+  if (input.afterMessageDepartment) {
     jobs.push(
       prisma.task.create({
         data: {
@@ -256,7 +251,7 @@ async function createDepartmentMessageTasks(
           meetingTiming: TaskMeetingTiming.AFTER,
           department: input.afterMessageDepartment,
           title: buildDepartmentMessageTitle(TaskMeetingTiming.AFTER, input.afterMessageDepartment),
-          description: input.afterMessage.trim(),
+          description: input.afterMessage?.trim() || null,
           assigneeId: creatorId,
           createdById: creatorId,
           businessEntityId: communication.businessEntityId,
@@ -268,7 +263,7 @@ async function createDepartmentMessageTasks(
   if (jobs.length > 0) await Promise.all(jobs);
 }
 
-/** Same idea as the meeting before/after tasks above, but for a single plain message. */
+/** Same idea as the meeting before/after tasks above, but for a single message or call. */
 async function createMessageSenderTask(
   communication: { id: string; businessEntityId: string | null; notes: string | null },
   creatorId: string,
@@ -399,7 +394,7 @@ router.post(
     const attendeeIds = unique(entityAttendeeIds ?? []);
     await assertEntityAttendees(rest.businessEntityId, attendeeIds);
     const meetingFields = resolveMeetingFields(rest.type, rest);
-    const resolvedCoordinatorId = assertMeetingCoordinator(rest.type, coordinatorId, participantIds);
+    const resolvedCoordinatorId = assertCoordinator(coordinatorId, participantIds);
     const durationMinutes = assertMeetingDuration(rest.type, rest.durationMinutes);
     const communication = await prisma.communication.create({
       data: {
@@ -420,7 +415,10 @@ router.post(
       afterMessage,
       afterMessageDepartment,
     });
-    if (communication.type === CommunicationType.MESSAGE) {
+    if (
+      communication.type === CommunicationType.MESSAGE ||
+      communication.type === CommunicationType.CALL
+    ) {
       await createMessageSenderTask(communication, req.user!.id, messageSenderDepartment);
     }
     try {
@@ -487,14 +485,10 @@ router.put(
 
     const nextType = rest.type ?? existing.type;
     const nextParticipantIds = participantIds ?? existing.participants.map((p) => p.id);
-    const nextCoordinatorId =
-      nextType === CommunicationType.MEETING
-        ? assertMeetingCoordinator(
-            nextType,
-            coordinatorId !== undefined ? coordinatorId : existing.coordinatorId,
-            nextParticipantIds
-          )
-        : null;
+    const nextCoordinatorId = assertCoordinator(
+      coordinatorId !== undefined ? coordinatorId : existing.coordinatorId,
+      nextParticipantIds
+    );
     const nextDurationMinutes = assertMeetingDuration(
       nextType,
       rest.durationMinutes !== undefined ? rest.durationMinutes : existing.durationMinutes

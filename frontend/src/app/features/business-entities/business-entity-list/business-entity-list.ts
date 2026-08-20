@@ -6,9 +6,7 @@ import { forkJoin } from 'rxjs';
 import { BusinessEntitiesService } from '../../../core/services/business-entities.service';
 import { AuthService } from '../../../core/services/auth.service';
 import { PermissionsService } from '../../../core/services/permissions.service';
-import { TiersService } from '../../../core/services/tiers.service';
 import { GroupsService } from '../../../core/services/groups.service';
-import { Tier } from '../../../core/models/tier.model';
 import { BusinessEntity, BusinessEntityType } from '../../../core/models/business-entity.model';
 import { BusinessEntityEditModal } from '../business-entity-edit-modal/business-entity-edit-modal';
 import { BusinessEntityViewModal } from '../business-entity-view-modal/business-entity-view-modal';
@@ -59,7 +57,6 @@ const TIER_BREAKDOWN = [
 })
 export class BusinessEntityList implements OnInit {
   private readonly entitiesService = inject(BusinessEntitiesService);
-  private readonly tiersService = inject(TiersService);
   private readonly groupsService = inject(GroupsService);
   private readonly route = inject(ActivatedRoute);
   readonly auth = inject(AuthService);
@@ -95,22 +92,8 @@ export class BusinessEntityList implements OnInit {
   readonly currentPage = signal(1);
   readonly pageSizeOptions = [10, 25, 50];
 
-  /** Classification names the current user may see (all for non-CEO). */
-  readonly ceoVisibleClassificationNames = computed(() =>
-    this.tiers()
-      .filter((t) => t.visibleToCeo)
-      .map((t) => t.name)
-      .sort((a, b) => a.localeCompare(b)),
-  );
-
-  /** Entities in scope for the current role (CEO limited by Settings visibility). */
-  readonly scopedEntities = computed(() => {
-    const all = this.entities();
-    if (!this.auth.isCeo()) return all;
-    const visible = new Set(this.ceoVisibleClassificationNames());
-    if (visible.size === 0) return [];
-    return all.filter((entity) => entity.classification != null && visible.has(entity.classification));
-  });
+  /** All loaded entities (CEO sees every tier). */
+  readonly scopedEntities = computed(() => this.entities());
 
   readonly hasActiveFilters = computed(
     () =>
@@ -171,8 +154,6 @@ export class BusinessEntityList implements OnInit {
     return this.scopedEntities().filter((e) => e.type === type && e.classification === classification).length;
   }
 
-  readonly tiers = signal<Tier[]>([]);
-
   readonly viewEntityId = signal<string | null>(null);
   readonly editEntityId = signal<string | null>(null);
   readonly showCreateModal = signal(false);
@@ -197,16 +178,6 @@ export class BusinessEntityList implements OnInit {
       this.classificationFilter.set(classification);
     }
     this.refresh();
-    this.loadTiers();
-  }
-
-  private applyClassificationScopeFromTiers(): void {
-    const current = this.classificationFilter();
-    if (current === 'ALL' || !this.auth.isCeo()) return;
-    const visible = this.ceoVisibleClassificationNames();
-    if (visible.length > 0 && !visible.includes(current)) {
-      this.classificationFilter.set('ALL');
-    }
   }
 
   refresh(): void {
@@ -230,16 +201,6 @@ export class BusinessEntityList implements OnInit {
 
   canEdit(entity: BusinessEntity): boolean {
     return this.permissions.canEdit('businessEntities') && canEditEntity(entity, this.auth.isAdmin(), this.memberGroupIds());
-  }
-
-  private loadTiers(): void {
-    this.tiersService.list().subscribe({
-      next: (tiers) => {
-        this.tiers.set(tiers);
-        this.applyClassificationScopeFromTiers();
-      },
-      error: () => {},
-    });
   }
 
   setViewMode(mode: EntityViewMode): void {
@@ -378,6 +339,19 @@ export class BusinessEntityList implements OnInit {
 
   closeView(): void {
     this.viewEntityId.set(null);
+  }
+
+  canEditViewEntity(): boolean {
+    const id = this.viewEntityId();
+    if (!id) return false;
+    const entity = this.entities().find((item) => item.id === id);
+    return entity ? this.canEdit(entity) : false;
+  }
+
+  openEditFromView(): void {
+    const id = this.viewEntityId();
+    this.viewEntityId.set(null);
+    if (id) this.editEntityId.set(id);
   }
 
   openEdit(entity: BusinessEntity): void {

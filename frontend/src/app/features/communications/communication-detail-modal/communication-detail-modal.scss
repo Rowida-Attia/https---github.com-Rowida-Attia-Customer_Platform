@@ -201,26 +201,16 @@
   }
 }
 
-.detail-notes {
-  display: flex;
-  align-items: flex-start;
-  gap: 0.5rem;
+.detail-prose {
   margin: 0;
-  padding: 0.65rem 0.85rem;
-  background: var(--color-bg);
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius);
+  max-width: 52rem;
 
-  i {
-    color: var(--color-text-muted);
-    font-size: var(--text-sm);
-    margin-top: 0.15rem;
+  :first-child {
+    margin-top: 0;
   }
 
-  p {
-    margin: 0;
-    font-size: var(--text-sm);
-    line-height: 1.45;
+  :last-child {
+    margin-bottom: 0;
   }
 }
 
