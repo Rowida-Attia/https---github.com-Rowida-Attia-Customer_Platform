@@ -318,6 +318,15 @@ describe('CommunicationDetailModal assignments', () => {
     }).compileComponents();
   });
 
+  function setUser(role: 'ADMIN' | 'CEO' | 'MEMBER' = 'ADMIN'): void {
+    TestBed.inject(AuthService).currentUser.set({
+      id: role === 'ADMIN' ? 'admin-1' : 'user-1',
+      name: role === 'ADMIN' ? 'Admin' : 'Omar',
+      email: role === 'ADMIN' ? 'admin@elm.sa' : 'omar@elm.sa',
+      role,
+    });
+  }
+
   function build(list: Task[] = [], communication: Communication = MEETING): void {
     fixture = TestBed.createComponent(CommunicationDetailModal);
     component = fixture.componentInstance;
@@ -329,12 +338,7 @@ describe('CommunicationDetailModal assignments', () => {
   }
 
   it('shows after/before message writers and the communication coordinator', () => {
-    TestBed.inject(AuthService).currentUser.set({
-      id: 'admin-1',
-      name: 'Admin',
-      email: 'admin@elm.sa',
-      role: 'ADMIN',
-    });
+    setUser();
     const after = writerTask('writer-after', 'AFTER', 'MARKETING');
     const before = writerTask('writer-before', 'BEFORE', 'GOVERNMENT_PRODUCTS');
     build([], { ...MEETING, tasks: [after, before] });
@@ -351,26 +355,24 @@ describe('CommunicationDetailModal assignments', () => {
     expect(text).toContain('Omar');
   });
 
-  it('shows writers for the CEO from the meeting payload without calling Tasks', () => {
-    TestBed.inject(AuthService).currentUser.set({
-      id: 'ceo-1',
-      name: 'CEO User',
-      email: 'ceo@elm.sa',
-      role: 'CEO',
-    });
+  it('hides writer and coordinator assignments from non-admins', () => {
+    setUser('CEO');
     const after = writerTask('writer-after', 'AFTER', 'MARKETING');
     const before = writerTask('writer-before', 'BEFORE', 'CEO_OFFICE');
     build([], { ...MEETING, tasks: [after, before] });
 
     const text = fixture.nativeElement.textContent as string;
-    expect(text).toContain('presentation.messageDepartment.MARKETING');
-    expect(text).toContain('presentation.messageDepartment.CEO_OFFICE');
-    expect(text).toContain('Omar');
+    expect(text).not.toContain('communications.form.afterMessageSender');
+    expect(text).not.toContain('communications.form.beforeMessageSender');
+    expect(text).not.toContain('communications.form.messageSender');
+    expect(text).not.toContain('communications.form.coordinator');
+    expect(text).not.toContain('presentation.messageDepartment.MARKETING');
     expect(text).not.toContain('communications.detail.noMessageWriter');
     expect(tasks.list).not.toHaveBeenCalled();
   });
 
   it('shows empty assignment hints when writers and coordinator are missing', () => {
+    setUser();
     fixture = TestBed.createComponent(CommunicationDetailModal);
     component = fixture.componentInstance;
     component.communication = { ...MEETING, coordinatorId: null, coordinator: null };
@@ -387,6 +389,7 @@ describe('CommunicationDetailModal assignments', () => {
   });
 
   it('shows the message writer and coordinator on a call and hides attachments', () => {
+    setUser();
     const writer = {
       ...writerTask('writer-call', 'AFTER', 'MARKETING'),
       meetingTiming: null,
@@ -415,6 +418,7 @@ describe('CommunicationDetailModal assignments', () => {
   });
 
   it('shows the message body, writer, and coordinator on a message', () => {
+    setUser();
     const writer = {
       ...writerTask('writer-message', 'AFTER', 'CEO_OFFICE'),
       meetingTiming: null,
