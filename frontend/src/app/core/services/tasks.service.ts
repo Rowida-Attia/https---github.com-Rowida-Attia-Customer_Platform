@@ -3,7 +3,19 @@ import { HttpClient, HttpParams } from '@angular/common/http';
 import { Observable } from 'rxjs';
 import { environment } from '../../../environments/environment';
 import { Task, TaskAttachment, TaskPayload, TaskStatus, TaskType } from '../models/task.model';
-import { CeoInboxTask } from './ceo-office.service';
+import { Communication } from '../models/communication.model';
+import { MeetingMinute } from '../models/meeting-message.model';
+
+/** Follow-up task with a richly included communication (minutes, attachments, action tasks). */
+export interface CeoInboxTask extends Task {
+  communication?:
+    | (NonNullable<Task['communication']> &
+        Partial<Communication> & {
+          minute?: MeetingMinute | null;
+          tasks?: Task[];
+        })
+    | null;
+}
 
 export interface TaskFilters {
   assigneeId?: string;

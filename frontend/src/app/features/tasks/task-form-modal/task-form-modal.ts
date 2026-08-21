@@ -4,13 +4,12 @@ import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { HttpErrorResponse } from '@angular/common/http';
 import { TranslateModule } from '@ngx-translate/core';
 import { forkJoin, of, switchMap } from 'rxjs';
-import { TasksService } from '../../../core/services/tasks.service';
+import { CeoInboxTask, TasksService } from '../../../core/services/tasks.service';
 import { UsersService } from '../../../core/services/users.service';
 import { BusinessEntitiesService } from '../../../core/services/business-entities.service';
 import { CommunicationsService } from '../../../core/services/communications.service';
 import { AuthService } from '../../../core/services/auth.service';
 import { LocaleService } from '../../../core/services/locale.service';
-import { CeoInboxTask } from '../../../core/services/ceo-office.service';
 import {
   TASK_ACTION_TYPES,
   Task,

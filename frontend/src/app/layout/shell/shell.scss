@@ -116,6 +116,7 @@
 .content {
   flex: 1;
   min-width: 0;
+  background: var(--color-surface);
 }
 
 // Below tablet the 260px sidebar leaves too little room for the content to be

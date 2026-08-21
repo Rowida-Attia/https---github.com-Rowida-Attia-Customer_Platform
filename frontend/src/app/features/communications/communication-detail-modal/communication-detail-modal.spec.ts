@@ -385,4 +385,57 @@ describe('CommunicationDetailModal assignments', () => {
     expect(text).toContain('communications.detail.noMessageWriter');
     expect(text).toContain('communications.detail.noCoordinator');
   });
+
+  it('shows the message writer and coordinator on a call and hides attachments', () => {
+    const writer = {
+      ...writerTask('writer-call', 'AFTER', 'MARKETING'),
+      meetingTiming: null,
+      title: 'Message – Marketing',
+    };
+    build([], {
+      ...MEETING,
+      type: 'CALL',
+      durationMinutes: null,
+      notes: 'Purpose: Peak-season capacity check.',
+      tasks: [writer],
+      attachments: [{ id: 'att-1', fileName: 'notes.pdf', mimeType: 'application/pdf', sizeBytes: 1200, createdAt: '2026-08-12T10:00:00.000Z' }],
+    });
+
+    expect(component.messageWriter()).toBe('MARKETING');
+
+    const text = fixture.nativeElement.textContent as string;
+    expect(text).toContain('communications.form.messageSender');
+    expect(text).toContain('communications.form.coordinator');
+    expect(text).toContain('presentation.messageDepartment.MARKETING');
+    expect(text).toContain('Omar');
+    expect(text).not.toContain('communications.detail.attachments');
+    expect(text).not.toContain('notes.pdf');
+    expect(text).not.toContain('Purpose: Peak-season capacity check.');
+    expect(fixture.nativeElement.querySelector('.detail-prose')).toBeNull();
+  });
+
+  it('shows the message body, writer, and coordinator on a message', () => {
+    const writer = {
+      ...writerTask('writer-message', 'AFTER', 'CEO_OFFICE'),
+      meetingTiming: null,
+      title: 'Message – CEO Office',
+    };
+    build([], {
+      ...MEETING,
+      type: 'MESSAGE',
+      durationMinutes: null,
+      notes: 'Please send the renewal pack.',
+      tasks: [writer],
+    });
+
+    expect(component.messageWriter()).toBe('CEO_OFFICE');
+
+    const text = fixture.nativeElement.textContent as string;
+    expect(text).toContain('communications.form.message');
+    expect(text).toContain('Please send the renewal pack.');
+    expect(text).toContain('communications.form.messageSender');
+    expect(text).toContain('communications.form.coordinator');
+    expect(text).toContain('presentation.messageDepartment.CEO_OFFICE');
+    expect(text).toContain('Omar');
+  });
 });

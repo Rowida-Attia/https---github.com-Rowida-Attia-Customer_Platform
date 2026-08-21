@@ -11,7 +11,6 @@
     "engagement": "Engagement",
     "communications": "Communications",
     "tasks": "Tasks",
-    "ceoOffice": "CEO Office",
     "administration": "Administration",
     "classificationSettings": "Classification Settings",
     "switchToArabic": "العربية",
@@ -1018,6 +1017,7 @@
       "ceoChannelCallHint": "Assign a phone follow-up for the CEO.",
       "ceoChannelMessageHint": "Write a message for the CEO.",
       "noCeoUser": "No CEO user exists to assign this task.",
+      "noMessage": "No message.",
       "noMessageWriter": "No message writer assigned.",
       "noCoordinator": "No communication coordinator assigned."
     },
@@ -1192,14 +1192,6 @@
     }
   },
   "ceoOffice": {
-    "title": "CEO Office",
-    "subtitle": "After a meeting ends: update status and minutes, then create follow-up actions assigned to users.",
-    "inbox": {
-      "loading": "Loading inbox…",
-      "emptyTitle": "Inbox is clear",
-      "emptyHint": "When a meeting’s end time passes, or its status is marked complete, a follow-up appears here so you can add minutes and create actions.",
-      "meetingFallback": "Meeting"
-    },
     "detail": {
       "title": "Meeting follow-up",
       "statusSection": "Meeting status",
@@ -1413,16 +1405,6 @@
       "minutesRequired": "Add meeting minutes before marking the meeting completed.",
       "followUpSaveFailed": "Failed to save the meeting wrap-up. Please try again.",
       "actionCreateFailed": "Failed to create the task action. Please try again."
-    },
-    "ceoOffice": {
-      "loadFailed": "Failed to load the CEO Office inbox.",
-      "statusFailed": "Failed to update meeting status.",
-      "scheduleRequired": "Please choose a date and time.",
-      "rescheduleMissingData": "This meeting is missing entity or participants needed to reschedule.",
-      "rescheduleFailed": "Failed to reschedule the meeting.",
-      "attachFailed": "Failed to upload attachments.",
-      "attachDeleteFailed": "Failed to delete attachment.",
-      "attachOpenFailed": "Failed to open the attachment."
     },
     "tiers": {
       "notInitialized": "Tier configuration has not been initialized. Contact an administrator.",

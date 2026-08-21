@@ -34,7 +34,6 @@ const NAV_CATEGORIES: NavCategory[] = [
     items: [
       { label: 'nav.communications', path: '/communications', icon: 'pi pi-calendar', module: 'communications' },
       { label: 'nav.tasks', path: '/tasks', icon: 'pi pi-check-square', module: 'tasks' },
-      { label: 'nav.ceoOffice', path: '/ceo-office', icon: 'pi pi-inbox', module: 'ceoOfficeInbox' },
     ],
   },
   {

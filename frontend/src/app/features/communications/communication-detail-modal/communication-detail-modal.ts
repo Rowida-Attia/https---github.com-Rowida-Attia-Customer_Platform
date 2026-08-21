@@ -243,6 +243,15 @@ export class CommunicationDetailModal implements OnChanges {
     return this.writerDepartment(this.communication.tasks ?? [], 'BEFORE');
   }
 
+  /** Single department writer assigned when scheduling a call or message (no before/after timing). */
+  messageWriter(): MessageDepartment | null {
+    return (
+      (this.communication.tasks ?? []).find(
+        (t) => t.actionType === 'MESSAGE' && !!t.department && !t.meetingTiming,
+      )?.department ?? null
+    );
+  }
+
   departmentLabel(department: MessageDepartment): string {
     return messageDepartmentLabel(department);
   }

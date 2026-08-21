@@ -15,8 +15,7 @@ export type PermissionModule =
   | 'entityGroups'
   | 'communications'
   | 'tasks'
-  | 'classificationSettings'
-  | 'ceoOfficeInbox';
+  | 'classificationSettings';
 
 export type PermissionAction = 'view' | 'edit' | 'create' | 'delete' | 'createMeeting';
 
@@ -31,7 +30,6 @@ const PERMISSION_MATRIX: Record<Role, RolePermissions> = {
     communications: { view: true, edit: true, createMeeting: true },
     tasks: { view: true, edit: true },
     classificationSettings: { view: true, edit: true },
-    ceoOfficeInbox: { view: true },
   },
   MEMBER: {
     dashboard: { view: true },
@@ -41,7 +39,6 @@ const PERMISSION_MATRIX: Record<Role, RolePermissions> = {
     communications: { view: true, createMeeting: true },
     tasks: { view: true, edit: true },
     classificationSettings: {},
-    ceoOfficeInbox: {},
   },
   CEO: {
     dashboard: { view: true },
@@ -50,7 +47,6 @@ const PERMISSION_MATRIX: Record<Role, RolePermissions> = {
     communications: { view: true },
     tasks: {},
     classificationSettings: {},
-    ceoOfficeInbox: {},
   },
   CEO_OFFICE: {
     dashboard: { view: true },
@@ -59,7 +55,6 @@ const PERMISSION_MATRIX: Record<Role, RolePermissions> = {
     communications: { view: true, createMeeting: true },
     tasks: { view: true, edit: true },
     classificationSettings: {},
-    ceoOfficeInbox: { view: true },
   },
   CUSTOMER_EXPERIENCE_GROUP: {
     dashboard: { view: true },
@@ -69,7 +64,6 @@ const PERMISSION_MATRIX: Record<Role, RolePermissions> = {
     communications: { view: true },
     tasks: { view: true, edit: true },
     classificationSettings: { view: true, edit: true },
-    ceoOfficeInbox: {},
   },
 };
 

@@ -69,11 +69,6 @@ export const routes: Routes = [
         loadComponent: () => import('./features/tasks/tasks').then((m) => m.Tasks),
         canActivate: [permissionGuard('tasks', 'view')],
       },
-      {
-        path: 'ceo-office',
-        loadComponent: () => import('./features/ceo-office/ceo-office').then((m) => m.CeoOffice),
-        canActivate: [permissionGuard('ceoOfficeInbox', 'view')],
-      },
     ],
   },
   { path: '**', redirectTo: 'dashboard' },

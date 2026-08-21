@@ -4,7 +4,7 @@ import { FormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
 import { TranslateModule } from '@ngx-translate/core';
 import { forkJoin } from 'rxjs';
-import { TasksService } from '../../core/services/tasks.service';
+import { CeoInboxTask, TasksService } from '../../core/services/tasks.service';
 import { CommunicationsService } from '../../core/services/communications.service';
 import { UsersService } from '../../core/services/users.service';
 import { BusinessEntitiesService } from '../../core/services/business-entities.service';
@@ -23,7 +23,6 @@ import { TaskDetailModal } from './task-detail-modal/task-detail-modal';
 import { CommunicationDetailModal } from '../communications/communication-detail-modal/communication-detail-modal';
 import { CommunicationCreateModal } from '../communications/communication-create-modal/communication-create-modal';
 import { ConfirmDialog } from '../../shared/components/confirm-dialog/confirm-dialog';
-import { CeoInboxTask } from '../../core/services/ceo-office.service';
 
 type StatusFilter = 'ALL' | TaskStatus;
 type TypeFilter = 'ALL' | TaskType;
