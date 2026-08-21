@@ -72,39 +72,33 @@
           (ngModelChange)="searchTerm.set($event)"
         />
       </div>
-      <select
-        class="filters__select"
+      <app-multi-select
+        class="filters__multi"
+        [options]="typeFilterOptions"
+        placeholder="communications.list.allTypes"
+        [searchable]="false"
+        [ariaLabel]="'common.aria.filterByType' | translate"
         [ngModel]="typeFilter()"
         (ngModelChange)="typeFilter.set($event)"
-        [attr.aria-label]="'common.aria.filterByType' | translate"
-      >
-        <option value="">{{ 'communications.list.allTypes' | translate }}</option>
-        @for (t of types; track t) {
-          <option [value]="t">{{ typeLabel(t) | translate }}</option>
-        }
-      </select>
-      <select
-        class="filters__select"
+      />
+      <app-multi-select
+        class="filters__multi"
+        [options]="statusFilterOptions"
+        placeholder="communications.list.allStatuses"
+        [searchable]="false"
+        [ariaLabel]="'common.aria.filterByStatus' | translate"
         [ngModel]="statusFilter()"
         (ngModelChange)="statusFilter.set($event)"
-        [attr.aria-label]="'common.aria.filterByStatus' | translate"
-      >
-        <option value="">{{ 'communications.list.allStatuses' | translate }}</option>
-        @for (s of statuses; track s) {
-          <option [value]="s">{{ statusLabel(s) | translate }}</option>
-        }
-      </select>
-      <select
-        class="filters__select"
+      />
+      <app-multi-select
+        class="filters__multi filters__multi--wide"
+        [options]="entityFilterOptions()"
+        placeholder="communications.list.allEntities"
+        searchPlaceholder="communications.list.searchEntities"
+        [ariaLabel]="'common.aria.filterByBusinessEntity' | translate"
         [ngModel]="entityFilter()"
         (ngModelChange)="entityFilter.set($event)"
-        [attr.aria-label]="'common.aria.filterByBusinessEntity' | translate"
-      >
-        <option value="">{{ 'communications.list.allEntities' | translate }}</option>
-        @for (entity of businessEntities(); track entity.id) {
-          <option [value]="entity.id">{{ entity.name }}</option>
-        }
-      </select>
+      />
     </div>
   </div>
 
@@ -121,8 +115,8 @@
           <i class="pi pi-times" aria-hidden="true"></i>
         </button>
       </span>
-      @if (entityFilter()) {
-        <a class="btn-link" [routerLink]="['/business-entities', entityFilter()]">
+      @if (entityFilter().length === 1) {
+        <a class="btn-link" [routerLink]="['/business-entities', entityFilter()[0]]">
           {{ 'communications.list.openEntity' | translate }}
         </a>
       }
@@ -319,7 +313,6 @@
                 <th>{{ 'communications.list.columns.type' | translate }}</th>
                 <th>{{ 'communications.list.columns.entity' | translate }}</th>
                 <th>{{ 'communications.list.columns.status' | translate }}</th>
-                <th>{{ 'communications.list.columns.members' | translate }}</th>
               </tr>
             </thead>
             <tbody>
@@ -354,7 +347,6 @@
                       statusLabel(c.status) | translate
                     }}</span>
                   </td>
-                  <td>{{ c.participants.length }}</td>
                 </tr>
               }
             </tbody>

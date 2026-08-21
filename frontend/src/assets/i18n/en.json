@@ -6,7 +6,7 @@
     "overview": "Overview",
     "dashboard": "Dashboard",
     "customerManagement": "Customer Management",
-    "businessEntities": "Customer Segment",
+    "businessEntities": "Customers",
     "businessEntityGroups": "Business Entity Groups",
     "engagement": "Engagement",
     "communications": "Communications",
@@ -116,7 +116,7 @@
     "phoneNumber": "Phone Number",
     "group": "Group",
     "groups": "Groups",
-    "businessEntity": "Customer Segment",
+    "businessEntity": "Customers",
     "classification": "Classification",
     "status": "Status",
     "by": "By",
@@ -142,6 +142,9 @@
     "allGroups": "All Groups",
     "clearFilters": "Clear filters",
     "clear": "Clear",
+    "selectAll": "Select all",
+    "searchOptions": "Search…",
+    "noOptionsMatch": "No matching options",
     "today": "Today",
     "done": "Done",
     "am": "AM",
@@ -428,10 +431,10 @@
   },
   "entities": {
     "list": {
-      "title": "Customer Segment",
+      "title": "Customers",
       "subtitle": "Manage your partners, clients, and end users in one place.",
       "assignToGroup": "Assign to Group",
-      "add": "Add Customer Segment",
+      "add": "Add Customer",
       "averagePoints": "Average Points",
       "outOf100Scale": "Out of 100",
       "searchPlaceholder": "Search by name, email, or phone…",
@@ -492,7 +495,7 @@
     "detail": {
       "loading": "Loading business entity…",
       "loadFailedTitle": "Couldn't load this business entity",
-      "breadcrumbEntities": "Customer Segment",
+      "breadcrumbEntities": "Customers",
       "edit": "Edit",
       "logo": {
         "alt": "Client picture for {{name}}",
@@ -644,7 +647,7 @@
       "subtitle": "Update business entity details"
     },
     "create": {
-      "title": "Customer Segment",
+      "title": "Customers",
       "subtitle": "Add a new partner, client, or end user",
       "basicInformation": "Basic Information",
       "name": "Name",
@@ -677,7 +680,7 @@
       "points": "Points",
       "pointsHint": "Calculated automatically from performance metrics.",
       "satisfactionScore": "Satisfaction Score",
-      "submit": "Create Customer Segment"
+      "submit": "Create Customer"
     },
     "attendees": {
       "title": "Contact",
@@ -791,7 +794,7 @@
         "name": "Name",
         "description": "Description",
         "members": "Members",
-        "businessEntities": "Customer Segment",
+        "businessEntities": "Customers",
         "actions": "Actions"
       },
       "aria": {
@@ -817,7 +820,7 @@
       "membersOf": "Members of {{name}}",
       "memberCount_one": "{{count}} member",
       "memberCount_other": "{{count}} members",
-      "entitiesIn": "Customer Segment in {{name}}",
+      "entitiesIn": "Customers in {{name}}",
       "entityCount_one": "{{count}} business entity",
       "entityCount_other": "{{count}} business entities"
     },
@@ -834,7 +837,7 @@
       "searchMembers": "Search members...",
       "searchMembersAria": "Search members",
       "noMembersFound": "No members found.",
-      "businessEntities": "Customer Segment",
+      "businessEntities": "Customers",
       "searchEntities": "Search business entities...",
       "searchEntitiesAria": "Search business entities",
       "noEntitiesFound": "No business entities found.",
@@ -857,7 +860,8 @@
       "searchPlaceholder": "Search communications...",
       "allTypes": "All Types",
       "allStatuses": "All Statuses",
-      "allEntities": "All Customer Segment",
+      "allEntities": "All Customers",
+      "searchEntities": "Search customers...",
       "showingEntity": "Showing communications for {{name}}",
       "openEntity": "Open Business Entity",
       "loading": "Loading communications...",
@@ -880,9 +884,8 @@
       "columns": {
         "when": "When",
         "type": "Type",
-        "entity": "Business Entity",
-        "status": "Status",
-        "members": "Members"
+        "entity": "Customers",
+        "status": "Status"
       },
       "deleteTitle": "Delete Communication",
       "deleteMessage": "Delete the {{title}} scheduled for {{when}}? This cannot be undone.",
@@ -1239,7 +1242,7 @@
     "sensitivityHint": "Accounts sitting close to this criterion's thresholds, whose classification could shift if it changes.",
     "sensitiveCustomers": "sensitive accounts",
     "ceoVisibilitySection": "CEO Tier Visibility",
-    "ceoVisibilityHint": "Choose which tiers are displayed to the CEO on the Customer Segment page.",
+    "ceoVisibilityHint": "Choose which tiers are displayed to the CEO on the Customers page.",
     "thresholdsSection": "Final Tier Thresholds",
     "thresholdsHint": "Set the minimum score required to reach each tier.",
     "tier1Gte": "Minimum score (≥)",

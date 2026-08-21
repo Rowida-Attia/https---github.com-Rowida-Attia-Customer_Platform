@@ -176,7 +176,7 @@ model BusinessEntity {
   // satisfaction widget (see notes §4 "Output" phase).
   satisfactionScore          Float?
 
-  // Type-specific fields — Customer Segment shows only the subset relevant to
+  // Type-specific fields — Customers shows only the subset relevant to
   // each BusinessEntityType (see business-entity-list + entity-fields.util.ts).
   // Partner only:
   numberOfProductsInvolved   Int?

@@ -6,7 +6,7 @@
     "overview": "نظرة عامة",
     "dashboard": "لوحة التحكم",
     "customerManagement": "إدارة العملاء",
-    "businessEntities": "شريحة العملاء",
+    "businessEntities": "العملاء",
     "businessEntityGroups": "مجموعات الجهات",
     "engagement": "التواصل",
     "communications": "التواصل",
@@ -116,7 +116,7 @@
     "phoneNumber": "رقم الهاتف",
     "group": "المجموعة",
     "groups": "المجموعات",
-    "businessEntity": "شريحة العملاء",
+    "businessEntity": "العملاء",
     "classification": "التصنيف",
     "status": "الحالة",
     "by": "بواسطة",
@@ -142,6 +142,9 @@
     "allGroups": "جميع المجموعات",
     "clearFilters": "مسح عوامل التصفية",
     "clear": "مسح",
+    "selectAll": "تحديد الكل",
+    "searchOptions": "بحث…",
+    "noOptionsMatch": "لا توجد خيارات مطابقة",
     "today": "اليوم",
     "done": "تم",
     "am": "ص",
@@ -428,10 +431,10 @@
   },
   "entities": {
     "list": {
-      "title": "شريحة العملاء",
+      "title": "العملاء",
       "subtitle": "إدارة الشركاء والعملاء والمستخدمين النهائيين في مكان واحد.",
       "assignToGroup": "تعيين إلى مجموعة",
-      "add": "إضافة شريحة عملاء",
+      "add": "إضافة عميل",
       "averagePoints": "متوسط النقاط",
       "outOf100Scale": "من 100",
       "searchPlaceholder": "ابحث بالاسم أو البريد الإلكتروني أو رقم الهاتف...",
@@ -492,7 +495,7 @@
     "detail": {
       "loading": "جارٍ تحميل الجهة...",
       "loadFailedTitle": "تعذّر تحميل هذه الجهة",
-      "breadcrumbEntities": "شريحة العملاء",
+      "breadcrumbEntities": "العملاء",
       "edit": "تعديل",
       "logo": {
         "alt": "صورة العميل لـ {{name}}",
@@ -644,7 +647,7 @@
       "subtitle": "تحديث بيانات الجهة"
     },
     "create": {
-      "title": "شريحة عملاء",
+      "title": "العملاء",
       "subtitle": "إضافة شريك أو عميل أو مستخدم نهائي جديد",
       "basicInformation": "المعلومات الأساسية",
       "name": "الاسم",
@@ -677,7 +680,7 @@
       "points": "النقاط",
       "pointsHint": "تُحسب تلقائياً من مؤشرات الأداء.",
       "satisfactionScore": "درجة الرضا",
-      "submit": "إنشاء شريحة عملاء"
+      "submit": "إنشاء عميل"
     },
     "attendees": {
       "title": "جهة الاتصال",
@@ -791,7 +794,7 @@
         "name": "الاسم",
         "description": "الوصف",
         "members": "الأعضاء",
-        "businessEntities": "شريحة العملاء",
+        "businessEntities": "العملاء",
         "actions": "الإجراءات"
       },
       "aria": {
@@ -817,7 +820,7 @@
       "membersOf": "أعضاء {{name}}",
       "memberCount_one": "{{count}} عضو",
       "memberCount_other": "{{count}} أعضاء",
-      "entitiesIn": "شريحة العملاء ضمن {{name}}",
+      "entitiesIn": "العملاء ضمن {{name}}",
       "entityCount_one": "{{count}} جهة",
       "entityCount_other": "{{count}} جهات"
     },
@@ -834,7 +837,7 @@
       "searchMembers": "البحث عن الأعضاء...",
       "searchMembersAria": "البحث عن الأعضاء",
       "noMembersFound": "لم يتم العثور على أعضاء.",
-      "businessEntities": "شريحة العملاء",
+      "businessEntities": "العملاء",
       "searchEntities": "البحث عن الجهات...",
       "searchEntitiesAria": "البحث عن الجهات",
       "noEntitiesFound": "لم يتم العثور على جهات.",
@@ -857,7 +860,8 @@
       "searchPlaceholder": "البحث في التواصل...",
       "allTypes": "جميع الأنواع",
       "allStatuses": "جميع الحالات",
-      "allEntities": "جميع شريحة العملاء",
+      "allEntities": "جميع العملاء",
+      "searchEntities": "البحث في العملاء...",
       "showingEntity": "عرض التواصل الخاص بـ {{name}}",
       "openEntity": "فتح الجهة",
       "loading": "جارٍ تحميل التواصل...",
@@ -880,9 +884,8 @@
       "columns": {
         "when": "الموعد",
         "type": "النوع",
-        "entity": "الجهة",
-        "status": "الحالة",
-        "members": "الأعضاء"
+        "entity": "العملاء",
+        "status": "الحالة"
       },
       "deleteTitle": "حذف التواصل",
       "deleteMessage": "هل تريد حذف {{title}} المجدول في {{when}}؟ لا يمكن التراجع عن هذا الإجراء.",
@@ -1239,7 +1242,7 @@
     "sensitivityHint": "الحسابات القريبة من حدود هذا المعيار والتي قد يتغير تصنيفها في حال تعديله.",
     "sensitiveCustomers": "حساب حساس للتغيير",
     "ceoVisibilitySection": "ظهور الفئات للرئيس التنفيذي",
-    "ceoVisibilityHint": "اختر الفئات التي تظهر للرئيس التنفيذي في صفحة شريحة العملاء.",
+    "ceoVisibilityHint": "اختر الفئات التي تظهر للرئيس التنفيذي في صفحة العملاء.",
     "thresholdsSection": "حدود الفئات النهائية",
     "thresholdsHint": "حدد الحد الأدنى للنقاط المطلوبة للوصول إلى كل فئة.",
     "tier1Gte": "الحد الأدنى (≥)",

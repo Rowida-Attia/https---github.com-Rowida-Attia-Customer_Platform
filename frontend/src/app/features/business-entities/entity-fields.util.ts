@@ -15,7 +15,7 @@ export interface EntityMetricColumn {
 }
 
 /**
- * Customer Segment shows a different set of metric columns depending on the
+ * Customers shows a different set of metric columns depending on the
  * business entity type (Partner / Client / End User) — see the product spec
  * in docs or the original feature request. Some columns reuse the same
  * underlying data field across types (e.g. `totalRevenue` is labeled

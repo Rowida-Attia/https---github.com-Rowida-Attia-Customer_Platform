@@ -358,7 +358,7 @@ async function main() {
     const data = { ...fields, classification: classify(fields.points) };
     const typeSpecific = typeSpecificDemoFields(customer);
     // Shared metrics use `update: {}` so re-seed never clobbers app edits; type-specific
-    // demo fields are backfilled so Customer Segment columns have data to display.
+    // demo fields are backfilled so Customers columns have data to display.
     const wasCreated = (await prisma.businessEntity.findUnique({ where: { id } })) === null;
     await prisma.businessEntity.upsert({
       where: { id },

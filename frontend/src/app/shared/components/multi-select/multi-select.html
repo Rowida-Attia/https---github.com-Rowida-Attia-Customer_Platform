@@ -1,0 +1,154 @@
+<div class="ms">
+  <div
+    class="ms__field"
+    [class.ms__field--open]="open()"
+    [class.ms__field--filled]="value().length > 0"
+    cdkOverlayOrigin
+    #origin="cdkOverlayOrigin"
+  >
+    <button
+      #triggerBtn
+      type="button"
+      class="ms__trigger"
+      [id]="id"
+      [disabled]="disabled()"
+      [attr.aria-expanded]="open()"
+      [attr.aria-label]="ariaLabel || (placeholder | translate)"
+      aria-haspopup="listbox"
+      (click)="toggle()"
+    >
+      @if (selectedOptions(); as selected) {
+        @if (selected.length === 0) {
+          <span class="ms__value ms__value--placeholder">{{ placeholder | translate }}</span>
+        } @else if (selected.length === 1) {
+          @if (selected[0].icon) {
+            <span class="ms__icon" aria-hidden="true">
+              <i [class]="'pi ' + selected[0].icon"></i>
+            </span>
+          }
+          <span class="ms__value">
+            {{ selected[0].translate === false ? selected[0].label : (selected[0].label | translate) }}
+          </span>
+        } @else {
+          <span class="ms__count" aria-hidden="true">{{ selected.length }}</span>
+          <span class="ms__value">{{ 'common.selected' | translate: { count: selected.length } }}</span>
+        }
+      }
+      <i
+        class="pi"
+        [class.pi-chevron-up]="open()"
+        [class.pi-chevron-down]="!open()"
+        aria-hidden="true"
+      ></i>
+    </button>
+    @if (value().length > 0) {
+      <button
+        type="button"
+        class="ms__clear"
+        [disabled]="disabled()"
+        [attr.aria-label]="'common.clear' | translate"
+        (click)="clear($event)"
+      >
+        <i class="pi pi-times" aria-hidden="true"></i>
+      </button>
+    }
+  </div>
+
+  <ng-template
+    cdkConnectedOverlay
+    [cdkConnectedOverlayOrigin]="origin"
+    [cdkConnectedOverlayOpen]="open()"
+    [cdkConnectedOverlayHasBackdrop]="true"
+    cdkConnectedOverlayBackdropClass="picker-backdrop"
+    [cdkConnectedOverlayPush]="true"
+    [cdkConnectedOverlayViewportMargin]="8"
+    [cdkConnectedOverlayWidth]="panelWidth() ?? 256"
+    (backdropClick)="close()"
+  >
+    <div
+      class="ms__menu"
+      role="listbox"
+      aria-multiselectable="true"
+      [attr.aria-label]="ariaLabel || (placeholder | translate)"
+    >
+      @if (showSearch()) {
+        <div class="ms__search">
+          <i class="pi pi-search" aria-hidden="true"></i>
+          <input
+            #searchInput
+            type="search"
+            [value]="query()"
+            (input)="setQuery($any($event.target).value)"
+            [placeholder]="searchPlaceholder | translate"
+            [attr.aria-label]="searchPlaceholder | translate"
+            autocomplete="off"
+          />
+        </div>
+      }
+
+      <div class="ms__toolbar">
+        <button
+          type="button"
+          class="ms__toolbar-btn"
+          [disabled]="filteredOptions().length === 0"
+          (click)="toggleAllFiltered($event)"
+        >
+          <span
+            class="ms__check"
+            [class.ms__check--on]="allFilteredSelected()"
+            [class.ms__check--mixed]="someFilteredSelected()"
+            aria-hidden="true"
+          >
+            @if (allFilteredSelected()) {
+              <i class="pi pi-check"></i>
+            } @else if (someFilteredSelected()) {
+              <i class="pi pi-minus"></i>
+            }
+          </span>
+          {{ 'common.selectAll' | translate }}
+        </button>
+        <button
+          type="button"
+          class="ms__toolbar-clear"
+          [disabled]="value().length === 0"
+          (click)="clear($event)"
+        >
+          {{ 'common.clear' | translate }}
+        </button>
+      </div>
+
+      <div class="ms__options">
+        @for (option of filteredOptions(); track option.value) {
+          <button
+            type="button"
+            class="ms__option"
+            role="option"
+            [class.ms__option--active]="isSelected(option.value)"
+            [attr.aria-selected]="isSelected(option.value)"
+            (click)="toggleOption(option.value, $event)"
+          >
+            <span
+              class="ms__check"
+              [class.ms__check--on]="isSelected(option.value)"
+              aria-hidden="true"
+            >
+              @if (isSelected(option.value)) {
+                <i class="pi pi-check"></i>
+              }
+            </span>
+            @if (option.icon) {
+              <span class="ms__icon" aria-hidden="true">
+                <i [class]="'pi ' + option.icon"></i>
+              </span>
+            }
+            <span class="ms__option-label">
+              {{ option.translate === false ? option.label : (option.label | translate) }}
+            </span>
+          </button>
+        } @empty {
+          <p class="ms__empty">{{ 'common.noOptionsMatch' | translate }}</p>
+        }
+      </div>
+    </div>
+  </ng-template>
+</div>

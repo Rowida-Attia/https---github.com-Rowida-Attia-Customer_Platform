@@ -27,6 +27,10 @@ import {
 import { CommunicationCreateModal } from './communication-create-modal/communication-create-modal';
 import { CommunicationDetailModal } from './communication-detail-modal/communication-detail-modal';
 import { ConfirmDialog } from '../../shared/components/confirm-dialog/confirm-dialog';
+import {
+  MultiSelect,
+  MultiSelectOption,
+} from '../../shared/components/multi-select/multi-select';
 
 interface CalendarDay {
   date: Date;
@@ -72,6 +76,7 @@ function toDateInputValue(date: Date): string {
     CommunicationCreateModal,
     CommunicationDetailModal,
     ConfirmDialog,
+    MultiSelect,
   ],
   templateUrl: './communications.html',
   styleUrl: './communications.scss',
@@ -107,9 +112,27 @@ export class Communications implements OnInit {
 
   readonly viewMode = signal<ViewMode>('calendar');
   readonly searchTerm = signal('');
-  readonly statusFilter = signal<CommunicationStatus | ''>('');
-  readonly typeFilter = signal<CommunicationType | ''>('');
-  readonly entityFilter = signal('');
+  readonly statusFilter = signal<string[]>([]);
+  readonly typeFilter = signal<string[]>([]);
+  readonly entityFilter = signal<string[]>([]);
+  readonly typeFilterOptions: MultiSelectOption[] = this.types.map((type) => ({
+    value: type,
+    label: communicationTypeLabel(type),
+    icon: communicationTypeIcon(type),
+  }));
+  readonly statusFilterOptions: MultiSelectOption[] = this.statuses.map((status) => ({
+    value: status,
+    label: communicationStatusLabel(status),
+    icon:
+      status === 'COMPLETED' ? 'pi-check-circle' : status === 'CANCELLED' ? 'pi-times-circle' : 'pi-clock',
+  }));
+  readonly entityFilterOptions = computed<MultiSelectOption[]>(() =>
+    this.businessEntities().map((entity) => ({
+      value: entity.id,
+      label: entity.name,
+      translate: false,
+    })),
+  );
 
   private readonly now = new Date();
   readonly viewDate = signal(new Date(this.now.getFullYear(), this.now.getMonth(), 1));
@@ -128,15 +151,18 @@ export class Communications implements OnInit {
 
   readonly filteredCommunications = computed(() => {
     const term = this.searchTerm().trim().toLowerCase();
-    const status = this.statusFilter();
-    const type = this.typeFilter();
-    const entityId = this.entityFilter();
+    const statuses = this.statusFilter();
+    const types = this.typeFilter();
+    const entityIds = this.entityFilter();
 
     return this.communications()
       .filter((c) => {
-        if (status && c.status !== status) return false;
-        if (type && c.type !== type) return false;
-        if (entityId && (c.businessEntityId ?? c.businessEntity?.id) !== entityId) return false;
+        if (statuses.length > 0 && !statuses.includes(c.status)) return false;
+        if (types.length > 0 && !types.includes(c.type)) return false;
+        if (entityIds.length > 0) {
+          const entityId = c.businessEntityId ?? c.businessEntity?.id;
+          if (!entityId || !entityIds.includes(entityId)) return false;
+        }
         if (!term) return true;
         const haystack = [
           c.businessEntity?.name,
@@ -158,9 +184,9 @@ export class Communications implements OnInit {
   });
 
   readonly filterEntityName = computed(() => {
-    const id = this.entityFilter();
-    if (!id) return null;
-    return this.businessEntities().find((e) => e.id === id)?.name ?? null;
+    const ids = this.entityFilter();
+    if (ids.length !== 1) return null;
+    return this.businessEntities().find((e) => e.id === ids[0])?.name ?? null;
   });
 
   private readonly communicationsByDay = computed(() => {
@@ -208,7 +234,7 @@ export class Communications implements OnInit {
   ngOnInit(): void {
     const entityFromQuery = this.route.snapshot.queryParamMap.get('entity');
     if (entityFromQuery) {
-      this.entityFilter.set(entityFromQuery);
+      this.entityFilter.set([entityFromQuery]);
       this.viewMode.set('list');
     }
     this.refresh();
@@ -268,7 +294,7 @@ export class Communications implements OnInit {
   }
 
   clearEntityFilter(): void {
-    this.entityFilter.set('');
+    this.entityFilter.set([]);
   }
 
   prevMonth(): void {

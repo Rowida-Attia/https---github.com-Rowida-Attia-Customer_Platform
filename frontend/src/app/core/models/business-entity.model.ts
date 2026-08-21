@@ -41,7 +41,7 @@ export interface BusinessEntity {
   classification?: string | null;
   satisfactionScore?: number | null;
 
-  // Type-specific fields shown on the Customer Segment list — only the subset
+  // Type-specific fields shown on the Customers list — only the subset
   // relevant to the entity's type is displayed (see entity-fields.util.ts).
   // Partner only:
   numberOfProductsInvolved?: number | null;

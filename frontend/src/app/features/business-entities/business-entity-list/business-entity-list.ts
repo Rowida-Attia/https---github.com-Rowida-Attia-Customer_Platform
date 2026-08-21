@@ -65,7 +65,7 @@ export class BusinessEntityList implements OnInit {
   readonly tierBreakdown = TIER_BREAKDOWN;
 
   /**
-   * Customer Segment shows a different metric column set per business entity
+   * Customers shows a different metric column set per business entity
    * type. The table (shared columns across rows) follows the active type
    * filter and falls back to the Client set for "All Types"; the Cards view
    * follows each entity's own type instead (see cardColumnsFor below).
