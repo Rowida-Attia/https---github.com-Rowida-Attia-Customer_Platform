@@ -22,6 +22,7 @@ import { TaskCompleteModal } from './task-complete-modal/task-complete-modal';
 import { TaskDetailModal } from './task-detail-modal/task-detail-modal';
 import { CommunicationDetailModal } from '../communications/communication-detail-modal/communication-detail-modal';
 import { CommunicationCreateModal } from '../communications/communication-create-modal/communication-create-modal';
+import { AdHocCommunicationModal } from './ad-hoc-communication-modal/ad-hoc-communication-modal';
 import { ConfirmDialog } from '../../shared/components/confirm-dialog/confirm-dialog';
 
 type StatusFilter = 'ALL' | TaskStatus;
@@ -39,6 +40,7 @@ type TypeFilter = 'ALL' | TaskType;
     TaskDetailModal,
     CommunicationDetailModal,
     CommunicationCreateModal,
+    AdHocCommunicationModal,
     ConfirmDialog,
   ],
   templateUrl: './tasks.html',
@@ -64,6 +66,7 @@ export class Tasks implements OnInit {
   readonly viewingMeeting = signal<Communication | null>(null);
   readonly wrapUpTaskId = signal<string | null>(null);
   readonly showCopyMeetingModal = signal(false);
+  readonly showAdHocCommunicationModal = signal(false);
   readonly copyFromCommunication = signal<Communication | null>(null);
   readonly copyModalUsers = signal<User[]>([]);
   readonly copyModalEntities = signal<BusinessEntity[]>([]);
@@ -240,7 +243,31 @@ export class Tasks implements OnInit {
     this.viewingTask.set(null);
     this.viewingMeeting.set(null);
     this.wrapUpTaskId.set(null);
+    this.showAdHocCommunicationModal.set(false);
     this.copyFromCommunication.set(communication);
+    this.loadCommunicationLookups(() => this.showCopyMeetingModal.set(true));
+  }
+
+  openAdHocCommunication(): void {
+    this.viewingTask.set(null);
+    this.viewingMeeting.set(null);
+    this.wrapUpTaskId.set(null);
+    this.showCopyMeetingModal.set(false);
+    this.copyFromCommunication.set(null);
+    this.showFormModal.set(false);
+    this.showAdHocCommunicationModal.set(true);
+  }
+
+  closeAdHocCommunication(): void {
+    this.showAdHocCommunicationModal.set(false);
+  }
+
+  onAdHocCommunicationCreated(): void {
+    this.closeAdHocCommunication();
+    this.refresh();
+  }
+
+  private loadCommunicationLookups(onReady: () => void): void {
     forkJoin({
       users: this.usersService.list(),
       businessEntities: this.businessEntitiesService.list(),
@@ -250,7 +277,7 @@ export class Tasks implements OnInit {
         this.copyModalUsers.set(users);
         this.copyModalEntities.set(businessEntities);
         this.copyModalGroups.set(groups);
-        this.showCopyMeetingModal.set(true);
+        onReady();
       },
       error: () => this.errorMessage.set('errors.tasks.meetingLoadFailed'),
     });

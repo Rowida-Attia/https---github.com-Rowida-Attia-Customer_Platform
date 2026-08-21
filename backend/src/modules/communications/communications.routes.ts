@@ -281,18 +281,28 @@ async function createDepartmentMessageTasks(
 
 /** Same idea as the meeting before/after tasks above, but for a single message or call. */
 async function createMessageSenderTask(
-  communication: { id: string; businessEntityId: string | null; notes: string | null },
+  communication: {
+    id: string;
+    type: CommunicationType;
+    scheduledAt: Date;
+    businessEntityId: string | null;
+    notes: string | null;
+  },
   creatorId: string,
   department: MessageDepartment | null | undefined
 ): Promise<void> {
   if (!department) return;
+  const actionType =
+    communication.type === CommunicationType.CALL ? TaskActionType.CALL : TaskActionType.MESSAGE;
+  const prefix = actionType === TaskActionType.CALL ? "Call" : "Message";
   await prisma.task.create({
     data: {
       type: TaskType.MEETING_ACTION,
-      actionType: TaskActionType.MESSAGE,
+      actionType,
       department,
-      title: `Message – ${DEPARTMENT_LABELS[department]}`,
+      title: `${prefix} – ${DEPARTMENT_LABELS[department]}`,
       description: communication.notes,
+      dueDate: communication.scheduledAt,
       assigneeId: creatorId,
       createdById: creatorId,
       businessEntityId: communication.businessEntityId,

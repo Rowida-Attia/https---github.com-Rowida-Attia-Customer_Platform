@@ -1,0 +1,220 @@
+<app-modal
+  title="tasks.adHoc.title"
+  subtitle="tasks.adHoc.subtitle"
+  icon="pi-comments"
+  (closed)="close()"
+>
+  @if (errorMessage(); as err) {
+    <p class="error-text">{{ err | translate }}</p>
+  }
+
+  @if (loadingOptions()) {
+    <p class="empty-state">{{ 'common.loading' | translate }}</p>
+  } @else {
+    <form id="ad-hoc-form" [formGroup]="form" (ngSubmit)="save()">
+      <div class="form-field">
+        <label for="ad-hoc-customer">
+          {{ 'tasks.adHoc.customer' | translate }}
+          <span class="required">{{ 'common.required' | translate }}</span>
+        </label>
+        <div
+          class="combobox"
+          [class.combobox--open]="entityMenuOpen()"
+          [class.combobox--filled]="selectedEntity()"
+          cdkOverlayOrigin
+          #entityOrigin="cdkOverlayOrigin"
+        >
+          <button
+            type="button"
+            id="ad-hoc-customer"
+            class="combobox__trigger"
+            [attr.aria-expanded]="entityMenuOpen()"
+            [attr.aria-label]="'tasks.adHoc.customer' | translate"
+            aria-haspopup="listbox"
+            (click)="toggleEntityMenu(entityOrigin.elementRef.nativeElement)"
+          >
+            @if (selectedEntity(); as entity) {
+              <span class="combobox__identity">
+                <span class="combobox__name">{{ entity.name }}</span>
+                <span class="entity-type" [class]="'entity-type--' + entity.type.toLowerCase()">
+                  {{ entityTypeLabel(entity.type) | translate }}
+                </span>
+              </span>
+            } @else {
+              <span class="combobox__placeholder-icon" aria-hidden="true">
+                <i class="pi pi-building"></i>
+              </span>
+              <span class="combobox__placeholder">{{ 'tasks.adHoc.selectCustomer' | translate }}</span>
+            }
+            <i
+              class="pi"
+              [class.pi-chevron-up]="entityMenuOpen()"
+              [class.pi-chevron-down]="!entityMenuOpen()"
+              aria-hidden="true"
+            ></i>
+          </button>
+        </div>
+        <ng-template
+          cdkConnectedOverlay
+          [cdkConnectedOverlayOrigin]="entityOrigin"
+          [cdkConnectedOverlayOpen]="entityMenuOpen()"
+          [cdkConnectedOverlayHasBackdrop]="true"
+          cdkConnectedOverlayBackdropClass="picker-backdrop"
+          [cdkConnectedOverlayPush]="true"
+          [cdkConnectedOverlayViewportMargin]="8"
+          [cdkConnectedOverlayWidth]="entityPanelWidth()"
+          (backdropClick)="closeEntityMenu()"
+        >
+          <div class="combobox-menu" role="listbox" [attr.aria-label]="'tasks.adHoc.customer' | translate">
+            <div class="combobox-menu__search">
+              <i class="pi pi-search" aria-hidden="true"></i>
+              <input
+                #entitySearchInput
+                type="search"
+                [placeholder]="'tasks.adHoc.searchCustomer' | translate"
+                [value]="entityQuery()"
+                (input)="onEntityQuery($event)"
+                (click)="$event.stopPropagation()"
+              />
+            </div>
+            <div class="combobox-menu__list">
+              @for (entity of filteredEntities(); track entity.id) {
+                <button
+                  type="button"
+                  class="combobox-option"
+                  role="option"
+                  [class.combobox-option--active]="form.controls.businessEntityId.value === entity.id"
+                  [attr.aria-selected]="form.controls.businessEntityId.value === entity.id"
+                  (click)="pickEntity(entity)"
+                >
+                  <span class="combobox-option__body">
+                    <span class="combobox-option__name">{{ entity.name }}</span>
+                  </span>
+                  <span class="entity-type" [class]="'entity-type--' + entity.type.toLowerCase()">
+                    {{ entityTypeLabel(entity.type) | translate }}
+                  </span>
+                  @if (form.controls.businessEntityId.value === entity.id) {
+                    <i class="pi pi-check" aria-hidden="true"></i>
+                  }
+                </button>
+              } @empty {
+                <p class="combobox-menu__empty">
+                  {{
+                    (entities().length === 0 ? 'tasks.adHoc.noCustomersYet' : 'tasks.adHoc.noCustomersMatch')
+                      | translate
+                  }}
+                </p>
+              }
+            </div>
+          </div>
+        </ng-template>
+        @if (form.controls.businessEntityId.touched && form.controls.businessEntityId.invalid) {
+          <p class="field-error">{{ 'tasks.adHoc.customerRequired' | translate }}</p>
+        }
+      </div>
+
+      <div class="form-field">
+        <span class="field-label">
+          {{ 'tasks.adHoc.taskType' | translate }}
+          <span class="required">{{ 'common.required' | translate }}</span>
+        </span>
+        <div class="channel-cards" role="radiogroup" [attr.aria-label]="'tasks.adHoc.taskType' | translate">
+          <button
+            type="button"
+            class="channel-card"
+            role="radio"
+            [attr.aria-checked]="channelDraft() === 'CALL'"
+            [class.channel-card--active]="channelDraft() === 'CALL'"
+            (click)="setChannel('CALL')"
+          >
+            <span class="channel-card__icon" aria-hidden="true">
+              <i class="pi pi-phone"></i>
+            </span>
+            <span class="channel-card__body">
+              <span class="channel-card__title">{{ 'presentation.taskActionType.CALL' | translate }}</span>
+              <span class="channel-card__hint">{{ 'tasks.adHoc.callHint' | translate }}</span>
+            </span>
+          </button>
+          <button
+            type="button"
+            class="channel-card"
+            role="radio"
+            [attr.aria-checked]="channelDraft() === 'MESSAGE'"
+            [class.channel-card--active]="channelDraft() === 'MESSAGE'"
+            (click)="setChannel('MESSAGE')"
+          >
+            <span class="channel-card__icon" aria-hidden="true">
+              <i class="pi pi-comment"></i>
+            </span>
+            <span class="channel-card__body">
+              <span class="channel-card__title">{{ 'presentation.taskActionType.MESSAGE' | translate }}</span>
+              <span class="channel-card__hint">{{ 'tasks.adHoc.messageHint' | translate }}</span>
+            </span>
+          </button>
+        </div>
+      </div>
+
+      <div class="form-field">
+        <label for="ad-hoc-writer">
+          {{ 'tasks.adHoc.messageWriter' | translate }}
+          <span class="required">{{ 'common.required' | translate }}</span>
+        </label>
+        <app-department-picker id="ad-hoc-writer" formControlName="messageSenderDepartment" />
+        @if (form.controls.messageSenderDepartment.touched && form.controls.messageSenderDepartment.invalid) {
+          <p class="field-error">{{ 'tasks.adHoc.messageWriterRequired' | translate }}</p>
+        }
+      </div>
+
+      <div class="form-row">
+        <div class="form-field">
+          <label for="ad-hoc-due-date">
+            {{ 'tasks.adHoc.dueDate' | translate }}
+            <span class="required">{{ 'common.required' | translate }}</span>
+          </label>
+          <app-date-picker id="ad-hoc-due-date" formControlName="dueDate" />
+          @if (form.controls.dueDate.touched && form.controls.dueDate.invalid) {
+            <p class="field-error">{{ 'tasks.adHoc.dueDateRequired' | translate }}</p>
+          }
+        </div>
+        <div class="form-field">
+          <label for="ad-hoc-due-time">
+            {{ 'tasks.adHoc.dueTime' | translate }}
+            <span class="required">{{ 'common.required' | translate }}</span>
+          </label>
+          <app-time-picker id="ad-hoc-due-time" formControlName="dueTime" />
+          @if (form.controls.dueTime.touched && form.controls.dueTime.invalid) {
+            <p class="field-error">{{ 'tasks.adHoc.dueTimeRequired' | translate }}</p>
+          }
+        </div>
+      </div>
+
+      <div class="form-field">
+        <label>{{ 'tasks.adHoc.attachments' | translate }}</label>
+        <label class="btn btn-secondary file-pick">
+          <i class="pi pi-upload" aria-hidden="true"></i>
+          {{ 'tasks.adHoc.addAttachments' | translate }}
+          <input type="file" multiple hidden (change)="onFilesSelected($event)" />
+        </label>
+        @if (pendingFiles().length > 0) {
+          <ul class="pending-files">
+            @for (file of pendingFiles(); track $index) {
+              <li>
+                <span>{{ file.name }}</span>
+                <button type="button" class="btn-link" (click)="removePendingFile($index)">
+                  {{ 'common.delete' | translate }}
+                </button>
+              </li>
+            }
+          </ul>
+        }
+      </div>
+    </form>
+  }
+
+  <button modalFooter type="button" class="btn btn-secondary" (click)="close()">
+    {{ 'common.cancel' | translate }}
+  </button>
+  <button modalFooter type="submit" form="ad-hoc-form" class="btn" [disabled]="saving() || loadingOptions()">
+    {{ (saving() ? 'common.saving' : 'tasks.adHoc.submit') | translate }}
+  </button>
+</app-modal>

@@ -5,6 +5,12 @@
       <p class="page-subtitle">{{ 'tasks.list.subtitle' | translate }}</p>
     </div>
     <div class="header-actions">
+      @if (permissions.canCreateMeeting()) {
+        <button type="button" class="btn btn-secondary" (click)="openAdHocCommunication()">
+          <i class="pi pi-comments" aria-hidden="true"></i>
+          {{ 'tasks.list.adHocCommunication' | translate }}
+        </button>
+      }
       <button type="button" class="btn" (click)="openCreate()">
         <i class="pi pi-plus" aria-hidden="true"></i>
         {{ 'tasks.list.newTask' | translate }}
@@ -222,6 +228,13 @@
     [copyFrom]="source"
     (closed)="closeCopyMeeting()"
     (created)="onCopyMeetingCreated()"
+  />
+}
+
+@if (showAdHocCommunicationModal()) {
+  <app-ad-hoc-communication-modal
+    (closed)="closeAdHocCommunication()"
+    (created)="onAdHocCommunicationCreated()"
   />
 }
 
