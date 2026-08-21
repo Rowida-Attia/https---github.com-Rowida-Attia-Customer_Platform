@@ -388,7 +388,7 @@ describe('CommunicationDetailModal assignments', () => {
     expect(text).toContain('communications.detail.noCoordinator');
   });
 
-  it('shows the message writer and coordinator on a call and hides attachments', () => {
+  it('shows the message writer, coordinator, and attachments on a call', () => {
     setUser();
     const writer = {
       ...writerTask('writer-call', 'AFTER', 'MARKETING'),
@@ -411,8 +411,8 @@ describe('CommunicationDetailModal assignments', () => {
     expect(text).toContain('communications.form.coordinator');
     expect(text).toContain('presentation.messageDepartment.MARKETING');
     expect(text).toContain('Omar');
-    expect(text).not.toContain('communications.detail.attachments');
-    expect(text).not.toContain('notes.pdf');
+    expect(text).toContain('communications.detail.attachments');
+    expect(text).toContain('notes.pdf');
     expect(text).not.toContain('Purpose: Peak-season capacity check.');
     expect(fixture.nativeElement.querySelector('.detail-prose')).toBeNull();
   });

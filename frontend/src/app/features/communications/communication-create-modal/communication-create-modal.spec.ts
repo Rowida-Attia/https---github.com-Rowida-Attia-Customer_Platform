@@ -137,11 +137,11 @@ describe('CommunicationCreateModal', () => {
     expect(fixture.nativeElement.querySelector('#coordinator')).toBeTruthy();
   });
 
-  it('hides attachments and shows a message writer for calls', () => {
+  it('shows a message writer and attachments for calls', () => {
     build({}, (c) => c.setType('CALL'));
 
     expect(fixture.nativeElement.querySelector('#messageSenderDepartment')).toBeTruthy();
-    expect(fixture.nativeElement.querySelector('.attachment-dropzone')).toBeNull();
+    expect(fixture.nativeElement.querySelector('.attachment-dropzone')).toBeTruthy();
   });
 
   it('sends duration from start and end time for meetings', () => {

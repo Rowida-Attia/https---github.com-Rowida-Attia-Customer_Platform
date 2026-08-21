@@ -804,10 +804,6 @@ export class CommunicationCreateModal implements OnInit, OnDestroy {
     if (type !== 'MESSAGE' && type !== 'CALL') {
       this.form.controls.messageSenderDepartment.setValue(null);
     }
-    if (type === 'CALL') {
-      this.attachments.set([]);
-      this.clearAttachmentError();
-    }
     this.syncMeetingValidators();
     this.ensureCoordinatorSelection();
   }
@@ -1216,7 +1212,7 @@ export class CommunicationCreateModal implements OnInit, OnDestroy {
    * `save()` above once this is reached.
    */
   private uploadPendingAttachments(communication: Communication): void {
-    const pending = communication.type === 'CALL' ? [] : this.attachments();
+    const pending = this.attachments();
     if (pending.length === 0) {
       this.emitSaved(communication);
       return;

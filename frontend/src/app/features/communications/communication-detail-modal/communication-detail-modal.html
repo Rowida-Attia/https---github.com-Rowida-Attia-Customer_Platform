@@ -357,42 +357,40 @@
       }
     }
 
-    @if (c.type !== 'CALL') {
-      @let attachments = c.attachments ?? [];
-      <section class="detail-section">
-        <h4 class="detail-section__title">
-          <i class="pi pi-paperclip" aria-hidden="true"></i>
-          {{ 'communications.detail.attachments' | translate }}
-          <span class="detail-count">{{ attachments.length }}</span>
-        </h4>
-        @if (downloadError; as dlErr) {
-          <p class="error-text">{{ dlErr | translate: downloadErrorParams }}</p>
-        }
-        @if (attachments.length > 0) {
-          <div class="attachment-list">
-            @for (item of attachments; track item.id) {
-              @let size = fileSizeTranslation(item.sizeBytes);
-              <div class="attachment-row">
-                <span class="attachment-row__icon" aria-hidden="true">
-                  <i class="pi pi-file"></i>
-                </span>
-                <button
-                  type="button"
-                  class="attachment-row__body attachment-row__body--link"
-                  (click)="downloadAttachment(item)"
-                  [attr.aria-label]="'communications.form.openFileAria' | translate: { fileName: item.fileName }"
-                >
-                  <span class="attachment-row__name">{{ item.fileName }}</span>
-                  <span class="attachment-row__meta">{{ size.key | translate: { count: size.count } }}</span>
-                </button>
-              </div>
-            }
-          </div>
-        } @else {
-          <p class="detail-hint">{{ 'communications.detail.noAttachments' | translate }}</p>
-        }
-      </section>
-    }
+    @let attachments = c.attachments ?? [];
+    <section class="detail-section">
+      <h4 class="detail-section__title">
+        <i class="pi pi-paperclip" aria-hidden="true"></i>
+        {{ 'communications.detail.attachments' | translate }}
+        <span class="detail-count">{{ attachments.length }}</span>
+      </h4>
+      @if (downloadError; as dlErr) {
+        <p class="error-text">{{ dlErr | translate: downloadErrorParams }}</p>
+      }
+      @if (attachments.length > 0) {
+        <div class="attachment-list">
+          @for (item of attachments; track item.id) {
+            @let size = fileSizeTranslation(item.sizeBytes);
+            <div class="attachment-row">
+              <span class="attachment-row__icon" aria-hidden="true">
+                <i class="pi pi-file"></i>
+              </span>
+              <button
+                type="button"
+                class="attachment-row__body attachment-row__body--link"
+                (click)="downloadAttachment(item)"
+                [attr.aria-label]="'communications.form.openFileAria' | translate: { fileName: item.fileName }"
+              >
+                <span class="attachment-row__name">{{ item.fileName }}</span>
+                <span class="attachment-row__meta">{{ size.key | translate: { count: size.count } }}</span>
+              </button>
+            </div>
+          }
+        </div>
+      } @else {
+        <p class="detail-hint">{{ 'communications.detail.noAttachments' | translate }}</p>
+      }
+    </section>
 
     @if (wrapUp) {
       <section class="detail-section">
