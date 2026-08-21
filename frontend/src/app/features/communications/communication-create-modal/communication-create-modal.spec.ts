@@ -77,6 +77,7 @@ describe('CommunicationCreateModal', () => {
   function makeSchedulable(): void {
     // setType, not the control, so the meeting-only validators are dropped.
     component.setType('CALL');
+    component.form.controls.subject.setValue('Follow-up call');
     component.form.controls.scheduledDate.setValue('2026-08-10');
     component.form.controls.scheduledTime.setValue('10:00');
     component.form.controls.participantIds.setValue([MEMBER.id]);
@@ -114,7 +115,6 @@ describe('CommunicationCreateModal', () => {
     expect(fixture.nativeElement.querySelector('#scheduledDate')).toBeTruthy();
     expect(fixture.nativeElement.querySelector('#scheduledTime')).toBeTruthy();
     expect(fixture.nativeElement.querySelector('#endTime')).toBeTruthy();
-    expect(fixture.nativeElement.querySelector('#subject')).toBeTruthy();
     expect(fixture.nativeElement.querySelector('#meetingLink')).toBeNull();
     expect(fixture.nativeElement.querySelector('#location')).toBeNull();
     expect(fixture.nativeElement.querySelector('#beforeMessage')).toBeNull();
@@ -148,6 +148,7 @@ describe('CommunicationCreateModal', () => {
   it('sends duration from start and end time for meetings', () => {
     build();
     component.selectEntity(entity());
+    component.form.controls.subject.setValue('Planning meeting');
     component.form.controls.scheduledDate.setValue('2026-08-10');
     component.form.controls.scheduledTime.setValue('10:00');
     component.form.controls.endTime.setValue('11:30');
@@ -373,6 +374,7 @@ describe('CommunicationCreateModal', () => {
       type: 'CALL',
       scheduledAt: '2026-08-10T10:00:00.000Z',
       status: 'SCHEDULED',
+      subject: 'Follow-up call',
       contactPerson: 'Ruba Al-Nasser',
       position: 'Chief Executive Officer',
       contactEmail: 'ruba@bluehorizon.com',

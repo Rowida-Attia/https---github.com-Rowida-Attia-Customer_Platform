@@ -384,18 +384,18 @@ export class Communications implements OnInit {
     return communicationStatusLabel(status);
   }
 
-  /** Entity/org name, or a type label key when neither is set. */
-  customerName(communication: Communication): string {
+  /** Subject when set; otherwise entity/org name, or a type label key. */
+  eventTitle(communication: Communication): string {
     return (
+      communication.subject?.trim() ||
       communication.businessEntity?.name ||
       communication.organization ||
       this.typeLabel(communication.type)
     );
   }
 
-  /** Subject when set, otherwise the customer/type label used on the calendar. */
-  eventTitle(communication: Communication): string {
-    return communication.subject?.trim() || this.customerName(communication);
+  customerName(communication: Communication): string {
+    return communication.businessEntity?.name || communication.organization || '';
   }
 
   canUpdateStatus(communication: Communication): boolean {

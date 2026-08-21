@@ -160,6 +160,7 @@ export class CommunicationDetailModal implements OnChanges {
 
   eventTitle(): string {
     return (
+      this.communication.subject?.trim() ||
       this.communication.businessEntity?.name ||
       this.communication.organization ||
       this.typeLabel(this.communication.type)

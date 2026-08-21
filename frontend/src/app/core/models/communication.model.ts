@@ -37,9 +37,9 @@ export interface CommunicationWriterTask {
 export interface Communication {
   id: string;
   type: CommunicationType;
-  subject?: string | null;
   scheduledAt: string;
   status: CommunicationStatus;
+  subject?: string | null;
   notes?: string | null;
   businessEntityId?: string | null;
   businessEntity?: CommunicationBusinessEntity | null;

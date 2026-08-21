@@ -336,7 +336,9 @@
                   </td>
                   <td>
                     <div class="list-entity">
-                      <span class="list-entity__name">{{ customerName(c) | translate }}</span>
+                      <span class="list-entity__name">{{
+                        customerName(c) || ('common.emDash' | translate)
+                      }}</span>
                       @if (c.contactPerson) {
                         <span class="list-entity__contact">{{ c.contactPerson }}</span>
                       }

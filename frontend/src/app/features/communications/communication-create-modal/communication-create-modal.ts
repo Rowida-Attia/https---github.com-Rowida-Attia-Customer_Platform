@@ -244,8 +244,8 @@ export class CommunicationCreateModal implements OnInit, OnDestroy {
   });
 
   readonly form = this.fb.group({
+    subject: ['', [Validators.required, Validators.maxLength(200)]],
     type: ['MEETING' as CommunicationType, [Validators.required]],
-    subject: [''],
     meetingMode: this.fb.control<MeetingMode | null>(null),
     meetingLink: [''],
     location: [''],
@@ -269,8 +269,8 @@ export class CommunicationCreateModal implements OnInit, OnDestroy {
     if (this.editing) {
       const scheduledAt = new Date(this.editing.scheduledAt);
       this.form.setValue({
-        type: this.editing.type,
         subject: this.editing.subject ?? '',
+        type: this.editing.type,
         meetingMode: this.editing.meetingMode ?? null,
         meetingLink: this.editing.meetingLink ?? '',
         location: this.editing.location ?? '',
@@ -360,8 +360,8 @@ export class CommunicationCreateModal implements OnInit, OnDestroy {
         })();
     const duration = source.durationMinutes ?? 60;
     this.form.patchValue({
-      type: 'MEETING',
       subject: source.subject ?? '',
+      type: 'MEETING',
       meetingMode: source.meetingMode ?? null,
       meetingLink: source.meetingLink ?? '',
       location: source.location ?? '',
@@ -400,7 +400,9 @@ export class CommunicationCreateModal implements OnInit, OnDestroy {
   }
 
   meetingCopyLabel(c: Communication): string {
-    return c.businessEntity?.name || c.organization || '';
+    const entity = c.businessEntity?.name || c.organization || '';
+    const subject = c.subject?.trim();
+    return subject && entity ? `${subject} — ${entity}` : subject || entity;
   }
 
   // --- Business entity selection -------------------------------------------
@@ -1095,8 +1097,8 @@ export class CommunicationCreateModal implements OnInit, OnDestroy {
     this.errorPrefixKey.set(null);
     this.saving.set(true);
     const {
-      type,
       subject,
+      type,
       meetingMode,
       meetingLink,
       location,
@@ -1127,9 +1129,9 @@ export class CommunicationCreateModal implements OnInit, OnDestroy {
         : this.editing?.scheduledAt ?? new Date().toISOString();
     const payload = {
       type: type!,
+      subject: subject!.trim(),
       businessEntityId: businessEntityId!,
       scheduledAt,
-      subject: subject?.trim() || null,
       meetingMode: isMeeting ? (meetingMode ?? this.editing?.meetingMode ?? null) : null,
       meetingLink: isMeeting ? (meetingLink?.trim() || this.editing?.meetingLink || null) : null,
       location: isMeeting ? (location?.trim() || this.editing?.location || null) : null,
