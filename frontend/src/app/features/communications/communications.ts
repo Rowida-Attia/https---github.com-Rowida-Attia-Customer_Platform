@@ -165,6 +165,7 @@ export class Communications implements OnInit {
         }
         if (!term) return true;
         const haystack = [
+          c.subject,
           c.businessEntity?.name,
           c.organization,
           c.contactPerson,
@@ -384,12 +385,17 @@ export class Communications implements OnInit {
   }
 
   /** Entity/org name, or a type label key when neither is set. */
-  eventTitle(communication: Communication): string {
+  customerName(communication: Communication): string {
     return (
       communication.businessEntity?.name ||
       communication.organization ||
       this.typeLabel(communication.type)
     );
+  }
+
+  /** Subject when set, otherwise the customer/type label used on the calendar. */
+  eventTitle(communication: Communication): string {
+    return communication.subject?.trim() || this.customerName(communication);
   }
 
   canUpdateStatus(communication: Communication): boolean {

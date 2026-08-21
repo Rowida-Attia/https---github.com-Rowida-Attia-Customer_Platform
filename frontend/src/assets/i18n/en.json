@@ -899,6 +899,8 @@
       "scheduleSection": "Communication details",
       "type": "Type",
       "communicationTypeAria": "Communication type",
+      "subject": "Communication Subject",
+      "subjectPlaceholder": "e.g. Q3 business review",
       "meetingFormat": "Meeting Format",
       "meetingFormatAria": "Meeting format",
       "meetingFormatRequired": "Please select a meeting format.",

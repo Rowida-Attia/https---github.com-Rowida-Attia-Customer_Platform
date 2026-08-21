@@ -264,6 +264,8 @@ model TierAudit {
 model Communication {
   id                  String              @id @default(uuid())
   type                CommunicationType
+  /// Short title shown on the calendar and in the communication details.
+  subject             String?
   scheduledAt         DateTime
   status              CommunicationStatus @default(SCHEDULED)
   notes               String?

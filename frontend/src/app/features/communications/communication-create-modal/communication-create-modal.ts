@@ -245,6 +245,7 @@ export class CommunicationCreateModal implements OnInit, OnDestroy {
 
   readonly form = this.fb.group({
     type: ['MEETING' as CommunicationType, [Validators.required]],
+    subject: [''],
     meetingMode: this.fb.control<MeetingMode | null>(null),
     meetingLink: [''],
     location: [''],
@@ -269,6 +270,7 @@ export class CommunicationCreateModal implements OnInit, OnDestroy {
       const scheduledAt = new Date(this.editing.scheduledAt);
       this.form.setValue({
         type: this.editing.type,
+        subject: this.editing.subject ?? '',
         meetingMode: this.editing.meetingMode ?? null,
         meetingLink: this.editing.meetingLink ?? '',
         location: this.editing.location ?? '',
@@ -359,6 +361,7 @@ export class CommunicationCreateModal implements OnInit, OnDestroy {
     const duration = source.durationMinutes ?? 60;
     this.form.patchValue({
       type: 'MEETING',
+      subject: source.subject ?? '',
       meetingMode: source.meetingMode ?? null,
       meetingLink: source.meetingLink ?? '',
       location: source.location ?? '',
@@ -1093,6 +1096,7 @@ export class CommunicationCreateModal implements OnInit, OnDestroy {
     this.saving.set(true);
     const {
       type,
+      subject,
       meetingMode,
       meetingLink,
       location,
@@ -1125,6 +1129,7 @@ export class CommunicationCreateModal implements OnInit, OnDestroy {
       type: type!,
       businessEntityId: businessEntityId!,
       scheduledAt,
+      subject: subject?.trim() || null,
       meetingMode: isMeeting ? (meetingMode ?? this.editing?.meetingMode ?? null) : null,
       meetingLink: isMeeting ? (meetingLink?.trim() || this.editing?.meetingLink || null) : null,
       location: isMeeting ? (location?.trim() || this.editing?.location || null) : null,

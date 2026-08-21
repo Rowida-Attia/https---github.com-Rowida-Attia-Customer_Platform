@@ -90,6 +90,7 @@ router.get(
 const createSchema = z.object({
   type: z.nativeEnum(CommunicationType),
   scheduledAt: z.coerce.date(),
+  subject: z.string().trim().max(200).optional().nullable(),
   notes: z.string().optional().nullable(),
   businessEntityId: z.string().min(1),
   organization: z.string().optional().nullable(),
@@ -448,6 +449,7 @@ router.post(
 const updateSchema = z.object({
   type: z.nativeEnum(CommunicationType).optional(),
   scheduledAt: z.coerce.date().optional(),
+  subject: z.string().trim().max(200).optional().nullable(),
   notes: z.string().optional().nullable(),
   businessEntityId: z.string().min(1).optional(),
   organization: z.string().optional().nullable(),
@@ -625,6 +627,7 @@ router.post(
         type: source.type,
         scheduledAt,
         status: CommunicationStatus.SCHEDULED,
+        subject: source.subject,
         notes: source.notes,
         organization: source.organization,
         contactPerson: source.contactPerson,

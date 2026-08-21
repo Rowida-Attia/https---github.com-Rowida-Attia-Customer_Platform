@@ -6,14 +6,13 @@ import {
   OnDestroy,
   OnInit,
   QueryList,
-  ViewChild,
   ViewChildren,
   effect,
   inject,
   signal,
   untracked,
 } from '@angular/core';
-import { DatePipe, NgTemplateOutlet } from '@angular/common';
+import { DatePipe } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { DomSanitizer, SafeHtml } from '@angular/platform-browser';
 import { ActivatedRoute, RouterLink } from '@angular/router';
@@ -34,15 +33,11 @@ import {
 } from '../../../core/models/business-entity.model';
 import { Group } from '../../../core/models/group.model';
 import { canEditEntity, myGroupIds } from '../../../core/utils/group-access.util';
-import {
-  NarrativeColor,
-  applyNarrativeColor,
-  elementToNarrativeMarkup,
-  formatNarrativeToHtml,
-} from '../../../core/utils/narrative-rich-text.util';
+import { formatNarrativeToHtml } from '../../../core/utils/narrative-rich-text.util';
 import { BusinessEntityEditModal } from '../business-entity-edit-modal/business-entity-edit-modal';
 import { BusinessEntityViewModal } from '../business-entity-view-modal/business-entity-view-modal';
 import { Modal, ModalFooter } from '../../../shared/components/modal/modal';
+import { RichTextEditor } from '../../../shared/components/rich-text-editor/rich-text-editor';
 import { EntityTasksPanel } from '../entity-tasks-panel/entity-tasks-panel';
 import {
   FieldHistoryEntry,
@@ -114,19 +109,18 @@ type NarrativeKey =
     FormsModule,
     RouterLink,
     DatePipe,
-    NgTemplateOutlet,
     TranslateModule,
     BusinessEntityViewModal,
     BusinessEntityEditModal,
     EntityTasksPanel,
     Modal,
     ModalFooter,
+    RichTextEditor,
   ],
   templateUrl: './business-entity-detail.html',
   styleUrl: './business-entity-detail.scss',
 })
 export class BusinessEntityDetail implements OnInit, AfterViewInit, OnDestroy {
-  @ViewChild('narrativeEditorEl') narrativeEditorEl?: ElementRef<HTMLDivElement>;
   @ViewChildren('narrativeContent') private narrativeContents?: QueryList<ElementRef<HTMLElement>>;
 
   readonly entity = signal<BusinessEntity | null>(null);
@@ -144,13 +138,15 @@ export class BusinessEntityDetail implements OnInit, AfterViewInit, OnDestroy {
   readonly narrativePreview = signal<NarrativePreviewState | null>(null);
   readonly overflowingNarratives = signal<ReadonlySet<NarrativeSection>>(new Set());
 
+  readonly narrativeMeta = NARRATIVE_META;
+
   // --- Verdict editing ---
   readonly verdictEditing = signal(false);
   readonly verdictDraft = signal('');
 
   // --- Narrative section editing ---
-  readonly narrativeEditing = signal<NarrativeKey | null>(null);
-  readonly narrativeColorOptions: NarrativeColor[] = ['blue', 'navy', 'green', 'orange', 'danger'];
+  readonly narrativeEditing = signal<NarrativeSection | null>(null);
+  readonly narrativeDraft = signal('');
 
   // --- Revenue editing ---
   readonly revenueEditing = signal(false);
@@ -220,17 +216,6 @@ export class BusinessEntityDetail implements OnInit, AfterViewInit, OnDestroy {
 
   isOperator(): boolean {
     return true;
-  }
-
-  /** Print the briefing zones (rail + verdict + signals + narratives). */
-  printBrief(): void {
-    document.body.classList.add('printing-brief');
-    const cleanup = (): void => {
-      document.body.classList.remove('printing-brief');
-      window.removeEventListener('afterprint', cleanup);
-    };
-    window.addEventListener('afterprint', cleanup);
-    window.print();
   }
 
   refresh(): void {
@@ -546,7 +531,6 @@ export class BusinessEntityDetail implements OnInit, AfterViewInit, OnDestroy {
   }
 
   onNarrativeCardClick(section: NarrativeSection, event: Event): void {
-    if (this.narrativeEditing() === this.narrativeKey(section)) return;
     const target = event.target as HTMLElement | null;
     if (target?.closest('button, a, input, textarea, [contenteditable="true"]')) return;
     if (!this.isNarrativeOverflowing(section)) return;
@@ -584,7 +568,6 @@ export class BusinessEntityDetail implements OnInit, AfterViewInit, OnDestroy {
       const el = ref.nativeElement;
       const section = el.dataset['section'] as NarrativeSection | undefined;
       if (!section || !NARRATIVE_META[section]) return;
-      if (this.narrativeEditing() === this.narrativeKey(section)) return;
       if (el.scrollHeight > el.clientHeight + 2) {
         next.add(section);
       }
@@ -594,45 +577,38 @@ export class BusinessEntityDetail implements OnInit, AfterViewInit, OnDestroy {
     this.overflowingNarratives.set(next);
   }
 
-  startNarrativeEdit(section: NarrativeSection): void {
-    this.narrativeEditing.set(this.narrativeKey(section));
-    // Wait for the contenteditable view to mount inside the ng-template outlet.
-    setTimeout(() => this.hydrateNarrativeEditor(section));
+  startNarrativeEdit(section: NarrativeSection, event?: Event): void {
+    event?.stopPropagation();
+    this.narrativePreview.set(null);
+    this.narrativeDraft.set(
+      section === 'engagement' ? this.engagementMarkup() : this.narrativeValue(section),
+    );
+    this.narrativeEditing.set(section);
   }
 
   cancelNarrativeEdit(): void {
     this.narrativeEditing.set(null);
+    this.narrativeDraft.set('');
   }
 
-  saveNarrative(key: NarrativeKey | string): void {
-    const narrativeKey = key as NarrativeKey;
-    const el = this.narrativeEditorEl?.nativeElement;
-    const markup = el ? elementToNarrativeMarkup(el) : '';
+  saveNarrative(): void {
+    const section = this.narrativeEditing();
+    if (!section) return;
     this.saving.set(true);
-    this.entitiesService.saveBrief(this.entityId, { [narrativeKey]: markup || null }).subscribe({
-      next: () => {
-        this.saving.set(false);
-        this.narrativeEditing.set(null);
-        this.refreshBriefingOnly();
-      },
-      error: () => {
-        this.saving.set(false);
-        this.errorMessage.set('errors.entities.sectionSaveFailed');
-      },
-    });
-  }
-
-  formatBold(): void {
-    this.runEditorCommand('bold');
-  }
-
-  formatBullet(): void {
-    this.runEditorCommand('insertUnorderedList');
-  }
-
-  formatColor(color: NarrativeColor): void {
-    const el = this.narrativeEditorEl?.nativeElement;
-    if (el) applyNarrativeColor(el, color);
+    this.entitiesService
+      .saveBrief(this.entityId, { [this.narrativeKey(section)]: this.narrativeDraft().trim() || null })
+      .subscribe({
+        next: () => {
+          this.saving.set(false);
+          this.narrativeEditing.set(null);
+          this.narrativeDraft.set('');
+          this.refreshBriefingOnly();
+        },
+        error: () => {
+          this.saving.set(false);
+          this.errorMessage.set('errors.entities.sectionSaveFailed');
+        },
+      });
   }
 
   /** Localized product catalog label (Arabic name when UI is Arabic). */
@@ -656,27 +632,6 @@ export class BusinessEntityDetail implements OnInit, AfterViewInit, OnDestroy {
       })
       .join('\n');
   }
-
-  private hydrateNarrativeEditor(section: NarrativeSection): void {
-    const el = this.narrativeEditorEl?.nativeElement;
-    if (!el) return;
-    const source =
-      section === 'engagement' ? this.engagementMarkup() : this.narrativeValue(section);
-    const html = formatNarrativeToHtml(source);
-    el.innerHTML = html || '<p><br></p>';
-    el.focus();
-  }
-
-  private focusNarrativeEditor(): void {
-    this.narrativeEditorEl?.nativeElement.focus();
-  }
-
-  private runEditorCommand(command: string): void {
-    this.focusNarrativeEditor();
-    document.execCommand(command);
-  }
-
-  // --- Revenue ---
 
   startRevenueEdit(): void {
     const revenue = this.briefing()?.revenue;

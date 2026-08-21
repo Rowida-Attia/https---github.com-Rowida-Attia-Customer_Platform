@@ -114,6 +114,7 @@ describe('CommunicationCreateModal', () => {
     expect(fixture.nativeElement.querySelector('#scheduledDate')).toBeTruthy();
     expect(fixture.nativeElement.querySelector('#scheduledTime')).toBeTruthy();
     expect(fixture.nativeElement.querySelector('#endTime')).toBeTruthy();
+    expect(fixture.nativeElement.querySelector('#subject')).toBeTruthy();
     expect(fixture.nativeElement.querySelector('#meetingLink')).toBeNull();
     expect(fixture.nativeElement.querySelector('#location')).toBeNull();
     expect(fixture.nativeElement.querySelector('#beforeMessage')).toBeNull();

@@ -899,6 +899,8 @@
       "scheduleSection": "تفاصيل التواصل",
       "type": "النوع",
       "communicationTypeAria": "نوع التواصل",
+      "subject": "موضوع التواصل",
+      "subjectPlaceholder": "مثال: مراجعة أعمال الربع الثالث",
       "meetingFormat": "صيغة الاجتماع",
       "meetingFormatAria": "صيغة الاجتماع",
       "meetingFormatRequired": "يُرجى اختيار صيغة الاجتماع.",

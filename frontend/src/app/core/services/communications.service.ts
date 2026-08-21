@@ -15,6 +15,7 @@ import { MessageDepartment } from '../models/task.model';
 export interface CommunicationPayload {
   type: CommunicationType;
   scheduledAt: string;
+  subject?: string | null;
   notes?: string | null;
   businessEntityId: string;
   organization?: string | null;

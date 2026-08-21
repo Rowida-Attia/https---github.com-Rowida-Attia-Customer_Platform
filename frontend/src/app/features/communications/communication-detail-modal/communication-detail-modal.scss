@@ -22,6 +22,13 @@
   white-space: nowrap;
 }
 
+.detail-subject {
+  margin: 0;
+  font-size: var(--text-base);
+  font-weight: 600;
+  color: var(--color-text);
+}
+
 .type-badge {
   display: inline-flex;
   align-items: center;
