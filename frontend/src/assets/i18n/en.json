@@ -288,7 +288,7 @@
       "growth": "Growth opportunities",
       "experience": "Experience",
       "cadence": "Cadence",
-      "engagement": "Product engagement",
+      "engagement": "Current engagement",
       "nextStep": "Next step",
       "healthOverride": "Relationship Health",
       "healthOverrideReason": "Health override reason",
@@ -529,7 +529,7 @@
         "addAttendeeBelow": "Add a contact below"
       },
       "engagement": {
-        "title": "Product Engagement",
+        "title": "Current Engagement",
         "emptyProducts": "No product engagement notes yet."
       },
       "narrative": {
@@ -1102,7 +1102,7 @@
       "editTitle": "Edit Task",
       "createTitle": "New Task",
       "editSubtitle": "Update the task details.",
-      "createSubtitle": "Create a data update, meeting action, or update meeting details.",
+      "createSubtitle": "Name the task, add a description, and assign an Elm attendee.",
       "meetingActionSubtitle": "Link a meeting, assign an Elm attendee, and choose call or message.",
       "followUpSubtitle": "Create a follow-up action from this meeting and assign it to an Elm attendee.",
       "updateMeetingDetailsSubtitle": "Open the related meeting to update status, minutes, and next actions.",
@@ -1145,8 +1145,10 @@
       "chooseMeetingFirst": "Choose a meeting first to see its Elm attendees.",
       "noElmAttendeesOnMeeting": "This meeting has no Elm attendees yet.",
       "assigneeElmAttendee": "Assignee (Elm attendee)",
+      "assign": "Assign",
       "assignee": "Assignee",
       "selectAssignee": "Select an assignee",
+      "searchAssignee": "Search Elm attendees...",
       "assigneeRequired": "Please select an assignee.",
       "chooseCommunicationFirst": "Choose a meeting or call first to see its participants.",
       "lockedMeetingAction": "Type is Meeting Actions. Related meeting and business entity are linked automatically.",

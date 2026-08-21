@@ -5,7 +5,7 @@
       ? 'tasks.form.followUpSubtitle'
       : isEdit()
         ? 'tasks.form.editSubtitle'
-        : 'tasks.form.meetingActionSubtitle'
+        : 'tasks.form.createSubtitle'
     ) | translate
   "
   icon="pi-check-square"
@@ -141,7 +141,7 @@
 
         <div class="form-field">
           <label for="task-due">{{ 'tasks.form.dueDate' | translate }}</label>
-          <input id="task-due" type="date" formControlName="dueDate" />
+          <app-date-picker id="task-due" formControlName="dueDate" />
         </div>
 
         <div class="form-field">
@@ -192,7 +192,7 @@
           ></textarea>
         </div>
 
-        @if (typeDraft() === 'MEETING_ACTION') {
+        @if (isEdit() && typeDraft() === 'MEETING_ACTION') {
           <div class="form-field">
             <label for="task-action-type">
               {{ 'tasks.form.actionType' | translate }}
@@ -211,23 +211,24 @@
         }
 
         <div class="form-field">
-          <label for="task-due">{{ 'tasks.form.dueDate' | translate }}</label>
-          <input id="task-due" type="date" formControlName="dueDate" />
-        </div>
-
-        <div class="form-field">
           <label for="task-assignee">
-            {{ 'tasks.form.assignee' | translate }} <span class="required">{{ 'common.required' | translate }}</span>
+            {{ 'tasks.form.assign' | translate }} <span class="required">{{ 'common.required' | translate }}</span>
           </label>
-          <select id="task-assignee" formControlName="assigneeId">
-            <option value="">{{ 'tasks.form.selectAssignee' | translate }}</option>
-            @for (user of assigneeOptions(); track user.id) {
-              <option [value]="user.id">{{ user.name }}</option>
-            }
-          </select>
+          <app-user-picker
+            id="task-assignee"
+            formControlName="assigneeId"
+            [users]="assigneeOptions()"
+            placeholder="tasks.form.selectElmAttendee"
+            searchPlaceholder="tasks.form.searchAssignee"
+          />
           @if (form.controls.assigneeId.touched && form.controls.assigneeId.invalid) {
             <p class="field-error">{{ 'tasks.form.assigneeRequired' | translate }}</p>
           }
+        </div>
+
+        <div class="form-field">
+          <label for="task-due">{{ 'tasks.form.dueDate' | translate }}</label>
+          <app-date-picker id="task-due" formControlName="dueDate" />
         </div>
       }
     </form>

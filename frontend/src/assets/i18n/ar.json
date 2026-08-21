@@ -288,7 +288,7 @@
       "growth": "فرص النمو",
       "experience": "التجربة",
       "cadence": "وتيرة التواصل",
-      "engagement": "تفاعل المنتجات",
+      "engagement": "التفاعل الحالي",
       "nextStep": "الخطوة التالية",
       "healthOverride": "صحة العلاقة",
       "healthOverrideReason": "سبب تجاوز صحة العلاقة",
@@ -529,7 +529,7 @@
         "addAttendeeBelow": "أضف جهة اتصال أدناه"
       },
       "engagement": {
-        "title": "تفاعل المنتجات",
+        "title": "التفاعل الحالي",
         "emptyProducts": "لا توجد ملاحظات تفاعل منتجات بعد."
       },
       "narrative": {
@@ -1102,7 +1102,7 @@
       "editTitle": "تعديل المهمة",
       "createTitle": "مهمة جديدة",
       "editSubtitle": "تحديث تفاصيل المهمة.",
-      "createSubtitle": "إنشاء مهمة تحديث بيانات أو إجراء اجتماع أو تحديث تفاصيل الاجتماع.",
+      "createSubtitle": "سمِّ المهمة، أضف وصفًا، وعيّن حضور Elm.",
       "meetingActionSubtitle": "اربط اجتماعًا وعيّن حضور Elm واختر مكالمة أو رسالة.",
       "followUpSubtitle": "أنشئ إجراء متابعة من هذا الاجتماع وعيّنه لحضور Elm.",
       "updateMeetingDetailsSubtitle": "افتح الاجتماع المرتبط لتحديث الحالة والمحضر والإجراءات التالية.",
@@ -1145,8 +1145,10 @@
       "chooseMeetingFirst": "اختر اجتماعًا أولًا لعرض حضور Elm.",
       "noElmAttendeesOnMeeting": "لا يوجد حضور Elm على هذا الاجتماع بعد.",
       "assigneeElmAttendee": "المسؤول (حضور Elm)",
+      "assign": "تعيين",
       "assignee": "المسؤول",
       "selectAssignee": "اختر المسؤول",
+      "searchAssignee": "ابحث عن حضور Elm...",
       "assigneeRequired": "يُرجى اختيار المسؤول.",
       "chooseCommunicationFirst": "اختر اجتماعًا أو مكالمة أولًا لعرض المشاركين فيها.",
       "lockedMeetingAction": "النوع هو إجراءات الاجتماع. يتم ربط الاجتماع والجهة تلقائيًا.",

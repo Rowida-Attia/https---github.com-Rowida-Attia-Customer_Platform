@@ -21,13 +21,15 @@ import { User } from '../../../core/models/user.model';
 import { BusinessEntity } from '../../../core/models/business-entity.model';
 import { Communication } from '../../../core/models/communication.model';
 import { Modal, ModalFooter } from '../../../shared/components/modal/modal';
+import { DatePicker } from '../../../shared/components/date-picker/date-picker';
+import { UserPicker } from '../../../shared/components/user-picker/user-picker';
 
 /** Channel choices on the simplified Meeting Actions create form. */
 const MEETING_ACTION_CHANNELS: TaskActionType[] = ['CALL', 'MESSAGE'];
 
 @Component({
   selector: 'app-task-form-modal',
-  imports: [ReactiveFormsModule, DatePipe, TranslateModule, Modal, ModalFooter],
+  imports: [ReactiveFormsModule, DatePipe, TranslateModule, Modal, ModalFooter, DatePicker, UserPicker],
   templateUrl: './task-form-modal.html',
   styleUrl: './task-form-modal.scss',
 })
@@ -152,21 +154,20 @@ export class TaskFormModal implements OnInit {
       if (this.task.type === 'MEETING_ACTION') {
         this.form.controls.actionType.setValidators([Validators.required]);
       }
-    } else {
-      // New Task always creates a Meeting Action (no type tabs).
+    } else if (this.communicationId) {
+      // Follow-up from a meeting: keep the meeting-action create flow.
       this.typeDraft.set('MEETING_ACTION');
-      if (this.communicationId) {
-        this.form.patchValue({
-          communicationId: this.communicationId,
-          businessEntityId: this.businessEntityId ?? '',
-          actionType: 'CALL',
-        });
-        this.selectedCommunicationId.set(this.communicationId);
-      }
+      this.form.patchValue({
+        communicationId: this.communicationId,
+        businessEntityId: this.businessEntityId ?? '',
+        actionType: 'CALL',
+      });
+      this.selectedCommunicationId.set(this.communicationId);
       this.applyTypeValidators('MEETING_ACTION');
-      if (!this.selectedCommunicationId() && !this.lockMeetingAction()) {
-        this.form.controls.assigneeId.disable({ emitEvent: false });
-      }
+    } else {
+      // New Task is a standalone assignment: name, description, Elm assignee, due date.
+      this.typeDraft.set('DATA_UPDATE');
+      this.applyTypeValidators('DATA_UPDATE');
     }
 
     forkJoin({

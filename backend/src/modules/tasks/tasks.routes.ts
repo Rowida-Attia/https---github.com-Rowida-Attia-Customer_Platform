@@ -203,7 +203,6 @@ router.post(
     }
 
     if (parsed.type === TaskType.DATA_UPDATE) {
-      if (!isAdmin) throw new HttpError(403, "Only an elm admin can assign a data-update task.");
       parsed.actionType = null;
       parsed.meetingTiming = null;
     } else {
