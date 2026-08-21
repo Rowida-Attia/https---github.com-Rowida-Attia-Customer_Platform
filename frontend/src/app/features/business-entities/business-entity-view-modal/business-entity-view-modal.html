@@ -28,7 +28,7 @@
         @for (field of peopleFields(); track field.key) {
           <div class="view-list__row">
             <dt>
-              <span class="view-list__icon view-list__icon--{{ field.tone }}">
+              <span class="view-list__icon">
                 <i class="pi {{ field.icon }}" aria-hidden="true"></i>
               </span>
               {{ field.labelKey | translate }}
@@ -50,7 +50,7 @@
         @for (field of performanceFields(); track field.key) {
           <div class="view-list__row">
             <dt>
-              <span class="view-list__icon view-list__icon--{{ field.tone }}">
+              <span class="view-list__icon">
                 <i class="pi {{ field.icon }}" aria-hidden="true"></i>
               </span>
               {{ field.labelKey | translate }}

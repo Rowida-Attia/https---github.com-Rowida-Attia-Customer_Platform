@@ -19,35 +19,32 @@ import {
   formatHistoryValue,
 } from '../field-history.util';
 
-type FieldTone = 'blue' | 'green' | 'purple' | 'teal' | 'amber';
-
 interface ViewField {
   key: string;
   labelKey: string;
   value: string;
   suffixKey: string | null;
   icon: string;
-  tone: FieldTone;
   /** Set on the audited metrics, which can open their timeline inside the popup. */
   historyField: HistoryFieldKey | null;
   /** Number of recorded values; 1 means the value has never changed. */
   historyCount: number;
 }
 
-const METRIC_APPEARANCE: Record<string, { icon: string; tone: FieldTone }> = {
-  financialRevenue: { icon: 'pi-wallet', tone: 'green' },
-  revenue: { icon: 'pi-wallet', tone: 'green' },
-  opportunityRate: { icon: 'pi-chart-line', tone: 'blue' },
-  duration: { icon: 'pi-calendar', tone: 'teal' },
-  alignment: { icon: 'pi-bullseye', tone: 'blue' },
-  clientBusinessAlignment: { icon: 'pi-bullseye', tone: 'blue' },
-  clientBudgetSize: { icon: 'pi-wallet', tone: 'green' },
-  growthOpportunities: { icon: 'pi-chart-line', tone: 'green' },
-  paymentCommitment: { icon: 'pi-credit-card', tone: 'green' },
-  productPortfolio: { icon: 'pi-box', tone: 'purple' },
-  numberOfProductsInvolved: { icon: 'pi-th-large', tone: 'purple' },
-  annualRenewalRate: { icon: 'pi-refresh', tone: 'teal' },
-  score: { icon: 'pi-star', tone: 'amber' },
+const METRIC_ICONS: Record<string, string> = {
+  financialRevenue: 'pi-wallet',
+  revenue: 'pi-wallet',
+  opportunityRate: 'pi-chart-line',
+  duration: 'pi-calendar',
+  alignment: 'pi-bullseye',
+  clientBusinessAlignment: 'pi-bullseye',
+  clientBudgetSize: 'pi-wallet',
+  growthOpportunities: 'pi-chart-line',
+  paymentCommitment: 'pi-credit-card',
+  productPortfolio: 'pi-box',
+  numberOfProductsInvolved: 'pi-th-large',
+  annualRenewalRate: 'pi-refresh',
+  score: 'pi-star',
 };
 
 interface OpenHistory {
@@ -113,21 +110,18 @@ export class BusinessEntityViewModal implements OnInit {
         'presentation.fieldLabels.accountOwner',
         entity.accountOwner?.name?.trim() || '—',
         'pi-user',
-        'blue',
       ),
       this.plain(
         'keyDecisionMaker',
         'presentation.fieldLabels.keyDecisionMaker',
         keyDecisionMaker?.name?.trim() || '—',
         'pi-users',
-        'purple',
       ),
       this.plain(
         'position',
         'presentation.fieldLabels.position',
         keyDecisionMaker?.position?.trim() || '—',
         'pi-briefcase',
-        'amber',
       ),
     ];
   });
@@ -139,8 +133,7 @@ export class BusinessEntityViewModal implements OnInit {
     return metricColumnsForType(entity.type)
       .filter((column) => column.key !== 'classification')
       .map((column) => {
-        const look = METRIC_APPEARANCE[column.key] ?? { icon: 'pi-chart-bar', tone: 'blue' as FieldTone };
-        return this.metricFromColumn(entity, column, look.icon, look.tone);
+        return this.metricFromColumn(entity, column, METRIC_ICONS[column.key] ?? 'pi-chart-bar');
       });
   });
 
@@ -204,7 +197,6 @@ export class BusinessEntityViewModal implements OnInit {
     entity: BusinessEntity,
     column: EntityMetricColumn,
     icon = '',
-    tone: FieldTone = 'blue',
   ): ViewField {
     const raw = entity[column.field];
     let display = '—';
@@ -222,20 +214,18 @@ export class BusinessEntityViewModal implements OnInit {
       value: display,
       suffixKey,
       icon,
-      tone,
       historyField,
       historyCount: historyField ? fieldHistoryCount(entity, historyField, this.audits()) : 0,
     };
   }
 
-  private plain(key: string, labelKey: string, value: string, icon: string, tone: FieldTone): ViewField {
+  private plain(key: string, labelKey: string, value: string, icon: string): ViewField {
     return {
       key,
       labelKey,
       value,
       suffixKey: null,
       icon,
-      tone,
       historyField: null,
       historyCount: 0,
     };
