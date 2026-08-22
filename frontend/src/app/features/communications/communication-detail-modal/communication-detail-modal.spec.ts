@@ -124,6 +124,28 @@ describe('CommunicationDetailModal view', () => {
     }).compileComponents();
   });
 
+  it('shows the customer name in the header, linked to the entity', () => {
+    fixture = TestBed.createComponent(CommunicationDetailModal);
+    fixture.componentInstance.communication = {
+      ...MEETING,
+      subject: 'HANDEL 11111111',
+      organization: 'Atlas',
+      contactPerson: 'Huda Al-Amri',
+      position: 'Business Partner',
+    };
+    vi.spyOn(TestBed.inject(MeetingMessagesService), 'getMinute').mockReturnValue(of(null));
+    vi.spyOn(TestBed.inject(TasksService), 'list').mockReturnValue(of([]));
+    fixture.detectChanges();
+
+    const customer = fixture.nativeElement.querySelector(
+      '.modal-subtitle-meta__item--customer',
+    ) as HTMLAnchorElement | null;
+    expect(customer).not.toBeNull();
+    expect(customer!.textContent).toContain('Atlas');
+    expect(customer!.getAttribute('href')).toContain('/business-entities/entity-1');
+    expect(fixture.nativeElement.textContent).toContain('Huda Al-Amri — Business Partner');
+  });
+
   it('hides attendees, status editor, and contact details from the view', () => {
     fixture = TestBed.createComponent(CommunicationDetailModal);
     fixture.componentInstance.communication = {

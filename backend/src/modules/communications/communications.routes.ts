@@ -41,10 +41,9 @@ const communicationInclude = {
     select: { id: true, fileName: true, mimeType: true, sizeBytes: true, createdAt: true },
     orderBy: { createdAt: "asc" },
   },
-  // Before/after (and call/message) department writers — returned here so the
-  // CEO dashboard can show them without granting Tasks-module access.
+  // Auto-created message tasks (before/after meeting, or the call/message task).
   tasks: {
-    where: { actionType: TaskActionType.MESSAGE, department: { not: null } },
+    where: { actionType: TaskActionType.MESSAGE },
     select: {
       id: true,
       title: true,
@@ -106,12 +105,11 @@ const createSchema = z.object({
   participantIds: z.array(z.string().min(1)).min(1),
   entityAttendeeIds: z.array(z.string().min(1)).optional(),
   coordinatorId: z.string().min(1).optional().nullable(),
-  // One-off before/after meeting message tasks, created alongside a new meeting only.
+  // Optional writer copy/department. Message tasks are always created on schedule.
   beforeMessage: z.string().optional().nullable(),
   beforeMessageDepartment: z.nativeEnum(MessageDepartment).optional().nullable(),
   afterMessage: z.string().optional().nullable(),
   afterMessageDepartment: z.nativeEnum(MessageDepartment).optional().nullable(),
-  // One-off "who writes this" task, created alongside a new message or call.
   messageSenderDepartment: z.nativeEnum(MessageDepartment).optional().nullable(),
 });
 
@@ -202,9 +200,34 @@ const DEPARTMENT_LABELS: Record<MessageDepartment, string> = {
   [MessageDepartment.CEO_OFFICE]: "CEO Office",
 };
 
-function buildDepartmentMessageTitle(timing: TaskMeetingTiming, department: MessageDepartment): string {
-  const when = timing === TaskMeetingTiming.BEFORE ? "before meeting" : "after meeting";
-  return `Message – ${DEPARTMENT_LABELS[department]} (${when})`;
+const DAY_MS = 24 * 60 * 60 * 1000;
+
+export function buildMessageTaskTitle(
+  timing: TaskMeetingTiming | null,
+  department: MessageDepartment | null | undefined,
+  label?: string | null
+): string {
+  const when =
+    timing === TaskMeetingTiming.BEFORE
+      ? "before meeting"
+      : timing === TaskMeetingTiming.AFTER
+        ? "after meeting"
+        : null;
+  const dept = department ? DEPARTMENT_LABELS[department] : null;
+  if (dept && when) return `Message – ${dept} (${when})`;
+  if (dept) return `Message – ${dept}`;
+  const entity = label?.trim();
+  if (when && entity) return `Message (${when}) – ${entity}`;
+  if (when) return `Message (${when})`;
+  if (entity) return `Message – ${entity}`;
+  return "Message";
+}
+
+function taskAssigneeId(
+  communication: { coordinatorId: string | null },
+  creatorId: string
+): string {
+  return communication.coordinatorId ?? creatorId;
 }
 
 /** A writer department may be chosen without a message body; a body still needs a writer. */
@@ -235,75 +258,91 @@ interface DepartmentMessageInput {
 }
 
 async function createDepartmentMessageTasks(
-  communication: { id: string; businessEntityId: string | null },
-  creatorId: string,
-  input: DepartmentMessageInput
-): Promise<void> {
-  const jobs: Promise<unknown>[] = [];
-  if (input.beforeMessageDepartment) {
-    jobs.push(
-      prisma.task.create({
-        data: {
-          type: TaskType.MEETING_ACTION,
-          actionType: TaskActionType.MESSAGE,
-          meetingTiming: TaskMeetingTiming.BEFORE,
-          department: input.beforeMessageDepartment,
-          title: buildDepartmentMessageTitle(TaskMeetingTiming.BEFORE, input.beforeMessageDepartment),
-          description: input.beforeMessage?.trim() || null,
-          assigneeId: creatorId,
-          createdById: creatorId,
-          businessEntityId: communication.businessEntityId,
-          communicationId: communication.id,
-        },
-      })
-    );
-  }
-  if (input.afterMessageDepartment) {
-    jobs.push(
-      prisma.task.create({
-        data: {
-          type: TaskType.MEETING_ACTION,
-          actionType: TaskActionType.MESSAGE,
-          meetingTiming: TaskMeetingTiming.AFTER,
-          department: input.afterMessageDepartment,
-          title: buildDepartmentMessageTitle(TaskMeetingTiming.AFTER, input.afterMessageDepartment),
-          description: input.afterMessage?.trim() || null,
-          assigneeId: creatorId,
-          createdById: creatorId,
-          businessEntityId: communication.businessEntityId,
-          communicationId: communication.id,
-        },
-      })
-    );
-  }
-  if (jobs.length > 0) await Promise.all(jobs);
-}
-
-/** Same idea as the meeting before/after tasks above, but for a single message or call. */
-async function createMessageSenderTask(
   communication: {
     id: string;
     type: CommunicationType;
     scheduledAt: Date;
     businessEntityId: string | null;
+    coordinatorId: string | null;
+    organization: string | null;
+    subject: string | null;
+  },
+  creatorId: string,
+  input: DepartmentMessageInput
+): Promise<void> {
+  if (communication.type !== CommunicationType.MEETING) return;
+
+  const assigneeId = taskAssigneeId(communication, creatorId);
+  const label = communication.organization ?? communication.subject;
+  const beforeDue = new Date(communication.scheduledAt.getTime() - DAY_MS);
+  const afterDue = new Date(communication.scheduledAt.getTime() + DAY_MS);
+
+  await Promise.all([
+    prisma.task.create({
+      data: {
+        type: TaskType.MEETING_ACTION,
+        actionType: TaskActionType.MESSAGE,
+        meetingTiming: TaskMeetingTiming.BEFORE,
+        department: input.beforeMessageDepartment ?? null,
+        title: buildMessageTaskTitle(
+          TaskMeetingTiming.BEFORE,
+          input.beforeMessageDepartment,
+          label
+        ),
+        description: input.beforeMessage?.trim() || null,
+        dueDate: beforeDue,
+        assigneeId,
+        createdById: creatorId,
+        businessEntityId: communication.businessEntityId,
+        communicationId: communication.id,
+      },
+    }),
+    prisma.task.create({
+      data: {
+        type: TaskType.MEETING_ACTION,
+        actionType: TaskActionType.MESSAGE,
+        meetingTiming: TaskMeetingTiming.AFTER,
+        department: input.afterMessageDepartment ?? null,
+        title: buildMessageTaskTitle(
+          TaskMeetingTiming.AFTER,
+          input.afterMessageDepartment,
+          label
+        ),
+        description: input.afterMessage?.trim() || null,
+        dueDate: afterDue,
+        assigneeId,
+        createdById: creatorId,
+        businessEntityId: communication.businessEntityId,
+        communicationId: communication.id,
+      },
+    }),
+  ]);
+}
+
+/** One message task for a newly scheduled call or message. */
+async function createMessageSenderTask(
+  communication: {
+    id: string;
+    scheduledAt: Date;
+    businessEntityId: string | null;
+    coordinatorId: string | null;
+    organization: string | null;
+    subject: string | null;
     notes: string | null;
   },
   creatorId: string,
   department: MessageDepartment | null | undefined
 ): Promise<void> {
-  if (!department) return;
-  const actionType =
-    communication.type === CommunicationType.CALL ? TaskActionType.CALL : TaskActionType.MESSAGE;
-  const prefix = actionType === TaskActionType.CALL ? "Call" : "Message";
+  const label = communication.organization ?? communication.subject;
   await prisma.task.create({
     data: {
       type: TaskType.MEETING_ACTION,
-      actionType,
-      department,
-      title: `${prefix} – ${DEPARTMENT_LABELS[department]}`,
+      actionType: TaskActionType.MESSAGE,
+      department: department ?? null,
+      title: buildMessageTaskTitle(null, department, label),
       description: communication.notes,
       dueDate: communication.scheduledAt,
-      assigneeId: creatorId,
+      assigneeId: taskAssigneeId(communication, creatorId),
       createdById: creatorId,
       businessEntityId: communication.businessEntityId,
       communicationId: communication.id,

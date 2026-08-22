@@ -32,7 +32,7 @@ import { formatNarrativeToHtml } from '../../../core/utils/narrative-rich-text.u
 import { CommunicationsService } from '../../../core/services/communications.service';
 import { TasksService } from '../../../core/services/tasks.service';
 import { LocaleService } from '../../../core/services/locale.service';
-import { Modal, ModalFooter, ModalSize } from '../../../shared/components/modal/modal';
+import { Modal, ModalFooter, ModalSize, ModalSubtitleMetaItem } from '../../../shared/components/modal/modal';
 import { MeetingMinutesPanel } from '../meeting-minutes-panel/meeting-minutes-panel';
 
 @Component({
@@ -167,9 +167,22 @@ export class CommunicationDetailModal implements OnChanges {
     );
   }
 
-  titleLink(): string[] | null {
+  customerName(): string {
+    return this.communication.businessEntity?.name?.trim() || this.communication.organization?.trim() || '';
+  }
+
+  headerMeta(): ModalSubtitleMetaItem[] | null {
+    const name = this.customerName();
+    if (!name) return null;
     const entityId = this.communication.businessEntity?.id;
-    return entityId ? ['/business-entities', entityId] : null;
+    return [
+      {
+        icon: 'pi-building',
+        text: name,
+        titleKey: 'communications.form.businessEntity',
+        ...(entityId ? { routerLink: ['/business-entities', entityId] } : {}),
+      },
+    ];
   }
 
   detailSubtitle(): string | null {

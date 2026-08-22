@@ -1149,7 +1149,7 @@ export class CommunicationCreateModal implements OnInit, OnDestroy {
       coordinatorId: coordinator,
       // Resolved against the entity's current attendees so removed ones are never sent.
       entityAttendeeIds: this.selectedEntityAttendees.map((a) => a.id),
-      // Writer departments still create one-off tasks when scheduling a brand-new meeting.
+      // Optional writer department tags; the API always creates the message tasks.
       ...(isMeeting && !this.editing
         ? {
             beforeMessage: beforeMessage?.trim() || null,

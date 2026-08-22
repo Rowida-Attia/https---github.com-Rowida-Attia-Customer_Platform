@@ -58,7 +58,7 @@ export class TasksService {
   update(
     id: string,
     payload: Partial<
-      Pick<TaskPayload, 'title' | 'description' | 'dueDate' | 'assigneeId' | 'actionType'>
+      Pick<TaskPayload, 'title' | 'description' | 'dueDate' | 'assigneeId' | 'actionType' | 'department'>
     >,
   ): Observable<Task> {
     return this.http.put<Task>(`${this.baseUrl}/${id}`, payload);

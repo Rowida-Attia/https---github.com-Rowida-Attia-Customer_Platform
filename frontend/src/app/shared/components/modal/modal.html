@@ -49,7 +49,17 @@
               @if (subtitleMeta; as meta) {
                 @for (item of meta; track item.icon + item.text) {
                   @let itemTitle = item.titleKey ? (item.titleKey | translate) : item.title;
-                  @if (item.href) {
+                  @if (item.routerLink) {
+                    <a
+                      class="modal-subtitle-meta__item modal-subtitle-meta__item--action modal-subtitle-meta__item--customer"
+                      [routerLink]="item.routerLink"
+                      [attr.title]="itemTitle || null"
+                      (click)="close()"
+                    >
+                      <i class="pi {{ item.icon }}" aria-hidden="true"></i>
+                      <span>{{ item.text }}</span>
+                    </a>
+                  } @else if (item.href) {
                     <a
                       class="modal-subtitle-meta__item modal-subtitle-meta__item--action"
                       [href]="item.href"

@@ -118,6 +118,7 @@
         </div>
 
         @if (!editing) {
+          <p class="member-hint">{{ 'communications.form.meetingTasksHint' | translate }}</p>
           <div class="form-row">
             <div class="form-field">
               <label for="afterMessageDepartment">{{ 'communications.form.afterMessageSender' | translate }}</label>
@@ -138,6 +139,7 @@
       }
 
       @if ((isMessage || isCall) && !editing) {
+        <p class="member-hint">{{ 'communications.form.messageTaskHint' | translate }}</p>
         <div class="form-field">
           <label for="messageSenderDepartment">{{ 'communications.form.messageSender' | translate }}</label>
           <app-department-picker

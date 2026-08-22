@@ -1,6 +1,6 @@
 import { Router } from "express";
 import { z } from "zod";
-import { Prisma, Role, TaskActionType, TaskMeetingTiming, TaskStatus, TaskType, CommunicationStatus } from "@prisma/client";
+import { Prisma, Role, TaskActionType, TaskMeetingTiming, TaskStatus, TaskType, CommunicationStatus, MessageDepartment } from "@prisma/client";
 import { prisma } from "../../lib/prisma";
 import { asyncHandler } from "../../middleware/asyncHandler";
 import { authenticate, requireRole } from "../../middleware/auth";
@@ -13,7 +13,7 @@ import {
   taskAttachmentUpload,
 } from "./task-attachment-storage";
 import { getOrCreateMeetingFollowUp, ensureOverdueMeetingFollowUps, completeMeetingFollowUp } from "../../utils/meetingFollowUp";
-import { generateAfterMessage } from "../communications/communications.routes";
+import { buildMessageTaskTitle, generateAfterMessage } from "../communications/communications.routes";
 
 const router = Router();
 
@@ -265,6 +265,7 @@ const updateSchema = z.object({
   dueDate: z.coerce.date().optional().nullable(),
   assigneeId: z.string().min(1).optional(),
   actionType: z.nativeEnum(TaskActionType).optional().nullable(),
+  department: z.nativeEnum(MessageDepartment).optional().nullable(),
 });
 
 router.put(
@@ -290,13 +291,34 @@ router.put(
 
     if (existing.type !== TaskType.MEETING_ACTION) {
       delete data.actionType;
+      delete data.department;
     } else if (data.actionType === null) {
       throw new HttpError(400, "Meeting action items require an action type.");
     }
 
+    const updateData: Prisma.TaskUncheckedUpdateInput = { ...data };
+    if (
+      existing.type === TaskType.MEETING_ACTION &&
+      (existing.actionType === TaskActionType.MESSAGE || data.actionType === TaskActionType.MESSAGE) &&
+      data.department !== undefined &&
+      data.title === undefined
+    ) {
+      const communication = existing.communicationId
+        ? await prisma.communication.findUnique({
+            where: { id: existing.communicationId },
+            select: { organization: true, subject: true },
+          })
+        : null;
+      updateData.title = buildMessageTaskTitle(
+        existing.meetingTiming,
+        data.department,
+        communication?.organization ?? communication?.subject
+      );
+    }
+
     const task = await prisma.task.update({
       where: { id: existing.id },
-      data,
+      data: updateData,
       include: taskInclude,
     });
     res.json(task);

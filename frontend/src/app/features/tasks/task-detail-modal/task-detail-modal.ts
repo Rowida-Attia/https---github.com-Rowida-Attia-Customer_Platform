@@ -1,32 +1,40 @@
-import { Component, EventEmitter, Input, OnChanges, Output, SimpleChanges, inject, signal } from '@angular/core';
-import { DatePipe } from '@angular/common';
+import { OverlayModule } from '@angular/cdk/overlay';
+import { Component, EventEmitter, Input, OnChanges, OnDestroy, Output, SimpleChanges, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { TranslateModule } from '@ngx-translate/core';
-import { Communication } from '../../../core/models/communication.model';
+import { Communication, CommunicationType } from '../../../core/models/communication.model';
 import {
+  communicationTypeIcon,
+  communicationTypeLabel,
+  messageDepartmentIcon,
+  messageDepartmentLabel,
+} from '../../../core/utils/communication-presentation.util';
+import {
+  MessageDepartment,
   Task,
   TaskActionType,
   TaskAttachment,
+  TaskMeetingTiming,
   TaskStatus,
   TaskType,
 } from '../../../core/models/task.model';
 import { AuthService } from '../../../core/services/auth.service';
 import { CommunicationsService } from '../../../core/services/communications.service';
-import { LocaleService } from '../../../core/services/locale.service';
 import { TasksService } from '../../../core/services/tasks.service';
 import {
   Modal,
   ModalFooter,
 } from '../../../shared/components/modal/modal';
+import { DepartmentPicker } from '../../../shared/components/department-picker/department-picker';
 import { MeetingMinutesPanel } from '../../communications/meeting-minutes-panel/meeting-minutes-panel';
 
 @Component({
   selector: 'app-task-detail-modal',
-  imports: [DatePipe, FormsModule, TranslateModule, Modal, ModalFooter, MeetingMinutesPanel],
+  imports: [OverlayModule, FormsModule, TranslateModule, Modal, ModalFooter, MeetingMinutesPanel, DepartmentPicker],
   templateUrl: './task-detail-modal.html',
   styleUrl: './task-detail-modal.scss',
 })
-export class TaskDetailModal implements OnChanges {
+export class TaskDetailModal implements OnChanges, OnDestroy {
   @Input({ required: true }) task!: Task;
   @Input() allowDelete = false;
   @Output() closed = new EventEmitter<void>();
@@ -37,7 +45,6 @@ export class TaskDetailModal implements OnChanges {
   @Output() saved = new EventEmitter<Task>();
 
   readonly auth = inject(AuthService);
-  readonly locale = inject(LocaleService);
   private readonly tasksService = inject(TasksService);
   private readonly communicationsService = inject(CommunicationsService);
 
@@ -51,6 +58,15 @@ export class TaskDetailModal implements OnChanges {
   readonly meetingError = signal<string | null>(null);
   readonly showActionComplete = signal(false);
   readonly completingAction = signal(false);
+  readonly editingMessage = signal(false);
+  readonly savingMessage = signal(false);
+  readonly messageError = signal<string | null>(null);
+  readonly editingWriter = signal(false);
+  readonly savingWriter = signal(false);
+  readonly writerError = signal<string | null>(null);
+  readonly statusMenuOpen = signal(false);
+  messageDraft = '';
+  writerDraft: MessageDepartment | null = null;
 
   actionCompleteError: string | null = null;
   actionResolution = '';
@@ -60,10 +76,17 @@ export class TaskDetailModal implements OnChanges {
     if (!changes['task']) return;
     const previous = changes['task'].previousValue as Task | undefined;
     if (previous?.id === this.task.id && this.isMeetingWorkspace()) {
+      if (this.selectedAction()?.id === this.task.id) {
+        this.selectedAction.set(this.task);
+      }
       return;
     }
     this.resetFollowUpState();
     if (this.isMeetingWorkspace()) this.loadFollowUpWorkspace();
+  }
+
+  ngOnDestroy(): void {
+    document.removeEventListener('keydown', this.onStatusMenuKeydown, true);
   }
 
   isMeetingFollowUp(): boolean {
@@ -83,11 +106,58 @@ export class TaskDetailModal implements OnChanges {
   }
 
   headerStatus(): TaskStatus {
-    return this.workspaceFollowUp()?.status ?? this.task.status;
+    return this.displayedTask().status;
   }
 
-  headerDueDate(): string | null | undefined {
-    return this.workspaceFollowUp()?.dueDate ?? this.task.dueDate;
+  displayedTask(): Task {
+    return this.selectedAction() ?? this.task;
+  }
+
+  communicationKind(): CommunicationType | null {
+    const type = this.meeting()?.type ?? this.task.communication?.type;
+    if (type === 'MEETING' || type === 'CALL' || type === 'MESSAGE') return type;
+    return null;
+  }
+
+  communicationKindKey(type: CommunicationType): string {
+    return communicationTypeLabel(type);
+  }
+
+  communicationKindIcon(type: CommunicationType): string {
+    return communicationTypeIcon(type);
+  }
+
+  meetingTiming(): TaskMeetingTiming | null {
+    return this.displayedTask().meetingTiming ?? null;
+  }
+
+  meetingTimingKey(timing: TaskMeetingTiming): string {
+    return timing === 'BEFORE'
+      ? 'communications.messages.beforeMeeting'
+      : 'communications.messages.afterMeeting';
+  }
+
+  isScheduledMessageTask(): boolean {
+    const task = this.displayedTask();
+    return task.type === 'MEETING_ACTION' && task.actionType === 'MESSAGE' && this.hasLinkedMeeting();
+  }
+
+  isMessageWriterTask(): boolean {
+    const task = this.displayedTask();
+    if (task.type !== 'MEETING_ACTION' || !this.hasLinkedMeeting()) return false;
+    return task.actionType === 'MESSAGE' || task.actionType === 'CALL' || task.actionType === 'MEETING';
+  }
+
+  writerDepartment(): MessageDepartment | null {
+    return this.displayedTask().department ?? null;
+  }
+
+  departmentLabel(department: MessageDepartment): string {
+    return messageDepartmentLabel(department);
+  }
+
+  departmentIcon(department: MessageDepartment): string {
+    return messageDepartmentIcon(department);
   }
 
   workspaceFollowUp(): Task | null {
@@ -111,6 +181,34 @@ export class TaskDetailModal implements OnChanges {
     return status.toLowerCase().replace(/_/g, '-');
   }
 
+  toggleStatusMenu(): void {
+    if (this.statusMenuOpen()) {
+      this.closeStatusMenu();
+      return;
+    }
+    this.statusMenuOpen.set(true);
+    document.addEventListener('keydown', this.onStatusMenuKeydown, true);
+  }
+
+  closeStatusMenu(): void {
+    if (!this.statusMenuOpen()) return;
+    this.statusMenuOpen.set(false);
+    document.removeEventListener('keydown', this.onStatusMenuKeydown, true);
+  }
+
+  pickStatus(status: TaskStatus): void {
+    this.closeStatusMenu();
+    if (status === this.headerStatus()) return;
+    this.onStatusChange(status);
+  }
+
+  private readonly onStatusMenuKeydown = (event: KeyboardEvent): void => {
+    if (event.key !== 'Escape' || !this.statusMenuOpen()) return;
+    event.preventDefault();
+    event.stopPropagation();
+    this.closeStatusMenu();
+  };
+
   headerTitle(): string {
     return this.task.businessEntity?.name || this.task.title;
   }
@@ -126,17 +224,7 @@ export class TaskDetailModal implements OnChanges {
     return this.task.title;
   }
 
-  meetingLinkLabel(): string {
-    const communication = this.meeting() ?? this.task.communication;
-    return (
-      communication?.businessEntity?.name ||
-      communication?.organization ||
-      this.task.businessEntity?.name ||
-      ''
-    );
-  }
-
-  isOverdue(task: Task = this.workspaceFollowUp() ?? this.task): boolean {
+  isOverdue(task: Task = this.displayedTask()): boolean {
     if (!task.dueDate || task.status === 'DONE' || task.status === 'CANCELLED') return false;
     return new Date(task.dueDate).getTime() < Date.now();
   }
@@ -150,8 +238,7 @@ export class TaskDetailModal implements OnChanges {
   }
 
   canUpdateStatus(): boolean {
-    const target = this.workspaceFollowUp() ?? this.task;
-    return this.canUpdateTaskStatus(target);
+    return this.canUpdateTaskStatus(this.displayedTask());
   }
 
   canUpdateTaskStatus(task: Task): boolean {
@@ -162,9 +249,75 @@ export class TaskDetailModal implements OnChanges {
     );
   }
 
-  backToMeeting(): void {
-    this.selectedAction.set(null);
-    this.resetActionComplete();
+  startEditMessage(): void {
+    this.messageDraft = this.displayedTask().description ?? '';
+    this.messageError.set(null);
+    this.editingMessage.set(true);
+  }
+
+  cancelEditMessage(): void {
+    this.editingMessage.set(false);
+    this.savingMessage.set(false);
+    this.messageError.set(null);
+    this.messageDraft = '';
+  }
+
+  saveMessage(): void {
+    const action = this.displayedTask();
+    this.savingMessage.set(true);
+    this.messageError.set(null);
+    this.tasksService.update(action.id, { description: this.messageDraft.trim() || null }).subscribe({
+      next: (updated) => {
+        this.savingMessage.set(false);
+        this.editingMessage.set(false);
+        this.replaceAction(updated);
+        this.saved.emit(updated);
+      },
+      error: () => {
+        this.messageError.set('errors.tasks.saveFailed');
+        this.savingMessage.set(false);
+      },
+    });
+  }
+
+  startEditWriter(): void {
+    this.writerDraft = this.writerDepartment();
+    this.writerError.set(null);
+    this.editingWriter.set(true);
+  }
+
+  cancelEditWriter(): void {
+    this.editingWriter.set(false);
+    this.savingWriter.set(false);
+    this.writerError.set(null);
+    this.writerDraft = null;
+  }
+
+  saveWriter(): void {
+    const action = this.displayedTask();
+    const department = this.writerDraft;
+    if (!department) {
+      this.writerError.set('tasks.adHoc.messageWriterRequired');
+      return;
+    }
+    if (department === action.department) {
+      this.cancelEditWriter();
+      return;
+    }
+    this.savingWriter.set(true);
+    this.writerError.set(null);
+    this.tasksService.update(action.id, { department }).subscribe({
+      next: (updated) => {
+        this.savingWriter.set(false);
+        this.editingWriter.set(false);
+        this.replaceAction(updated);
+        this.saved.emit(updated);
+      },
+      error: () => {
+        this.writerError.set('errors.tasks.saveFailed');
+        this.savingWriter.set(false);
+      },
+    });
   }
 
   onActionProofSelected(event: Event): void {
@@ -228,19 +381,6 @@ export class TaskDetailModal implements OnChanges {
   }
 
   onStatusChange(status: TaskStatus): void {
-    const followUp = this.workspaceFollowUp();
-    if (followUp && followUp.id !== this.task.id) {
-      this.tasksService.updateStatus(followUp.id, status).subscribe({
-        next: (updated) => {
-          this.followUpTask.set(updated);
-          this.saved.emit(updated);
-        },
-        error: () => {
-          this.meetingError.set('errors.tasks.statusFailed');
-        },
-      });
-      return;
-    }
     this.statusChange.emit(status);
   }
 
@@ -273,6 +413,7 @@ export class TaskDetailModal implements OnChanges {
   }
 
   close(): void {
+    this.closeStatusMenu();
     this.closed.emit();
   }
 
@@ -323,5 +464,8 @@ export class TaskDetailModal implements OnChanges {
     this.loadingMeeting.set(false);
     this.meetingError.set(null);
     this.resetActionComplete();
+    this.cancelEditMessage();
+    this.cancelEditWriter();
+    this.closeStatusMenu();
   }
 }

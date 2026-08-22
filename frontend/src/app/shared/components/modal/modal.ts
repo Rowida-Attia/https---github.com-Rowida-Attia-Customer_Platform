@@ -32,6 +32,8 @@ export interface ModalSubtitleMetaItem {
   titleKey?: string;
   /** When set, the item is rendered as a link (e.g. `mailto:…`). */
   href?: string;
+  /** When set, the item is rendered as an in-app route link. */
+  routerLink?: string[];
   /** When `copy`, clicking the item copies `text` to the clipboard. */
   action?: 'copy';
 }

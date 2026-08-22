@@ -179,6 +179,11 @@
       text-decoration: underline;
     }
   }
+
+  &--customer {
+    font-size: var(--text-sm);
+    font-weight: 600;
+  }
 }
 
 .btn-close {

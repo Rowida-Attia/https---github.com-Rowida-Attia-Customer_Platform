@@ -121,6 +121,7 @@ describe('CommunicationCreateModal', () => {
     expect(fixture.nativeElement.querySelector('#afterMessage')).toBeNull();
     expect(fixture.nativeElement.querySelector('#beforeMessageDepartment')).toBeTruthy();
     expect(fixture.nativeElement.querySelector('#afterMessageDepartment')).toBeTruthy();
+    expect(fixture.nativeElement.textContent).toContain('communications.form.meetingTasksHint');
     expect(fixture.nativeElement.querySelector('#coordinator')).toBeTruthy();
     expect(fixture.nativeElement.querySelector('#businessEntity')).toBeTruthy();
     expect(fixture.nativeElement.querySelector('.entity-results')).toBeNull();
@@ -132,6 +133,7 @@ describe('CommunicationCreateModal', () => {
 
     expect(fixture.nativeElement.querySelector('#notes')).toBeNull();
     expect(fixture.nativeElement.querySelector('#messageSenderDepartment')).toBeTruthy();
+    expect(fixture.nativeElement.textContent).toContain('communications.form.messageTaskHint');
     expect(fixture.nativeElement.querySelector('#scheduledDate')).toBeTruthy();
     expect(fixture.nativeElement.querySelector('#scheduledTime')).toBeTruthy();
     expect(fixture.nativeElement.querySelector('#endTime')).toBeNull();

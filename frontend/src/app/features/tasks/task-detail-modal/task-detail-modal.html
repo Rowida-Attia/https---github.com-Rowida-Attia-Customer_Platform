@@ -20,10 +20,16 @@
           {{ actionTypeKey(t.actionType) | translate }}
         </span>
       }
-      @if (headerDueDate(); as due) {
-        <span class="meta-chip" [class.meta-chip--danger]="isOverdue()">
-          <i class="pi pi-calendar" aria-hidden="true"></i>
-          {{ due | date: 'EEEE d MMMM' : undefined : locale.dateLocale() }}
+      @if (communicationKind(); as kind) {
+        <span [class]="'meta-chip meta-chip--kind meta-chip--' + kind.toLowerCase()">
+          <i [class]="'pi ' + communicationKindIcon(kind)" aria-hidden="true"></i>
+          {{ communicationKindKey(kind) | translate }}
+        </span>
+      }
+      @if (meetingTiming(); as timing) {
+        <span class="meta-chip meta-chip--timing">
+          <i class="pi pi-clock" aria-hidden="true"></i>
+          {{ meetingTimingKey(timing) | translate }}
         </span>
       }
       @if (hasLinkedMeeting()) {
@@ -32,30 +38,71 @@
           href="#"
           (click)="$event.preventDefault(); openMeeting()"
         >
-          {{ meetingLinkLabel() || ('tasks.detail.meetingLink' | translate) }}
+          {{ 'tasks.detail.goToMeeting' | translate }}
         </a>
       }
       <div class="detail-meta-status">
-        @if (selectedAction()) {
-          <span class="status-badge" [class]="'status-' + statusClass(headerStatus())">{{
-            statusKey(headerStatus()) | translate
-          }}</span>
-        } @else if (canUpdateStatus()) {
-          <select
-            [class]="'status-select status-select--header status-' + statusClass(headerStatus())"
-            [ngModel]="headerStatus()"
-            (ngModelChange)="onStatusChange($event)"
-            [ngModelOptions]="{ standalone: true }"
-            [attr.aria-label]="'common.status' | translate"
+        @if (canUpdateStatus()) {
+          <div
+            class="status-picker"
+            [class.status-picker--open]="statusMenuOpen()"
+            cdkOverlayOrigin
+            #statusOrigin="cdkOverlayOrigin"
           >
-            @for (s of statuses; track s) {
-              <option [value]="s">{{ statusKey(s) | translate }}</option>
-            }
-          </select>
+            <button
+              type="button"
+              [class]="'status-picker__trigger status-' + statusClass(headerStatus())"
+              [attr.aria-expanded]="statusMenuOpen()"
+              [attr.aria-label]="'common.status' | translate"
+              aria-haspopup="listbox"
+              (click)="toggleStatusMenu()"
+            >
+              <span class="status-picker__dot" aria-hidden="true"></span>
+              <span class="status-picker__label">{{ statusKey(headerStatus()) | translate }}</span>
+              <i
+                class="pi"
+                [class.pi-chevron-up]="statusMenuOpen()"
+                [class.pi-chevron-down]="!statusMenuOpen()"
+                aria-hidden="true"
+              ></i>
+            </button>
+          </div>
+          <ng-template
+            cdkConnectedOverlay
+            [cdkConnectedOverlayOrigin]="statusOrigin"
+            [cdkConnectedOverlayOpen]="statusMenuOpen()"
+            [cdkConnectedOverlayHasBackdrop]="true"
+            cdkConnectedOverlayBackdropClass="picker-backdrop"
+            [cdkConnectedOverlayPush]="true"
+            [cdkConnectedOverlayViewportMargin]="8"
+            cdkConnectedOverlayPanelClass="status-picker-overlay"
+            (backdropClick)="closeStatusMenu()"
+          >
+            <div class="status-picker__menu" role="listbox" [attr.aria-label]="'common.status' | translate">
+              @for (s of statuses; track s) {
+                <button
+                  type="button"
+                  class="status-picker__option"
+                  role="option"
+                  [class]="'status-' + statusClass(s)"
+                  [class.status-picker__option--active]="headerStatus() === s"
+                  [attr.aria-selected]="headerStatus() === s"
+                  (click)="pickStatus(s)"
+                >
+                  <span class="status-picker__dot" aria-hidden="true"></span>
+                  <span>{{ statusKey(s) | translate }}</span>
+                  @if (headerStatus() === s) {
+                    <i class="pi pi-check" aria-hidden="true"></i>
+                  }
+                </button>
+              }
+            </div>
+          </ng-template>
         } @else {
-          <span class="status-badge" [class]="'status-' + statusClass(headerStatus())">{{
-            statusKey(headerStatus()) | translate
-          }}</span>
+          <span class="status-badge" [class]="'status-' + statusClass(headerStatus())">
+            <span class="status-picker__dot" aria-hidden="true"></span>
+            {{ statusKey(headerStatus()) | translate }}
+          </span>
         }
         @if (isOverdue()) {
           <span class="status-badge status-overdue">{{ 'tasks.list.overdue' | translate }}</span>
@@ -63,12 +110,94 @@
       </div>
     </div>
 
-    @if (selectedAction(); as action) {
-      <button type="button" class="btn-back" (click)="backToMeeting()">
-        <i class="pi pi-arrow-left" aria-hidden="true"></i>
-        {{ 'tasks.detail.backToMeeting' | translate }}
-      </button>
+    @if (isScheduledMessageTask()) {
+      <section class="detail-section">
+        <h4 class="detail-section__title">
+          <i class="pi pi-comment" aria-hidden="true"></i>
+          {{ 'communications.form.message' | translate }}
+        </h4>
+        @if (editingMessage()) {
+          <div class="form-field">
+            <textarea
+              id="task-message-draft"
+              rows="4"
+              [(ngModel)]="messageDraft"
+              [ngModelOptions]="{ standalone: true }"
+              [placeholder]="'tasks.form.messagePlaceholder' | translate"
+            ></textarea>
+          </div>
+          @if (messageError(); as err) {
+            <p class="error-text">{{ err | translate }}</p>
+          }
+          <div class="action-composer__actions">
+            <button type="button" class="btn btn-secondary" (click)="cancelEditMessage()" [disabled]="savingMessage()">
+              {{ 'common.cancel' | translate }}
+            </button>
+            <button type="button" class="btn" (click)="saveMessage()" [disabled]="savingMessage()">
+              {{ (savingMessage() ? 'common.saving' : 'common.save') | translate }}
+            </button>
+          </div>
+        } @else {
+          @if (displayedTask().description) {
+            <p class="detail-value agenda-text">{{ displayedTask().description }}</p>
+          } @else {
+            <p class="detail-hint">{{ 'tasks.detail.noMessage' | translate }}</p>
+          }
+          @if (canEdit()) {
+            <button type="button" class="btn-link" (click)="startEditMessage()">
+              {{ 'common.edit' | translate }}
+            </button>
+          }
+        }
+      </section>
+    }
 
+    @if (isMessageWriterTask()) {
+      <section class="detail-section">
+        <h4 class="detail-section__title">
+          <i class="pi pi-pencil" aria-hidden="true"></i>
+          {{ 'tasks.detail.messageWriter' | translate }}
+        </h4>
+        @if (editingWriter()) {
+          <div class="form-field">
+            <app-department-picker
+              id="task-message-writer"
+              [(ngModel)]="writerDraft"
+              [ngModelOptions]="{ standalone: true }"
+            />
+          </div>
+          @if (writerError(); as err) {
+            <p class="error-text">{{ err | translate }}</p>
+          }
+          <div class="action-composer__actions">
+            <button type="button" class="btn btn-secondary" (click)="cancelEditWriter()" [disabled]="savingWriter()">
+              {{ 'common.cancel' | translate }}
+            </button>
+            <button type="button" class="btn" (click)="saveWriter()" [disabled]="savingWriter()">
+              {{ (savingWriter() ? 'common.saving' : 'common.save') | translate }}
+            </button>
+          </div>
+        } @else {
+          @if (writerDepartment(); as department) {
+            <div class="writer-card">
+              <span class="writer-card__icon" aria-hidden="true">
+                <i [class]="'pi ' + departmentIcon(department)"></i>
+              </span>
+              <span class="writer-card__name">{{ departmentLabel(department) | translate }}</span>
+            </div>
+          } @else {
+            <p class="detail-hint">{{ 'tasks.detail.noMessageWriter' | translate }}</p>
+          }
+          @if (canEdit()) {
+            <button type="button" class="btn-link" (click)="startEditWriter()">
+              {{ 'common.edit' | translate }}
+            </button>
+          }
+        }
+      </section>
+    }
+
+    @if (selectedAction(); as action) {
       <section class="detail-section">
         <h4 class="detail-section__title">
           <i class="pi pi-check-square" aria-hidden="true"></i>
@@ -76,30 +205,6 @@
         </h4>
         <p class="entity-meta">{{ action.assignee.name }}</p>
       </section>
-
-      <section class="detail-section">
-        <h4 class="detail-section__title">
-          <i class="pi pi-align-left" aria-hidden="true"></i>
-          {{ 'tasks.detail.description' | translate }}
-        </h4>
-        @if (action.description) {
-          <p class="detail-value agenda-text">{{ action.description }}</p>
-        } @else {
-          <p class="detail-hint">{{ 'tasks.detail.noDescription' | translate }}</p>
-        }
-      </section>
-
-      @if (action.dueDate) {
-        <section class="detail-section">
-          <h4 class="detail-section__title">
-            <i class="pi pi-calendar" aria-hidden="true"></i>
-            {{ 'tasks.form.dueDate' | translate }}
-          </h4>
-          <p class="detail-value" [class.meta-chip--danger]="isOverdue(action)">
-            {{ action.dueDate | date: 'EEEE d MMMM' : undefined : locale.dateLocale() }}
-          </p>
-        </section>
-      }
 
       @if (showActionComplete()) {
         <section class="detail-section">
@@ -159,16 +264,6 @@
         </section>
       }
 
-      @if (action.resolutionDescription) {
-        <section class="detail-section">
-          <h4 class="detail-section__title">
-            <i class="pi pi-check-circle" aria-hidden="true"></i>
-            {{ 'tasks.complete.resolution' | translate }}
-          </h4>
-          <p class="detail-value agenda-text">{{ action.resolutionDescription }}</p>
-        </section>
-      }
-
       @if ((action.attachments?.length ?? 0) > 0) {
         <section class="detail-section">
           <h4 class="detail-section__title">
@@ -198,20 +293,6 @@
         </section>
       }
     } @else {
-      @if (!isMeetingWorkspace()) {
-        <section class="detail-section">
-          <h4 class="detail-section__title">
-            <i class="pi pi-align-left" aria-hidden="true"></i>
-            {{ 'tasks.detail.description' | translate }}
-          </h4>
-          @if (t.description) {
-            <p class="detail-value agenda-text">{{ t.description }}</p>
-          } @else {
-            <p class="detail-hint">{{ 'tasks.detail.noDescription' | translate }}</p>
-          }
-        </section>
-      }
-
       @if (isMeetingWorkspace()) {
         @if (loadingMeeting()) {
           <section class="detail-section">
@@ -232,16 +313,6 @@
         } @else if (meeting(); as meeting) {
           <app-meeting-minutes-panel [communication]="meeting" />
         }
-      }
-
-      @if (t.resolutionDescription) {
-        <section class="detail-section">
-          <h4 class="detail-section__title">
-            <i class="pi pi-check-circle" aria-hidden="true"></i>
-            {{ 'tasks.complete.resolution' | translate }}
-          </h4>
-          <p class="detail-value agenda-text">{{ t.resolutionDescription }}</p>
-        </section>
       }
 
       @if ((t.attachments?.length ?? 0) > 0) {

@@ -79,6 +79,7 @@ export interface TaskPayload {
   type: TaskType;
   actionType?: TaskActionType | null;
   meetingTiming?: TaskMeetingTiming | null;
+  department?: MessageDepartment | null;
   title: string;
   description?: string | null;
   dueDate?: string | null;
