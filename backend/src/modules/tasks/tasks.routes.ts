@@ -163,12 +163,14 @@ const createSchema = z.object({
   type: z.nativeEnum(TaskType),
   actionType: z.nativeEnum(TaskActionType).optional().nullable(),
   meetingTiming: z.nativeEnum(TaskMeetingTiming).optional().nullable(),
+  department: z.nativeEnum(MessageDepartment).optional().nullable(),
   title: z.string().min(1),
   description: z.string().optional().nullable(),
   dueDate: z.coerce.date().optional().nullable(),
   assigneeId: z.string().min(1).optional(),
   businessEntityId: z.string().min(1).optional().nullable(),
   communicationId: z.string().min(1).optional().nullable(),
+  isAdHoc: z.boolean().optional(),
 });
 
 router.post(
@@ -184,6 +186,10 @@ router.post(
         400,
         "Update Meeting Details tasks are created via POST /tasks/meeting-follow-up or automatically by the system."
       );
+    }
+
+    if (parsed.isAdHoc && !parsed.assigneeId) {
+      parsed.assigneeId = user.id;
     }
 
     if (parsed.meetingTiming) {
@@ -203,7 +209,23 @@ router.post(
       throw new HttpError(400, "Assignee is required.");
     }
 
-    if (parsed.type === TaskType.DATA_UPDATE) {
+    if (parsed.isAdHoc) {
+      if (parsed.type !== TaskType.MEETING_ACTION) {
+        throw new HttpError(400, "Ad hoc communication must be a call or message task.");
+      }
+      if (parsed.actionType !== TaskActionType.CALL && parsed.actionType !== TaskActionType.MESSAGE) {
+        throw new HttpError(400, "Ad hoc communication must be a call or message.");
+      }
+      if (!parsed.department) {
+        throw new HttpError(400, "Select who will write the message.");
+      }
+      if (!parsed.businessEntityId) {
+        throw new HttpError(400, "Ad hoc communication needs a business entity.");
+      }
+      parsed.communicationId = null;
+      parsed.meetingTiming = null;
+      parsed.assigneeId = parsed.assigneeId ?? user.id;
+    } else if (parsed.type === TaskType.DATA_UPDATE) {
       parsed.actionType = null;
       parsed.meetingTiming = null;
     } else {

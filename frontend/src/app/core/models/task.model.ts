@@ -52,6 +52,8 @@ export interface Task {
   businessEntityId?: string | null;
   businessEntity?: { id: string; name: string; type: string } | null;
   communicationId?: string | null;
+  /** True when created from Tasks → Ad hoc communication (no calendar event). */
+  isAdHoc?: boolean;
   communication?: {
     id: string;
     type: string;
@@ -87,4 +89,5 @@ export interface TaskPayload {
   assigneeId?: string;
   businessEntityId?: string | null;
   communicationId?: string | null;
+  isAdHoc?: boolean;
 }

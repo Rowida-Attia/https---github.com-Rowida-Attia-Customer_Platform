@@ -119,27 +119,29 @@
 
         @if (!editing) {
           <p class="member-hint">{{ 'communications.form.meetingTasksHint' | translate }}</p>
-          <div class="form-row">
-            <div class="form-field">
-              <label for="afterMessageDepartment">{{ 'communications.form.afterMessageSender' | translate }}</label>
-              <app-department-picker
-                id="afterMessageDepartment"
-                formControlName="afterMessageDepartment"
-              />
-            </div>
-            <div class="form-field">
-              <label for="beforeMessageDepartment">{{ 'communications.form.beforeMessageSender' | translate }}</label>
-              <app-department-picker
-                id="beforeMessageDepartment"
-                formControlName="beforeMessageDepartment"
-              />
-            </div>
-          </div>
         }
+        <div class="form-row">
+          <div class="form-field">
+            <label for="afterMessageDepartment">{{ 'communications.form.afterMessageSender' | translate }}</label>
+            <app-department-picker
+              id="afterMessageDepartment"
+              formControlName="afterMessageDepartment"
+            />
+          </div>
+          <div class="form-field">
+            <label for="beforeMessageDepartment">{{ 'communications.form.beforeMessageSender' | translate }}</label>
+            <app-department-picker
+              id="beforeMessageDepartment"
+              formControlName="beforeMessageDepartment"
+            />
+          </div>
+        </div>
       }
 
-      @if ((isMessage || isCall) && !editing) {
-        <p class="member-hint">{{ 'communications.form.messageTaskHint' | translate }}</p>
+      @if (isMessage || isCall) {
+        @if (!editing) {
+          <p class="member-hint">{{ 'communications.form.messageTaskHint' | translate }}</p>
+        }
         <div class="form-field">
           <label for="messageSenderDepartment">{{ 'communications.form.messageSender' | translate }}</label>
           <app-department-picker

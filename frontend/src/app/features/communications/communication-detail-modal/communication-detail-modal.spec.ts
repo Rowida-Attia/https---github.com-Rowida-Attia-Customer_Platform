@@ -9,6 +9,7 @@ import { of } from 'rxjs';
 import { Communication } from '../../../core/models/communication.model';
 import { Task } from '../../../core/models/task.model';
 import { AuthService } from '../../../core/services/auth.service';
+import { CommunicationsService } from '../../../core/services/communications.service';
 import { TasksService } from '../../../core/services/tasks.service';
 import { MeetingMessagesService } from '../../../core/services/meeting-messages.service';
 import { CommunicationDetailModal } from './communication-detail-modal';
@@ -172,7 +173,7 @@ describe('CommunicationDetailModal view', () => {
     expect(fixture.nativeElement.querySelector('.status-select')).toBeNull();
   });
 
-  it('renders call and message notes as narrative prose instead of a gray field', () => {
+  it('does not show a message body section on a message communication', () => {
     fixture = TestBed.createComponent(CommunicationDetailModal);
     fixture.componentInstance.communication = {
       ...MEETING,
@@ -183,12 +184,9 @@ describe('CommunicationDetailModal view', () => {
     vi.spyOn(TestBed.inject(TasksService), 'list').mockReturnValue(of([]));
     fixture.detectChanges();
 
-    const prose = fixture.nativeElement.querySelector('.detail-prose.rich-text-content') as HTMLElement | null;
-    expect(prose).not.toBeNull();
-    expect(prose?.querySelectorAll('p').length).toBe(2);
-    expect(prose?.textContent).toContain('Send updated shipment schedule.');
-    expect(fixture.nativeElement.querySelector('.detail-notes')).toBeNull();
-    expect(fixture.nativeElement.querySelector('.pi-align-left')).toBeNull();
+    expect(fixture.nativeElement.querySelector('.detail-prose')).toBeNull();
+    expect(fixture.nativeElement.textContent).not.toContain('communications.detail.noMessage');
+    expect(fixture.nativeElement.textContent).not.toContain('Send updated shipment schedule.');
   });
 
   it('hides business partner attendees and labels minutes as the agenda', () => {
@@ -439,7 +437,31 @@ describe('CommunicationDetailModal assignments', () => {
     expect(fixture.nativeElement.querySelector('.detail-prose')).toBeNull();
   });
 
-  it('shows the message body, writer, and coordinator on a message', () => {
+  it('loads the message writer from the server when the calendar payload omitted tasks', () => {
+    setUser();
+    const writer = {
+      ...writerTask('writer-call', 'AFTER', 'INTEGRATED_SOLUTION'),
+      meetingTiming: null,
+      title: 'Message – Integrated Solution',
+    };
+    const call = {
+      ...MEETING,
+      type: 'CALL' as const,
+      durationMinutes: null,
+      subject: 'handel green call',
+      tasks: [],
+    };
+    vi.spyOn(TestBed.inject(CommunicationsService), 'getById').mockReturnValue(
+      of({ ...call, tasks: [writer] }),
+    );
+    build([], call);
+
+    expect(component.messageWriter()).toBe('INTEGRATED_SOLUTION');
+    expect(fixture.nativeElement.textContent).toContain('presentation.messageDepartment.INTEGRATED_SOLUTION');
+    expect(fixture.nativeElement.textContent).not.toContain('communications.detail.noMessageWriter');
+  });
+
+  it('shows the writer and coordinator on a message, without a message body section', () => {
     setUser();
     const writer = {
       ...writerTask('writer-message', 'AFTER', 'CEO_OFFICE'),
@@ -457,8 +479,9 @@ describe('CommunicationDetailModal assignments', () => {
     expect(component.messageWriter()).toBe('CEO_OFFICE');
 
     const text = fixture.nativeElement.textContent as string;
-    expect(text).toContain('communications.form.message');
-    expect(text).toContain('Please send the renewal pack.');
+    expect(fixture.nativeElement.querySelector('.detail-prose')).toBeNull();
+    expect(text).not.toContain('communications.detail.noMessage');
+    expect(text).not.toContain('Please send the renewal pack.');
     expect(text).toContain('communications.form.messageSender');
     expect(text).toContain('communications.form.coordinator');
     expect(text).toContain('presentation.messageDepartment.CEO_OFFICE');

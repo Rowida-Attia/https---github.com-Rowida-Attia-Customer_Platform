@@ -403,6 +403,8 @@ model Task {
   completedAt DateTime?
   /// Filled when a MEETING_ACTION is marked DONE (resolution write-up).
   resolutionDescription String?
+  /// True when created from Tasks → Ad hoc communication (no calendar event).
+  isAdHoc Boolean @default(false)
 
   assigneeId       String
   assignee         User            @relation("TaskAssignee", fields: [assigneeId], references: [id])

@@ -251,8 +251,9 @@ router.get(
     // Communications for a member: participant OR linked to one of their entities.
     const communicationWhere: Prisma.CommunicationWhereInput =
       scopedEntityIds === null
-        ? {}
+        ? { isAdHoc: false }
         : {
+            isAdHoc: false,
             OR: [
               { participants: { some: { id: user.id } } },
               ...(scopedEntityIds.length > 0

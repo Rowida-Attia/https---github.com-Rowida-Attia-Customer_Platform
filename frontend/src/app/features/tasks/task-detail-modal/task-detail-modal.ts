@@ -191,7 +191,7 @@ export class TaskDetailModal implements OnChanges, OnDestroy {
   }
 
   adHocTaskType(): Extract<TaskActionType, 'CALL' | 'MESSAGE'> | null {
-    const source = this.task.communication?.type ?? this.task.actionType ?? this.adHocCommunication()?.type;
+    const source = this.task.actionType ?? this.task.communication?.type ?? this.adHocCommunication()?.type;
     if (source === 'CALL' || source === 'MESSAGE') return source;
     return null;
   }

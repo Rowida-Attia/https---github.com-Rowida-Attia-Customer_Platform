@@ -22,7 +22,7 @@ describe('taskKind', () => {
   });
 
   it('labels an ad-hoc communication task', () => {
-    const task: Task = {
+    const fromCalendar: Task = {
       ...BASE,
       type: 'MEETING_ACTION',
       actionType: 'CALL',
@@ -34,8 +34,16 @@ describe('taskKind', () => {
         isAdHoc: true,
       },
     };
-    expect(taskKind(task)).toBe('AD_HOC');
-    expect(taskKindGroup(task)).toBe('AD_HOC');
+    const taskOnly: Task = {
+      ...BASE,
+      type: 'MEETING_ACTION',
+      actionType: 'MESSAGE',
+      isAdHoc: true,
+      department: 'MARKETING',
+    };
+    expect(taskKind(fromCalendar)).toBe('AD_HOC');
+    expect(taskKind(taskOnly)).toBe('AD_HOC');
+    expect(taskKindGroup(taskOnly)).toBe('AD_HOC');
   });
 
   it('labels after-meeting, after-call, and after-message tasks from the source communication', () => {

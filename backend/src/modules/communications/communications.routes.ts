@@ -66,7 +66,10 @@ router.get(
         : undefined;
 
     const communications = await prisma.communication.findMany({
-      where: businessEntityId ? { businessEntityId } : undefined,
+      where: {
+        isAdHoc: false,
+        ...(businessEntityId ? { businessEntityId } : {}),
+      },
       include: communicationInclude,
       orderBy: { scheduledAt: "asc" },
     });
@@ -320,6 +323,59 @@ async function createDepartmentMessageTasks(
   ]);
 }
 
+async function upsertWriterTask(
+  communication: {
+    id: string;
+    scheduledAt: Date;
+    businessEntityId: string | null;
+    coordinatorId: string | null;
+    organization: string | null;
+    subject: string | null;
+    notes: string | null;
+  },
+  creatorId: string,
+  department: MessageDepartment | null,
+  meetingTiming: TaskMeetingTiming | null
+): Promise<void> {
+  const existing = await prisma.task.findFirst({
+    where: {
+      communicationId: communication.id,
+      actionType: TaskActionType.MESSAGE,
+      meetingTiming,
+    },
+    orderBy: { createdAt: "asc" },
+  });
+  const label = communication.organization ?? communication.subject;
+  const title = buildMessageTaskTitle(meetingTiming, department, label);
+  if (existing) {
+    await prisma.task.update({
+      where: { id: existing.id },
+      data: { department, title },
+    });
+    return;
+  }
+  await prisma.task.create({
+    data: {
+      type: TaskType.MEETING_ACTION,
+      actionType: TaskActionType.MESSAGE,
+      meetingTiming,
+      department,
+      title,
+      description: meetingTiming ? null : communication.notes,
+      dueDate:
+        meetingTiming === TaskMeetingTiming.BEFORE
+          ? new Date(communication.scheduledAt.getTime() - DAY_MS)
+          : meetingTiming === TaskMeetingTiming.AFTER
+            ? new Date(communication.scheduledAt.getTime() + DAY_MS)
+            : communication.scheduledAt,
+      assigneeId: taskAssigneeId(communication, creatorId),
+      createdById: creatorId,
+      businessEntityId: communication.businessEntityId,
+      communicationId: communication.id,
+    },
+  });
+}
+
 /** One message task for a newly scheduled call or message. */
 async function createMessageSenderTask(
   communication: {
@@ -496,7 +552,13 @@ router.post(
     } catch (err) {
       console.error("Failed to create meeting follow-up task", err);
     }
-    res.status(201).json(communication);
+    // Writer tasks are created after the row, so reload before responding —
+    // otherwise the view popup has no `tasks` and shows "No message writer".
+    const created = await prisma.communication.findUnique({
+      where: { id: communication.id },
+      include: communicationInclude,
+    });
+    res.status(201).json(created ?? communication);
   })
 );
 
@@ -519,6 +581,9 @@ const updateSchema = z.object({
   participantIds: z.array(z.string().min(1)).optional(),
   entityAttendeeIds: z.array(z.string().min(1)).optional(),
   coordinatorId: z.string().min(1).optional().nullable(),
+  beforeMessageDepartment: z.nativeEnum(MessageDepartment).optional().nullable(),
+  afterMessageDepartment: z.nativeEnum(MessageDepartment).optional().nullable(),
+  messageSenderDepartment: z.nativeEnum(MessageDepartment).optional().nullable(),
 });
 
 router.put(
@@ -526,7 +591,15 @@ router.put(
   requireRole(Role.ADMIN),
   asyncHandler(async (req, res) => {
     const communicationId = param(req, "id");
-    const { participantIds, entityAttendeeIds, coordinatorId, ...rest } = updateSchema.parse(req.body);
+    const {
+      participantIds,
+      entityAttendeeIds,
+      coordinatorId,
+      beforeMessageDepartment,
+      afterMessageDepartment,
+      messageSenderDepartment,
+      ...rest
+    } = updateSchema.parse(req.body);
     if (rest.businessEntityId) await assertBusinessEntityExists(rest.businessEntityId);
 
     const existing = await prisma.communication.findUnique({
@@ -609,7 +682,37 @@ router.put(
       }
     }
 
-    res.json(communication);
+    if (communication.type === CommunicationType.MEETING) {
+      if (beforeMessageDepartment !== undefined) {
+        await upsertWriterTask(
+          communication,
+          req.user!.id,
+          beforeMessageDepartment,
+          TaskMeetingTiming.BEFORE
+        );
+      }
+      if (afterMessageDepartment !== undefined) {
+        await upsertWriterTask(
+          communication,
+          req.user!.id,
+          afterMessageDepartment,
+          TaskMeetingTiming.AFTER
+        );
+      }
+    }
+    if (
+      (communication.type === CommunicationType.CALL ||
+        communication.type === CommunicationType.MESSAGE) &&
+      messageSenderDepartment !== undefined
+    ) {
+      await upsertWriterTask(communication, req.user!.id, messageSenderDepartment, null);
+    }
+
+    const updated = await prisma.communication.findUnique({
+      where: { id: communication.id },
+      include: communicationInclude,
+    });
+    res.json(updated ?? communication);
   })
 );
 

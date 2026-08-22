@@ -16,10 +16,9 @@ import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { HttpErrorResponse } from '@angular/common/http';
 import { TranslateModule } from '@ngx-translate/core';
 import { of, switchMap } from 'rxjs';
-import { CommunicationsService } from '../../../core/services/communications.service';
 import { BusinessEntitiesService } from '../../../core/services/business-entities.service';
 import { AuthService } from '../../../core/services/auth.service';
-import { Communication, CommunicationType } from '../../../core/models/communication.model';
+import { CommunicationType } from '../../../core/models/communication.model';
 import { BusinessEntity, BusinessEntityType } from '../../../core/models/business-entity.model';
 import { MessageDepartment, Task } from '../../../core/models/task.model';
 import { TasksService } from '../../../core/services/tasks.service';
@@ -48,11 +47,10 @@ type AdHocChannel = Extract<CommunicationType, 'CALL' | 'MESSAGE'>;
 export class AdHocCommunicationModal implements OnInit, OnDestroy {
   @Input() task: Task | null = null;
   @Output() readonly closed = new EventEmitter<void>();
-  @Output() readonly created = new EventEmitter<Communication>();
+  @Output() readonly created = new EventEmitter<Task>();
   @Output() readonly saved = new EventEmitter<Task>();
 
   private readonly fb = inject(FormBuilder);
-  private readonly communicationsService = inject(CommunicationsService);
   private readonly tasksService = inject(TasksService);
   private readonly entitiesService = inject(BusinessEntitiesService);
   private readonly auth = inject(AuthService);
@@ -114,9 +112,9 @@ export class AdHocCommunicationModal implements OnInit, OnDestroy {
   }
 
   private patchFromTask(task: Task): void {
-    const commType = task.communication?.type;
-    const channel: AdHocChannel = commType === 'MESSAGE' ? 'MESSAGE' : 'CALL';
-    const when = task.communication?.scheduledAt || task.dueDate || '';
+    const source = task.actionType ?? task.communication?.type;
+    const channel: AdHocChannel = source === 'MESSAGE' ? 'MESSAGE' : 'CALL';
+    const when = task.dueDate || task.communication?.scheduledAt || '';
     const { date, time } = splitLocalDateTime(when);
     const entityId = task.businessEntityId ?? task.communication?.businessEntityId ?? '';
     this.channelDraft.set(channel);
@@ -209,45 +207,41 @@ export class AdHocCommunicationModal implements OnInit, OnDestroy {
     this.saving.set(true);
     const type = raw.type;
     const files = this.pendingFiles();
-    const scheduledAt = new Date(`${raw.dueDate}T${raw.dueTime}`).toISOString();
+    const dueDate = new Date(`${raw.dueDate}T${raw.dueTime}`).toISOString();
     const label = type === 'CALL' ? 'Call' : 'Message';
 
     if (this.editing() && this.task) {
-      this.saveEdit(entity, type, scheduledAt, files, raw.messageSenderDepartment);
+      this.saveEdit(entity, type, dueDate, files, raw.messageSenderDepartment);
       return;
     }
 
-    this.communicationsService
+    this.tasksService
       .create({
-        type,
-        subject: `${label} – ${entity.name}`,
+        type: 'MEETING_ACTION',
+        actionType: type,
+        title: `${label} – ${entity.name}`,
+        dueDate,
+        assigneeId: user.id,
         businessEntityId: entity.id,
-        scheduledAt,
-        organization: entity.name,
-        businessPartnerType: entity.type,
-        participantIds: [user.id],
-        coordinatorId: user.id,
-        messageSenderDepartment: raw.messageSenderDepartment,
+        department: raw.messageSenderDepartment,
         isAdHoc: true,
       })
       .pipe(
-        switchMap((communication) => {
-          if (files.length === 0) return of(communication);
-          return this.communicationsService.uploadAttachments(communication.id, files).pipe(
-            switchMap((attachments) =>
-              of({ ...communication, attachments: [...(communication.attachments ?? []), ...attachments] }),
-            ),
+        switchMap((task) => {
+          if (files.length === 0) return of(task);
+          return this.tasksService.uploadAttachments(task.id, files).pipe(
+            switchMap((attachments) => of({ ...task, attachments: [...(task.attachments ?? []), ...attachments] })),
           );
         }),
       )
       .subscribe({
-        next: (communication) => {
+        next: (task) => {
           this.saving.set(false);
-          this.created.emit(communication);
+          this.created.emit(task);
         },
         error: (err: HttpErrorResponse) => {
           const serverMessage = typeof err.error?.message === 'string' ? err.error.message : null;
-          this.errorMessage.set(serverMessage ?? 'errors.communications.scheduleFailed');
+          this.errorMessage.set(serverMessage ?? 'errors.tasks.saveFailed');
           this.saving.set(false);
         },
       });
@@ -260,41 +254,32 @@ export class AdHocCommunicationModal implements OnInit, OnDestroy {
   private saveEdit(
     entity: BusinessEntity,
     type: AdHocChannel,
-    scheduledAt: string,
+    dueDate: string,
     files: File[],
     department: MessageDepartment | null,
   ): void {
     const task = this.task;
-    const communicationId = task?.communicationId ?? task?.communication?.id;
-    if (!task || !communicationId) {
+    if (!task) {
       this.errorMessage.set('errors.tasks.saveFailed');
       this.saving.set(false);
       return;
     }
 
     const label = type === 'CALL' ? 'Call' : 'Message';
-    this.communicationsService
-      .update(communicationId, {
-        type,
-        subject: `${label} – ${entity.name}`,
+    this.tasksService
+      .update(task.id, {
+        title: `${label} – ${entity.name}`,
+        dueDate,
+        department,
+        actionType: type,
         businessEntityId: entity.id,
-        scheduledAt,
-        organization: entity.name,
-        businessPartnerType: entity.type,
       })
       .pipe(
-        switchMap(() =>
-          this.tasksService.update(task.id, {
-            title: `${label} – ${entity.name}`,
-            dueDate: scheduledAt,
-            department,
-            actionType: type,
-            businessEntityId: entity.id,
-          }),
-        ),
         switchMap((updated) => {
           if (files.length === 0) return of(updated);
-          return this.communicationsService.uploadAttachments(communicationId, files).pipe(switchMap(() => of(updated)));
+          return this.tasksService
+            .uploadAttachments(updated.id, files)
+            .pipe(switchMap((attachments) => of({ ...updated, attachments: [...(updated.attachments ?? []), ...attachments] })));
         }),
       )
       .subscribe({

@@ -1,8 +1,48 @@
 import "dotenv/config";
+import fs from "fs";
+import path from "path";
 import bcrypt from "bcryptjs";
-import { BusinessEntityType, Role } from "@prisma/client";
+import { BusinessEntityType, MeetingMessageTrigger, Role } from "@prisma/client";
 import { prisma } from "./lib/prisma";
-import { seedDemoEngagements } from "./seedDemoData";
+import { ATTACHMENTS_ROOT, deleteAttachmentFile } from "./modules/communications/attachment-storage";
+import { TASK_ATTACHMENTS_ROOT, deleteTaskAttachmentFile } from "./modules/tasks/task-attachment-storage";
+
+function deleteSeedFilesIn(dir: string): void {
+  if (!fs.existsSync(dir)) return;
+  for (const name of fs.readdirSync(dir)) {
+    if (name.startsWith("seed-")) fs.unlinkSync(path.join(dir, name));
+  }
+}
+
+/** Removes fixture meetings/calls/messages/tasks so those screens stay empty until users create real ones. */
+async function clearSeedEngagements(): Promise<void> {
+  const seedTasks = await prisma.task.findMany({
+    where: {
+      OR: [{ id: { startsWith: "seed-" } }, { communicationId: { startsWith: "seed-" } }],
+    },
+    include: { attachments: { select: { storedName: true } } },
+  });
+  for (const task of seedTasks) {
+    for (const file of task.attachments) deleteTaskAttachmentFile(file.storedName);
+  }
+  if (seedTasks.length > 0) {
+    await prisma.task.deleteMany({ where: { id: { in: seedTasks.map((task) => task.id) } } });
+  }
+
+  const seedComms = await prisma.communication.findMany({
+    where: { id: { startsWith: "seed-" } },
+    include: { attachments: { select: { storedName: true } } },
+  });
+  for (const comm of seedComms) {
+    for (const file of comm.attachments) deleteAttachmentFile(file.storedName);
+  }
+  if (seedComms.length > 0) {
+    await prisma.communication.deleteMany({ where: { id: { in: seedComms.map((comm) => comm.id) } } });
+  }
+
+  deleteSeedFilesIn(ATTACHMENTS_ROOT);
+  deleteSeedFilesIn(TASK_ATTACHMENTS_ROOT);
+}
 
 async function main() {
   const adminPasswordHash = await bcrypt.hash("Admin@123", 10);
@@ -567,27 +607,34 @@ async function main() {
     return date;
   }
 
-  const [sara, khalid, lama, faisal, nour, yousef, reem, tariq] = mockMembers;
+  await clearSeedEngagements();
 
-  await seedDemoEngagements(
-    {
-      admin,
-      ceo,
-      ceoOffice,
-      cxGroup,
-      omar,
-      basem,
-      sara,
-      khalid,
-      lama,
-      faisal,
-      nour,
-      yousef,
-      reem,
-      tariq,
+  await prisma.meetingMessageTemplate.upsert({
+    where: { id: "seed-template-before" },
+    update: {},
+    create: {
+      id: "seed-template-before",
+      trigger: MeetingMessageTrigger.BEFORE,
+      name: "Before-meeting reminder",
+      bodyTemplate:
+        "Reminder: the meeting with {{entityName}} is on {{meetingDate}}. Please review the agenda with {{contactPerson}} and confirm attendees.",
+      offsetHours: 24,
+      isActive: true,
     },
-    atHour,
-  );
+  });
+  await prisma.meetingMessageTemplate.upsert({
+    where: { id: "seed-template-after" },
+    update: {},
+    create: {
+      id: "seed-template-after",
+      trigger: MeetingMessageTrigger.AFTER,
+      name: "After-meeting follow-up",
+      bodyTemplate:
+        "Thank you for meeting with {{entityName}}. Please share minutes, owners, and due dates with {{contactPerson}} within one business day.",
+      offsetHours: 0,
+      isActive: true,
+    },
+  });
 
   // --- Executive Briefing seed data -----------------------------------------
   // Product catalog: real Saudi digital-government/identity services, so the
@@ -750,7 +797,7 @@ async function main() {
   });
 
   console.log("Seed complete.");
-  console.log("Demo engagements: meetings, calls, messages, tasks, minutes, and PDF attachments.");
+  console.log("Tasks and Communications are empty — create them in the app.");
   console.log(`Attendees: ${ATTENDEES_PER_ENTITY} per business entity across ${allEntities.length} entities.`);
   console.log("Admin login: admin@elm.sa / Admin@123");
   console.log("CEO login: ceo@elm.sa / Ceo@123");

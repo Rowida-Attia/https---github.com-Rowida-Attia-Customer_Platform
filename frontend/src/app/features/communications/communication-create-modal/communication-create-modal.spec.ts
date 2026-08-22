@@ -147,6 +147,63 @@ describe('CommunicationCreateModal', () => {
     expect(fixture.nativeElement.querySelector('.attachment-dropzone')).toBeTruthy();
   });
 
+  it('shows and sends the message writer when editing a call', () => {
+    const editing = {
+      id: 'comm-1',
+      type: 'CALL',
+      scheduledAt: '2026-08-10T10:00:00.000Z',
+      status: 'SCHEDULED',
+      subject: 'Follow-up call',
+      businessEntityId: 'entity-1',
+      businessEntity: { id: 'entity-1', name: 'Blue Horizon Partners', type: 'PARTNER' },
+      participants: [MEMBER],
+      entityAttendees: [attendee()],
+      tasks: [
+        {
+          id: 'writer-1',
+          title: 'Message – Marketing',
+          status: 'OPEN',
+          actionType: 'MESSAGE',
+          department: 'MARKETING',
+          meetingTiming: null,
+        },
+      ],
+    } as unknown as Communication;
+    vi.spyOn(TestBed.inject(CommunicationsService), 'getById').mockReturnValue(of(editing));
+    build({ editing });
+
+    expect(fixture.nativeElement.querySelector('#messageSenderDepartment')).toBeTruthy();
+    expect(component.form.controls.messageSenderDepartment.value).toBe('MARKETING');
+
+    component.form.controls.messageSenderDepartment.setValue('INTEGRATED_SOLUTION');
+    const update = vi
+      .spyOn(communications, 'update')
+      .mockReturnValue(of({ id: 'comm-1' } as unknown as Communication));
+
+    component.save();
+
+    expect(update.mock.calls[0][1]).toMatchObject({
+      messageSenderDepartment: 'INTEGRATED_SOLUTION',
+    });
+  });
+
+  it('sends the selected message writer when scheduling a call', () => {
+    build();
+    component.selectEntity(entity());
+    makeSchedulable();
+    component.form.controls.messageSenderDepartment.setValue('INTEGRATED_SOLUTION');
+    const create = vi
+      .spyOn(communications, 'create')
+      .mockReturnValue(of({ id: 'comm-1', tasks: [] } as unknown as Communication));
+
+    component.save();
+
+    expect(create.mock.calls[0][0]).toMatchObject({
+      type: 'CALL',
+      messageSenderDepartment: 'INTEGRATED_SOLUTION',
+    });
+  });
+
   it('sends duration from start and end time for meetings', () => {
     build();
     component.selectEntity(entity());
@@ -386,6 +443,7 @@ describe('CommunicationCreateModal', () => {
       participants: [MEMBER],
       entityAttendees: [attendee()],
     } as unknown as Communication;
+    vi.spyOn(TestBed.inject(CommunicationsService), 'getById').mockReturnValue(of(editing));
     build({ editing });
 
     const partner = attendee({ id: 'attendee-2', name: 'Nora Al-Fahad', position: 'Business Partner' });

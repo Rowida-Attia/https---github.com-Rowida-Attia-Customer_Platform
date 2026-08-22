@@ -75,6 +75,17 @@ function durationMinutesBetween(startTime: string, endTime: string): number | nu
   return minutes > 0 ? minutes : null;
 }
 
+function writerDepartment(
+  communication: Communication,
+  timing: 'BEFORE' | 'AFTER' | null,
+): MessageDepartment | null {
+  return (
+    (communication.tasks ?? []).find(
+      (task) => task.actionType === 'MESSAGE' && (task.meetingTiming ?? null) === timing,
+    )?.department ?? null
+  );
+}
+
 function endAfterStartValidator(control: AbstractControl): ValidationErrors | null {
   const start = control.parent?.get('scheduledTime')?.value;
   const end = control.value;
@@ -276,12 +287,11 @@ export class CommunicationCreateModal implements OnInit, OnDestroy {
         location: this.editing.location ?? '',
         keyPoints: '',
         notes: this.editing.notes ?? '',
-        // Before/after messages create one-off tasks at scheduling time; not editable afterwards.
         beforeMessage: '',
-        beforeMessageDepartment: null,
+        beforeMessageDepartment: writerDepartment(this.editing, 'BEFORE'),
         afterMessage: '',
-        afterMessageDepartment: null,
-        messageSenderDepartment: null,
+        afterMessageDepartment: writerDepartment(this.editing, 'AFTER'),
+        messageSenderDepartment: writerDepartment(this.editing, null),
         businessEntityId: this.editing.businessEntity?.id ?? this.editing.businessEntityId ?? '',
         scheduledDate: toDateInputValue(scheduledAt),
         scheduledTime: toTimeInputValue(scheduledAt),
@@ -314,6 +324,15 @@ export class CommunicationCreateModal implements OnInit, OnDestroy {
           },
         });
       }
+      this.communicationsService.getById(this.editing.id).subscribe({
+        next: (fresh) => {
+          this.form.patchValue({
+            beforeMessageDepartment: writerDepartment(fresh, 'BEFORE'),
+            afterMessageDepartment: writerDepartment(fresh, 'AFTER'),
+            messageSenderDepartment: writerDepartment(fresh, null),
+          });
+        },
+      });
     } else if (this.copyFrom) {
       this.applyCopySource(this.copyFrom);
     } else if (this.defaultDate) {
@@ -1149,18 +1168,20 @@ export class CommunicationCreateModal implements OnInit, OnDestroy {
       coordinatorId: coordinator,
       // Resolved against the entity's current attendees so removed ones are never sent.
       entityAttendeeIds: this.selectedEntityAttendees.map((a) => a.id),
-      // Optional writer department tags; the API always creates the message tasks.
-      ...(isMeeting && !this.editing
+      // Writer department tags; create also sends optional before/after copy.
+      ...(isMeeting
         ? {
-            beforeMessage: beforeMessage?.trim() || null,
+            ...(this.editing
+              ? {}
+              : {
+                  beforeMessage: beforeMessage?.trim() || null,
+                  afterMessage: afterMessage?.trim() || null,
+                }),
             beforeMessageDepartment: beforeMessageDepartment ?? null,
-            afterMessage: afterMessage?.trim() || null,
             afterMessageDepartment: afterMessageDepartment ?? null,
           }
         : {}),
-      ...((isMessage || isCall) && !this.editing
-        ? { messageSenderDepartment: messageSenderDepartment ?? null }
-        : {}),
+      ...((isMessage || isCall) ? { messageSenderDepartment: messageSenderDepartment ?? null } : {}),
     };
 
     const request = this.editing

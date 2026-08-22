@@ -1,5 +1,5 @@
 import { DatePipe } from '@angular/common';
-import { Component, EventEmitter, Input, OnChanges, Output, SimpleChanges, ViewChild, inject, signal } from '@angular/core';
+import { Component, EventEmitter, Input, OnChanges, OnInit, Output, SimpleChanges, ViewChild, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { HttpErrorResponse } from '@angular/common/http';
 import { DomSanitizer, SafeHtml } from '@angular/platform-browser';
@@ -51,7 +51,7 @@ import { MeetingMinutesPanel } from '../meeting-minutes-panel/meeting-minutes-pa
   templateUrl: './communication-detail-modal.html',
   styleUrl: './communication-detail-modal.scss',
 })
-export class CommunicationDetailModal implements OnChanges {
+export class CommunicationDetailModal implements OnChanges, OnInit {
   private readonly communicationsService = inject(CommunicationsService);
   private readonly tasksService = inject(TasksService);
   private readonly sanitizer = inject(DomSanitizer);
@@ -113,8 +113,18 @@ export class CommunicationDetailModal implements OnChanges {
   readonly showCeoTaskComposer = signal(false);
   readonly creatingCeoTask = signal(false);
   readonly ceoTasks = signal<Task[]>([]);
+  /** Writer tasks from the latest GET — the create response can omit them. */
+  private readonly writerTasks = signal<Communication['tasks'] | null>(null);
+
+  ngOnInit(): void {
+    this.refreshWriterTasks();
+  }
 
   ngOnChanges(changes: SimpleChanges): void {
+    if (changes['communication'] && !changes['communication'].firstChange) {
+      this.writerTasks.set(null);
+      this.refreshWriterTasks();
+    }
     if (changes['communication'] || changes['wrapUp'] || changes['followUpTaskId']) {
       this.meetingStatusDraft = this.communication.status;
       this.draftedActions.set([]);
@@ -252,17 +262,17 @@ export class CommunicationDetailModal implements OnChanges {
   }
 
   afterMessageWriter(): MessageDepartment | null {
-    return this.writerDepartment(this.communication.tasks ?? [], 'AFTER');
+    return this.writerDepartment(this.writerTaskList(), 'AFTER');
   }
 
   beforeMessageWriter(): MessageDepartment | null {
-    return this.writerDepartment(this.communication.tasks ?? [], 'BEFORE');
+    return this.writerDepartment(this.writerTaskList(), 'BEFORE');
   }
 
   /** Single department writer assigned when scheduling a call or message (no before/after timing). */
   messageWriter(): MessageDepartment | null {
     return (
-      (this.communication.tasks ?? []).find(
+      this.writerTaskList().find(
         (t) => t.actionType === 'MESSAGE' && !!t.department && !t.meetingTiming,
       )?.department ?? null
     );
@@ -359,6 +369,10 @@ export class CommunicationDetailModal implements OnChanges {
 
   requestCopyMeeting(): void {
     this.copyMeetingRequested.emit(this.communication);
+  }
+
+  requestEdit(): void {
+    this.edit.emit({ ...this.communication, tasks: this.writerTaskList() });
   }
 
   isDirty(): boolean {
@@ -472,6 +486,19 @@ export class CommunicationDetailModal implements OnChanges {
               : 'errors.tasks.actionCreateFailed';
         },
       });
+  }
+
+  private writerTaskList(): NonNullable<Communication['tasks']> {
+    return this.writerTasks() ?? this.communication.tasks ?? [];
+  }
+
+  private refreshWriterTasks(): void {
+    this.communicationsService.getById(this.communication.id).subscribe({
+      next: (fresh) => {
+        if (fresh.tasks) this.writerTasks.set(fresh.tasks);
+      },
+      error: () => undefined,
+    });
   }
 
   private loadActionTasks(): void {

@@ -235,17 +235,13 @@
       }
     }
 
-    @if (c.type === 'MESSAGE' || (c.notes && c.type !== 'CALL')) {
+    @if (c.notes && c.type === 'MEETING') {
       <section class="detail-section">
         <h4 class="detail-section__title">
           <i class="pi pi-comment" aria-hidden="true"></i>
           {{ 'communications.form.message' | translate }}
         </h4>
-        @if (c.notes) {
-          <div class="detail-prose rich-text-content" [innerHTML]="notesHtml()"></div>
-        } @else {
-          <p class="detail-hint">{{ 'communications.detail.noMessage' | translate }}</p>
-        }
+        <div class="detail-prose rich-text-content" [innerHTML]="notesHtml()"></div>
       </section>
     }
 
@@ -574,7 +570,7 @@
           <i class="pi pi-trash" aria-hidden="true"></i>
           {{ 'communications.detail.delete' | translate }}
         </button>
-        <button type="button" class="btn" (click)="edit.emit(c)">
+        <button type="button" class="btn" (click)="requestEdit()">
           <i class="pi pi-pencil" aria-hidden="true"></i>
           {{ 'communications.detail.edit' | translate }}
         </button>

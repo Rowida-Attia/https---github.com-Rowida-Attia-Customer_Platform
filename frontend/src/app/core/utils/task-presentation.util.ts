@@ -8,7 +8,7 @@ export type TaskKindGroup = 'NORMAL' | 'AD_HOC' | 'AFTER_COMMUNICATION';
 
 export function taskKind(task: Task): TaskKind {
   if (task.type === 'DATA_UPDATE') return 'NORMAL';
-  if (task.communication?.isAdHoc) return 'AD_HOC';
+  if (task.isAdHoc || task.communication?.isAdHoc) return 'AD_HOC';
 
   const source = task.communication?.type;
   if (source === 'CALL') return 'AFTER_CALL';

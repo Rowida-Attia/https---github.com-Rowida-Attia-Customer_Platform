@@ -335,6 +335,7 @@ describe('TaskDetailModal follow-up', () => {
       department: 'INTEGRATED_SOLUTION',
       title: 'Call – Atlas',
       dueDate: '2026-10-09T14:30:00.000Z',
+      isAdHoc: true,
       communication: {
         ...FOLLOW_UP.communication!,
         type: 'CALL',

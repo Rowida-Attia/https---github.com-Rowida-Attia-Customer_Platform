@@ -674,11 +674,11 @@ router.get(
     const now = new Date();
     const [upcomingMeeting, recentCommunications, openTasks, recentAudits] = await Promise.all([
       prisma.communication.findFirst({
-        where: { businessEntityId: entityId, status: "SCHEDULED", scheduledAt: { gte: now } },
+        where: { businessEntityId: entityId, isAdHoc: false, status: "SCHEDULED", scheduledAt: { gte: now } },
         orderBy: { scheduledAt: "asc" },
       }),
       prisma.communication.findMany({
-        where: { businessEntityId: entityId },
+        where: { businessEntityId: entityId, isAdHoc: false },
         include: { minute: true },
         orderBy: { scheduledAt: "desc" },
         take: 5,

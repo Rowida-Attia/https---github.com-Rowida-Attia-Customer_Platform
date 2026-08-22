@@ -259,19 +259,7 @@
         }
       </div>
 
-      @if (communications().length === 0) {
-        <div class="empty-panel">
-          <span class="empty-panel__icon"><i class="pi pi-calendar" aria-hidden="true"></i></span>
-          <p class="empty-panel__title">{{ 'communications.list.emptyTitle' | translate }}</p>
-          <p class="empty-panel__hint">{{ 'communications.list.emptyHintCalendar' | translate }}</p>
-          @if (auth.isAdmin()) {
-            <button type="button" class="btn" (click)="openCreate()">
-              <i class="pi pi-plus" aria-hidden="true"></i>
-              {{ 'communications.list.scheduleCta' | translate }}
-            </button>
-          }
-        </div>
-      } @else if (filteredCommunications().length === 0) {
+      @if (communications().length > 0 && filteredCommunications().length === 0) {
         <div class="empty-panel empty-panel--inline">
           <p class="empty-panel__title">{{ 'communications.list.filteredEmptyTitle' | translate }}</p>
           <p class="empty-panel__hint">{{ 'communications.list.filteredEmptyHintCalendar' | translate }}</p>
