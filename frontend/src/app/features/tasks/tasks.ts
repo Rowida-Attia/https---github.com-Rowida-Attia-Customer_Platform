@@ -1,7 +1,6 @@
 import { Component, OnInit, computed, inject, signal } from '@angular/core';
 import { DatePipe } from '@angular/common';
 import { FormsModule } from '@angular/forms';
-import { RouterLink } from '@angular/router';
 import { TranslateModule } from '@ngx-translate/core';
 import { forkJoin } from 'rxjs';
 import { CeoInboxTask, TasksService } from '../../core/services/tasks.service';
@@ -24,16 +23,16 @@ import { CommunicationDetailModal } from '../communications/communication-detail
 import { CommunicationCreateModal } from '../communications/communication-create-modal/communication-create-modal';
 import { AdHocCommunicationModal } from './ad-hoc-communication-modal/ad-hoc-communication-modal';
 import { ConfirmDialog } from '../../shared/components/confirm-dialog/confirm-dialog';
-
-type StatusFilter = 'ALL' | TaskStatus;
-type TypeFilter = 'ALL' | TaskType;
+import {
+  MultiSelect,
+  MultiSelectOption,
+} from '../../shared/components/multi-select/multi-select';
 
 @Component({
   selector: 'app-tasks',
   imports: [
     FormsModule,
     DatePipe,
-    RouterLink,
     TranslateModule,
     TaskFormModal,
     TaskCompleteModal,
@@ -42,6 +41,7 @@ type TypeFilter = 'ALL' | TaskType;
     CommunicationCreateModal,
     AdHocCommunicationModal,
     ConfirmDialog,
+    MultiSelect,
   ],
   templateUrl: './tasks.html',
   styleUrl: './tasks.scss',
@@ -52,7 +52,7 @@ export class Tasks implements OnInit {
   private readonly usersService = inject(UsersService);
   private readonly businessEntitiesService = inject(BusinessEntitiesService);
   private readonly groupsService = inject(GroupsService);
-  readonly auth = inject(AuthService);
+  private readonly auth = inject(AuthService);
   readonly permissions = inject(PermissionsService);
   readonly locale = inject(LocaleService);
 
@@ -76,24 +76,47 @@ export class Tasks implements OnInit {
   readonly deleting = signal(false);
 
   readonly mineOnly = signal(false);
-  readonly statusFilter = signal<StatusFilter>('ALL');
-  readonly typeFilter = signal<TypeFilter>('ALL');
+  readonly statusFilter = signal<string[]>([]);
+  readonly typeFilter = signal<string[]>([]);
 
   readonly statuses: TaskStatus[] = ['OPEN', 'IN_PROGRESS', 'DONE', 'CANCELLED'];
-  readonly statusOptions: StatusFilter[] = ['ALL', ...this.statuses];
-  readonly typeOptions: TypeFilter[] = ['ALL', 'DATA_UPDATE', 'MEETING_ACTION', 'UPDATE_MEETING_DETAILS'];
+  readonly types: TaskType[] = ['DATA_UPDATE', 'MEETING_ACTION', 'UPDATE_MEETING_DETAILS'];
+  readonly typeFilterOptions: MultiSelectOption[] = this.types.map((type) => ({
+    value: type,
+    label: `presentation.taskType.${type}`,
+    icon:
+      type === 'DATA_UPDATE'
+        ? 'pi-database'
+        : type === 'MEETING_ACTION'
+          ? 'pi-list-check'
+          : 'pi-calendar-plus',
+  }));
+  readonly statusFilterOptions: MultiSelectOption[] = this.statuses.map((status) => ({
+    value: status,
+    label: `presentation.taskStatus.${status}`,
+    icon:
+      status === 'DONE'
+        ? 'pi-check-circle'
+        : status === 'CANCELLED'
+          ? 'pi-times-circle'
+          : status === 'IN_PROGRESS'
+            ? 'pi-clock'
+            : 'pi-inbox',
+  }));
 
   readonly filteredTasks = computed(() => {
     const userId = this.auth.currentUser()?.id;
+    const statuses = this.statusFilter();
+    const types = this.typeFilter();
     let result = this.tasks();
     if (this.mineOnly()) {
       result = result.filter((t) => t.assigneeId === userId);
     }
-    if (this.statusFilter() !== 'ALL') {
-      result = result.filter((t) => t.status === this.statusFilter());
+    if (statuses.length > 0) {
+      result = result.filter((t) => statuses.includes(t.status));
     }
-    if (this.typeFilter() !== 'ALL') {
-      result = result.filter((t) => t.type === this.typeFilter());
+    if (types.length > 0) {
+      result = result.filter((t) => types.includes(t.type));
     }
     return [...result].sort((a, b) => {
       if (a.status !== b.status) return this.statusRank(a.status) - this.statusRank(b.status);
@@ -144,24 +167,12 @@ export class Tasks implements OnInit {
     return `presentation.taskActionType.${type}`;
   }
 
+  statusClass(status: TaskStatus): string {
+    return status.toLowerCase().replace(/_/g, '-');
+  }
+
   setMineOnly(value: boolean): void {
     this.mineOnly.set(value);
-  }
-
-  setStatusFilter(value: StatusFilter): void {
-    this.statusFilter.set(value);
-  }
-
-  setTypeFilter(value: TypeFilter): void {
-    this.typeFilter.set(value);
-  }
-
-  canUpdateStatus(task: Task): boolean {
-    return (
-      this.auth.isAdmin() ||
-      this.auth.isCeoOffice() ||
-      task.assigneeId === this.auth.currentUser()?.id
-    );
   }
 
   isOverdue(task: Task): boolean {
@@ -203,12 +214,6 @@ export class Tasks implements OnInit {
 
   closeView(): void {
     this.viewingTask.set(null);
-  }
-
-  meetingLabel(task: Task): string {
-    const c = task.communication;
-    if (!c) return '';
-    return c.businessEntity?.name || c.organization || task.businessEntity?.name || '';
   }
 
   openMeeting(communicationId: string, event: Event): void {
@@ -363,6 +368,9 @@ export class Tasks implements OnInit {
       next: () => {
         this.deleting.set(false);
         this.taskPendingDelete.set(null);
+        if (this.viewingTask()?.id === task.id) {
+          this.viewingTask.set(null);
+        }
         this.tasks.update((list) => list.filter((t) => t.id !== task.id));
       },
       error: () => {

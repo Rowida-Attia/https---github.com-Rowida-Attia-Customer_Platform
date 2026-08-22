@@ -1,7 +1,12 @@
 <div class="page">
   <div class="page-header">
     <div>
-      <h1>{{ 'tasks.list.title' | translate }}</h1>
+      <div class="page-title-row">
+        <h1>{{ 'tasks.list.title' | translate }}</h1>
+        @if (!loading() && filteredTasks().length > 0) {
+          <span class="badge tasks-count">{{ filteredTasks().length }}</span>
+        }
+      </div>
       <p class="page-subtitle">{{ 'tasks.list.subtitle' | translate }}</p>
     </div>
     <div class="header-actions">
@@ -32,31 +37,24 @@
         }
       </label>
 
-      <select
-        class="filters__select"
+      <app-multi-select
+        class="filters__multi"
+        [options]="typeFilterOptions"
+        placeholder="common.allTypes"
+        [searchable]="false"
+        [ariaLabel]="'common.aria.filterByType' | translate"
         [ngModel]="typeFilter()"
-        (ngModelChange)="setTypeFilter($event)"
-        [attr.aria-label]="'common.aria.filterByType' | translate"
-      >
-        @for (t of typeOptions; track t) {
-          <option [value]="t">
-            {{ t === 'ALL' ? ('common.allTypesLower' | translate) : (typeKey(t) | translate) }}
-          </option>
-        }
-      </select>
-
-      <select
-        class="filters__select"
+        (ngModelChange)="typeFilter.set($event)"
+      />
+      <app-multi-select
+        class="filters__multi"
+        [options]="statusFilterOptions"
+        placeholder="common.allStatuses"
+        [searchable]="false"
+        [ariaLabel]="'common.aria.filterByStatus' | translate"
         [ngModel]="statusFilter()"
-        (ngModelChange)="setStatusFilter($event)"
-        [attr.aria-label]="'common.aria.filterByStatus' | translate"
-      >
-        @for (s of statusOptions; track s) {
-          <option [value]="s">
-            {{ s === 'ALL' ? ('common.allStatuses' | translate) : (statusKey(s) | translate) }}
-          </option>
-        }
-      </select>
+        (ngModelChange)="statusFilter.set($event)"
+      />
     </div>
 
     @if (loading()) {
@@ -69,122 +67,68 @@
       </div>
     } @else {
       <div class="table-scroll">
-        <table>
+        <table class="tasks-table">
           <thead>
             <tr>
               <th>{{ 'tasks.list.columns.task' | translate }}</th>
               <th>{{ 'tasks.list.columns.type' | translate }}</th>
-              <th>{{ 'tasks.list.columns.actionType' | translate }}</th>
-              <th>{{ 'tasks.list.columns.linkedTo' | translate }}</th>
               <th>{{ 'tasks.list.columns.assignee' | translate }}</th>
               <th>{{ 'tasks.list.columns.due' | translate }}</th>
+              <th>{{ 'tasks.list.columns.meeting' | translate }}</th>
               <th>{{ 'tasks.list.columns.status' | translate }}</th>
-              <th>{{ 'tasks.list.columns.actions' | translate }}</th>
             </tr>
           </thead>
           <tbody>
             @for (task of filteredTasks(); track task.id) {
               <tr class="task-row" (click)="openView(task)">
                 <td>
-                  <div class="task-title">{{ task.title }}</div>
-                  @if (task.description) {
-                    <div class="task-description">{{ task.description }}</div>
-                  }
+                  <span class="task-title">{{ task.title }}</span>
                 </td>
                 <td>
-                  <span class="badge" [class.badge-warning]="task.type === 'MEETING_ACTION'">
-                    {{ typeKey(task.type) | translate }}
-                  </span>
+                  <div class="task-type">
+                    <span class="badge" [class.badge-warning]="task.type === 'MEETING_ACTION'">
+                      {{ typeKey(task.type) | translate }}
+                    </span>
+                    @if (task.actionType) {
+                      <span class="badge">{{ actionTypeKey(task.actionType) | translate }}</span>
+                    }
+                  </div>
                 </td>
-                <td>
-                  @if (task.actionType) {
-                    <span class="badge">{{ actionTypeKey(task.actionType) | translate }}</span>
+                <td>{{ task.assignee.name }}</td>
+                <td [class.task-overdue]="isOverdue(task)">
+                  @if (task.dueDate) {
+                    {{ task.dueDate | date: 'MMM d' : undefined : locale.dateLocale() }}
+                    @if (isOverdue(task)) {
+                      <span class="badge badge-danger">{{ 'tasks.list.overdue' | translate }}</span>
+                    }
                   } @else {
                     {{ 'common.emDash' | translate }}
                   }
                 </td>
                 <td (click)="$event.stopPropagation()">
-                  @if (task.businessEntity || task.communication) {
-                    <div class="task-linked">
-                      @if (task.businessEntity) {
-                        <div class="task-linked__row">
-                          <span class="task-linked__label">{{ 'tasks.linked.entity' | translate }}</span>
-                          <a
-                            class="task-link"
-                            [routerLink]="['/business-entities', task.businessEntity.id]"
-                          >
-                            {{ task.businessEntity.name }}
-                          </a>
-                        </div>
+                  @if (task.communication) {
+                    <button
+                      type="button"
+                      class="task-meeting-link"
+                      (click)="openMeeting(task.communication.id, $event)"
+                    >
+                      @if (task.communication.scheduledAt) {
+                        {{
+                          task.communication.scheduledAt
+                            | date: 'MMM d, y' : undefined : locale.dateLocale()
+                        }}
+                      } @else {
+                        {{ 'tasks.list.meetingFallback' | translate }}
                       }
-                      @if (task.communication) {
-                        <div class="task-linked__row">
-                          <span class="task-linked__label">{{ 'tasks.linked.meeting' | translate }}</span>
-                          <button
-                            type="button"
-                            class="task-link task-link--button"
-                            (click)="openMeeting(task.communication.id, $event)"
-                          >
-                            {{ meetingLabel(task) || ('tasks.list.meetingFallback' | translate) }}
-                            ·
-                            {{
-                              task.communication.scheduledAt
-                                | date: 'shortDate' : undefined : locale.dateLocale()
-                            }}
-                          </button>
-                        </div>
-                      }
-                    </div>
+                    </button>
                   } @else {
                     <span class="detail-hint">{{ 'common.emDash' | translate }}</span>
                   }
                 </td>
-                <td>{{ task.assignee.name }}</td>
-                <td [class.task-overdue]="isOverdue(task)">
-                  {{ task.dueDate ? (task.dueDate | date: 'MMM d' : undefined : locale.dateLocale()) : ('common.emDash' | translate) }}
-                  @if (isOverdue(task)) {
-                    <span class="badge-danger badge">{{ 'tasks.list.overdue' | translate }}</span>
-                  }
-                </td>
-                <td (click)="$event.stopPropagation()">
-                  @if (canUpdateStatus(task)) {
-                    <select
-                      class="status-select"
-                      [ngModel]="task.status"
-                      (ngModelChange)="updateStatus(task, $event)"
-                      [ngModelOptions]="{ standalone: true }"
-                    >
-                      @for (s of statuses; track s) {
-                        <option [value]="s">{{ statusKey(s) | translate }}</option>
-                      }
-                    </select>
-                  } @else {
-                    <span class="badge">{{ statusKey(task.status) | translate }}</span>
-                  }
-                </td>
-                <td class="actions" (click)="$event.stopPropagation()">
-                  <div class="actions-inner">
-                    @if (auth.isAdmin()) {
-                      <button
-                        type="button"
-                        class="btn-icon"
-                        (click)="openEdit(task)"
-                        [attr.aria-label]="'tasks.list.aria.edit' | translate"
-                        [title]="'common.edit' | translate"
-                      >
-                        <i class="pi pi-pencil" aria-hidden="true"></i>
-                      </button>
-                      <button
-                        type="button"
-                        class="btn-icon btn-icon--danger"
-                        (click)="askDelete(task)"
-                        [attr.aria-label]="'tasks.list.aria.delete' | translate"
-                        [title]="'common.delete' | translate"
-                      >
-                        <i class="pi pi-trash" aria-hidden="true"></i>
-                      </button>
-                    }
-                  </div>
+                <td class="task-status-cell">
+                  <span [class]="'status-badge status-' + statusClass(task.status)">
+                    {{ statusKey(task.status) | translate }}
+                  </span>
                 </td>
               </tr>
             }
@@ -198,8 +142,10 @@
 @if (viewingTask(); as task) {
   <app-task-detail-modal
     [task]="task"
+    [allowDelete]="true"
     (closed)="closeView()"
     (edit)="openEdit($event)"
+    (delete)="askDelete($event)"
     (statusChange)="updateStatus(task, $event)"
     (meetingRequested)="onMeetingRequested($event)"
     (saved)="onTaskUpdated($event)"

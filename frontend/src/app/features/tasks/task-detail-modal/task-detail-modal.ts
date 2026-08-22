@@ -28,8 +28,10 @@ import { MeetingMinutesPanel } from '../../communications/meeting-minutes-panel/
 })
 export class TaskDetailModal implements OnChanges {
   @Input({ required: true }) task!: Task;
+  @Input() allowDelete = false;
   @Output() closed = new EventEmitter<void>();
   @Output() edit = new EventEmitter<Task>();
+  @Output() delete = new EventEmitter<Task>();
   @Output() statusChange = new EventEmitter<TaskStatus>();
   @Output() meetingRequested = new EventEmitter<string>();
   @Output() saved = new EventEmitter<Task>();
@@ -140,8 +142,11 @@ export class TaskDetailModal implements OnChanges {
   }
 
   canEdit(): boolean {
-    if (this.isMeetingWorkspace()) return false;
     return this.auth.isAdmin();
+  }
+
+  canDelete(): boolean {
+    return this.allowDelete && this.auth.isAdmin();
   }
 
   canUpdateStatus(): boolean {

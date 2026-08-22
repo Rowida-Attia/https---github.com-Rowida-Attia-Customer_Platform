@@ -276,9 +276,12 @@
   </div>
 
   <div modalFooter class="modal-footer-group">
-    <button type="button" class="btn btn-secondary" (click)="close()">
-      {{ 'common.close' | translate }}
-    </button>
+    @if (canDelete()) {
+      <button type="button" class="btn btn-danger" (click)="delete.emit(t)">
+        <i class="pi pi-trash" aria-hidden="true"></i>
+        {{ 'common.delete' | translate }}
+      </button>
+    }
     @if (canEdit()) {
       <button type="button" class="btn" (click)="edit.emit(t)">
         <i class="pi pi-pencil" aria-hidden="true"></i>

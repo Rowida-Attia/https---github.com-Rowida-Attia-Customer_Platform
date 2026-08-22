@@ -1085,6 +1085,7 @@
         "linkedTo": "Linked To",
         "assignee": "Assignee",
         "due": "Due",
+        "meeting": "Meeting",
         "status": "Status",
         "actions": "Actions"
       },
