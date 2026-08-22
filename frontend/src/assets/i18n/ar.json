@@ -312,14 +312,14 @@
     "taskKind": {
       "NORMAL": "مهمة عادية",
       "AD_HOC": "تواصل عارض",
-      "AFTER_MEETING": "بعد الاجتماع",
-      "AFTER_CALL": "بعد المكالمة",
-      "AFTER_MESSAGE": "بعد الرسالة"
+      "AFTER_MEETING": "إجراء الاجتماع",
+      "AFTER_CALL": "متابعة المكالمة",
+      "AFTER_MESSAGE": "متابعة الرسالة"
     },
     "taskKindGroup": {
       "NORMAL": "مهمة عادية",
       "AD_HOC": "تواصل عارض",
-      "AFTER_COMMUNICATION": "بعد الاجتماع أو المكالمة أو الرسالة"
+      "AFTER_COMMUNICATION": "متابعة الاجتماع أو المكالمة أو الرسالة"
     },
     "taskActionType": {
       "CALL": "اتصال",

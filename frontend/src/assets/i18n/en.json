@@ -312,14 +312,14 @@
     "taskKind": {
       "NORMAL": "Normal Task",
       "AD_HOC": "Ad hoc Communication",
-      "AFTER_MEETING": "After Meeting",
-      "AFTER_CALL": "After Call",
-      "AFTER_MESSAGE": "After Message"
+      "AFTER_MEETING": "Meeting Action",
+      "AFTER_CALL": "Call Follow-up",
+      "AFTER_MESSAGE": "Message Follow-up"
     },
     "taskKindGroup": {
       "NORMAL": "Normal Task",
       "AD_HOC": "Ad hoc Communication",
-      "AFTER_COMMUNICATION": "After Meeting, Call, Message"
+      "AFTER_COMMUNICATION": "Meeting, Call, Message Follow-up"
     },
     "taskActionType": {
       "CALL": "Call",
