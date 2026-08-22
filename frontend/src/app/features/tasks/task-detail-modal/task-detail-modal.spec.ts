@@ -99,7 +99,10 @@ describe('TaskDetailModal follow-up', () => {
 
     expect(fixture.nativeElement.querySelector('app-meeting-minutes-panel')).toBeNull();
     expect(fixture.nativeElement.textContent).not.toContain('tasks.detail.meetingTasks');
-    expect(fixture.nativeElement.textContent).not.toContain('tasks.detail.description');
+    expect(fixture.nativeElement.textContent).toContain('tasks.detail.description');
+    expect(fixture.nativeElement.textContent).toContain('Update company profile');
+    expect(fixture.nativeElement.querySelector('.detail-meta-row .value-chip--writer')).not.toBeNull();
+    expect(fixture.nativeElement.textContent).not.toContain('tasks.form.title');
   });
 
   it('shows the meeting hyperlink, status at the end of the row, and hides assignee, details, and linked-to', () => {
@@ -175,7 +178,7 @@ describe('TaskDetailModal follow-up', () => {
     expect(fixture.nativeElement.textContent).not.toContain('tasks.detail.backToMeeting');
     expect(fixture.nativeElement.textContent).toContain('tasks.detail.goToMeeting');
     expect(fixture.nativeElement.textContent).toContain('Message – Reem');
-    expect(component.headerType()).toBe('UPDATE_MEETING_DETAILS');
+    expect(component.headerKind()).toBe('AFTER_MEETING');
     expect(fixture.nativeElement.textContent).not.toContain('tasks.detail.meetingTasks');
     expect(fixture.nativeElement.textContent).not.toContain('tasks.detail.description');
     expect(fixture.nativeElement.textContent).not.toContain('tasks.form.dueDate');
@@ -204,8 +207,11 @@ describe('TaskDetailModal follow-up', () => {
     expect(text).toContain('presentation.communicationType.MEETING');
     expect(text).toContain('communications.messages.afterMeeting');
     expect(text).not.toContain('tasks.complete.resolution');
+    expect(text).toContain('communications.form.coordinator');
+    expect(text).not.toContain('Message – Marketing (after meeting)');
     expect(text).toContain('communications.form.message');
     expect(text).toContain('Send the follow-up note.');
+    expect(fixture.nativeElement.querySelector('.rich-text-content')).not.toBeNull();
     expect(text).not.toContain('tasks.detail.description');
     expect(text).not.toContain('tasks.form.dueDate');
     expect(text).not.toContain('tasks.detail.backToMeeting');
@@ -226,9 +232,30 @@ describe('TaskDetailModal follow-up', () => {
     editInSection!.click();
     fixture.detectChanges();
     expect(fixture.nativeElement.querySelector('#task-message-draft')).not.toBeNull();
+    expect(fixture.nativeElement.querySelector('.rte__toolbar')).not.toBeNull();
+    expect(fixture.nativeElement.querySelector('.modal-footer .btn:not(.btn-danger)')).toBeNull();
   });
 
-  it('shows an editable message writer and assigns the task to the selected department', () => {
+  it('renders saved message markup as bold, bullets, and color', () => {
+    const action: Task = {
+      ...FOLLOW_UP,
+      id: 'action-msg-rich-1',
+      type: 'MEETING_ACTION',
+      actionType: 'MESSAGE',
+      meetingTiming: 'AFTER',
+      title: 'Message – Marketing (after meeting)',
+      description: '{navy}**Follow up**{/}\n- Confirm the slot\n- Send the pack',
+    };
+    build(action);
+
+    const prose = fixture.nativeElement.querySelector('.rich-text-content') as HTMLElement | null;
+    expect(prose).not.toBeNull();
+    expect(prose!.querySelector('strong')?.textContent).toBe('Follow up');
+    expect(prose!.querySelectorAll('li')).toHaveLength(2);
+    expect(prose!.querySelector('.rt-c-navy')).not.toBeNull();
+  });
+
+  it('shows the coordinator and message writer together without edit controls', () => {
     TestBed.inject(AuthService).currentUser.set({
       id: 'admin-1',
       name: 'Admin',
@@ -242,38 +269,22 @@ describe('TaskDetailModal follow-up', () => {
       actionType: 'MESSAGE',
       meetingTiming: 'AFTER',
       title: 'Message – Marketing (after meeting)',
-    };
-    const assigned: Task = {
-      ...action,
       department: 'MARKETING',
-      title: 'Message – Marketing (after meeting)',
     };
-    const update = vi.spyOn(TestBed.inject(TasksService), 'update').mockReturnValue(of(assigned));
     build(action);
 
     const text = fixture.nativeElement.textContent as string;
-    expect(text).toContain('tasks.detail.messageWriter');
-    expect(text).toContain('tasks.detail.noMessageWriter');
+    const people = fixture.nativeElement.querySelector('.people-grid') as HTMLElement | null;
+    expect(people).not.toBeNull();
+    expect(people!.textContent).toContain('communications.form.coordinator');
+    expect(people!.textContent).toContain('Omar');
+    expect(people!.textContent).toContain('tasks.detail.messageWriter');
+    expect(people!.textContent).toContain('presentation.messageDepartment.MARKETING');
+    expect(text).not.toContain('Message – Marketing (after meeting)');
+    expect(component.headerSubtitle()).toBeNull();
     expect(fixture.nativeElement.querySelector('#task-message-writer')).toBeNull();
-
-    const editWriter = fixture.nativeElement.querySelectorAll(
-      '.detail-section .btn-link',
-    )[1] as HTMLButtonElement | undefined;
-    expect(editWriter).toBeTruthy();
-    editWriter!.click();
-    fixture.detectChanges();
-    expect(fixture.nativeElement.querySelector('#task-message-writer')).not.toBeNull();
-
-    let saved: Task | null = null;
-    component.saved.subscribe((task) => (saved = task));
-    component.writerDraft = 'MARKETING';
-    component.saveWriter();
-    fixture.detectChanges();
-
-    expect(update).toHaveBeenCalledWith('action-msg-1', { department: 'MARKETING' });
-    expect(saved).toEqual(assigned);
-    expect(component.displayedTask().department).toBe('MARKETING');
-    expect(fixture.nativeElement.textContent).toContain('presentation.messageDepartment.MARKETING');
+    expect(people!.querySelector('.btn-link')).toBeNull();
+    expect(fixture.nativeElement.querySelector('.modal-footer .btn:not(.btn-danger)')).toBeNull();
   });
 
   it('shows the message writer on call and meeting action tasks, but not on other or data-update tasks', () => {
@@ -313,5 +324,79 @@ describe('TaskDetailModal follow-up', () => {
 
     build(DATA_UPDATE);
     expect(fixture.nativeElement.textContent).not.toContain('tasks.detail.messageWriter');
+  });
+
+  it('shows customer, task type, writer, due date, time, and attachments on an ad-hoc task', () => {
+    const action: Task = {
+      ...FOLLOW_UP,
+      id: 'ad-hoc-1',
+      type: 'MEETING_ACTION',
+      actionType: 'CALL',
+      department: 'INTEGRATED_SOLUTION',
+      title: 'Call – Atlas',
+      dueDate: '2026-10-09T14:30:00.000Z',
+      communication: {
+        ...FOLLOW_UP.communication!,
+        type: 'CALL',
+        isAdHoc: true,
+      },
+      attachments: [
+        {
+          id: 'att-1',
+          fileName: 'brief.pdf',
+          mimeType: 'application/pdf',
+          sizeBytes: 1024,
+          createdAt: '2026-10-01T00:00:00.000Z',
+        },
+      ],
+    };
+    build(action);
+
+    const text = fixture.nativeElement.textContent as string;
+    expect(component.isAdHocTask()).toBe(true);
+    expect(text).toContain('tasks.adHoc.title');
+    expect(text).toContain('tasks.detail.subtitle');
+    expect(text).toContain('Atlas');
+    expect(fixture.nativeElement.querySelector('.modal-subtitle-meta__item--customer')).not.toBeNull();
+    expect(text).not.toContain('tasks.adHoc.customer');
+    const meta = fixture.nativeElement.querySelector('.detail-meta-row') as HTMLElement | null;
+    expect(meta).not.toBeNull();
+    expect(meta!.textContent).toContain('presentation.taskKind.AD_HOC');
+    expect(meta!.textContent).toContain('presentation.taskActionType.CALL');
+    expect(meta!.textContent).toContain('presentation.messageDepartment.INTEGRATED_SOLUTION');
+    expect(meta!.querySelector('.value-chip--date')).not.toBeNull();
+    expect(meta!.querySelector('.value-chip--time')).not.toBeNull();
+    expect(text).toContain('tasks.adHoc.attachments');
+    expect(text).toContain('brief.pdf');
+    expect(text).not.toContain('tasks.detail.goToMeeting');
+    expect(text).not.toContain('communications.form.coordinator');
+    expect(text).not.toContain('communications.form.message');
+    expect(fixture.nativeElement.querySelector('app-meeting-minutes-panel')).toBeNull();
+  });
+
+  it('shows task name, description, assignee, and due date on a normal task', () => {
+    const task: Task = {
+      ...DATA_UPDATE,
+      title: 'Update company profile',
+      description: 'Refresh the legal name and address.',
+      dueDate: '2026-11-01T00:00:00.000Z',
+    };
+    build(task);
+
+    const text = fixture.nativeElement.textContent as string;
+    expect(component.isNormalTask()).toBe(true);
+    expect(component.headerTitle()).toBe('Update company profile');
+    expect(text).toContain('Update company profile');
+    expect(text).toContain('tasks.detail.description');
+    expect(text).toContain('Refresh the legal name and address.');
+    const meta = fixture.nativeElement.querySelector('.detail-meta-row') as HTMLElement | null;
+    expect(meta).not.toBeNull();
+    expect(meta!.textContent).toContain('presentation.taskKind.NORMAL');
+    expect(meta!.textContent).toContain('Omar');
+    expect(meta!.querySelector('.value-chip--date')).not.toBeNull();
+    expect(text).not.toContain('tasks.form.title');
+    expect(text).not.toContain('tasks.adHoc.customer');
+    expect(text).not.toContain('tasks.adHoc.attachments');
+    expect(text).not.toContain('tasks.detail.goToMeeting');
   });
 });

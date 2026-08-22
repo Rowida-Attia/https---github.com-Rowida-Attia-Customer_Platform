@@ -33,6 +33,7 @@ import { CommunicationsService } from '../../../core/services/communications.ser
 import { TasksService } from '../../../core/services/tasks.service';
 import { LocaleService } from '../../../core/services/locale.service';
 import { Modal, ModalFooter, ModalSize, ModalSubtitleMetaItem } from '../../../shared/components/modal/modal';
+import { RichTextEditor } from '../../../shared/components/rich-text-editor/rich-text-editor';
 import { MeetingMinutesPanel } from '../meeting-minutes-panel/meeting-minutes-panel';
 
 @Component({
@@ -45,6 +46,7 @@ import { MeetingMinutesPanel } from '../meeting-minutes-panel/meeting-minutes-pa
     Modal,
     ModalFooter,
     MeetingMinutesPanel,
+    RichTextEditor,
   ],
   templateUrl: './communication-detail-modal.html',
   styleUrl: './communication-detail-modal.scss',

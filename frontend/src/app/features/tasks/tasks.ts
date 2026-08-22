@@ -11,7 +11,14 @@ import { GroupsService } from '../../core/services/groups.service';
 import { AuthService } from '../../core/services/auth.service';
 import { PermissionsService } from '../../core/services/permissions.service';
 import { LocaleService } from '../../core/services/locale.service';
-import { Task, TaskActionType, TaskStatus, TaskType } from '../../core/models/task.model';
+import { Task, TaskStatus } from '../../core/models/task.model';
+import {
+  TaskKindGroup,
+  taskKind,
+  taskKindGroup,
+  taskKindGroupLabel,
+  taskKindLabel,
+} from '../../core/utils/task-presentation.util';
 import { Communication } from '../../core/models/communication.model';
 import { User } from '../../core/models/user.model';
 import { BusinessEntity } from '../../core/models/business-entity.model';
@@ -67,6 +74,7 @@ export class Tasks implements OnInit {
   readonly wrapUpTaskId = signal<string | null>(null);
   readonly showCopyMeetingModal = signal(false);
   readonly showAdHocCommunicationModal = signal(false);
+  readonly editingAdHocTask = signal<Task | null>(null);
   readonly copyFromCommunication = signal<Communication | null>(null);
   readonly copyModalUsers = signal<User[]>([]);
   readonly copyModalEntities = signal<BusinessEntity[]>([]);
@@ -80,16 +88,12 @@ export class Tasks implements OnInit {
   readonly typeFilter = signal<string[]>([]);
 
   readonly statuses: TaskStatus[] = ['OPEN', 'IN_PROGRESS', 'DONE', 'CANCELLED'];
-  readonly types: TaskType[] = ['DATA_UPDATE', 'MEETING_ACTION', 'UPDATE_MEETING_DETAILS'];
-  readonly typeFilterOptions: MultiSelectOption[] = this.types.map((type) => ({
-    value: type,
-    label: `presentation.taskType.${type}`,
+  readonly kindGroups: TaskKindGroup[] = ['NORMAL', 'AD_HOC', 'AFTER_COMMUNICATION'];
+  readonly typeFilterOptions: MultiSelectOption[] = this.kindGroups.map((group) => ({
+    value: group,
+    label: taskKindGroupLabel(group),
     icon:
-      type === 'DATA_UPDATE'
-        ? 'pi-database'
-        : type === 'MEETING_ACTION'
-          ? 'pi-list-check'
-          : 'pi-calendar-plus',
+      group === 'NORMAL' ? 'pi-check-square' : group === 'AD_HOC' ? 'pi-comments' : 'pi-calendar',
   }));
   readonly statusFilterOptions: MultiSelectOption[] = this.statuses.map((status) => ({
     value: status,
@@ -116,7 +120,7 @@ export class Tasks implements OnInit {
       result = result.filter((t) => statuses.includes(t.status));
     }
     if (types.length > 0) {
-      result = result.filter((t) => types.includes(t.type));
+      result = result.filter((t) => types.includes(taskKindGroup(t)));
     }
     return [...result].sort((a, b) => {
       if (a.status !== b.status) return this.statusRank(a.status) - this.statusRank(b.status);
@@ -159,12 +163,12 @@ export class Tasks implements OnInit {
     return `presentation.taskStatus.${status}`;
   }
 
-  typeKey(type: TaskType): string {
-    return `presentation.taskType.${type}`;
+  kindLabel(task: Task): string {
+    return taskKindLabel(taskKind(task));
   }
 
-  actionTypeKey(type: TaskActionType): string {
-    return `presentation.taskActionType.${type}`;
+  kindClass(task: Task): string {
+    return taskKind(task).toLowerCase().replace(/_/g, '-');
   }
 
   statusClass(status: TaskStatus): string {
@@ -260,16 +264,23 @@ export class Tasks implements OnInit {
     this.showCopyMeetingModal.set(false);
     this.copyFromCommunication.set(null);
     this.showFormModal.set(false);
+    this.editingAdHocTask.set(null);
     this.showAdHocCommunicationModal.set(true);
   }
 
   closeAdHocCommunication(): void {
     this.showAdHocCommunicationModal.set(false);
+    this.editingAdHocTask.set(null);
   }
 
   onAdHocCommunicationCreated(): void {
     this.closeAdHocCommunication();
     this.refresh();
+  }
+
+  onAdHocCommunicationSaved(task: Task): void {
+    this.closeAdHocCommunication();
+    this.onActionCreated(task);
   }
 
   private loadCommunicationLookups(onReady: () => void): void {
@@ -305,6 +316,14 @@ export class Tasks implements OnInit {
 
   openEdit(task: Task): void {
     this.viewingTask.set(null);
+    if (taskKindGroup(task) === 'AD_HOC') {
+      this.editingTask.set(null);
+      this.showFormModal.set(false);
+      this.editingAdHocTask.set(task);
+      this.showAdHocCommunicationModal.set(true);
+      return;
+    }
+    this.editingAdHocTask.set(null);
     this.editingTask.set(task);
     this.showFormModal.set(true);
   }

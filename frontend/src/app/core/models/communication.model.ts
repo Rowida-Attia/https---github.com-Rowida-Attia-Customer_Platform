@@ -55,6 +55,8 @@ export interface Communication {
   location?: string | null;
   /** Planned length in minutes; used with scheduledAt (start) to derive end time. */
   durationMinutes?: number | null;
+  /** True when logged from Tasks → Ad hoc communication. */
+  isAdHoc?: boolean;
   coordinatorId?: string | null;
   coordinator?: Pick<User, 'id' | 'name' | 'email' | 'role'> | null;
   participants: Pick<User, 'id' | 'name' | 'email' | 'role'>[];

@@ -39,6 +39,8 @@ export interface CommunicationPayload {
   afterMessageDepartment?: MessageDepartment | null;
   /** Messages and calls. Creates a message task assigned to the scheduler, tagged to a department. */
   messageSenderDepartment?: MessageDepartment | null;
+  /** Marks a call/message created from the Tasks ad-hoc flow. */
+  isAdHoc?: boolean;
 }
 
 @Injectable({ providedIn: 'root' })
@@ -61,7 +63,7 @@ export class CommunicationsService {
     return this.http.post<Communication>(this.baseUrl, payload);
   }
 
-  update(id: string, payload: CommunicationPayload): Observable<Communication> {
+  update(id: string, payload: Partial<CommunicationPayload>): Observable<Communication> {
     return this.http.put<Communication>(`${this.baseUrl}/${id}`, payload);
   }
 

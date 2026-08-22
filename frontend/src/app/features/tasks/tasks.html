@@ -86,12 +86,9 @@
                 </td>
                 <td>
                   <div class="task-type">
-                    <span class="badge" [class.badge-warning]="task.type === 'MEETING_ACTION'">
-                      {{ typeKey(task.type) | translate }}
+                    <span class="badge" [class]="'badge-kind-' + kindClass(task)">
+                      {{ kindLabel(task) | translate }}
                     </span>
-                    @if (task.actionType) {
-                      <span class="badge">{{ actionTypeKey(task.actionType) | translate }}</span>
-                    }
                   </div>
                 </td>
                 <td>{{ task.assignee.name }}</td>
@@ -179,8 +176,10 @@
 
 @if (showAdHocCommunicationModal()) {
   <app-ad-hoc-communication-modal
+    [task]="editingAdHocTask()"
     (closed)="closeAdHocCommunication()"
     (created)="onAdHocCommunicationCreated()"
+    (saved)="onAdHocCommunicationSaved($event)"
   />
 }
 

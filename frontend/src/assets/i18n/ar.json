@@ -309,6 +309,18 @@
       "MEETING_ACTION": "إجراءات الاجتماع",
       "UPDATE_MEETING_DETAILS": "تحديث تفاصيل الاجتماع"
     },
+    "taskKind": {
+      "NORMAL": "مهمة عادية",
+      "AD_HOC": "تواصل عارض",
+      "AFTER_MEETING": "بعد الاجتماع",
+      "AFTER_CALL": "بعد المكالمة",
+      "AFTER_MESSAGE": "بعد الرسالة"
+    },
+    "taskKindGroup": {
+      "NORMAL": "مهمة عادية",
+      "AD_HOC": "تواصل عارض",
+      "AFTER_COMMUNICATION": "بعد الاجتماع أو المكالمة أو الرسالة"
+    },
     "taskActionType": {
       "CALL": "اتصال",
       "MESSAGE": "رسالة",
@@ -1103,8 +1115,13 @@
     },
     "form": {
       "editTitle": "تعديل المهمة",
+      "editKindTitle": "تعديل {{kind}}",
+      "editNormalTitle": "تعديل مهمة عادية",
+      "editAfterTitle": "تعديل مهمة بعد {{source}}",
       "createTitle": "مهمة جديدة",
       "editSubtitle": "تحديث تفاصيل المهمة.",
+      "editNormalSubtitle": "حدّث اسم المهمة والوصف والمُعيَّن وتاريخ الاستحقاق.",
+      "editAfterSubtitle": "حدّث حقول هذه المتابعة بعد اجتماع أو مكالمة أو رسالة.",
       "createSubtitle": "سمِّ المهمة، أضف وصفًا، وعيّن حضور Elm.",
       "meetingActionSubtitle": "اربط اجتماعًا وعيّن حضور Elm واختر مكالمة أو رسالة.",
       "followUpSubtitle": "أنشئ إجراء متابعة من هذا الاجتماع وعيّنه لحضور Elm.",
@@ -1165,7 +1182,9 @@
     },
     "adHoc": {
       "title": "تواصل عارض",
+      "editTitle": "تعديل تواصل عارض",
       "subtitle": "سجّل مكالمة أو رسالة لعميل.",
+      "editSubtitle": "حدّث العميل والقناة والكاتب ووقت الاستحقاق.",
       "customer": "العميل",
       "selectCustomer": "اختر عميلًا",
       "searchCustomer": "ابحث عن العملاء...",
@@ -1183,7 +1202,8 @@
       "dueTimeRequired": "يُرجى اختيار الوقت.",
       "attachments": "المرفقات",
       "addAttachments": "إضافة مرفقات",
-      "submit": "إنشاء"
+      "submit": "إنشاء",
+      "save": "حفظ"
     },
     "complete": {
       "title": "إكمال إجراء الاجتماع",
@@ -1203,6 +1223,11 @@
       "summary": "المهمة",
       "description": "الوصف",
       "noDescription": "لا يوجد وصف.",
+      "noCustomer": "لم يتم اختيار عميل.",
+      "noTaskType": "لم يتم اختيار نوع المهمة.",
+      "noDueDate": "لا يوجد تاريخ استحقاق.",
+      "noAssignee": "لا يوجد مسؤول.",
+      "noAttachments": "لا توجد مرفقات.",
       "details": "التفاصيل",
       "createdBy": "أنشأها",
       "createdAt": "تاريخ الإنشاء",

@@ -4,27 +4,72 @@
   [title]="headerTitle()"
   [titleLink]="titleLink()"
   [subtitle]="headerSubtitle()"
+  [subtitleMeta]="headerMeta()"
   icon="pi-check-square"
   size="md"
   (closed)="close()"
 >
   <div class="detail-view">
     <div class="detail-meta-row">
-      <span class="type-badge" [class]="'type-' + headerType().toLowerCase()">
+      <span class="type-badge" [class]="'type-' + headerKind().toLowerCase()">
         <i class="pi pi-flag" aria-hidden="true"></i>
-        {{ typeKey(headerType()) | translate }}
+        {{ kindLabelKey() | translate }}
       </span>
-      @if (!isMeetingWorkspace() && t.actionType) {
+      @if (isNormalTask()) {
+        @if (t.assignee?.name) {
+          <span class="value-chip value-chip--writer" [attr.aria-label]="'tasks.form.assign' | translate">
+            <i class="pi pi-user" aria-hidden="true"></i>
+            {{ t.assignee.name }}
+          </span>
+        }
+        @if (t.dueDate) {
+          <span class="value-chip value-chip--date" [attr.aria-label]="'tasks.form.dueDate' | translate">
+            <i class="pi pi-calendar" aria-hidden="true"></i>
+            {{ t.dueDate | date: 'mediumDate' : undefined : locale.dateLocale() }}
+          </span>
+        }
+      }
+      @if (isAdHocTask()) {
+        @if (adHocTaskType(); as type) {
+          <span
+            class="value-chip"
+            [class]="'value-chip--' + type.toLowerCase()"
+            [attr.aria-label]="'tasks.adHoc.taskType' | translate"
+          >
+            <i [class]="'pi ' + communicationKindIcon(type)" aria-hidden="true"></i>
+            {{ actionTypeKey(type) | translate }}
+          </span>
+        }
+        @if (writerDepartment(); as department) {
+          <span class="value-chip value-chip--writer" [attr.aria-label]="'tasks.adHoc.messageWriter' | translate">
+            <i [class]="'pi ' + departmentIcon(department)" aria-hidden="true"></i>
+            {{ departmentLabel(department) | translate }}
+          </span>
+        }
+        @if (adHocDueAt(); as dueAt) {
+          <span class="value-chip value-chip--date" [attr.aria-label]="'tasks.adHoc.dueDate' | translate">
+            <i class="pi pi-calendar" aria-hidden="true"></i>
+            {{ dueAt | date: 'mediumDate' : undefined : locale.dateLocale() }}
+          </span>
+          <span class="value-chip value-chip--time" [attr.aria-label]="'tasks.adHoc.dueTime' | translate">
+            <i class="pi pi-clock" aria-hidden="true"></i>
+            {{ dueAt | date: 'shortTime' : undefined : locale.dateLocale() }}
+          </span>
+        }
+      }
+      @if (!isMeetingWorkspace() && !isAdHocTask() && !isNormalTask() && t.actionType) {
         <span class="meta-chip">
           <i class="pi pi-bolt" aria-hidden="true"></i>
           {{ actionTypeKey(t.actionType) | translate }}
         </span>
       }
-      @if (communicationKind(); as kind) {
-        <span [class]="'meta-chip meta-chip--kind meta-chip--' + kind.toLowerCase()">
-          <i [class]="'pi ' + communicationKindIcon(kind)" aria-hidden="true"></i>
-          {{ communicationKindKey(kind) | translate }}
-        </span>
+      @if (!isAdHocTask() && !isNormalTask()) {
+        @if (communicationKind(); as kind) {
+          <span [class]="'meta-chip meta-chip--kind meta-chip--' + kind.toLowerCase()">
+            <i [class]="'pi ' + communicationKindIcon(kind)" aria-hidden="true"></i>
+            {{ communicationKindKey(kind) | translate }}
+          </span>
+        }
       }
       @if (meetingTiming(); as timing) {
         <span class="meta-chip meta-chip--timing">
@@ -32,7 +77,7 @@
           {{ meetingTimingKey(timing) | translate }}
         </span>
       }
-      @if (hasLinkedMeeting()) {
+      @if (hasLinkedMeeting() && !isAdHocTask()) {
         <a
           class="meta-meeting-link"
           href="#"
@@ -110,7 +155,50 @@
       </div>
     </div>
 
-    @if (isScheduledMessageTask()) {
+    @if (isAdHocTask()) {
+      <section class="detail-section">
+        <h4 class="detail-section__title">
+          <i class="pi pi-paperclip" aria-hidden="true"></i>
+          {{ 'tasks.adHoc.attachments' | translate }}
+          <span class="detail-count">{{ adHocAttachments().length }}</span>
+        </h4>
+        @if (downloadError) {
+          <p class="error-text">{{ downloadError | translate }}</p>
+        }
+        @if (adHocAttachments().length > 0) {
+          <div class="attachment-list">
+            @for (file of adHocAttachments(); track file.id) {
+              <div class="attachment-row">
+                <span class="attachment-row__icon" aria-hidden="true">
+                  <i class="pi pi-file"></i>
+                </span>
+                <button
+                  type="button"
+                  class="attachment-row__body attachment-row__body--link"
+                  (click)="downloadAdHocAttachment(file)"
+                >
+                  <span class="attachment-row__name">{{ file.fileName }}</span>
+                </button>
+              </div>
+            }
+          </div>
+        } @else {
+          <p class="detail-hint">{{ 'tasks.detail.noAttachments' | translate }}</p>
+        }
+      </section>
+    } @else if (isNormalTask()) {
+      <section class="detail-section">
+        <h4 class="detail-section__title">
+          <i class="pi pi-align-left" aria-hidden="true"></i>
+          {{ 'tasks.detail.description' | translate }}
+        </h4>
+        @if (t.description) {
+          <div class="detail-value agenda-text rich-text-content" [innerHTML]="messageHtml()"></div>
+        } @else {
+          <p class="detail-hint">{{ 'tasks.detail.noDescription' | translate }}</p>
+        }
+      </section>
+    } @else if (isScheduledMessageTask()) {
       <section class="detail-section">
         <h4 class="detail-section__title">
           <i class="pi pi-comment" aria-hidden="true"></i>
@@ -118,13 +206,12 @@
         </h4>
         @if (editingMessage()) {
           <div class="form-field">
-            <textarea
+            <app-rich-text-editor
               id="task-message-draft"
-              rows="4"
               [(ngModel)]="messageDraft"
               [ngModelOptions]="{ standalone: true }"
               [placeholder]="'tasks.form.messagePlaceholder' | translate"
-            ></textarea>
+            />
           </div>
           @if (messageError(); as err) {
             <p class="error-text">{{ err | translate }}</p>
@@ -139,7 +226,7 @@
           </div>
         } @else {
           @if (displayedTask().description) {
-            <p class="detail-value agenda-text">{{ displayedTask().description }}</p>
+            <div class="detail-value agenda-text rich-text-content" [innerHTML]="messageHtml()"></div>
           } @else {
             <p class="detail-hint">{{ 'tasks.detail.noMessage' | translate }}</p>
           }
@@ -152,59 +239,55 @@
       </section>
     }
 
-    @if (isMessageWriterTask()) {
+    @if (!isAdHocTask() && !isNormalTask() && isMessageWriterTask()) {
       <section class="detail-section">
-        <h4 class="detail-section__title">
-          <i class="pi pi-pencil" aria-hidden="true"></i>
-          {{ 'tasks.detail.messageWriter' | translate }}
-        </h4>
-        @if (editingWriter()) {
-          <div class="form-field">
-            <app-department-picker
-              id="task-message-writer"
-              [(ngModel)]="writerDraft"
-              [ngModelOptions]="{ standalone: true }"
-            />
+        <div class="people-grid">
+          <div class="people-item">
+            <h4 class="detail-section__title">
+              <i class="pi pi-user" aria-hidden="true"></i>
+              {{ 'communications.form.coordinator' | translate }}
+            </h4>
+            @if (coordinatorName(); as name) {
+              <div class="writer-card">
+                <span class="writer-card__icon" aria-hidden="true">
+                  <i class="pi pi-user"></i>
+                </span>
+                <span class="writer-card__name">{{ name }}</span>
+              </div>
+            } @else {
+              <p class="detail-hint">{{ 'communications.detail.noCoordinator' | translate }}</p>
+            }
           </div>
-          @if (writerError(); as err) {
-            <p class="error-text">{{ err | translate }}</p>
-          }
-          <div class="action-composer__actions">
-            <button type="button" class="btn btn-secondary" (click)="cancelEditWriter()" [disabled]="savingWriter()">
-              {{ 'common.cancel' | translate }}
-            </button>
-            <button type="button" class="btn" (click)="saveWriter()" [disabled]="savingWriter()">
-              {{ (savingWriter() ? 'common.saving' : 'common.save') | translate }}
-            </button>
+          <div class="people-item">
+            <h4 class="detail-section__title">
+              <i class="pi pi-pencil" aria-hidden="true"></i>
+              {{ 'tasks.detail.messageWriter' | translate }}
+            </h4>
+            @if (writerDepartment(); as department) {
+              <div class="writer-card">
+                <span class="writer-card__icon" aria-hidden="true">
+                  <i [class]="'pi ' + departmentIcon(department)"></i>
+                </span>
+                <span class="writer-card__name">{{ departmentLabel(department) | translate }}</span>
+              </div>
+            } @else {
+              <p class="detail-hint">{{ 'tasks.detail.noMessageWriter' | translate }}</p>
+            }
           </div>
-        } @else {
-          @if (writerDepartment(); as department) {
-            <div class="writer-card">
-              <span class="writer-card__icon" aria-hidden="true">
-                <i [class]="'pi ' + departmentIcon(department)"></i>
-              </span>
-              <span class="writer-card__name">{{ departmentLabel(department) | translate }}</span>
-            </div>
-          } @else {
-            <p class="detail-hint">{{ 'tasks.detail.noMessageWriter' | translate }}</p>
-          }
-          @if (canEdit()) {
-            <button type="button" class="btn-link" (click)="startEditWriter()">
-              {{ 'common.edit' | translate }}
-            </button>
-          }
-        }
+        </div>
       </section>
     }
 
     @if (selectedAction(); as action) {
-      <section class="detail-section">
-        <h4 class="detail-section__title">
-          <i class="pi pi-check-square" aria-hidden="true"></i>
-          {{ action.title }}
-        </h4>
-        <p class="entity-meta">{{ action.assignee.name }}</p>
-      </section>
+      @if (!isMessageWriterTask()) {
+        <section class="detail-section">
+          <h4 class="detail-section__title">
+            <i class="pi pi-check-square" aria-hidden="true"></i>
+            {{ action.title | translate }}
+          </h4>
+          <p class="entity-meta">{{ action.assignee.name }}</p>
+        </section>
+      }
 
       @if (showActionComplete()) {
         <section class="detail-section">
@@ -315,7 +398,7 @@
         }
       }
 
-      @if ((t.attachments?.length ?? 0) > 0) {
+      @if (!isAdHocTask() && !isNormalTask() && (t.attachments?.length ?? 0) > 0) {
         <section class="detail-section">
           <h4 class="detail-section__title">
             <i class="pi pi-paperclip" aria-hidden="true"></i>
@@ -346,18 +429,20 @@
     }
   </div>
 
-  <div modalFooter class="modal-footer-group">
-    @if (canDelete()) {
-      <button type="button" class="btn btn-danger" (click)="delete.emit(t)">
-        <i class="pi pi-trash" aria-hidden="true"></i>
-        {{ 'common.delete' | translate }}
-      </button>
-    }
-    @if (canEdit()) {
-      <button type="button" class="btn" (click)="edit.emit(t)">
-        <i class="pi pi-pencil" aria-hidden="true"></i>
-        {{ 'common.edit' | translate }}
-      </button>
-    }
-  </div>
+  @if (canDelete() || canEditTaskForm()) {
+    <div modalFooter class="modal-footer-group">
+      @if (canDelete()) {
+        <button type="button" class="btn btn-danger" (click)="delete.emit(t)">
+          <i class="pi pi-trash" aria-hidden="true"></i>
+          {{ 'common.delete' | translate }}
+        </button>
+      }
+      @if (canEditTaskForm()) {
+        <button type="button" class="btn" (click)="edit.emit(t)">
+          <i class="pi pi-pencil" aria-hidden="true"></i>
+          {{ 'common.edit' | translate }}
+        </button>
+      }
+    </div>
+  }
 </app-modal>

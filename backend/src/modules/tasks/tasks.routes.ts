@@ -34,6 +34,7 @@ const taskInclude = {
       organization: true,
       status: true,
       durationMinutes: true,
+      isAdHoc: true,
       businessEntityId: true,
       businessEntity: { select: { id: true, name: true, type: true } },
     },
@@ -266,6 +267,7 @@ const updateSchema = z.object({
   assigneeId: z.string().min(1).optional(),
   actionType: z.nativeEnum(TaskActionType).optional().nullable(),
   department: z.nativeEnum(MessageDepartment).optional().nullable(),
+  businessEntityId: z.string().min(1).optional().nullable(),
 });
 
 router.put(
@@ -294,6 +296,11 @@ router.put(
       delete data.department;
     } else if (data.actionType === null) {
       throw new HttpError(400, "Meeting action items require an action type.");
+    }
+
+    if (data.businessEntityId) {
+      const entity = await prisma.businessEntity.findUnique({ where: { id: data.businessEntityId } });
+      if (!entity) throw new HttpError(404, "Business entity not found");
     }
 
     const updateData: Prisma.TaskUncheckedUpdateInput = { ...data };

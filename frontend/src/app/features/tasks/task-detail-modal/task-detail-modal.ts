@@ -1,8 +1,10 @@
 import { OverlayModule } from '@angular/cdk/overlay';
+import { DatePipe } from '@angular/common';
 import { Component, EventEmitter, Input, OnChanges, OnDestroy, Output, SimpleChanges, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
+import { DomSanitizer, SafeHtml } from '@angular/platform-browser';
 import { TranslateModule } from '@ngx-translate/core';
-import { Communication, CommunicationType } from '../../../core/models/communication.model';
+import { Communication, CommunicationAttachment, CommunicationType } from '../../../core/models/communication.model';
 import {
   communicationTypeIcon,
   communicationTypeLabel,
@@ -16,21 +18,33 @@ import {
   TaskAttachment,
   TaskMeetingTiming,
   TaskStatus,
-  TaskType,
 } from '../../../core/models/task.model';
+import { TaskKind, taskKind, taskKindLabel } from '../../../core/utils/task-presentation.util';
+import { formatNarrativeToHtml } from '../../../core/utils/narrative-rich-text.util';
 import { AuthService } from '../../../core/services/auth.service';
 import { CommunicationsService } from '../../../core/services/communications.service';
+import { LocaleService } from '../../../core/services/locale.service';
 import { TasksService } from '../../../core/services/tasks.service';
 import {
   Modal,
   ModalFooter,
+  ModalSubtitleMetaItem,
 } from '../../../shared/components/modal/modal';
-import { DepartmentPicker } from '../../../shared/components/department-picker/department-picker';
+import { RichTextEditor } from '../../../shared/components/rich-text-editor/rich-text-editor';
 import { MeetingMinutesPanel } from '../../communications/meeting-minutes-panel/meeting-minutes-panel';
 
 @Component({
   selector: 'app-task-detail-modal',
-  imports: [OverlayModule, FormsModule, TranslateModule, Modal, ModalFooter, MeetingMinutesPanel, DepartmentPicker],
+  imports: [
+    OverlayModule,
+    DatePipe,
+    FormsModule,
+    TranslateModule,
+    Modal,
+    ModalFooter,
+    MeetingMinutesPanel,
+    RichTextEditor,
+  ],
   templateUrl: './task-detail-modal.html',
   styleUrl: './task-detail-modal.scss',
 })
@@ -45,13 +59,16 @@ export class TaskDetailModal implements OnChanges, OnDestroy {
   @Output() saved = new EventEmitter<Task>();
 
   readonly auth = inject(AuthService);
+  readonly locale = inject(LocaleService);
   private readonly tasksService = inject(TasksService);
   private readonly communicationsService = inject(CommunicationsService);
+  private readonly sanitizer = inject(DomSanitizer);
 
   readonly statuses: TaskStatus[] = ['OPEN', 'IN_PROGRESS', 'DONE', 'CANCELLED'];
   downloadError: string | null = null;
 
   readonly meeting = signal<Communication | null>(null);
+  readonly adHocCommunication = signal<Communication | null>(null);
   readonly followUpTask = signal<Task | null>(null);
   readonly selectedAction = signal<Task | null>(null);
   readonly loadingMeeting = signal(false);
@@ -61,12 +78,8 @@ export class TaskDetailModal implements OnChanges, OnDestroy {
   readonly editingMessage = signal(false);
   readonly savingMessage = signal(false);
   readonly messageError = signal<string | null>(null);
-  readonly editingWriter = signal(false);
-  readonly savingWriter = signal(false);
-  readonly writerError = signal<string | null>(null);
   readonly statusMenuOpen = signal(false);
   messageDraft = '';
-  writerDraft: MessageDepartment | null = null;
 
   actionCompleteError: string | null = null;
   actionResolution = '';
@@ -83,6 +96,7 @@ export class TaskDetailModal implements OnChanges, OnDestroy {
     }
     this.resetFollowUpState();
     if (this.isMeetingWorkspace()) this.loadFollowUpWorkspace();
+    if (this.isAdHocTask()) this.loadAdHocCommunication();
   }
 
   ngOnDestroy(): void {
@@ -94,15 +108,27 @@ export class TaskDetailModal implements OnChanges, OnDestroy {
   }
 
   isLinkedMeetingAction(): boolean {
-    return this.task.type === 'MEETING_ACTION' && this.hasLinkedMeeting();
+    return !this.isAdHocTask() && this.task.type === 'MEETING_ACTION' && this.hasLinkedMeeting();
   }
 
   isMeetingWorkspace(): boolean {
     return this.isMeetingFollowUp() || this.isLinkedMeetingAction();
   }
 
-  headerType(): TaskType {
-    return this.isMeetingWorkspace() ? 'UPDATE_MEETING_DETAILS' : this.task.type;
+  isAdHocTask(): boolean {
+    return taskKind(this.task) === 'AD_HOC';
+  }
+
+  isNormalTask(): boolean {
+    return taskKind(this.task) === 'NORMAL';
+  }
+
+  headerKind(): TaskKind {
+    return taskKind(this.displayedTask());
+  }
+
+  kindLabelKey(): string {
+    return taskKindLabel(this.headerKind());
   }
 
   headerStatus(): TaskStatus {
@@ -138,18 +164,56 @@ export class TaskDetailModal implements OnChanges, OnDestroy {
   }
 
   isScheduledMessageTask(): boolean {
+    if (this.isAdHocTask()) return false;
     const task = this.displayedTask();
     return task.type === 'MEETING_ACTION' && task.actionType === 'MESSAGE' && this.hasLinkedMeeting();
   }
 
   isMessageWriterTask(): boolean {
+    if (this.isAdHocTask()) return false;
     const task = this.displayedTask();
     if (task.type !== 'MEETING_ACTION' || !this.hasLinkedMeeting()) return false;
     return task.actionType === 'MESSAGE' || task.actionType === 'CALL' || task.actionType === 'MEETING';
   }
 
+  customerName(): string | null {
+    return (
+      this.task.businessEntity?.name ??
+      this.task.communication?.businessEntity?.name ??
+      this.task.communication?.organization ??
+      null
+    );
+  }
+
+  customerLink(): string[] | null {
+    const id = this.task.businessEntity?.id ?? this.task.communication?.businessEntity?.id;
+    return id ? ['/business-entities', id] : null;
+  }
+
+  adHocTaskType(): Extract<TaskActionType, 'CALL' | 'MESSAGE'> | null {
+    const source = this.task.communication?.type ?? this.task.actionType ?? this.adHocCommunication()?.type;
+    if (source === 'CALL' || source === 'MESSAGE') return source;
+    return null;
+  }
+
+  adHocDueAt(): string | null {
+    return this.displayedTask().dueDate ?? this.adHocCommunication()?.scheduledAt ?? this.task.communication?.scheduledAt ?? null;
+  }
+
+  adHocAttachments(): Array<TaskAttachment | CommunicationAttachment> {
+    const fromCommunication = this.adHocCommunication()?.attachments ?? [];
+    const fromTask = this.task.attachments ?? [];
+    if (fromCommunication.length === 0) return fromTask;
+    const seen = new Set(fromCommunication.map((file) => file.id));
+    return [...fromCommunication, ...fromTask.filter((file) => !seen.has(file.id))];
+  }
+
   writerDepartment(): MessageDepartment | null {
     return this.displayedTask().department ?? null;
+  }
+
+  coordinatorName(): string | null {
+    return this.displayedTask().assignee?.name ?? null;
   }
 
   departmentLabel(department: MessageDepartment): string {
@@ -167,10 +231,6 @@ export class TaskDetailModal implements OnChanges, OnDestroy {
 
   statusKey(status: TaskStatus): string {
     return `presentation.taskStatus.${status}`;
-  }
-
-  typeKey(type: TaskType): string {
-    return `presentation.taskType.${type}`;
   }
 
   actionTypeKey(type: TaskActionType): string {
@@ -210,18 +270,37 @@ export class TaskDetailModal implements OnChanges, OnDestroy {
   };
 
   headerTitle(): string {
+    if (this.isAdHocTask()) return 'tasks.adHoc.title';
+    if (this.isNormalTask()) return this.task.title;
     return this.task.businessEntity?.name || this.task.title;
   }
 
   titleLink(): string[] | null {
+    if (this.isAdHocTask() || this.isNormalTask()) return null;
     const id = this.task.businessEntity?.id;
     return id ? ['/business-entities', id] : null;
   }
 
   headerSubtitle(): string | null {
-    if (!this.task.businessEntity?.name) return null;
+    if (this.isAdHocTask() || this.isNormalTask()) return 'tasks.detail.subtitle';
+    if (!this.task.businessEntity?.name || this.isMessageWriterTask()) return null;
     if (this.isMeetingWorkspace()) return this.workspaceFollowUp()?.title ?? this.task.title;
     return this.task.title;
+  }
+
+  headerMeta(): ModalSubtitleMetaItem[] | null {
+    if (!this.isAdHocTask()) return null;
+    const name = this.customerName();
+    if (!name) return null;
+    const link = this.customerLink();
+    return [
+      {
+        icon: 'pi-building',
+        text: name,
+        titleKey: 'tasks.adHoc.customer',
+        ...(link ? { routerLink: link } : {}),
+      },
+    ];
   }
 
   isOverdue(task: Task = this.displayedTask()): boolean {
@@ -231,6 +310,10 @@ export class TaskDetailModal implements OnChanges, OnDestroy {
 
   canEdit(): boolean {
     return this.auth.isAdmin();
+  }
+
+  canEditTaskForm(): boolean {
+    return this.canEdit() && !this.isMessageWriterTask();
   }
 
   canDelete(): boolean {
@@ -246,6 +329,12 @@ export class TaskDetailModal implements OnChanges, OnDestroy {
       this.auth.isAdmin() ||
       this.auth.isCeoOffice() ||
       task.assigneeId === this.auth.currentUser()?.id
+    );
+  }
+
+  messageHtml(): SafeHtml {
+    return this.sanitizer.bypassSecurityTrustHtml(
+      formatNarrativeToHtml(this.displayedTask().description ?? ''),
     );
   }
 
@@ -276,46 +365,6 @@ export class TaskDetailModal implements OnChanges, OnDestroy {
       error: () => {
         this.messageError.set('errors.tasks.saveFailed');
         this.savingMessage.set(false);
-      },
-    });
-  }
-
-  startEditWriter(): void {
-    this.writerDraft = this.writerDepartment();
-    this.writerError.set(null);
-    this.editingWriter.set(true);
-  }
-
-  cancelEditWriter(): void {
-    this.editingWriter.set(false);
-    this.savingWriter.set(false);
-    this.writerError.set(null);
-    this.writerDraft = null;
-  }
-
-  saveWriter(): void {
-    const action = this.displayedTask();
-    const department = this.writerDraft;
-    if (!department) {
-      this.writerError.set('tasks.adHoc.messageWriterRequired');
-      return;
-    }
-    if (department === action.department) {
-      this.cancelEditWriter();
-      return;
-    }
-    this.savingWriter.set(true);
-    this.writerError.set(null);
-    this.tasksService.update(action.id, { department }).subscribe({
-      next: (updated) => {
-        this.savingWriter.set(false);
-        this.editingWriter.set(false);
-        this.replaceAction(updated);
-        this.saved.emit(updated);
-      },
-      error: () => {
-        this.writerError.set('errors.tasks.saveFailed');
-        this.savingWriter.set(false);
       },
     });
   }
@@ -389,6 +438,16 @@ export class TaskDetailModal implements OnChanges, OnDestroy {
     if (id) this.meetingRequested.emit(id);
   }
 
+  downloadAdHocAttachment(attachment: TaskAttachment | CommunicationAttachment): void {
+    const communicationId = this.task.communicationId ?? this.task.communication?.id;
+    const fromCommunication = this.adHocCommunication()?.attachments?.some((file) => file.id === attachment.id);
+    if (fromCommunication && communicationId) {
+      this.downloadCommunicationAttachment(communicationId, attachment);
+      return;
+    }
+    this.downloadAttachment(attachment as TaskAttachment);
+  }
+
   downloadAttachment(attachment: TaskAttachment, taskId = this.task.id): void {
     this.downloadError = null;
     this.tasksService.downloadAttachment(taskId, attachment.id).subscribe({
@@ -415,6 +474,41 @@ export class TaskDetailModal implements OnChanges, OnDestroy {
   close(): void {
     this.closeStatusMenu();
     this.closed.emit();
+  }
+
+  private loadAdHocCommunication(): void {
+    const id = this.task.communicationId ?? this.task.communication?.id;
+    if (!id) return;
+    this.communicationsService.getById(id).subscribe({
+      next: (communication) => this.adHocCommunication.set(communication),
+      error: () => this.adHocCommunication.set(null),
+    });
+  }
+
+  private downloadCommunicationAttachment(
+    communicationId: string,
+    attachment: CommunicationAttachment,
+  ): void {
+    this.downloadError = null;
+    this.communicationsService.downloadAttachment(communicationId, attachment.id).subscribe({
+      next: (blob) => {
+        const mime = attachment.mimeType || blob.type || 'application/octet-stream';
+        const typed = blob.type === mime ? blob : new Blob([blob], { type: mime });
+        const url = URL.createObjectURL(typed);
+        const opened = window.open(url, '_blank', 'noopener,noreferrer');
+        if (!opened) {
+          const link = document.createElement('a');
+          link.href = url;
+          link.target = '_blank';
+          link.rel = 'noopener noreferrer';
+          link.click();
+        }
+        setTimeout(() => URL.revokeObjectURL(url), 60_000);
+      },
+      error: () => {
+        this.downloadError = 'errors.tasks.openAttachmentFailed';
+      },
+    });
   }
 
   private loadFollowUpWorkspace(): void {
@@ -459,13 +553,13 @@ export class TaskDetailModal implements OnChanges, OnDestroy {
 
   private resetFollowUpState(): void {
     this.meeting.set(null);
+    this.adHocCommunication.set(null);
     this.followUpTask.set(null);
     this.selectedAction.set(this.isLinkedMeetingAction() ? this.task : null);
     this.loadingMeeting.set(false);
     this.meetingError.set(null);
     this.resetActionComplete();
     this.cancelEditMessage();
-    this.cancelEditWriter();
     this.closeStatusMenu();
   }
 }

@@ -11,25 +11,35 @@ import { CommunicationsService } from '../../../core/services/communications.ser
 import { AuthService } from '../../../core/services/auth.service';
 import { LocaleService } from '../../../core/services/locale.service';
 import {
-  TASK_ACTION_TYPES,
   Task,
   TaskActionType,
   TaskType,
   MeetingActionDraft,
+  MessageDepartment,
 } from '../../../core/models/task.model';
+import { TaskKind, taskKind, taskKindLabel } from '../../../core/utils/task-presentation.util';
 import { User } from '../../../core/models/user.model';
 import { BusinessEntity } from '../../../core/models/business-entity.model';
 import { Communication } from '../../../core/models/communication.model';
 import { Modal, ModalFooter } from '../../../shared/components/modal/modal';
 import { DatePicker } from '../../../shared/components/date-picker/date-picker';
 import { UserPicker } from '../../../shared/components/user-picker/user-picker';
-
-/** Channel choices on the simplified Meeting Actions create form. */
-const MEETING_ACTION_CHANNELS: TaskActionType[] = ['CALL', 'MESSAGE'];
+import { DepartmentPicker } from '../../../shared/components/department-picker/department-picker';
+import { RichTextEditor } from '../../../shared/components/rich-text-editor/rich-text-editor';
 
 @Component({
   selector: 'app-task-form-modal',
-  imports: [ReactiveFormsModule, DatePipe, TranslateModule, Modal, ModalFooter, DatePicker, UserPicker],
+  imports: [
+    ReactiveFormsModule,
+    DatePipe,
+    TranslateModule,
+    Modal,
+    ModalFooter,
+    DatePicker,
+    UserPicker,
+    DepartmentPicker,
+    RichTextEditor,
+  ],
   templateUrl: './task-form-modal.html',
   styleUrl: './task-form-modal.scss',
 })
@@ -71,14 +81,25 @@ export class TaskFormModal implements OnInit {
   readonly selectedCommunicationId = signal<string>(this.communicationId ?? '');
   /** Tracks Call/Message choice for reactive UI (form values are not signals). */
   readonly channelDraft = signal<'CALL' | 'MESSAGE'>('CALL');
-  readonly actionTypes = TASK_ACTION_TYPES;
-  readonly meetingActionChannels = MEETING_ACTION_CHANNELS;
-
   readonly isEdit = computed(() => this.task !== null);
+  readonly editKind = computed<TaskKind | null>(() => (this.task ? taskKind(this.task) : null));
 
   /** Simplified create UI: Meeting → ELM attendee → Call/Message → attachments. */
   readonly isMeetingActionCreate = computed(
     () => !this.isEdit() && this.typeDraft() === 'MEETING_ACTION',
+  );
+
+  readonly isNormalEdit = computed(() => this.isEdit() && this.editKind() === 'NORMAL');
+  readonly isAfterCommunicationEdit = computed(
+    () =>
+      this.isEdit() &&
+      (this.editKind() === 'AFTER_MEETING' ||
+        this.editKind() === 'AFTER_CALL' ||
+        this.editKind() === 'AFTER_MESSAGE'),
+  );
+  readonly isFollowUpEdit = computed(() => this.isEdit() && this.typeDraft() === 'UPDATE_MEETING_DETAILS');
+  readonly canChangeChannel = computed(
+    () => this.isAfterCommunicationEdit() && this.typeDraft() === 'MEETING_ACTION' && !this.task?.meetingTiming,
   );
 
   readonly selectedCommunication = computed(() => {
@@ -136,6 +157,7 @@ export class TaskFormModal implements OnInit {
     businessEntityId: [this.businessEntityId ?? ''],
     communicationId: [this.communicationId ?? '', this.task ? [] : [Validators.required]],
     assigneeId: ['', [Validators.required]],
+    department: [null as MessageDepartment | null],
   });
 
   ngOnInit(): void {
@@ -149,10 +171,20 @@ export class TaskFormModal implements OnInit {
         businessEntityId: this.task.businessEntityId ?? '',
         communicationId: this.task.communicationId ?? '',
         assigneeId: this.task.assigneeId,
+        department: this.task.department ?? null,
       });
       this.selectedCommunicationId.set(this.task.communicationId ?? '');
+      const channel = this.task.actionType;
+      if (channel === 'CALL' || channel === 'MESSAGE') {
+        this.channelDraft.set(channel);
+      }
       if (this.task.type === 'MEETING_ACTION') {
         this.form.controls.actionType.setValidators([Validators.required]);
+      }
+      if (this.task.type === 'UPDATE_MEETING_DETAILS') {
+        this.form.controls.title.disable({ emitEvent: false });
+        this.form.controls.assigneeId.clearValidators();
+        this.form.controls.assigneeId.updateValueAndValidity();
       }
     } else if (this.communicationId) {
       // Follow-up from a meeting: keep the meeting-action create flow.
@@ -178,7 +210,7 @@ export class TaskFormModal implements OnInit {
       next: ({ users, entities, communications }) => {
         this.users.set(users);
         this.entities.set(entities);
-        this.communications.set(communications.filter((c) => c.type === 'MEETING' || c.type === 'CALL'));
+        this.communications.set(communications.filter((c) => c.type === 'MEETING' || c.type === 'CALL' || c.type === 'MESSAGE'));
         this.loadingOptions.set(false);
         // Ensure locked meeting is present in options for label/participants.
         if (this.communicationId && !this.communications().some((c) => c.id === this.communicationId)) {
@@ -302,8 +334,22 @@ export class TaskFormModal implements OnInit {
     }
   }
 
-  actionTypeKey(type: TaskActionType): string {
-    return `presentation.taskActionType.${type}`;
+  kindLabelKey(): string {
+    const kind = this.editKind();
+    return kind ? taskKindLabel(kind) : 'tasks.form.editTitle';
+  }
+
+  modalSubtitleKey(): string {
+    if (this.lockMeetingAction()) return 'tasks.form.followUpSubtitle';
+    if (this.isNormalEdit()) return 'tasks.form.editNormalSubtitle';
+    if (this.isAfterCommunicationEdit()) return 'tasks.form.editAfterSubtitle';
+    return this.isEdit() ? 'tasks.form.editSubtitle' : 'tasks.form.createSubtitle';
+  }
+
+  sourceCommunicationLabel(): string {
+    const comm = this.task?.communication;
+    if (!comm) return '';
+    return comm.businessEntity?.name || comm.organization || '';
   }
 
   lockedMeetingLabel(): string {
@@ -354,6 +400,17 @@ export class TaskFormModal implements OnInit {
       return;
     }
 
+    if (
+      this.isAfterCommunicationEdit() &&
+      this.task?.type === 'MEETING_ACTION' &&
+      (this.channelDraft() === 'MESSAGE' || this.form.controls.actionType.value === 'MESSAGE') &&
+      !(this.form.controls.description.value || '').trim()
+    ) {
+      this.form.controls.description.markAsTouched();
+      this.errorMessage.set('tasks.form.messageRequired');
+      return;
+    }
+
     if (this.form.invalid) {
       this.form.markAllAsTouched();
       this.errorMessage.set('common.validation.completeRequiredFields');
@@ -366,16 +423,7 @@ export class TaskFormModal implements OnInit {
     const files = this.pendingFiles();
 
     const request = this.task
-      ? this.tasksService.update(this.task.id, {
-          title: raw.title!,
-          description: raw.description || null,
-          dueDate,
-          assigneeId: raw.assigneeId!,
-          actionType:
-            this.task.type === 'MEETING_ACTION'
-              ? (raw.actionType as TaskActionType) || null
-              : null,
-        })
+      ? this.tasksService.update(this.task.id, this.buildEditPayload(raw, dueDate))
       : this.tasksService.create({
           type: this.typeDraft(),
           actionType: null,
@@ -526,5 +574,30 @@ export class TaskFormModal implements OnInit {
 
   close(): void {
     this.closed.emit();
+  }
+
+  private buildEditPayload(
+    raw: ReturnType<typeof this.form.getRawValue>,
+    dueDate: string | null,
+  ): Parameters<TasksService['update']>[1] {
+    if (this.task?.type === 'UPDATE_MEETING_DETAILS') {
+      return { dueDate };
+    }
+
+    const actionType =
+      this.task?.type === 'MEETING_ACTION' ? (raw.actionType as TaskActionType) || null : null;
+    const title =
+      this.task?.type === 'MEETING_ACTION' && (actionType === 'CALL' || actionType === 'MESSAGE')
+        ? this.buildMeetingActionTitle(actionType, raw.assigneeId!)
+        : raw.title!;
+
+    return {
+      title,
+      description: raw.description || null,
+      dueDate,
+      assigneeId: raw.assigneeId!,
+      actionType,
+      department: this.task?.type === 'MEETING_ACTION' ? raw.department ?? null : null,
+    };
   }
 }

@@ -59,6 +59,7 @@ export interface Task {
     organization?: string | null;
     status?: string;
     durationMinutes?: number | null;
+    isAdHoc?: boolean;
     businessEntityId?: string | null;
     businessEntity?: { id: string; name: string; type: string } | null;
   } | null;

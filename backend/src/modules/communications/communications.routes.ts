@@ -111,6 +111,7 @@ const createSchema = z.object({
   afterMessage: z.string().optional().nullable(),
   afterMessageDepartment: z.nativeEnum(MessageDepartment).optional().nullable(),
   messageSenderDepartment: z.nativeEnum(MessageDepartment).optional().nullable(),
+  isAdHoc: z.boolean().optional(),
 });
 
 interface MeetingFields {
@@ -447,6 +448,7 @@ router.post(
       afterMessage,
       afterMessageDepartment,
       messageSenderDepartment,
+      isAdHoc,
       ...rest
     } = createSchema.parse(req.body);
     // CEO Office can only create meetings, per its "Can create meetings" permission.
@@ -465,6 +467,9 @@ router.post(
       data: {
         ...rest,
         ...meetingFields,
+        isAdHoc:
+          (rest.type === CommunicationType.CALL || rest.type === CommunicationType.MESSAGE) &&
+          !!isAdHoc,
         coordinatorId: resolvedCoordinatorId,
         // Derived from start/end times on the client for any scheduled communication.
         durationMinutes,

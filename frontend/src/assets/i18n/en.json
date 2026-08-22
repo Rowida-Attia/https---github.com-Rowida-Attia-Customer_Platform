@@ -309,6 +309,18 @@
       "MEETING_ACTION": "Meeting Actions",
       "UPDATE_MEETING_DETAILS": "Update Meeting Details"
     },
+    "taskKind": {
+      "NORMAL": "Normal Task",
+      "AD_HOC": "Ad hoc Communication",
+      "AFTER_MEETING": "After Meeting",
+      "AFTER_CALL": "After Call",
+      "AFTER_MESSAGE": "After Message"
+    },
+    "taskKindGroup": {
+      "NORMAL": "Normal Task",
+      "AD_HOC": "Ad hoc Communication",
+      "AFTER_COMMUNICATION": "After Meeting, Call, Message"
+    },
     "taskActionType": {
       "CALL": "Call",
       "MESSAGE": "Message",
@@ -1103,8 +1115,13 @@
     },
     "form": {
       "editTitle": "Edit Task",
+      "editKindTitle": "Edit {{kind}}",
+      "editNormalTitle": "Edit Normal Task",
+      "editAfterTitle": "Edit After {{source}} Task",
       "createTitle": "New Task",
       "editSubtitle": "Update the task details.",
+      "editNormalSubtitle": "Update the task name, description, assignee, and due date.",
+      "editAfterSubtitle": "Update the fields for this follow-up after a meeting, call, or message.",
       "createSubtitle": "Name the task, add a description, and assign an Elm attendee.",
       "meetingActionSubtitle": "Link a meeting, assign an Elm attendee, and choose call or message.",
       "followUpSubtitle": "Create a follow-up action from this meeting and assign it to an Elm attendee.",
@@ -1165,7 +1182,9 @@
     },
     "adHoc": {
       "title": "Ad hoc communication",
+      "editTitle": "Edit Ad hoc Communication",
       "subtitle": "Log a call or message for a customer.",
+      "editSubtitle": "Update the customer, channel, writer, and due time.",
       "customer": "Customer",
       "selectCustomer": "Select a customer",
       "searchCustomer": "Search customers...",
@@ -1183,7 +1202,8 @@
       "dueTimeRequired": "Please select a time.",
       "attachments": "Attachments",
       "addAttachments": "Add attachments",
-      "submit": "Create"
+      "submit": "Create",
+      "save": "Save"
     },
     "complete": {
       "title": "Complete Meeting Action",
@@ -1203,6 +1223,11 @@
       "summary": "Task",
       "description": "Description",
       "noDescription": "No description provided.",
+      "noCustomer": "No customer selected.",
+      "noTaskType": "No task type selected.",
+      "noDueDate": "No due date.",
+      "noAssignee": "No assignee.",
+      "noAttachments": "No attachments.",
       "details": "Details",
       "createdBy": "Created by",
       "createdAt": "Created",

@@ -1,13 +1,10 @@
 <app-modal
-  [title]="(isEdit() ? 'tasks.form.editTitle' : 'tasks.form.createTitle') | translate"
-  [subtitle]="
-    (lockMeetingAction()
-      ? 'tasks.form.followUpSubtitle'
-      : isEdit()
-        ? 'tasks.form.editSubtitle'
-        : 'tasks.form.createSubtitle'
-    ) | translate
+  [title]="
+    isEdit()
+      ? ('tasks.form.editKindTitle' | translate: { kind: (kindLabelKey() | translate) })
+      : 'tasks.form.createTitle'
   "
+  [subtitle]="modalSubtitleKey()"
   icon="pi-check-square"
   (closed)="close()"
 >
@@ -129,12 +126,11 @@
                 {{ 'tasks.form.message' | translate }}
                 <span class="required">{{ 'common.required' | translate }}</span>
               </label>
-              <textarea
+              <app-rich-text-editor
                 id="task-message"
                 formControlName="description"
-                rows="4"
                 [placeholder]="'tasks.form.messagePlaceholder' | translate"
-              ></textarea>
+              />
             </div>
           }
         </div>
@@ -165,8 +161,129 @@
             </ul>
           }
         </div>
+      } @else if (isAfterCommunicationEdit()) {
+        <div class="form-field">
+          <label>{{ 'tasks.form.communication' | translate }}</label>
+          <p class="locked-value">
+            {{ sourceCommunicationLabel() || ('tasks.form.communicationFallback' | translate) }}
+            @if (task?.communication?.scheduledAt; as scheduledAt) {
+              · {{ scheduledAt | date: 'medium' : undefined : locale.dateLocale() }}
+            }
+          </p>
+        </div>
+
+        @if (isFollowUpEdit()) {
+          <div class="form-field">
+            <label for="task-due">{{ 'tasks.form.dueDate' | translate }}</label>
+            <app-date-picker id="task-due" formControlName="dueDate" />
+          </div>
+        } @else {
+          @if (canChangeChannel()) {
+            <div class="form-field">
+              <span class="field-label">
+                {{ 'tasks.form.channel' | translate }}
+                <span class="required">{{ 'common.required' | translate }}</span>
+              </span>
+              <div class="channel-cards" role="radiogroup" [attr.aria-label]="'tasks.form.channel' | translate">
+                <button
+                  type="button"
+                  class="channel-card"
+                  role="radio"
+                  [attr.aria-checked]="channelDraft() === 'CALL'"
+                  [class.channel-card--active]="channelDraft() === 'CALL'"
+                  (click)="setChannel('CALL')"
+                >
+                  <span class="channel-card__icon" aria-hidden="true">
+                    <i class="pi pi-phone"></i>
+                  </span>
+                  <span class="channel-card__body">
+                    <span class="channel-card__title">{{ 'presentation.taskActionType.CALL' | translate }}</span>
+                    <span class="channel-card__hint">{{ 'tasks.form.channelCallHint' | translate }}</span>
+                  </span>
+                </button>
+                <button
+                  type="button"
+                  class="channel-card"
+                  role="radio"
+                  [attr.aria-checked]="channelDraft() === 'MESSAGE'"
+                  [class.channel-card--active]="channelDraft() === 'MESSAGE'"
+                  (click)="setChannel('MESSAGE')"
+                >
+                  <span class="channel-card__icon" aria-hidden="true">
+                    <i class="pi pi-comment"></i>
+                  </span>
+                  <span class="channel-card__body">
+                    <span class="channel-card__title">{{ 'presentation.taskActionType.MESSAGE' | translate }}</span>
+                    <span class="channel-card__hint">{{ 'tasks.form.channelMessageHint' | translate }}</span>
+                  </span>
+                </button>
+              </div>
+            </div>
+          }
+
+          @if (channelDraft() === 'MESSAGE' || task?.actionType === 'MESSAGE') {
+            <div class="form-field">
+              <label for="task-message">
+                {{ 'tasks.form.message' | translate }}
+                <span class="required">{{ 'common.required' | translate }}</span>
+              </label>
+              <app-rich-text-editor
+                id="task-message"
+                formControlName="description"
+                [placeholder]="'tasks.form.messagePlaceholder' | translate"
+              />
+            </div>
+          }
+
+          <div class="form-field">
+            <label for="task-writer">{{ 'tasks.adHoc.messageWriter' | translate }}</label>
+            <app-department-picker id="task-writer" formControlName="department" />
+          </div>
+
+          <div class="form-field">
+            <label for="task-assignee">
+              {{ 'tasks.form.assign' | translate }} <span class="required">{{ 'common.required' | translate }}</span>
+            </label>
+            <app-user-picker
+              id="task-assignee"
+              formControlName="assigneeId"
+              [users]="assigneeOptions()"
+              placeholder="tasks.form.selectElmAttendee"
+              searchPlaceholder="tasks.form.searchAssignee"
+            />
+            @if (form.controls.assigneeId.touched && form.controls.assigneeId.invalid) {
+              <p class="field-error">{{ 'tasks.form.assigneeRequired' | translate }}</p>
+            }
+          </div>
+
+          <div class="form-field">
+            <label for="task-due">{{ 'tasks.form.dueDate' | translate }}</label>
+            <app-date-picker id="task-due" formControlName="dueDate" />
+          </div>
+
+          <div class="form-field">
+            <label>{{ 'tasks.form.attachments' | translate }}</label>
+            <label class="btn btn-secondary file-pick">
+              <i class="pi pi-upload" aria-hidden="true"></i>
+              {{ 'tasks.form.addAttachments' | translate }}
+              <input type="file" multiple hidden (change)="onFilesSelected($event)" />
+            </label>
+            @if (pendingFiles().length > 0) {
+              <ul class="pending-files">
+                @for (file of pendingFiles(); track $index) {
+                  <li>
+                    <span>{{ file.name }}</span>
+                    <button type="button" class="btn-link" (click)="removePendingFile($index)">
+                      {{ 'common.delete' | translate }}
+                    </button>
+                  </li>
+                }
+              </ul>
+            }
+          </div>
+        }
       } @else {
-        <!-- Edit existing task -->
+        <!-- New Task / Normal Task edit -->
         <div class="form-field">
           <label for="task-title">
             {{ 'tasks.form.title' | translate }} <span class="required">{{ 'common.required' | translate }}</span>
@@ -191,24 +308,6 @@
             [placeholder]="'tasks.form.descriptionPlaceholder' | translate"
           ></textarea>
         </div>
-
-        @if (isEdit() && typeDraft() === 'MEETING_ACTION') {
-          <div class="form-field">
-            <label for="task-action-type">
-              {{ 'tasks.form.actionType' | translate }}
-              <span class="required">{{ 'common.required' | translate }}</span>
-            </label>
-            <select id="task-action-type" formControlName="actionType">
-              <option value="">{{ 'tasks.form.selectActionType' | translate }}</option>
-              @for (a of actionTypes; track a) {
-                <option [value]="a">{{ actionTypeKey(a) | translate }}</option>
-              }
-            </select>
-            @if (form.controls.actionType.touched && form.controls.actionType.invalid) {
-              <p class="field-error">{{ 'tasks.form.actionTypeRequired' | translate }}</p>
-            }
-          </div>
-        }
 
         <div class="form-field">
           <label for="task-assignee">

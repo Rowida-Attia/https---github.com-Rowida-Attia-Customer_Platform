@@ -35,12 +35,9 @@
               </td>
               <td>
                 <div class="entity-tasks__type">
-                  <span class="badge" [class.badge-warning]="task.type === 'MEETING_ACTION'">
-                    {{ typeLabel(task.type) | translate }}
+                  <span class="badge" [class]="'badge-kind-' + kindClass(task)">
+                    {{ kindLabel(task) | translate }}
                   </span>
-                  @if (task.actionType) {
-                    <span class="badge">{{ actionTypeLabel(task.actionType) | translate }}</span>
-                  }
                 </div>
               </td>
               <td>{{ task.assignee.name }}</td>

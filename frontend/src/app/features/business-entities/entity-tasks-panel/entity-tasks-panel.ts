@@ -9,7 +9,8 @@ import { BusinessEntitiesService } from '../../../core/services/business-entitie
 import { GroupsService } from '../../../core/services/groups.service';
 import { PermissionsService } from '../../../core/services/permissions.service';
 import { LocaleService } from '../../../core/services/locale.service';
-import { Task, TaskActionType, TaskStatus, TaskType } from '../../../core/models/task.model';
+import { Task, TaskStatus } from '../../../core/models/task.model';
+import { taskKind, taskKindLabel } from '../../../core/utils/task-presentation.util';
 import { Communication } from '../../../core/models/communication.model';
 import { User } from '../../../core/models/user.model';
 import { BusinessEntity } from '../../../core/models/business-entity.model';
@@ -107,12 +108,12 @@ export class EntityTasksPanel implements OnChanges {
     return STATUS_LABELS[status];
   }
 
-  typeLabel(type: TaskType): string {
-    return `presentation.taskType.${type}`;
+  kindLabel(task: Task): string {
+    return taskKindLabel(taskKind(task));
   }
 
-  actionTypeLabel(actionType: TaskActionType): string {
-    return `presentation.taskActionType.${actionType}`;
+  kindClass(task: Task): string {
+    return taskKind(task).toLowerCase().replace(/_/g, '-');
   }
 
   statusClass(status: TaskStatus): string {

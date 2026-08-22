@@ -162,13 +162,12 @@
                       {{ 'tasks.form.message' | translate }}
                       <span class="required">{{ 'common.required' | translate }}</span>
                     </label>
-                    <textarea
+                    <app-rich-text-editor
                       id="ceo-task-message"
-                      rows="3"
                       [(ngModel)]="ceoTaskMessage"
                       [ngModelOptions]="{ standalone: true }"
                       [placeholder]="'tasks.form.messagePlaceholder' | translate"
-                    ></textarea>
+                    />
                   </div>
                 }
               </div>
@@ -463,13 +462,12 @@
                     {{ 'tasks.form.message' | translate }}
                     <span class="required">{{ 'common.required' | translate }}</span>
                   </label>
-                  <textarea
+                  <app-rich-text-editor
                     id="wrapup-message"
-                    rows="3"
                     [(ngModel)]="actionMessage"
                     [ngModelOptions]="{ standalone: true }"
                     [placeholder]="'tasks.form.messagePlaceholder' | translate"
-                  ></textarea>
+                  />
                 </div>
               }
             </div>

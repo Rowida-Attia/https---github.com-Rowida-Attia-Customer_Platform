@@ -1,6 +1,6 @@
 <app-modal
-  title="tasks.adHoc.title"
-  subtitle="tasks.adHoc.subtitle"
+  [title]="editing() ? 'tasks.adHoc.editTitle' : 'tasks.adHoc.title'"
+  [subtitle]="editing() ? 'tasks.adHoc.editSubtitle' : 'tasks.adHoc.subtitle'"
   icon="pi-comments"
   (closed)="close()"
 >
@@ -215,6 +215,6 @@
     {{ 'common.cancel' | translate }}
   </button>
   <button modalFooter type="submit" form="ad-hoc-form" class="btn" [disabled]="saving() || loadingOptions()">
-    {{ (saving() ? 'common.saving' : 'tasks.adHoc.submit') | translate }}
+    {{ (saving() ? 'common.saving' : editing() ? 'tasks.adHoc.save' : 'tasks.adHoc.submit') | translate }}
   </button>
 </app-modal>

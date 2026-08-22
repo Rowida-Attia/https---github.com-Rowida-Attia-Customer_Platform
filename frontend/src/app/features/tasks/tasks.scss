@@ -114,6 +114,23 @@
   gap: 0.3rem;
 }
 
+.badge-kind-normal {
+  background: var(--color-accent-soft, #f3e8ff);
+  color: var(--color-accent, #7c3aed);
+}
+
+.badge-kind-ad-hoc {
+  background: var(--color-success-soft, #dcfce7);
+  color: var(--color-success, #15803d);
+}
+
+.badge-kind-after-meeting,
+.badge-kind-after-call,
+.badge-kind-after-message {
+  background: var(--color-soft-blue, #e8f4fc);
+  color: var(--color-primary-dark, #0b5cab);
+}
+
 .task-overdue {
   color: var(--color-danger);
   font-weight: 600;

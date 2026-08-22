@@ -3,6 +3,7 @@ import {
   Component,
   ElementRef,
   EventEmitter,
+  Input,
   OnDestroy,
   OnInit,
   Output,
@@ -20,7 +21,8 @@ import { BusinessEntitiesService } from '../../../core/services/business-entitie
 import { AuthService } from '../../../core/services/auth.service';
 import { Communication, CommunicationType } from '../../../core/models/communication.model';
 import { BusinessEntity, BusinessEntityType } from '../../../core/models/business-entity.model';
-import { MessageDepartment } from '../../../core/models/task.model';
+import { MessageDepartment, Task } from '../../../core/models/task.model';
+import { TasksService } from '../../../core/services/tasks.service';
 import { Modal, ModalFooter } from '../../../shared/components/modal/modal';
 import { DatePicker } from '../../../shared/components/date-picker/date-picker';
 import { TimePicker } from '../../../shared/components/time-picker/time-picker';
@@ -44,13 +46,18 @@ type AdHocChannel = Extract<CommunicationType, 'CALL' | 'MESSAGE'>;
   styleUrl: './ad-hoc-communication-modal.scss',
 })
 export class AdHocCommunicationModal implements OnInit, OnDestroy {
+  @Input() task: Task | null = null;
   @Output() readonly closed = new EventEmitter<void>();
   @Output() readonly created = new EventEmitter<Communication>();
+  @Output() readonly saved = new EventEmitter<Task>();
 
   private readonly fb = inject(FormBuilder);
   private readonly communicationsService = inject(CommunicationsService);
+  private readonly tasksService = inject(TasksService);
   private readonly entitiesService = inject(BusinessEntitiesService);
   private readonly auth = inject(AuthService);
+
+  readonly editing = signal(false);
 
   readonly loadingOptions = signal(true);
   readonly saving = signal(false);
@@ -90,6 +97,10 @@ export class AdHocCommunicationModal implements OnInit, OnDestroy {
   });
 
   ngOnInit(): void {
+    if (this.task) {
+      this.editing.set(true);
+      this.patchFromTask(this.task);
+    }
     this.entitiesService.list().subscribe({
       next: (entities) => {
         this.entities.set(entities);
@@ -99,6 +110,23 @@ export class AdHocCommunicationModal implements OnInit, OnDestroy {
         this.errorMessage.set('errors.tasks.optionsLoadFailed');
         this.loadingOptions.set(false);
       },
+    });
+  }
+
+  private patchFromTask(task: Task): void {
+    const commType = task.communication?.type;
+    const channel: AdHocChannel = commType === 'MESSAGE' ? 'MESSAGE' : 'CALL';
+    const when = task.communication?.scheduledAt || task.dueDate || '';
+    const { date, time } = splitLocalDateTime(when);
+    const entityId = task.businessEntityId ?? task.communication?.businessEntityId ?? '';
+    this.channelDraft.set(channel);
+    this.selectedEntityId.set(entityId);
+    this.form.patchValue({
+      businessEntityId: entityId,
+      type: channel,
+      messageSenderDepartment: task.department ?? null,
+      dueDate: date,
+      dueTime: time,
     });
   }
 
@@ -184,6 +212,11 @@ export class AdHocCommunicationModal implements OnInit, OnDestroy {
     const scheduledAt = new Date(`${raw.dueDate}T${raw.dueTime}`).toISOString();
     const label = type === 'CALL' ? 'Call' : 'Message';
 
+    if (this.editing() && this.task) {
+      this.saveEdit(entity, type, scheduledAt, files, raw.messageSenderDepartment);
+      return;
+    }
+
     this.communicationsService
       .create({
         type,
@@ -195,6 +228,7 @@ export class AdHocCommunicationModal implements OnInit, OnDestroy {
         participantIds: [user.id],
         coordinatorId: user.id,
         messageSenderDepartment: raw.messageSenderDepartment,
+        isAdHoc: true,
       })
       .pipe(
         switchMap((communication) => {
@@ -223,10 +257,73 @@ export class AdHocCommunicationModal implements OnInit, OnDestroy {
     this.closed.emit();
   }
 
+  private saveEdit(
+    entity: BusinessEntity,
+    type: AdHocChannel,
+    scheduledAt: string,
+    files: File[],
+    department: MessageDepartment | null,
+  ): void {
+    const task = this.task;
+    const communicationId = task?.communicationId ?? task?.communication?.id;
+    if (!task || !communicationId) {
+      this.errorMessage.set('errors.tasks.saveFailed');
+      this.saving.set(false);
+      return;
+    }
+
+    const label = type === 'CALL' ? 'Call' : 'Message';
+    this.communicationsService
+      .update(communicationId, {
+        type,
+        subject: `${label} – ${entity.name}`,
+        businessEntityId: entity.id,
+        scheduledAt,
+        organization: entity.name,
+        businessPartnerType: entity.type,
+      })
+      .pipe(
+        switchMap(() =>
+          this.tasksService.update(task.id, {
+            title: `${label} – ${entity.name}`,
+            dueDate: scheduledAt,
+            department,
+            actionType: type,
+            businessEntityId: entity.id,
+          }),
+        ),
+        switchMap((updated) => {
+          if (files.length === 0) return of(updated);
+          return this.communicationsService.uploadAttachments(communicationId, files).pipe(switchMap(() => of(updated)));
+        }),
+      )
+      .subscribe({
+        next: (updated) => {
+          this.saving.set(false);
+          this.saved.emit(updated);
+        },
+        error: (err: HttpErrorResponse) => {
+          const serverMessage = typeof err.error?.message === 'string' ? err.error.message : null;
+          this.errorMessage.set(serverMessage ?? 'errors.tasks.saveFailed');
+          this.saving.set(false);
+        },
+      });
+  }
+
   private readonly onEntityKeydown = (event: KeyboardEvent): void => {
     if (event.key !== 'Escape' || !this.entityMenuOpen()) return;
     event.preventDefault();
     event.stopPropagation();
     this.closeEntityMenu();
+  };
+}
+
+function splitLocalDateTime(iso: string): { date: string; time: string } {
+  const value = new Date(iso);
+  if (!iso || Number.isNaN(value.getTime())) return { date: '', time: '' };
+  const pad = (n: number) => String(n).padStart(2, '0');
+  return {
+    date: `${value.getFullYear()}-${pad(value.getMonth() + 1)}-${pad(value.getDate())}`,
+    time: `${pad(value.getHours())}:${pad(value.getMinutes())}`,
   };
 }

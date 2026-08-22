@@ -286,6 +286,9 @@ model Communication {
   /// How long the meeting is planned to last, in minutes. Meetings only.
   durationMinutes Int?
 
+  /// True when the communication was logged from Tasks → Ad hoc communication.
+  isAdHoc Boolean @default(false)
+
   // The customer/partner this communication is with. Contact fields above are
   // snapshots taken at scheduling time, so they survive later entity edits.
   businessEntityId String?
