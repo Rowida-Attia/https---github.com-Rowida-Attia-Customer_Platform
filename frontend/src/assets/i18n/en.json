@@ -277,6 +277,7 @@
       "keyDecisionMaker": "Key Decision Maker",
       "maintainedData": "Maintained data",
       "position": "Position",
+      "keyDecisionMakerPosition": "Position Key Decision Maker",
       "attendee": "Attendee",
       "group": "Group",
       "product": "Product",
@@ -344,17 +345,33 @@
     },
     "metricDescriptions": {
       "totalRevenue": "Total joint revenue from products and projects in the current fiscal year.",
+      "clientTotalRevenue": "Total revenue from this client in the current fiscal year.",
       "successfulOpportunityRate": "Share of opportunities with this partner that closed successfully.",
       "partnershipDurationMonths": "Months since the first official partnership agreement.",
       "strategicAlignment": "How closely the customer's business aligns with Elm strategy.",
-      "customerBudgetSize": "Estimated customer budget available for joint opportunities."
+      "clientBusinessAlignment": "How closely the client's business aligns with Elm strategy.",
+      "customerBudgetSize": "Estimated customer budget available for joint opportunities.",
+      "numberOfProductsInvolved": "Number of Elm products involved in this partnership.",
+      "growthOpportunities": "Potential expansion opportunities with this partner.",
+      "annualRenewalRate": "Share of contracts or licenses renewed in the current year.",
+      "paymentCommitment": "How reliably the end user meets payment commitments.",
+      "productPortfolio": "Number of Elm products in the end user's active portfolio.",
+      "score": "Weighted score used to determine the account's classification.",
+      "classification": "Assigned tier based on the calculated score."
     },
     "metricUnitLabels": {
       "totalRevenue": "Million SAR",
       "successfulOpportunityRate": "%",
       "partnershipDurationMonths": "Months",
       "strategicAlignment": "1–10",
-      "customerBudgetSize": "Million SAR"
+      "customerBudgetSize": "Million SAR",
+      "numberOfProductsInvolved": "Count",
+      "growthOpportunities": "Count",
+      "annualRenewalRate": "%",
+      "paymentCommitment": "%",
+      "productPortfolio": "Count",
+      "score": "Points",
+      "classification": "Tier"
     },
     "csvHeaders": {
       "name": "Name",
@@ -1279,6 +1296,12 @@
     "addCriterion": "Add Criterion",
     "loading": "Loading settings...",
     "criteriaSection": "Criteria",
+    "criteriaSectionFor": "{{type}} Criteria",
+    "typeSection": "Type",
+    "typeHint": "Select Partner, Client, or End User to view that type's criteria fields.",
+    "criteriaLabels": {
+      "score": "Score"
+    },
     "noCriteria": "No criteria have been added yet.",
     "deleteCriterionAria": "Delete criterion",
     "unit": "Unit: {{unit}}",
@@ -1296,6 +1319,7 @@
     "weightsPaused": "Weights must total 100% before they are applied to the score calculation.",
     "weightFor": "Weight for {{label}}",
     "weightPercentFor": "Weight percent for {{label}}",
+    "weightMax": "Max {{max}}%",
     "limitsSection": "Evaluation Limits",
     "limitsHint": "The high and medium values used to judge performance for each criterion.",
     "sensitivitySection": "Sensitivity",
@@ -1475,6 +1499,7 @@
       "refreshFailed": "Failed to refresh scoring criteria.",
       "chooseMetricLabelHigh": "Choose a metric, enter a label, and set a high threshold greater than 0.",
       "mediumBelowHigh": "The medium threshold must be lower than the high threshold.",
+      "weightTotalExceeded": "100% is divided equally across this type's cards. Each field cannot exceed that limit, and the total cannot go over 100%.",
       "addCriterionFailed": "Failed to add scoring criterion.",
       "updateCriterionFailed": "Failed to update scoring criterion.",
       "deleteCriterionFailed": "Failed to delete scoring criterion.",

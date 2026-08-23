@@ -9,6 +9,7 @@ import { param } from "../../utils/params";
 import { assertCanEditBusinessEntity } from "../../utils/businessEntityAccess";
 import { afterSnapshot, fieldDiffs } from "../../utils/auditDiff";
 import { deleteLogoFile, logoMimeType, logoPath, logoUpload } from "./logo-storage";
+import { isWeightableMetricKey, type WeightableMetricKey } from "../scoring-criteria/scoring-criteria.defaults";
 
 const ENTITY_AUDIT_KEYS = [
   "name",
@@ -46,29 +47,22 @@ const entityInclude = {
 } as const;
 
 const WEIGHT_TOTAL_EPSILON = 0.001;
-const WEIGHTABLE_METRIC_KEYS = [
-  "totalRevenue",
-  "successfulOpportunityRate",
-  "partnershipDurationMonths",
-  "strategicAlignment",
-  "customerBudgetSize",
-] as const;
-type WeightableMetricKey = (typeof WEIGHTABLE_METRIC_KEYS)[number];
-
-function isWeightableMetricKey(key: string): key is WeightableMetricKey {
-  return (WEIGHTABLE_METRIC_KEYS as readonly string[]).includes(key);
-}
 
 /**
- * Auto-scoring only kicks in once active ScoringCriterion weights sum to exactly
- * 100 — otherwise `points` stays whatever was manually entered (today's
- * behavior), so a partially configured scoring setup never overrides anything.
- * Returns null when weighted mode isn't fully configured.
+ * Auto-scoring only kicks in once active ScoringCriterion weights for this
+ * entity type sum to exactly 100 — otherwise `points` stays whatever was
+ * manually entered, so a partially configured scoring setup never overrides
+ * anything. Returns null when weighted mode isn't fully configured.
  */
 export async function computeWeightedPoints(
-  entity: Partial<Record<WeightableMetricKey, number | null | undefined>>
+  entity: Partial<Record<WeightableMetricKey, number | null | undefined>> & {
+    type?: BusinessEntityType | null;
+  }
 ): Promise<number | null> {
-  const criteria = await prisma.scoringCriterion.findMany({ where: { isActive: true } });
+  if (!entity.type) return null;
+  const criteria = await prisma.scoringCriterion.findMany({
+    where: { isActive: true, entityType: entity.type },
+  });
   if (criteria.length === 0) return null;
 
   const weightTotal = criteria.reduce((sum, c) => sum + c.weight, 0);
@@ -88,12 +82,12 @@ export async function computeWeightedPoints(
 /** Recomputes weighted `points` for every entity once active criteria weights sum to 100. No-op otherwise. */
 export async function recalculateAllWeightedScores(changedById?: string): Promise<number> {
   const criteria = await prisma.scoringCriterion.findMany({ where: { isActive: true } });
-  const weightTotal = criteria.reduce((sum, c) => sum + c.weight, 0);
-  if (criteria.length === 0 || Math.abs(weightTotal - 100) > WEIGHT_TOTAL_EPSILON) return 0;
+  if (criteria.length === 0) return 0;
 
   const entities = await prisma.businessEntity.findMany({
     select: {
       id: true,
+      type: true,
       points: true,
       classification: true,
       totalRevenue: true,
@@ -101,6 +95,11 @@ export async function recalculateAllWeightedScores(changedById?: string): Promis
       partnershipDurationMonths: true,
       strategicAlignment: true,
       customerBudgetSize: true,
+      numberOfProductsInvolved: true,
+      growthOpportunities: true,
+      annualRenewalRate: true,
+      paymentCommitment: true,
+      productPortfolio: true,
     },
   });
 

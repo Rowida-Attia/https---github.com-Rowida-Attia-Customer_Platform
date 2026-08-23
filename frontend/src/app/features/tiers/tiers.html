@@ -7,12 +7,6 @@
       </h1>
       <p class="page-subtitle">{{ 'tiers.subtitle' | translate }}</p>
     </div>
-    @if (availableKeysForNew().length > 0 && !addingNew() && !loading()) {
-      <button type="button" class="btn" (click)="startAdd()">
-        <i class="pi pi-plus" aria-hidden="true"></i>
-        {{ 'tiers.addCriterion' | translate }}
-      </button>
-    }
   </div>
 
   <div class="card config-card">
@@ -36,100 +30,60 @@
     @if (loading()) {
       <p class="empty-state">{{ 'tiers.loading' | translate }}</p>
     } @else {
-      <!-- 1. Criteria -->
+      <!-- 1. Type -->
       <section class="settings-section">
-        <h2 class="settings-section__title">{{ 'tiers.criteriaSection' | translate }}</h2>
-        @if (criteria().length === 0 && !addingNew()) {
-          <p class="detail-hint">{{ 'tiers.noCriteria' | translate }}</p>
-        } @else {
-          <div class="criteria-grid">
-            @for (c of criteria(); track c.id) {
-              <article class="criterion-card">
-                <div class="criterion-card__top">
-                  <h3>{{ criterionLabel(c) }}</h3>
-                  <button
-                    type="button"
-                    class="btn-icon btn-icon--danger"
-                    (click)="askDelete(c)"
-                    [attr.aria-label]="'tiers.deleteCriterionAria' | translate"
-                    [title]="'common.delete' | translate"
-                  >
-                    <i class="pi pi-trash" aria-hidden="true"></i>
-                  </button>
-                </div>
-                @if (criterionUnit(c); as unit) {
-                  <span class="unit-badge">{{ 'tiers.unit' | translate: { unit } }}</span>
-                }
-                <p class="criterion-card__desc">
-                  <i class="pi pi-info-circle" aria-hidden="true"></i>
-                  {{ criterionDescription(c) }}
-                </p>
-              </article>
-            }
-          </div>
-        }
-
-        @if (addingNew()) {
-          <div class="new-criterion-form">
-            <div class="form-row">
-              <div class="form-field">
-                <label for="new-criterion-key">{{ 'tiers.metric' | translate }}</label>
-                <select id="new-criterion-key" [(ngModel)]="newKey" (ngModelChange)="onNewKeyChange()">
-                  @for (key of availableKeysForNew(); track key) {
-                    <option [value]="key">{{ metricLabelKey(key) | translate }}</option>
-                  }
-                </select>
-              </div>
-              <div class="form-field">
-                <label for="new-criterion-label">{{ 'tiers.label' | translate }}</label>
-                <input id="new-criterion-label" type="text" [(ngModel)]="newLabel" />
-              </div>
-              <div class="form-field">
-                <label for="new-criterion-unit">{{ 'tiers.unitLabel' | translate }}</label>
-                <input id="new-criterion-unit" type="text" [(ngModel)]="newUnit" />
-              </div>
-            </div>
-            <div class="form-row">
-              <div class="form-field form-field--wide">
-                <label for="new-criterion-desc">{{ 'tiers.description' | translate }}</label>
-                <input id="new-criterion-desc" type="text" [(ngModel)]="newDescription" />
-              </div>
-            </div>
-            <div class="form-row">
-              <div class="form-field">
-                <label for="new-criterion-weight">{{ 'tiers.weightPercent' | translate }}</label>
-                <input id="new-criterion-weight" type="number" min="0" max="100" [(ngModel)]="newWeight" />
-              </div>
-              <div class="form-field">
-                <label for="new-criterion-high">{{ 'tiers.highGte' | translate }}</label>
-                <input id="new-criterion-high" type="number" min="0.01" step="any" [(ngModel)]="newHigh" />
-              </div>
-              <div class="form-field">
-                <label for="new-criterion-medium">{{ 'tiers.mediumGte' | translate }}</label>
-                <input id="new-criterion-medium" type="number" min="0" step="any" [(ngModel)]="newMedium" />
-              </div>
-            </div>
-            <div class="new-criterion-form__actions">
-              <button type="button" class="btn btn-secondary" (click)="cancelAdd()" [disabled]="saving()">
-                {{ 'common.cancel' | translate }}
-              </button>
-              <button type="button" class="btn" (click)="saveNew()" [disabled]="saving()">
-                {{ (saving() ? 'common.adding' : 'tiers.addCriterion') | translate }}
-              </button>
-            </div>
-          </div>
-        }
+        <h2 class="settings-section__title">{{ 'tiers.typeSection' | translate }}</h2>
+        <p class="section-hint">{{ 'tiers.typeHint' | translate }}</p>
+        <div class="type-grid" role="radiogroup" [attr.aria-label]="'tiers.typeSection' | translate">
+          @for (option of typeOptions; track option.type) {
+            <button
+              type="button"
+              class="type-card"
+              [class.type-card--selected]="selectedType() === option.type"
+              [attr.data-type]="option.type"
+              role="radio"
+              [attr.aria-checked]="selectedType() === option.type"
+              (click)="selectType(option.type)"
+            >
+              <span class="type-card__icon" aria-hidden="true">
+                <i class="pi {{ option.icon }}"></i>
+              </span>
+              <span class="type-card__label">{{ option.labelKey | translate }}</span>
+            </button>
+          }
+        </div>
       </section>
 
-      @if (criteria().length > 0) {
-        <!-- 2. Weights -->
+      <!-- 2. Criteria -->
+      <section class="settings-section">
+        <h2 class="settings-section__title">
+          {{ 'tiers.criteriaSectionFor' | translate: { type: (selectedTypeLabelKey() | translate) } }}
+        </h2>
+        <div class="criteria-grid">
+          @for (c of visibleCriteria(); track c.key) {
+            <article class="criterion-card">
+              <h3>{{ c.labelKey | translate }}</h3>
+              @if (c.unitKey) {
+                <span class="unit-badge">{{ 'tiers.unit' | translate: { unit: (c.unitKey | translate) } }}</span>
+              }
+              <p class="criterion-card__desc">
+                <i class="pi pi-info-circle" aria-hidden="true"></i>
+                {{ c.descriptionKey | translate }}
+              </p>
+            </article>
+          }
+        </div>
+      </section>
+
+      @if (visibleScoringCriteria().length > 0) {
+        <!-- 3. Weights -->
         <section class="settings-section">
           <div class="settings-section__header">
             <h2 class="settings-section__title">{{ 'tiers.weightsSection' | translate }}</h2>
             <span
               class="weight-total"
-              [class.weight-total--ok]="weightIsBalanced()"
-              [class.weight-total--warn]="!weightIsBalanced()"
+              [class.weight-total--ok]="weightTotalIsHigh()"
+              [class.weight-total--warn]="!weightTotalIsHigh()"
             >
               {{ 'tiers.totalPercent' | translate: { total: activeWeightTotal() } }}
             </span>
@@ -142,40 +96,31 @@
             }
           </p>
           <div class="criteria-grid">
-            @for (c of criteria(); track c.id) {
+            @for (c of visibleScoringCriteria(); track c.id) {
               <article class="weight-card">
                 <h3>{{ criterionLabel(c) }}</h3>
                 <div class="weight-card__value">{{ c.weight }}%</div>
                 <input
-                  type="range"
-                  class="weight-slider"
-                  min="0"
-                  max="100"
-                  step="1"
-                  [value]="c.weight"
-                  (change)="updateWeight(c, $any($event.target).value)"
-                  [attr.aria-label]="'tiers.weightFor' | translate: { label: criterionLabel(c) }"
-                />
-                <input
                   type="number"
                   class="weight-input"
                   min="0"
-                  max="100"
+                  [max]="weightMax()"
                   [value]="c.weight"
-                  (change)="updateWeight(c, $any($event.target).value)"
+                  (change)="updateWeight(c, $any($event.target))"
                   [attr.aria-label]="'tiers.weightPercentFor' | translate: { label: criterionLabel(c) }"
                 />
+                <p class="weight-card__max">{{ 'tiers.weightMax' | translate: { max: weightMax() } }}</p>
               </article>
             }
           </div>
         </section>
 
-        <!-- 3. Evaluation limits -->
+        <!-- 4. Evaluation limits -->
         <section class="settings-section">
           <h2 class="settings-section__title">{{ 'tiers.limitsSection' | translate }}</h2>
           <p class="section-hint">{{ 'tiers.limitsHint' | translate }}</p>
           <div class="criteria-grid">
-            @for (c of criteria(); track c.id) {
+            @for (c of visibleScoringCriteria(); track c.id) {
               <article class="limits-card">
                 <h3>{{ criterionLabel(c) }}</h3>
                 <div class="limit-row limit-row--high">
@@ -209,12 +154,12 @@
           </div>
         </section>
 
-        <!-- 4. Sensitivity -->
+        <!-- 5. Sensitivity -->
         <section class="settings-section sensitivity-section">
           <h2 class="settings-section__title">{{ 'tiers.sensitivitySection' | translate }}</h2>
           <p class="section-hint">{{ 'tiers.sensitivityHint' | translate }}</p>
           <div class="criteria-grid">
-            @for (c of criteria(); track c.id) {
+            @for (c of visibleScoringCriteria(); track c.id) {
               <article class="sensitivity-card">
                 <h3>{{ criterionLabel(c) }}</h3>
                 <div class="sensitivity-card__count">{{ sensitiveCount(c.id) }}</div>
@@ -225,7 +170,7 @@
         </section>
       }
 
-      <!-- 5. Final tier thresholds -->
+      <!-- 6. Final tier thresholds -->
       <section class="settings-section">
         <h2 class="settings-section__title">{{ 'tiers.thresholdsSection' | translate }}</h2>
         <p class="section-hint">{{ 'tiers.thresholdsHint' | translate }}</p>
@@ -278,42 +223,14 @@
           </p>
 
           <div class="footer-actions">
-            <div class="footer-actions__left">
-              <button type="button" class="btn-link" (click)="askResetCriteria()" [disabled]="resetting()">
-                {{ 'tiers.resetCriteria' | translate }}
-              </button>
-              <button type="button" class="btn-link" (click)="askResetTiers()" [disabled]="resetting()">
-                {{ 'tiers.resetThisSegment' | translate }}
-              </button>
-              <button type="button" class="btn-link" (click)="askResetAll()" [disabled]="resetting()">
-                {{ 'tiers.resetAllSegments' | translate }}
-              </button>
-            </div>
-            <div class="footer-actions__right">
-              <button
-                type="button"
-                class="btn btn-secondary"
-                (click)="printPage()"
-                [title]="'common.print' | translate"
-                [attr.aria-label]="'common.print' | translate"
-              >
-                <i class="pi pi-print" aria-hidden="true"></i>
-              </button>
-              <button type="button" class="btn btn-export" (click)="exportPartnersCsv()">
-                {{ 'tiers.exportPartnersCsv' | translate }}
-              </button>
-              <button type="button" class="btn btn-export" (click)="exportAllCsv()">
-                {{ 'tiers.exportAll' | translate }}
-              </button>
-              <button
-                type="submit"
-                class="btn"
-                [disabled]="saving() || form.invalid || !tier1Ready()"
-              >
-                <i class="pi pi-save" aria-hidden="true"></i>
-                {{ (saving() ? 'common.saving' : 'tiers.saveThresholds') | translate }}
-              </button>
-            </div>
+            <button
+              type="submit"
+              class="btn"
+              [disabled]="saving() || form.invalid || !tier1Ready()"
+            >
+              <i class="pi pi-save" aria-hidden="true"></i>
+              {{ (saving() ? 'common.saving' : 'tiers.saveThresholds') | translate }}
+            </button>
           </div>
         </form>
       </section>
@@ -337,29 +254,4 @@
   />
 }
 
-@if (showResetConfirm()) {
-  <app-confirm-dialog
-    [title]="resetConfirmTitle() | translate"
-    [message]="resetConfirmMessage() | translate: resetConfirmParams()"
-    [confirmLabel]="'tiers.reset' | translate"
-    [busyLabel]="'common.resetting' | translate"
-    [note]="'common.confirmCannotUndo' | translate"
-    tone="danger"
-    [busy]="resetting()"
-    (confirmed)="confirmReset()"
-    (cancelled)="cancelReset()"
-  />
-}
 
-@if (criterionPendingDelete(); as criterion) {
-  <app-confirm-dialog
-    [title]="'tiers.deleteCriterionTitle' | translate"
-    [message]="'tiers.deleteCriterionMessage' | translate: { label: criterionLabel(criterion) }"
-    [confirmLabel]="'tiers.deleteCriterionConfirm' | translate"
-    [busyLabel]="'common.deleting' | translate"
-    [note]="'common.confirmCannotUndo' | translate"
-    [busy]="deleting()"
-    (confirmed)="confirmDelete()"
-    (cancelled)="cancelDelete()"
-  />
-}

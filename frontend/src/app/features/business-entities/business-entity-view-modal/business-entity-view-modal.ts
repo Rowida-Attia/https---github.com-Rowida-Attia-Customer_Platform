@@ -119,7 +119,7 @@ export class BusinessEntityViewModal implements OnInit {
       ),
       this.plain(
         'position',
-        'presentation.fieldLabels.position',
+        'presentation.fieldLabels.keyDecisionMakerPosition',
         keyDecisionMaker?.position?.trim() || '—',
         'pi-briefcase',
       ),

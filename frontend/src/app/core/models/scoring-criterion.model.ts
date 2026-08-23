@@ -1,6 +1,9 @@
+import { BusinessEntityType } from './business-entity.model';
+
 export interface ScoringCriterion {
   id: string;
   key: string;
+  entityType: BusinessEntityType;
   label: string;
   weight: number;
   maxValue: number;
@@ -22,6 +25,7 @@ export interface ScoringCriteriaResponse {
 
 export type ScoringCriterionPayload = {
   key: string;
+  entityType: BusinessEntityType;
   label: string;
   weight: number;
   maxValue: number;

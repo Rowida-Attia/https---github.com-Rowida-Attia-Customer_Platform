@@ -277,6 +277,7 @@
       "keyDecisionMaker": "متخذ القرار الرئيسي",
       "maintainedData": "البيانات المُدارة",
       "position": "المنصب",
+      "keyDecisionMakerPosition": "منصب متخذ القرار الرئيسي",
       "attendee": "حاضر",
       "group": "مجموعة",
       "product": "منتج",
@@ -344,17 +345,33 @@
     },
     "metricDescriptions": {
       "totalRevenue": "إجمالي الإيرادات المشتركة من المنتجات والمشاريع في السنة المالية الحالية.",
+      "clientTotalRevenue": "إجمالي إيرادات هذا العميل في السنة المالية الحالية.",
       "successfulOpportunityRate": "نسبة الفرص مع هذا الشريك التي أُغلقت بنجاح.",
       "partnershipDurationMonths": "عدد الأشهر منذ أول اتفاقية شراكة رسمية.",
       "strategicAlignment": "مدى توافق أعمال العميل مع استراتيجية علم.",
-      "customerBudgetSize": "الميزانية المقدّرة للعميل المتاحة للفرص المشتركة."
+      "clientBusinessAlignment": "مدى توافق أعمال العميل مع استراتيجية علم.",
+      "customerBudgetSize": "الميزانية المقدّرة للعميل المتاحة للفرص المشتركة.",
+      "numberOfProductsInvolved": "عدد منتجات علم المشاركة في هذه الشراكة.",
+      "growthOpportunities": "فرص التوسع المحتملة مع هذا الشريك.",
+      "annualRenewalRate": "نسبة العقود أو التراخيص التي جُددت في السنة الحالية.",
+      "paymentCommitment": "مدى التزام المستخدم النهائي بالسداد.",
+      "productPortfolio": "عدد منتجات علم في محفظة المستخدم النهائي النشطة.",
+      "score": "الدرجة المرجحة المستخدمة لتحديد تصنيف الحساب.",
+      "classification": "الفئة المعينة بناءً على الدرجة المحسوبة."
     },
     "metricUnitLabels": {
       "totalRevenue": "مليون ر.س.",
       "successfulOpportunityRate": "%",
       "partnershipDurationMonths": "أشهر",
       "strategicAlignment": "1–10",
-      "customerBudgetSize": "مليون ر.س."
+      "customerBudgetSize": "مليون ر.س.",
+      "numberOfProductsInvolved": "عدد",
+      "growthOpportunities": "عدد",
+      "annualRenewalRate": "%",
+      "paymentCommitment": "%",
+      "productPortfolio": "عدد",
+      "score": "نقاط",
+      "classification": "فئة"
     },
     "csvHeaders": {
       "name": "الاسم",
@@ -1279,6 +1296,12 @@
     "addCriterion": "إضافة معيار",
     "loading": "جارٍ تحميل الإعدادات...",
     "criteriaSection": "المعايير",
+    "criteriaSectionFor": "معايير {{type}}",
+    "typeSection": "النوع",
+    "typeHint": "اختر شريكًا أو عميلًا أو مستخدمًا نهائيًا لعرض حقول المعايير الخاصة بهذا النوع.",
+    "criteriaLabels": {
+      "score": "الدرجة"
+    },
     "noCriteria": "لا توجد معايير مضافة بعد.",
     "deleteCriterionAria": "حذف المعيار",
     "unit": "الوحدة: {{unit}}",
@@ -1296,6 +1319,7 @@
     "weightsPaused": "يجب أن يبلغ إجمالي الأوزان 100% قبل تطبيقها على حساب النقاط.",
     "weightFor": "الوزن لـ {{label}}",
     "weightPercentFor": "نسبة الوزن لـ {{label}}",
+    "weightMax": "الحد الأقصى {{max}}%",
     "limitsSection": "حدود التقييم",
     "limitsHint": "القيمتان المرتفعة والمتوسطة المستخدمتان لتقييم الأداء لكل معيار.",
     "sensitivitySection": "الحساسية",
@@ -1475,6 +1499,7 @@
       "refreshFailed": "تعذّر تحديث معايير التصنيف.",
       "chooseMetricLabelHigh": "اختر مقياسًا، وأدخل تسمية، وحدد قيمة مرتفعة أكبر من 0.",
       "mediumBelowHigh": "يجب أن تكون القيمة المتوسطة أقل من القيمة المرتفعة.",
+      "weightTotalExceeded": "يُقسَّم 100% بالتساوي على بطاقات هذا النوع. لا يمكن أن يتجاوز أي حقل هذا الحد، ولا يمكن أن يتجاوز الإجمالي 100%.",
       "addCriterionFailed": "تعذّر إضافة معيار التصنيف.",
       "updateCriterionFailed": "تعذّر تحديث معيار التصنيف.",
       "deleteCriterionFailed": "تعذّر حذف معيار التصنيف.",

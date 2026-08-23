@@ -119,6 +119,11 @@ const WEIGHTABLE_METRIC_KEYS = [
   'partnershipDurationMonths',
   'strategicAlignment',
   'customerBudgetSize',
+  'numberOfProductsInvolved',
+  'growthOpportunities',
+  'annualRenewalRate',
+  'paymentCommitment',
+  'productPortfolio',
 ] as const;
 
 export type WeightableMetricKey = (typeof WEIGHTABLE_METRIC_KEYS)[number];
@@ -128,6 +133,7 @@ export interface WeightedPointsCriterion {
   weight: number;
   maxValue: number;
   isActive?: boolean;
+  entityType?: BusinessEntityType;
 }
 
 /**
@@ -135,10 +141,15 @@ export interface WeightedPointsCriterion {
  * 100, Points is derived from the weighted metrics. Returns null otherwise.
  */
 export function computeWeightedPoints(
-  entity: Partial<Record<WeightableMetricKey, number | null | undefined>>,
+  entity: Partial<Record<WeightableMetricKey, number | null | undefined>> & {
+    type?: BusinessEntityType | null;
+  },
   criteria: WeightedPointsCriterion[],
 ): number | null {
-  const active = criteria.filter((c) => c.isActive !== false);
+  const type = entity.type;
+  const active = criteria.filter(
+    (c) => c.isActive !== false && (c.entityType == null || c.entityType === type),
+  );
   if (active.length === 0) return null;
 
   const weightTotal = active.reduce((sum, c) => sum + c.weight, 0);

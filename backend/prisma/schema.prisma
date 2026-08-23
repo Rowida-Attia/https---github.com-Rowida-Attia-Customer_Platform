@@ -448,8 +448,9 @@ model TaskAttachment {
 // business-entities.routes.ts computeWeightedPoints. Until then, points stay
 // manually entered (today's behavior), so this is fully backward compatible.
 model ScoringCriterion {
-  id              String   @id @default(uuid())
-  key             String   @unique
+  id              String             @id @default(uuid())
+  key             String
+  entityType      BusinessEntityType
   label           String
   weight          Float
   maxValue        Float
@@ -457,11 +458,14 @@ model ScoringCriterion {
   description     String?
   highThreshold   Float?
   mediumThreshold Float?
-  isActive        Boolean  @default(true)
-  createdAt       DateTime @default(now())
-  updatedAt       DateTime @updatedAt
+  isActive        Boolean            @default(true)
+  createdAt       DateTime           @default(now())
+  updatedAt       DateTime           @updatedAt
 
   audits ScoringCriterionAudit[]
+
+  @@unique([key, entityType])
+  @@index([entityType])
 }
 
 model ScoringCriterionAudit {

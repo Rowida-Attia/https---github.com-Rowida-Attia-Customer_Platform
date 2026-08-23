@@ -6,6 +6,7 @@ import { BusinessEntityType, MeetingMessageTrigger, Role } from "@prisma/client"
 import { prisma } from "./lib/prisma";
 import { ATTACHMENTS_ROOT, deleteAttachmentFile } from "./modules/communications/attachment-storage";
 import { TASK_ATTACHMENTS_ROOT, deleteTaskAttachmentFile } from "./modules/tasks/task-attachment-storage";
+import { DEFAULT_CRITERIA } from "./modules/scoring-criteria/scoring-criteria.defaults";
 
 function deleteSeedFilesIn(dir: string): void {
   if (!fs.existsSync(dir)) return;
@@ -540,61 +541,9 @@ async function main() {
   });
 
   // Scoring criteria: create defaults on first seed only (update: {} preserves admin edits).
-  const defaultCriteria = [
-    {
-      key: "totalRevenue",
-      label: "Financial Revenue",
-      weight: 45,
-      maxValue: 150,
-      unit: "Million SAR",
-      description: "Total joint revenue from products and projects in the current fiscal year.",
-      highThreshold: 150,
-      mediumThreshold: 10,
-    },
-    {
-      key: "successfulOpportunityRate",
-      label: "Successful Opportunity Rate",
-      weight: 20,
-      maxValue: 80,
-      unit: "%",
-      description: "Share of opportunities with this partner that closed successfully.",
-      highThreshold: 80,
-      mediumThreshold: 40,
-    },
-    {
-      key: "strategicAlignment",
-      label: "Strategic Alignment",
-      weight: 15,
-      maxValue: 8,
-      unit: "1–10",
-      description: "How closely the customer's business aligns with Elm strategy.",
-      highThreshold: 8,
-      mediumThreshold: 5,
-    },
-    {
-      key: "partnershipDurationMonths",
-      label: "Partnership Duration",
-      weight: 15,
-      maxValue: 120,
-      unit: "Months",
-      description: "Months since the first official partnership agreement.",
-      highThreshold: 120,
-      mediumThreshold: 60,
-    },
-    {
-      key: "customerBudgetSize",
-      label: "Customer Budget Size",
-      weight: 5,
-      maxValue: 300,
-      unit: "Million SAR",
-      description: "Estimated customer budget available for joint opportunities.",
-      highThreshold: 300,
-      mediumThreshold: 100,
-    },
-  ];
-  for (const row of defaultCriteria) {
+  for (const row of DEFAULT_CRITERIA) {
     await prisma.scoringCriterion.upsert({
-      where: { key: row.key },
+      where: { key_entityType: { key: row.key, entityType: row.entityType } },
       update: {},
       create: row,
     });

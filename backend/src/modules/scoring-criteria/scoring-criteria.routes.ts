@@ -1,84 +1,25 @@
 import { Router } from "express";
 import { z } from "zod";
-import { AuditAction, Role } from "@prisma/client";
+import { AuditAction, BusinessEntityType, Role } from "@prisma/client";
 import { prisma } from "../../lib/prisma";
 import { asyncHandler } from "../../middleware/asyncHandler";
 import { authenticate, requireRole } from "../../middleware/auth";
 import { HttpError } from "../../middleware/errorHandler";
 import { param } from "../../utils/params";
 import { recalculateAllWeightedScores } from "../business-entities/business-entities.routes";
+import {
+  DEFAULT_CRITERIA,
+  WEIGHTABLE_METRIC_KEYS,
+  isWeightableMetricKey,
+} from "./scoring-criteria.defaults";
 
 const router = Router();
 
 router.use(authenticate);
 
-// Kept in sync with WEIGHTABLE_METRIC_KEYS in business-entities.routes.ts —
-// duplicated here as a fixed list so the admin UI/API can validate `key`
-// without importing a private constant across modules.
-const METRIC_KEYS = [
-  "totalRevenue",
-  "successfulOpportunityRate",
-  "partnershipDurationMonths",
-  "strategicAlignment",
-  "customerBudgetSize",
-] as const;
-
-type MetricKey = (typeof METRIC_KEYS)[number];
+const METRIC_KEYS = WEIGHTABLE_METRIC_KEYS;
 
 const SENSITIVITY_BAND = 5;
-
-export const DEFAULT_CRITERIA = [
-  {
-    key: "totalRevenue" as const,
-    label: "Financial Revenue",
-    weight: 45,
-    maxValue: 150,
-    unit: "Million SAR",
-    description: "Total joint revenue from products and projects in the current fiscal year.",
-    highThreshold: 150,
-    mediumThreshold: 10,
-  },
-  {
-    key: "successfulOpportunityRate" as const,
-    label: "Successful Opportunity Rate",
-    weight: 20,
-    maxValue: 80,
-    unit: "%",
-    description: "Share of opportunities with this partner that closed successfully.",
-    highThreshold: 80,
-    mediumThreshold: 40,
-  },
-  {
-    key: "strategicAlignment" as const,
-    label: "Strategic Alignment",
-    weight: 15,
-    maxValue: 8,
-    unit: "1–10",
-    description: "How closely the customer's business aligns with Elm strategy.",
-    highThreshold: 8,
-    mediumThreshold: 5,
-  },
-  {
-    key: "partnershipDurationMonths" as const,
-    label: "Partnership Duration",
-    weight: 15,
-    maxValue: 120,
-    unit: "Months",
-    description: "Months since the first official partnership agreement.",
-    highThreshold: 120,
-    mediumThreshold: 60,
-  },
-  {
-    key: "customerBudgetSize" as const,
-    label: "Customer Budget Size",
-    weight: 5,
-    maxValue: 300,
-    unit: "Million SAR",
-    description: "Estimated customer budget available for joint opportunities.",
-    highThreshold: 300,
-    mediumThreshold: 100,
-  },
-];
 
 function assertThresholdOrder(
   high: number | null | undefined,
@@ -109,23 +50,33 @@ function sensitiveCountFor(
 }
 
 async function buildListPayload() {
-  const criteria = await prisma.scoringCriterion.findMany({ orderBy: { createdAt: "asc" } });
+  const criteria = await prisma.scoringCriterion.findMany({
+    orderBy: [{ entityType: "asc" }, { createdAt: "asc" }],
+  });
   const activeWeightTotal = criteria.filter((c) => c.isActive).reduce((sum, c) => sum + c.weight, 0);
 
   const entities = await prisma.businessEntity.findMany({
     select: {
+      type: true,
       totalRevenue: true,
       successfulOpportunityRate: true,
       partnershipDurationMonths: true,
       strategicAlignment: true,
       customerBudgetSize: true,
+      numberOfProductsInvolved: true,
+      growthOpportunities: true,
+      annualRenewalRate: true,
+      paymentCommitment: true,
+      productPortfolio: true,
     },
   });
 
   const sensitiveCounts: Record<string, number> = {};
   for (const criterion of criteria) {
-    const key = criterion.key as MetricKey;
-    const values = entities.map((e) => e[key] as number | null | undefined);
+    if (!isWeightableMetricKey(criterion.key)) continue;
+    const values = entities
+      .filter((e) => e.type === criterion.entityType)
+      .map((e) => e[criterion.key] as number | null | undefined);
     sensitiveCounts[criterion.id] = sensitiveCountFor(
       values,
       criterion.highThreshold,
@@ -145,6 +96,7 @@ router.get(
 
 const createSchema = z.object({
   key: z.enum(METRIC_KEYS),
+  entityType: z.nativeEnum(BusinessEntityType),
   label: z.string().min(1),
   weight: z.coerce.number().min(0).max(100),
   maxValue: z.coerce.number().gt(0),
@@ -205,6 +157,23 @@ router.put(
       data.mediumThreshold !== undefined ? data.mediumThreshold : existing.mediumThreshold;
     assertThresholdOrder(nextHigh, nextMedium);
 
+    if (data.weight !== undefined) {
+      const siblings = await prisma.scoringCriterion.findMany({
+        where: { entityType: existing.entityType, isActive: true, NOT: { id: existing.id } },
+        select: { weight: true },
+      });
+      const typeCount = siblings.length + 1;
+      const perCardMax = typeCount > 0 ? 100 / typeCount : 100;
+      const others = siblings.reduce((sum, c) => sum + c.weight, 0);
+      const increasing = data.weight > existing.weight;
+      if (data.weight > perCardMax + 0.001) {
+        throw new HttpError(400, "Each weight cannot exceed its equal share of 100%.");
+      }
+      if (increasing && others + data.weight > 100.001) {
+        throw new HttpError(400, "Weights for this type cannot total more than 100%.");
+      }
+    }
+
     const writeData: typeof data & { maxValue?: number } = { ...data };
     if (data.highThreshold != null && data.highThreshold > 0) {
       writeData.maxValue = data.highThreshold;
@@ -261,7 +230,7 @@ router.post(
   asyncHandler(async (req, res) => {
     for (const row of DEFAULT_CRITERIA) {
       await prisma.scoringCriterion.upsert({
-        where: { key: row.key },
+        where: { key_entityType: { key: row.key, entityType: row.entityType } },
         update: {
           label: row.label,
           weight: row.weight,

@@ -2,7 +2,6 @@ import { Component, OnInit, ViewChild, computed, inject, signal } from '@angular
 import {
   AbstractControl,
   FormBuilder,
-  FormsModule,
   ReactiveFormsModule,
   ValidationErrors,
   Validators,
@@ -16,57 +15,93 @@ import { BusinessEntitiesService } from '../../core/services/business-entities.s
 import { ScoringCriteriaService } from '../../core/services/scoring-criteria.service';
 import { LocaleService } from '../../core/services/locale.service';
 import { Tier } from '../../core/models/tier.model';
-import { BusinessEntity, calculateClassification } from '../../core/models/business-entity.model';
+import {
+  BusinessEntity,
+  BusinessEntityType,
+  calculateClassification,
+} from '../../core/models/business-entity.model';
 import { ScoringCriterion } from '../../core/models/scoring-criterion.model';
 import { ClassificationLegend } from '../business-entities/classification-legend/classification-legend';
 import { ConfirmDialog } from '../../shared/components/confirm-dialog/confirm-dialog';
+import { metricColumnsForType } from '../business-entities/entity-fields.util';
 
-const METRIC_LABELS: Record<string, string> = {
-  totalRevenue: 'Financial Revenue',
-  successfulOpportunityRate: 'Successful Opportunity Rate',
-  partnershipDurationMonths: 'Partnership Duration',
-  strategicAlignment: 'Strategic Alignment',
-  customerBudgetSize: 'Customer Budget Size',
-};
+interface DisplayCriterion {
+  key: string;
+  labelKey: string;
+  unitKey?: string;
+  descriptionKey: string;
+}
 
-const DEFAULT_UNITS: Record<string, string> = {
-  totalRevenue: 'Million SAR',
-  successfulOpportunityRate: '%',
-  partnershipDurationMonths: 'Months',
-  strategicAlignment: '1–10',
-  customerBudgetSize: 'Million SAR',
-};
+interface CriterionMeta {
+  labelKey?: string;
+  unitKey?: string;
+  descriptionKey: string;
+}
 
-const DEFAULT_DESCRIPTIONS: Record<string, string> = {
-  totalRevenue: 'Total joint revenue from products and projects in the current fiscal year.',
-  successfulOpportunityRate: 'Share of opportunities with this partner that closed successfully.',
-  partnershipDurationMonths: 'Months since the first official partnership agreement.',
-  strategicAlignment: "How closely the customer's business aligns with Elm strategy.",
-  customerBudgetSize: 'Estimated customer budget available for joint opportunities.',
-};
+const TYPE_OPTIONS: { type: BusinessEntityType; labelKey: string; icon: string }[] = [
+  { type: 'PARTNER', labelKey: 'presentation.entityType.PARTNER', icon: 'pi-briefcase' },
+  { type: 'CLIENT', labelKey: 'presentation.entityType.CLIENT', icon: 'pi-building' },
+  { type: 'END_USER', labelKey: 'presentation.entityType.END_USER', icon: 'pi-user' },
+];
 
-const DEFAULT_HIGH: Record<string, number> = {
-  totalRevenue: 150,
-  successfulOpportunityRate: 80,
-  partnershipDurationMonths: 120,
-  strategicAlignment: 8,
-  customerBudgetSize: 300,
-};
-
-const DEFAULT_MEDIUM: Record<string, number> = {
-  totalRevenue: 10,
-  successfulOpportunityRate: 40,
-  partnershipDurationMonths: 60,
-  strategicAlignment: 5,
-  customerBudgetSize: 100,
-};
-
-const DEFAULT_WEIGHTS: Record<string, number> = {
-  totalRevenue: 45,
-  successfulOpportunityRate: 20,
-  partnershipDurationMonths: 15,
-  strategicAlignment: 15,
-  customerBudgetSize: 5,
+const CRITERIA_META: Record<string, CriterionMeta> = {
+  financialRevenue: {
+    unitKey: 'presentation.metricUnitLabels.totalRevenue',
+    descriptionKey: 'presentation.metricDescriptions.totalRevenue',
+  },
+  numberOfProductsInvolved: {
+    unitKey: 'presentation.metricUnitLabels.numberOfProductsInvolved',
+    descriptionKey: 'presentation.metricDescriptions.numberOfProductsInvolved',
+  },
+  clientBusinessAlignment: {
+    unitKey: 'presentation.metricUnitLabels.strategicAlignment',
+    descriptionKey: 'presentation.metricDescriptions.clientBusinessAlignment',
+  },
+  duration: {
+    unitKey: 'presentation.metricUnitLabels.partnershipDurationMonths',
+    descriptionKey: 'presentation.metricDescriptions.partnershipDurationMonths',
+  },
+  growthOpportunities: {
+    unitKey: 'presentation.metricUnitLabels.growthOpportunities',
+    descriptionKey: 'presentation.metricDescriptions.growthOpportunities',
+  },
+  score: {
+    labelKey: 'tiers.criteriaLabels.score',
+    unitKey: 'presentation.metricUnitLabels.score',
+    descriptionKey: 'presentation.metricDescriptions.score',
+  },
+  classification: {
+    unitKey: 'presentation.metricUnitLabels.classification',
+    descriptionKey: 'presentation.metricDescriptions.classification',
+  },
+  revenue: {
+    unitKey: 'presentation.metricUnitLabels.totalRevenue',
+    descriptionKey: 'presentation.metricDescriptions.clientTotalRevenue',
+  },
+  opportunityRate: {
+    unitKey: 'presentation.metricUnitLabels.successfulOpportunityRate',
+    descriptionKey: 'presentation.metricDescriptions.successfulOpportunityRate',
+  },
+  alignment: {
+    unitKey: 'presentation.metricUnitLabels.strategicAlignment',
+    descriptionKey: 'presentation.metricDescriptions.strategicAlignment',
+  },
+  clientBudgetSize: {
+    unitKey: 'presentation.metricUnitLabels.customerBudgetSize',
+    descriptionKey: 'presentation.metricDescriptions.customerBudgetSize',
+  },
+  annualRenewalRate: {
+    unitKey: 'presentation.metricUnitLabels.annualRenewalRate',
+    descriptionKey: 'presentation.metricDescriptions.annualRenewalRate',
+  },
+  paymentCommitment: {
+    unitKey: 'presentation.metricUnitLabels.paymentCommitment',
+    descriptionKey: 'presentation.metricDescriptions.paymentCommitment',
+  },
+  productPortfolio: {
+    unitKey: 'presentation.metricUnitLabels.productPortfolio',
+    descriptionKey: 'presentation.metricDescriptions.productPortfolio',
+  },
 };
 
 const DEFAULT_TIER1_MIN = 75;
@@ -84,7 +119,7 @@ function tierOrderValidator(group: AbstractControl): ValidationErrors | null {
 
 @Component({
   selector: 'app-tiers',
-  imports: [ReactiveFormsModule, FormsModule, TranslateModule, ClassificationLegend, ConfirmDialog],
+  imports: [ReactiveFormsModule, TranslateModule, ClassificationLegend, ConfirmDialog],
   templateUrl: './tiers.html',
   styleUrl: './tiers.scss',
 })
@@ -100,28 +135,47 @@ export class Tiers implements OnInit {
 
   readonly loading = signal(true);
   readonly saving = signal(false);
-  readonly resetting = signal(false);
   readonly errorMessage = signal<string | null>(null);
   readonly successMessage = signal<string | null>(null);
   readonly showConfirm = signal(false);
   readonly impactMessage = signal('');
 
   readonly criteria = signal<ScoringCriterion[]>([]);
-  readonly activeWeightTotal = signal(0);
-  readonly metricKeys = signal<string[]>([]);
   readonly sensitiveCounts = signal<Record<string, number>>({});
-  readonly addingNew = signal(false);
-  readonly criterionPendingDelete = signal<ScoringCriterion | null>(null);
-  readonly deleting = signal(false);
+  readonly selectedType = signal<BusinessEntityType>('PARTNER');
+  readonly typeOptions = TYPE_OPTIONS;
+  readonly selectedTypeLabelKey = computed(
+    () => this.typeOptions.find((option) => option.type === this.selectedType())?.labelKey ?? 'presentation.entityType.PARTNER',
+  );
 
-  newKey = '';
-  newLabel = '';
-  newWeight = 0;
-  newMaxValue = 100;
-  newUnit = '';
-  newDescription = '';
-  newHigh = 100;
-  newMedium = 50;
+  readonly visibleCriteria = computed<DisplayCriterion[]>(() =>
+    metricColumnsForType(this.selectedType()).map((column) => {
+      const meta = CRITERIA_META[column.key];
+      return {
+        key: column.key,
+        labelKey: meta?.labelKey ?? column.headerKey,
+        unitKey: meta?.unitKey,
+        descriptionKey: meta?.descriptionKey ?? 'tiers.noDescription',
+      };
+    }),
+  );
+
+  readonly visibleScoringCriteria = computed(() => {
+    const type = this.selectedType();
+    const order = metricColumnsForType(type)
+      .filter((column) => column.key !== 'score' && column.key !== 'classification')
+      .map((column) => column.field);
+    return this.criteria()
+      .filter((c) => (c.entityType ?? 'CLIENT') === type)
+      .slice()
+      .sort((a, b) => order.indexOf(a.key as never) - order.indexOf(b.key as never));
+  });
+
+  readonly activeWeightTotal = computed(() =>
+    this.visibleScoringCriteria()
+      .filter((c) => c.isActive !== false)
+      .reduce((sum, c) => sum + c.weight, 0),
+  );
 
   private tier1: Tier | null = null;
   private tier2: Tier | null = null;
@@ -129,12 +183,6 @@ export class Tiers implements OnInit {
   private entities: BusinessEntity[] = [];
   private pendingTier1Min = DEFAULT_TIER1_MIN;
   private pendingTier2Min = DEFAULT_TIER2_MIN;
-  /** Which reset confirm is open: criteria | tiers | all */
-  private pendingReset: 'criteria' | 'tiers' | 'all' | null = null;
-  readonly showResetConfirm = signal(false);
-  readonly resetConfirmTitle = signal('');
-  readonly resetConfirmMessage = signal('');
-  readonly resetConfirmParams = signal<Record<string, unknown>>({});
 
   readonly form = this.fb.group(
     {
@@ -146,10 +194,7 @@ export class Tiers implements OnInit {
 
   readonly weightIsBalanced = computed(() => Math.abs(this.activeWeightTotal() - 100) < 0.01);
 
-  readonly availableKeysForNew = computed(() => {
-    const used = new Set(this.criteria().map((c) => c.key));
-    return this.metricKeys().filter((k) => !used.has(k));
-  });
+  readonly weightTotalIsHigh = computed(() => this.activeWeightTotal() > 50);
 
   ngOnInit(): void {
     this.load();
@@ -192,8 +237,6 @@ export class Tiers implements OnInit {
     sensitiveCounts?: Record<string, number>;
   }): void {
     this.criteria.set(scoring.criteria);
-    this.activeWeightTotal.set(scoring.activeWeightTotal);
-    this.metricKeys.set(scoring.metricKeys);
     this.sensitiveCounts.set(scoring.sensitiveCounts ?? {});
   }
 
@@ -223,6 +266,13 @@ export class Tiers implements OnInit {
   /** Localized label for display; falls back to the API English label if unknown. */
   criterionLabel(criterion: ScoringCriterion): string {
     this.locale.locale();
+    const column = metricColumnsForType(this.selectedType()).find((c) => c.field === criterion.key);
+    if (column) {
+      const meta = CRITERIA_META[column.key];
+      const key = meta?.labelKey ?? column.headerKey;
+      const translated = this.translate.instant(key);
+      if (translated !== key) return translated;
+    }
     const key = this.metricLabelKey(criterion.key);
     const translated = this.translate.instant(key);
     return translated !== key ? translated : criterion.label;
@@ -245,9 +295,8 @@ export class Tiers implements OnInit {
     return translated !== key ? translated : (criterion.unit ?? '');
   }
 
-  /** English defaults for values persisted to the API when adding a criterion. */
-  metricLabel(key: string): string {
-    return METRIC_LABELS[key] ?? key;
+  selectType(type: BusinessEntityType): void {
+    this.selectedType.set(type);
   }
 
   sensitiveCount(criterionId: string): number {
@@ -258,68 +307,29 @@ export class Tiers implements OnInit {
     return !!this.tier1 && !!this.tier2;
   }
 
-  // --- Criteria CRUD ---
-
-  startAdd(): void {
-    const firstAvailable = this.availableKeysForNew()[0];
-    if (!firstAvailable) return;
-    this.newKey = firstAvailable;
-    this.onNewKeyChange();
-    this.errorMessage.set(null);
-    this.addingNew.set(true);
+  /** 100% split evenly across this type's cards (5 → 20, 4 → 25). */
+  weightMax(): number {
+    const count = this.visibleScoringCriteria().length;
+    if (count === 0) return 100;
+    return Math.round((100 / count) * 100) / 100;
   }
 
-  onNewKeyChange(): void {
-    this.newLabel = this.metricLabel(this.newKey);
-    this.newUnit = DEFAULT_UNITS[this.newKey] ?? '';
-    this.newDescription = DEFAULT_DESCRIPTIONS[this.newKey] ?? '';
-    this.newWeight = DEFAULT_WEIGHTS[this.newKey] ?? 0;
-    this.newHigh = DEFAULT_HIGH[this.newKey] ?? 100;
-    this.newMedium = DEFAULT_MEDIUM[this.newKey] ?? 50;
-    this.newMaxValue = this.newHigh;
-  }
-
-  cancelAdd(): void {
-    this.addingNew.set(false);
-  }
-
-  saveNew(): void {
-    if (!this.newKey || !this.newLabel.trim() || this.newHigh <= 0) {
-      this.errorMessage.set('errors.tiers.chooseMetricLabelHigh');
+  updateWeight(criterion: ScoringCriterion, input: HTMLInputElement): void {
+    const value = Number(input.value);
+    if (Number.isNaN(value)) {
+      input.value = String(criterion.weight);
       return;
     }
-    if (this.newMedium >= this.newHigh) {
-      this.errorMessage.set('errors.tiers.mediumBelowHigh');
-      return;
+    const max = this.weightMax();
+    const next = Math.min(Math.max(0, value), max);
+    input.value = String(next);
+    if (value > max) {
+      this.errorMessage.set('errors.tiers.weightTotalExceeded');
+    } else {
+      this.errorMessage.set(null);
     }
-    this.saving.set(true);
-    this.errorMessage.set(null);
-    this.scoringService
-      .create({
-        key: this.newKey,
-        label: this.newLabel.trim(),
-        weight: this.newWeight,
-        maxValue: this.newHigh,
-        unit: this.newUnit || null,
-        description: this.newDescription || null,
-        highThreshold: this.newHigh,
-        mediumThreshold: this.newMedium,
-      })
-      .subscribe({
-        next: () => {
-          this.saving.set(false);
-          this.addingNew.set(false);
-          this.reloadCriteria();
-        },
-        error: (err: HttpErrorResponse) => {
-          this.saving.set(false);
-          this.errorMessage.set(this.serverMessage(err) ?? 'errors.tiers.addCriterionFailed');
-        },
-      });
-  }
-
-  updateWeight(criterion: ScoringCriterion, weight: number): void {
-    this.patchCriterion(criterion, { weight: Number(weight) });
+    if (next === criterion.weight) return;
+    this.patchCriterion(criterion, { weight: next });
   }
 
   updateHigh(criterion: ScoringCriterion, high: number): void {
@@ -345,38 +355,16 @@ export class Tiers implements OnInit {
   }
 
   private patchCriterion(criterion: ScoringCriterion, changes: Parameters<ScoringCriteriaService['update']>[1]): void {
-    this.errorMessage.set(null);
     this.scoringService.update(criterion.id, changes).subscribe({
       next: () => this.reloadCriteria(),
       error: (err: HttpErrorResponse) => {
-        this.errorMessage.set(this.serverMessage(err) ?? 'errors.tiers.updateCriterionFailed');
-      },
-    });
-  }
-
-  askDelete(criterion: ScoringCriterion): void {
-    this.criterionPendingDelete.set(criterion);
-  }
-
-  cancelDelete(): void {
-    if (this.deleting()) return;
-    this.criterionPendingDelete.set(null);
-  }
-
-  confirmDelete(): void {
-    const criterion = this.criterionPendingDelete();
-    if (!criterion || this.deleting()) return;
-    this.deleting.set(true);
-    this.scoringService.delete(criterion.id).subscribe({
-      next: () => {
-        this.deleting.set(false);
-        this.criterionPendingDelete.set(null);
-        this.reloadCriteria();
-      },
-      error: () => {
-        this.deleting.set(false);
-        this.criterionPendingDelete.set(null);
-        this.errorMessage.set('errors.tiers.deleteCriterionFailed');
+        const server = this.serverMessage(err);
+        this.errorMessage.set(
+          server?.includes('cannot total more than 100') ||
+          server?.includes('equal share of 100')
+            ? 'errors.tiers.weightTotalExceeded'
+            : (server ?? 'errors.tiers.updateCriterionFailed'),
+        );
       },
     });
   }
@@ -463,202 +451,6 @@ export class Tiers implements OnInit {
           this.showConfirm.set(false);
         },
       });
-  }
-
-  // --- Reset ---
-
-  askResetCriteria(): void {
-    this.pendingReset = 'criteria';
-    this.resetConfirmTitle.set('tiers.confirm.resetCriteriaTitle');
-    this.resetConfirmMessage.set('tiers.confirm.resetCriteriaMessage');
-    this.resetConfirmParams.set({});
-    this.showResetConfirm.set(true);
-  }
-
-  askResetTiers(): void {
-    this.pendingReset = 'tiers';
-    this.resetConfirmTitle.set('tiers.confirm.resetTiersTitle');
-    this.resetConfirmMessage.set('tiers.confirm.resetTiersMessage');
-    this.resetConfirmParams.set({ tier1Min: DEFAULT_TIER1_MIN, tier2Min: DEFAULT_TIER2_MIN });
-    this.showResetConfirm.set(true);
-  }
-
-  askResetAll(): void {
-    this.pendingReset = 'all';
-    this.resetConfirmTitle.set('tiers.confirm.resetAllTitle');
-    this.resetConfirmMessage.set('tiers.confirm.resetAllMessage');
-    this.resetConfirmParams.set({});
-    this.showResetConfirm.set(true);
-  }
-
-  cancelReset(): void {
-    if (this.resetting()) return;
-    this.pendingReset = null;
-    this.showResetConfirm.set(false);
-  }
-
-  confirmReset(): void {
-    const kind = this.pendingReset;
-    if (!kind || this.resetting()) return;
-    this.resetting.set(true);
-    this.errorMessage.set(null);
-    this.successMessage.set(null);
-
-    if (kind === 'criteria') {
-      this.scoringService.resetDefaults().subscribe({
-        next: (res) => {
-          this.applyScoringResponse({ ...res, sensitiveCounts: {} });
-          this.reloadCriteria();
-          this.resetting.set(false);
-          this.showResetConfirm.set(false);
-          this.pendingReset = null;
-          this.successMessage.set('tiers.success.criteriaRestored');
-        },
-        error: () => {
-          this.resetting.set(false);
-          this.showResetConfirm.set(false);
-          this.errorMessage.set('errors.tiers.resetCriteriaFailed');
-        },
-      });
-      return;
-    }
-
-    const resetTiers$ = () => {
-      if (!this.tier1 || !this.tier2) return of(null);
-      this.form.setValue({ tier1Min: DEFAULT_TIER1_MIN, tier2Min: DEFAULT_TIER2_MIN });
-      this.pendingTier1Min = DEFAULT_TIER1_MIN;
-      this.pendingTier2Min = DEFAULT_TIER2_MIN;
-      const tier3 = this.tier3;
-      return this.tiersService
-        .update(this.tier1.id, {
-          minScore: DEFAULT_TIER1_MIN,
-          maxScore: 100,
-          skipRecalculation: true,
-        })
-        .pipe(
-          switchMap(() =>
-            this.tiersService.update(this.tier2!.id, {
-              minScore: DEFAULT_TIER2_MIN,
-              maxScore: DEFAULT_TIER1_MIN - 1,
-              skipRecalculation: !!tier3,
-            }),
-          ),
-          switchMap(() =>
-            tier3
-              ? this.tiersService.update(tier3.id, { maxScore: DEFAULT_TIER2_MIN - 1 })
-              : of(null),
-          ),
-        );
-    };
-
-    if (kind === 'tiers') {
-      resetTiers$().subscribe({
-        next: () => {
-          this.resetting.set(false);
-          this.showResetConfirm.set(false);
-          this.pendingReset = null;
-          this.successMessage.set('tiers.success.tiersRestored');
-          this.legend?.refresh();
-        },
-        error: () => {
-          this.resetting.set(false);
-          this.showResetConfirm.set(false);
-          this.errorMessage.set('errors.tiers.resetTiersFailed');
-        },
-      });
-      return;
-    }
-
-    // all
-    this.scoringService
-      .resetDefaults()
-      .pipe(switchMap(() => resetTiers$()))
-      .subscribe({
-        next: () => {
-          this.reloadCriteria();
-          this.resetting.set(false);
-          this.showResetConfirm.set(false);
-          this.pendingReset = null;
-          this.successMessage.set('tiers.success.allRestored');
-          this.legend?.refresh();
-        },
-        error: () => {
-          this.resetting.set(false);
-          this.showResetConfirm.set(false);
-          this.errorMessage.set('errors.tiers.resetAllFailed');
-        },
-      });
-  }
-
-  // --- Export / print ---
-
-  exportPartnersCsv(): void {
-    this.downloadCsv(
-      this.entities.filter((e) => e.type === 'PARTNER'),
-      'partners.csv',
-    );
-  }
-
-  exportAllCsv(): void {
-    this.downloadCsv(this.entities, 'business-entities.csv');
-  }
-
-  printPage(): void {
-    document.body.classList.add('printing-classification');
-    const cleanup = () => {
-      document.body.classList.remove('printing-classification');
-      window.removeEventListener('afterprint', cleanup);
-    };
-    window.addEventListener('afterprint', cleanup);
-    window.print();
-  }
-
-  private downloadCsv(rows: BusinessEntity[], filename: string): void {
-    this.locale.locale();
-    const headers = [
-      this.translate.instant('presentation.csvHeaders.name'),
-      this.translate.instant('presentation.csvHeaders.type'),
-      this.translate.instant('presentation.csvHeaders.email'),
-      this.translate.instant('presentation.csvHeaders.phone'),
-      this.translate.instant('presentation.csvHeaders.totalRevenue'),
-      this.translate.instant('presentation.csvHeaders.opportunityRate'),
-      this.translate.instant('presentation.csvHeaders.partnershipMonths'),
-      this.translate.instant('presentation.csvHeaders.strategicAlignment'),
-      this.translate.instant('presentation.csvHeaders.budgetSize'),
-      this.translate.instant('presentation.csvHeaders.points'),
-      this.translate.instant('presentation.csvHeaders.classification'),
-    ];
-    const escape = (v: unknown): string => {
-      const s = v == null ? '' : String(v);
-      return `"${s.replace(/"/g, '""')}"`;
-    };
-    const lines = [
-      headers.join(','),
-      ...rows.map((e) =>
-        [
-          e.name,
-          e.type,
-          e.email,
-          e.phone,
-          e.totalRevenue,
-          e.successfulOpportunityRate,
-          e.partnershipDurationMonths,
-          e.strategicAlignment,
-          e.customerBudgetSize,
-          e.points,
-          e.classification,
-        ]
-          .map(escape)
-          .join(','),
-      ),
-    ];
-    const blob = new Blob([lines.join('\n')], { type: 'text/csv;charset=utf-8;' });
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement('a');
-    a.href = url;
-    a.download = filename;
-    a.click();
-    URL.revokeObjectURL(url);
   }
 
   private computeImpact(
