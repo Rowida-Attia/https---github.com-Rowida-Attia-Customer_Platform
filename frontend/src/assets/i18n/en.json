@@ -13,6 +13,7 @@
     "tasks": "Tasks",
     "administration": "Administration",
     "classificationSettings": "Classification Settings",
+    "dataManagement": "Data Management",
     "switchToArabic": "العربية",
     "switchToEnglish": "English",
     "logout": "Logout"
@@ -1371,6 +1372,44 @@
       "resetAllMessage": "This will restore scoring criteria, weights, and tier thresholds to their default values, and recalculate every classification."
     }
   },
+  "dataManagement": {
+    "title": "Data Management",
+    "subtitle": "Admin-only: import data into the platform or export all platform data across every module.",
+    "loadingManifest": "Loading modules...",
+    "export": {
+      "title": "Export",
+      "subtitle": "Download a ZIP with a full JSON backup, per-module CSVs, and referenced files (logos, attachments).",
+      "selectAll": "Select all modules",
+      "selectedCount": "{{selected}} of {{total}} selected",
+      "recordsHint": "{{records}} records will be included in this export.",
+      "action": "Export Selected",
+      "exporting": "Exporting..."
+    },
+    "import": {
+      "title": "Import",
+      "subtitle": "Upload a previously exported ZIP (or a bare data.json). Existing records are updated by id; new records are created. Nothing is deleted.",
+      "fileAria": "Choose an import file, or drag and drop it here",
+      "dropTitle": "Drag and drop a file here, or click to browse",
+      "dropHint": "Accepts .zip (full export) or .json (data.json only)",
+      "preview": "Preview Import",
+      "previewing": "Checking...",
+      "action": "Import",
+      "importing": "Importing...",
+      "success": "Import completed.",
+      "previewNote": "Preview: {{created}} to create, {{updated}} to update, {{errors}} validation issue(s). Nothing has been written yet.",
+      "committedNote": "Import complete: {{created}} created, {{updated}} updated, {{errors}} error(s).",
+      "confirmTitle": "Import This Data?",
+      "confirmMessage": "This will create or update records across the platform based on the file you uploaded. Existing records are matched and updated by id; nothing is deleted.",
+      "confirmAction": "Import Data",
+      "confirmNote": "Review the preview counts above before continuing."
+    },
+    "results": {
+      "entity": "Module",
+      "created": "Created",
+      "updated": "Updated",
+      "errors": "Errors"
+    }
+  },
   "reports": {
     "entity": {
       "loading": "Loading report...",
@@ -1513,6 +1552,12 @@
       "entityLoadFailed": "Failed to load the account report.",
       "tier1PartialFailed": "Failed to load some Tier 1 account details.",
       "tier1LoadFailed": "Failed to load Tier 1 accounts."
+    },
+    "dataManagement": {
+      "manifestFailed": "Failed to load the list of modules.",
+      "exportFailed": "Failed to export platform data. Please try again.",
+      "previewFailed": "Failed to preview the import. Please check the file and try again.",
+      "importFailed": "Failed to import the file. Please try again."
     }
   }
 }

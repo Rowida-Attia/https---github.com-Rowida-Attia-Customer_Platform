@@ -1,0 +1,234 @@
+<div class="page">
+  <div class="page-header">
+    <div>
+      <h1>{{ 'dataManagement.title' | translate }}</h1>
+      <p class="page-subtitle">{{ 'dataManagement.subtitle' | translate }}</p>
+    </div>
+  </div>
+
+  @if (errorMessage(); as err) {
+    <p class="error-text"><i class="pi pi-exclamation-circle" aria-hidden="true"></i> {{ err | translate }}</p>
+  }
+  @if (successMessage(); as msg) {
+    <p class="success-text"><i class="pi pi-check-circle" aria-hidden="true"></i> {{ msg | translate }}</p>
+  }
+
+  <div class="card dm-card">
+    <div class="dm-section-header">
+      <span class="dm-section-header__icon dm-section-header__icon--export">
+        <i class="pi pi-download" aria-hidden="true"></i>
+      </span>
+      <div class="dm-section-header__text">
+        <h2>{{ 'dataManagement.export.title' | translate }}</h2>
+        <p class="card-subtitle">{{ 'dataManagement.export.subtitle' | translate }}</p>
+      </div>
+      @if (!loadingManifest()) {
+        <span class="dm-badge">
+          {{ 'dataManagement.export.selectedCount' | translate: { selected: selectedKeys().size, total: manifest().length } }}
+        </span>
+      }
+    </div>
+
+    @if (loadingManifest()) {
+      <p class="empty-state"><i class="pi pi-spin pi-spinner" aria-hidden="true"></i> {{ 'dataManagement.loadingManifest' | translate }}</p>
+    } @else {
+      <label class="dm-select-all">
+        <input type="checkbox" [checked]="allSelected()" (change)="toggleAll()" />
+        {{ 'dataManagement.export.selectAll' | translate }}
+      </label>
+
+      <div class="dm-entity-grid">
+        @for (entity of manifest(); track entity.key) {
+          <label class="dm-entity-item">
+            <input type="checkbox" [checked]="isSelected(entity.key)" (change)="toggleKey(entity.key)" />
+            <span class="dm-entity-item__check" aria-hidden="true"><i class="pi pi-check"></i></span>
+            <span class="dm-entity-item__label">{{ entity.label }}</span>
+            <span class="dm-entity-item__count">{{ formatCount(entity.count) }}</span>
+          </label>
+        }
+      </div>
+
+      <div class="dm-card__footer">
+        <p class="dm-hint">
+          {{ 'dataManagement.export.recordsHint' | translate: { records: formatCount(selectedRecordTotal()) } }}
+        </p>
+        <button type="button" class="btn" [disabled]="exporting() || selectedKeys().size === 0" (click)="exportData()">
+          @if (exporting()) {
+            <i class="pi pi-spin pi-spinner" aria-hidden="true"></i>
+          } @else {
+            <i class="pi pi-download" aria-hidden="true"></i>
+          }
+          {{ (exporting() ? 'dataManagement.export.exporting' : 'dataManagement.export.action') | translate }}
+        </button>
+      </div>
+    }
+  </div>
+
+  <div class="card dm-card">
+    <div class="dm-section-header">
+      <span class="dm-section-header__icon dm-section-header__icon--import">
+        <i class="pi pi-upload" aria-hidden="true"></i>
+      </span>
+      <div class="dm-section-header__text">
+        <h2>{{ 'dataManagement.import.title' | translate }}</h2>
+        <p class="card-subtitle">{{ 'dataManagement.import.subtitle' | translate }}</p>
+      </div>
+    </div>
+
+    <div
+      class="dm-dropzone"
+      [class.dm-dropzone--active]="dragActive()"
+      [class.dm-dropzone--filled]="importFile()"
+      role="button"
+      tabindex="0"
+      [attr.aria-label]="'dataManagement.import.fileAria' | translate"
+      (click)="fileInput.click()"
+      (keydown.enter)="fileInput.click()"
+      (keydown.space)="fileInput.click()"
+      (dragover)="onDragOver($event)"
+      (dragleave)="onDragLeave($event)"
+      (drop)="onDrop($event)"
+    >
+      <input
+        #fileInput
+        type="file"
+        accept=".zip,.json"
+        class="dm-dropzone__input"
+        tabindex="-1"
+        (change)="onFileSelected($event)"
+      />
+
+      @if (importFile(); as file) {
+        <span class="dm-dropzone__file-icon" aria-hidden="true"><i class="pi pi-file"></i></span>
+        <span class="dm-dropzone__file-text">
+          <span class="dm-dropzone__file-name">{{ file.name }}</span>
+          <span class="dm-dropzone__file-size">{{ formatFileSize(file.size) }}</span>
+        </span>
+        <button
+          type="button"
+          class="btn-icon btn-icon--danger dm-dropzone__clear"
+          (click)="clearFile($event)"
+          [attr.aria-label]="'common.remove' | translate"
+        >
+          <i class="pi pi-times" aria-hidden="true"></i>
+        </button>
+      } @else {
+        <i class="pi pi-cloud-upload dm-dropzone__icon" aria-hidden="true"></i>
+        <span class="dm-dropzone__title">{{ 'dataManagement.import.dropTitle' | translate }}</span>
+        <span class="dm-dropzone__hint">{{ 'dataManagement.import.dropHint' | translate }}</span>
+      }
+    </div>
+
+    <div class="header-actions">
+      <button
+        type="button"
+        class="btn btn-secondary"
+        [disabled]="!importFile() || previewing()"
+        (click)="previewImport()"
+      >
+        @if (previewing()) {
+          <i class="pi pi-spin pi-spinner" aria-hidden="true"></i>
+        } @else {
+          <i class="pi pi-eye" aria-hidden="true"></i>
+        }
+        {{ (previewing() ? 'dataManagement.import.previewing' : 'dataManagement.import.preview') | translate }}
+      </button>
+      <button
+        type="button"
+        class="btn"
+        [disabled]="!results() || resultsAreFinal() || importing()"
+        (click)="askConfirmImport()"
+      >
+        <i class="pi pi-upload" aria-hidden="true"></i>
+        {{ 'dataManagement.import.action' | translate }}
+      </button>
+    </div>
+
+    @if (results(); as res) {
+      <div class="dm-stats">
+        <div class="dm-stat dm-stat--created">
+          <span class="dm-stat__value">{{ totalCreated() }}</span>
+          <span class="dm-stat__label">{{ 'dataManagement.results.created' | translate }}</span>
+        </div>
+        <div class="dm-stat dm-stat--updated">
+          <span class="dm-stat__value">{{ totalUpdated() }}</span>
+          <span class="dm-stat__label">{{ 'dataManagement.results.updated' | translate }}</span>
+        </div>
+        <div class="dm-stat dm-stat--errors">
+          <span class="dm-stat__value">{{ totalErrors() }}</span>
+          <span class="dm-stat__label">{{ 'dataManagement.results.errors' | translate }}</span>
+        </div>
+      </div>
+
+      <p class="dm-results-note" [class.dm-results-note--final]="resultsAreFinal()">
+        <i class="pi" [class.pi-info-circle]="!resultsAreFinal()" [class.pi-check-circle]="resultsAreFinal()" aria-hidden="true"></i>
+        {{
+          (resultsAreFinal() ? 'dataManagement.import.committedNote' : 'dataManagement.import.previewNote')
+            | translate: { created: totalCreated(), updated: totalUpdated(), errors: totalErrors() }
+        }}
+      </p>
+
+      <div class="table-scroll">
+        <table>
+          <thead>
+            <tr>
+              <th>{{ 'dataManagement.results.entity' | translate }}</th>
+              <th>{{ 'dataManagement.results.created' | translate }}</th>
+              <th>{{ 'dataManagement.results.updated' | translate }}</th>
+              <th>{{ 'dataManagement.results.errors' | translate }}</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (row of res; track row.key) {
+              <tr>
+                <td>{{ row.label }}</td>
+                <td>
+                  @if (row.created > 0) {
+                    <span class="dm-count-badge dm-count-badge--created">{{ row.created }}</span>
+                  } @else {
+                    <span class="dm-count-muted">{{ row.created }}</span>
+                  }
+                </td>
+                <td>
+                  @if (row.updated > 0) {
+                    <span class="dm-count-badge dm-count-badge--updated">{{ row.updated }}</span>
+                  } @else {
+                    <span class="dm-count-muted">{{ row.updated }}</span>
+                  }
+                </td>
+                <td>
+                  @if (row.errors.length === 0) {
+                    <span class="dm-count-muted">{{ 'common.emDash' | translate }}</span>
+                  } @else {
+                    <details class="dm-error-details">
+                      <summary class="dm-count-badge dm-count-badge--errors">{{ row.errors.length }}</summary>
+                      <div class="dm-error-list">
+                        @for (e of row.errors; track $index) {
+                          <div class="dm-error-item">{{ e.id ? e.id + ': ' : '' }}{{ e.message }}</div>
+                        }
+                      </div>
+                    </details>
+                  }
+                </td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    }
+  </div>
+</div>
+
+@if (showConfirmImport()) {
+  <app-confirm-dialog
+    [title]="'dataManagement.import.confirmTitle' | translate"
+    [message]="'dataManagement.import.confirmMessage' | translate"
+    [confirmLabel]="'dataManagement.import.confirmAction' | translate"
+    [busyLabel]="'dataManagement.import.importing' | translate"
+    [note]="'dataManagement.import.confirmNote' | translate"
+    tone="danger"
+    [busy]="importing()"
+    (confirmed)="confirmImport()"
+    (cancelled)="cancelConfirmImport()"
+  />
+}

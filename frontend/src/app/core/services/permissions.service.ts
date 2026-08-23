@@ -15,7 +15,8 @@ export type PermissionModule =
   | 'entityGroups'
   | 'communications'
   | 'tasks'
-  | 'classificationSettings';
+  | 'classificationSettings'
+  | 'dataManagement';
 
 export type PermissionAction = 'view' | 'edit' | 'create' | 'delete' | 'createMeeting';
 
@@ -30,6 +31,8 @@ const PERMISSION_MATRIX: Record<Role, RolePermissions> = {
     communications: { view: true, edit: true, createMeeting: true },
     tasks: { view: true, edit: true },
     classificationSettings: { view: true, edit: true },
+    // Admin-only: full platform data import/export. No other role gets this module.
+    dataManagement: { view: true, edit: true },
   },
   MEMBER: {
     dashboard: { view: true },
@@ -39,6 +42,7 @@ const PERMISSION_MATRIX: Record<Role, RolePermissions> = {
     communications: { view: true, createMeeting: true },
     tasks: { view: true, edit: true },
     classificationSettings: {},
+    dataManagement: {},
   },
   CEO: {
     dashboard: { view: true },
@@ -47,6 +51,7 @@ const PERMISSION_MATRIX: Record<Role, RolePermissions> = {
     communications: { view: true },
     tasks: {},
     classificationSettings: {},
+    dataManagement: {},
   },
   CEO_OFFICE: {
     dashboard: { view: true },
@@ -55,6 +60,7 @@ const PERMISSION_MATRIX: Record<Role, RolePermissions> = {
     communications: { view: true, createMeeting: true },
     tasks: { view: true, edit: true },
     classificationSettings: {},
+    dataManagement: {},
   },
   CUSTOMER_EXPERIENCE_GROUP: {
     dashboard: { view: true },
@@ -64,6 +70,7 @@ const PERMISSION_MATRIX: Record<Role, RolePermissions> = {
     communications: { view: true },
     tasks: { view: true, edit: true },
     classificationSettings: { view: true, edit: true },
+    dataManagement: {},
   },
 };
 

@@ -40,6 +40,7 @@ const NAV_CATEGORIES: NavCategory[] = [
     label: 'nav.administration',
     items: [
       { label: 'nav.classificationSettings', path: '/tiers', icon: 'pi pi-th-large', module: 'classificationSettings' },
+      { label: 'nav.dataManagement', path: '/data-management', icon: 'pi pi-database', module: 'dataManagement' },
     ],
   },
 ];
