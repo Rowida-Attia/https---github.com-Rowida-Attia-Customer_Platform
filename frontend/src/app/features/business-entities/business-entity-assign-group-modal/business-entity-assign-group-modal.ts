@@ -8,6 +8,7 @@ import { BusinessEntity } from '../../../core/models/business-entity.model';
 import { Group } from '../../../core/models/group.model';
 import { Modal, ModalFooter } from '../../../shared/components/modal/modal';
 import { ConfirmDialog } from '../../../shared/components/confirm-dialog/confirm-dialog';
+import { rowStyleFor, typeLabel } from '../entity-presentation.util';
 
 @Component({
   selector: 'app-business-entity-assign-group-modal',
@@ -37,6 +38,11 @@ export class BusinessEntityAssignGroupModal implements OnInit {
   /** Group pending removal confirmation in single mode. */
   readonly groupPendingRemove = signal<{ id: string; name: string } | null>(null);
 
+  /** Filters the group picker list. */
+  readonly groupSearch = signal('');
+  /** Filters the customer picker list (bulk mode). */
+  readonly entitySearch = signal('');
+
   readonly hasChanges = computed(
     () => this.addedEntityIds().size > 0 || this.removedEntityIds().size > 0
   );
@@ -60,6 +66,34 @@ export class BusinessEntityAssignGroupModal implements OnInit {
     return this.allGroups().filter((g) => !currentIds.has(g.id));
   });
 
+  /** Groups shown in the picker, filtered by the search box and scoped to the current mode. */
+  readonly filteredGroups = computed(() => {
+    const term = this.groupSearch().trim().toLowerCase();
+    const source = this.isSingleMode() ? this.availableGroupsForSingle() : this.allGroups();
+    if (!term) return source;
+    return source.filter((g) => g.name.toLowerCase().includes(term));
+  });
+
+  /** Customers shown in the bulk picker, filtered by the search box. */
+  readonly filteredEntities = computed(() => {
+    const term = this.entitySearch().trim().toLowerCase();
+    if (!term) return this.entities;
+    return this.entities.filter((e) => e.name.toLowerCase().includes(term));
+  });
+
+  readonly selectedEntityCount = computed(() => this.entities.filter((e) => this.isChecked(e.id)).length);
+
+  readonly allFilteredChecked = computed(() => {
+    const filtered = this.filteredEntities();
+    return filtered.length > 0 && filtered.every((e) => this.isChecked(e.id));
+  });
+
+  readonly someFilteredChecked = computed(() => {
+    const filtered = this.filteredEntities();
+    const checked = filtered.filter((e) => this.isChecked(e.id)).length;
+    return checked > 0 && checked < filtered.length;
+  });
+
   ngOnInit(): void {
     this.singleEntityGroups.set(this.singleEntity()?.groups ?? []);
 
@@ -78,6 +112,39 @@ export class BusinessEntityAssignGroupModal implements OnInit {
   onGroupChange(): void {
     this.addedEntityIds.set(new Set());
     this.removedEntityIds.set(new Set());
+    this.entitySearch.set('');
+  }
+
+  setGroupSearch(value: string): void {
+    this.groupSearch.set(value);
+  }
+
+  setEntitySearch(value: string): void {
+    this.entitySearch.set(value);
+  }
+
+  selectGroup(groupId: string): void {
+    if (this.selectedGroupId() === groupId) return;
+    this.selectedGroupId.set(groupId);
+    if (!this.isSingleMode()) this.onGroupChange();
+  }
+
+  toggleAllFiltered(): void {
+    const filtered = this.filteredEntities();
+    const shouldCheck = !this.allFilteredChecked();
+    for (const entity of filtered) {
+      const checked = this.isChecked(entity.id);
+      if (shouldCheck && !checked) this.toggle(entity.id);
+      if (!shouldCheck && checked) this.toggle(entity.id);
+    }
+  }
+
+  entityAvatar(entity: BusinessEntity) {
+    return rowStyleFor(entity.type);
+  }
+
+  entityTypeKey(entity: BusinessEntity): string {
+    return typeLabel(entity.type);
   }
 
   alreadyInGroup(entityId: string): boolean {
@@ -155,6 +222,7 @@ export class BusinessEntityAssignGroupModal implements OnInit {
           this.singleEntityGroups.set([...this.singleEntityGroups(), { id: group.id, name: group.name }]);
         }
         this.selectedGroupId.set('');
+        this.groupSearch.set('');
         this.saving.set(false);
         this.singleModeChanged = true;
       },

@@ -2,7 +2,7 @@
   [title]="(isSingleMode() ? 'entities.assignGroup.titleSingle' : 'entities.assignGroup.titleBulk') | translate"
   [subtitle]="'entities.assignGroup.subtitle' | translate"
   icon="pi-users"
-  size="sm"
+  size="md"
   (closed)="close()"
 >
   @if (errorMessage()) {
@@ -40,17 +40,47 @@
         }}
       </p>
     } @else {
-      <div class="form-field">
-        <label for="assign-group-select">{{ 'common.group' | translate }} <span class="required">*</span></label>
-        <div class="select-field">
-          <select id="assign-group-select" [(ngModel)]="selectedGroupId">
-            <option value="">{{ 'entities.assignGroup.selectGroup' | translate }}</option>
-            @for (g of availableGroupsForSingle(); track g.id) {
-              <option [value]="g.id">{{ g.name }}</option>
-            }
-          </select>
-          <i class="pi pi-chevron-down" aria-hidden="true"></i>
+      <div class="picker">
+        <div class="picker__header">
+          <div class="picker__title">
+            <i class="pi pi-sitemap" aria-hidden="true"></i>
+            <span>{{ 'common.group' | translate }}</span>
+            <span class="required">{{ 'common.required' | translate }}</span>
+          </div>
+          <div class="picker-search">
+            <i class="pi pi-search" aria-hidden="true"></i>
+            <input
+              type="text"
+              [placeholder]="'entities.assignGroup.searchGroups' | translate"
+              [value]="groupSearch()"
+              (input)="setGroupSearch($any($event.target).value)"
+              [attr.aria-label]="'entities.assignGroup.searchGroupsAria' | translate"
+            />
+          </div>
         </div>
+
+        @if (filteredGroups().length === 0) {
+          <p class="empty-state">{{ 'entities.assignGroup.noGroupsFound' | translate }}</p>
+        } @else {
+          <ul class="picker-list picker-list--single">
+            @for (g of filteredGroups(); track g.id) {
+              <li>
+                <label class="picker-option" [class.picker-option--selected]="selectedGroupId() === g.id">
+                  <input
+                    type="radio"
+                    name="assign-group-radio"
+                    [checked]="selectedGroupId() === g.id"
+                    (change)="selectGroup(g.id)"
+                  />
+                  <span class="picker-list__name">{{ g.name }}</span>
+                  @if (selectedGroupId() === g.id) {
+                    <i class="pi pi-check picker-option__check" aria-hidden="true"></i>
+                  }
+                </label>
+              </li>
+            }
+          </ul>
+        }
         <p class="field-help">{{ 'entities.assignGroup.chooseGroupSingle' | translate }}</p>
       </div>
     }
@@ -60,28 +90,84 @@
     } @else if (allGroups().length === 0) {
       <p class="empty-state">{{ 'entities.assignGroup.noGroupsYet' | translate }}</p>
     } @else {
-      <div class="form-field">
-        <label for="assign-group-select">{{ 'common.group' | translate }} <span class="required">*</span></label>
-        <div class="select-field">
-          <select id="assign-group-select" [(ngModel)]="selectedGroupId" (ngModelChange)="onGroupChange()">
-            <option value="">{{ 'entities.assignGroup.selectGroup' | translate }}</option>
-            @for (g of allGroups(); track g.id) {
-              <option [value]="g.id">{{ g.name }}</option>
-            }
-          </select>
-          <i class="pi pi-chevron-down" aria-hidden="true"></i>
+      <div class="picker">
+        <div class="picker__header">
+          <div class="picker__title">
+            <i class="pi pi-sitemap" aria-hidden="true"></i>
+            <span>{{ 'common.group' | translate }}</span>
+            <span class="required">{{ 'common.required' | translate }}</span>
+          </div>
+          <div class="picker-search">
+            <i class="pi pi-search" aria-hidden="true"></i>
+            <input
+              type="text"
+              [placeholder]="'entities.assignGroup.searchGroups' | translate"
+              [value]="groupSearch()"
+              (input)="setGroupSearch($any($event.target).value)"
+              [attr.aria-label]="'entities.assignGroup.searchGroupsAria' | translate"
+            />
+          </div>
         </div>
+
+        @if (filteredGroups().length === 0) {
+          <p class="empty-state">{{ 'entities.assignGroup.noGroupsFound' | translate }}</p>
+        } @else {
+          <ul class="picker-list picker-list--single">
+            @for (g of filteredGroups(); track g.id) {
+              <li>
+                <label class="picker-option" [class.picker-option--selected]="selectedGroupId() === g.id">
+                  <input
+                    type="radio"
+                    name="assign-group-radio"
+                    [checked]="selectedGroupId() === g.id"
+                    (change)="selectGroup(g.id)"
+                  />
+                  <span class="picker-list__name">{{ g.name }}</span>
+                  @if (selectedGroupId() === g.id) {
+                    <i class="pi pi-check picker-option__check" aria-hidden="true"></i>
+                  }
+                </label>
+              </li>
+            }
+          </ul>
+        }
         <p class="field-help">{{ 'entities.assignGroup.chooseGroupBulk' | translate }}</p>
       </div>
 
       @if (selectedGroupId()) {
-        <div class="entity-picker">
+        <div class="picker entity-picker">
+          <div class="picker__header">
+            <div class="picker__title">
+              <i class="pi pi-building" aria-hidden="true"></i>
+              <span>{{ 'entities.list.title' | translate }}</span>
+              <span class="picker__count">{{ 'common.selected' | translate: { count: selectedEntityCount() } }}</span>
+            </div>
+            <div class="picker-search">
+              <i class="pi pi-search" aria-hidden="true"></i>
+              <input
+                type="text"
+                [placeholder]="'entities.assignGroup.searchCustomers' | translate"
+                [value]="entitySearch()"
+                (input)="setEntitySearch($any($event.target).value)"
+                [attr.aria-label]="'entities.assignGroup.searchCustomersAria' | translate"
+              />
+            </div>
+            @if (filteredEntities().length > 0) {
+              <button type="button" class="btn btn-secondary picker__create" (click)="toggleAllFiltered()">
+                {{ (allFilteredChecked() ? 'common.clear' : 'common.selectAll') | translate }}
+              </button>
+            }
+          </div>
+
           <p class="hint">{{ 'entities.assignGroup.checkUncheckHint' | translate }}</p>
+
           @if (entities.length === 0) {
             <p class="empty-state">{{ 'entities.assignGroup.noCustomers' | translate }}</p>
+          } @else if (filteredEntities().length === 0) {
+            <p class="empty-state">{{ 'entities.assignGroup.noCustomersFound' | translate }}</p>
           } @else {
-            <ul class="entity-list">
-              @for (entity of entities; track entity.id) {
+            <ul class="picker-list">
+              @for (entity of filteredEntities(); track entity.id) {
                 <li>
                   <label>
                     <input
@@ -89,7 +175,30 @@
                       [checked]="isChecked(entity.id)"
                       (change)="toggle(entity.id)"
                     />
-                    <span>{{ entity.name }}</span>
+                    <span
+                      class="avatar avatar--square"
+                      [style.background]="entityAvatar(entity).bg"
+                      [style.color]="entityAvatar(entity).color"
+                    >
+                      <i class="pi {{ entityAvatar(entity).icon }}" aria-hidden="true"></i>
+                    </span>
+                    <span
+                      class="picker-list__name"
+                      [class.picker-list__name--removing]="removedEntityIds().has(entity.id)"
+                      [class.picker-list__name--adding]="addedEntityIds().has(entity.id)"
+                    >
+                      {{ entity.name }}
+                    </span>
+                    <span class="badge">{{ entityTypeKey(entity) | translate }}</span>
+                    @if (isPendingChange(entity.id)) {
+                      <span class="badge" [class.badge-success]="addedEntityIds().has(entity.id)" [class.badge-danger]="removedEntityIds().has(entity.id)">
+                        {{
+                          (removedEntityIds().has(entity.id)
+                            ? 'entities.assignGroup.willRemove'
+                            : 'entities.assignGroup.willAdd') | translate
+                        }}
+                      </span>
+                    }
                   </label>
                 </li>
               }

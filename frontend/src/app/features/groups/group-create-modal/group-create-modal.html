@@ -109,6 +109,34 @@
                 [attr.aria-label]="'groups.create.searchEntitiesAria' | translate"
               />
             </div>
+            @if (filteredEntities().length > 0) {
+              <button type="button" class="btn btn-secondary picker__create" (click)="toggleAllFilteredEntities()">
+                {{ (allFilteredEntitiesChecked() ? 'common.clear' : 'common.selectAll') | translate }}
+              </button>
+            }
+          </div>
+
+          <div class="type-filter-row" role="group" [attr.aria-label]="'groups.create.filterByType' | translate">
+            <button
+              type="button"
+              class="type-chip"
+              [class.type-chip--active]="entityTypeFilter() === 'ALL'"
+              (click)="setEntityTypeFilter('ALL')"
+            >
+              {{ 'common.allTypes' | translate }}
+              <span class="type-chip__count">{{ entityTypeCounts().ALL }}</span>
+            </button>
+            @for (type of entityTypeOptions; track type) {
+              <button
+                type="button"
+                class="type-chip"
+                [class.type-chip--active]="entityTypeFilter() === type"
+                (click)="setEntityTypeFilter(type)"
+              >
+                {{ entityTypeKey(type) | translate }}
+                <span class="type-chip__count">{{ entityTypeCounts()[type] }}</span>
+              </button>
+            }
           </div>
 
           @if (filteredEntities().length === 0) {

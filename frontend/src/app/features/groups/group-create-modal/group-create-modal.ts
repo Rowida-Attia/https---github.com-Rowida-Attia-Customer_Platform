@@ -8,7 +8,7 @@ import { UsersService } from '../../../core/services/users.service';
 import { BusinessEntitiesService } from '../../../core/services/business-entities.service';
 import { Group } from '../../../core/models/group.model';
 import { User } from '../../../core/models/user.model';
-import { BusinessEntity } from '../../../core/models/business-entity.model';
+import { BusinessEntity, BusinessEntityType } from '../../../core/models/business-entity.model';
 import {
   ENTITY_TYPE_FALLBACK,
   ENTITY_TYPE_SWATCH,
@@ -49,6 +49,9 @@ export class GroupCreateModal implements OnInit {
 
   readonly memberSearch = signal('');
   readonly entitySearch = signal('');
+  readonly entityTypeFilter = signal<BusinessEntityType | 'ALL'>('ALL');
+
+  readonly entityTypeOptions: BusinessEntityType[] = ['CLIENT', 'PARTNER', 'END_USER'];
 
   readonly form = this.fb.group({
     name: ['', [Validators.required]],
@@ -73,10 +76,36 @@ export class GroupCreateModal implements OnInit {
     return this.users().filter((u) => `${u.name} ${u.email}`.toLowerCase().includes(term));
   });
 
-  readonly filteredEntities = computed(() => {
+  /** Customers matching the name search, before the type filter is applied. */
+  readonly entitiesMatchingSearch = computed(() => {
     const term = this.entitySearch().trim().toLowerCase();
     if (!term) return this.entities();
     return this.entities().filter((e) => e.name.toLowerCase().includes(term));
+  });
+
+  readonly filteredEntities = computed(() => {
+    const type = this.entityTypeFilter();
+    const matches = this.entitiesMatchingSearch();
+    if (type === 'ALL') return matches;
+    return matches.filter((e) => e.type === type);
+  });
+
+  /** Counts per type among the search-matched entities, used to label the type filter chips. */
+  readonly entityTypeCounts = computed(() => {
+    const matches = this.entitiesMatchingSearch();
+    const counts: Record<BusinessEntityType | 'ALL', number> = {
+      ALL: matches.length,
+      CLIENT: 0,
+      PARTNER: 0,
+      END_USER: 0,
+    };
+    for (const e of matches) counts[e.type] = (counts[e.type] ?? 0) + 1;
+    return counts;
+  });
+
+  readonly allFilteredEntitiesChecked = computed(() => {
+    const filtered = this.filteredEntities();
+    return filtered.length > 0 && filtered.every((e) => this.isEntityChecked(e.id));
   });
 
   ngOnInit(): void {
@@ -108,6 +137,21 @@ export class GroupCreateModal implements OnInit {
 
   setEntitySearch(value: string): void {
     this.entitySearch.set(value);
+  }
+
+  setEntityTypeFilter(type: BusinessEntityType | 'ALL'): void {
+    this.entityTypeFilter.set(type);
+  }
+
+  toggleAllFilteredEntities(): void {
+    const filtered = this.filteredEntities();
+    const shouldCheck = !this.allFilteredEntitiesChecked();
+    const next = new Set(this.selectedEntityIds());
+    for (const entity of filtered) {
+      if (shouldCheck) next.add(entity.id);
+      else next.delete(entity.id);
+    }
+    this.selectedEntityIds.set(next);
   }
 
   toggleMember(userId: string): void {
