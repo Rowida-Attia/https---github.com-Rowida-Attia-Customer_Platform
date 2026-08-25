@@ -9,7 +9,7 @@ import { PermissionsService } from '../../../core/services/permissions.service';
 import { BusinessEntity, BusinessEntityAudit } from '../../../core/models/business-entity.model';
 import { Modal, ModalFooter } from '../../../shared/components/modal/modal';
 import { EntityMetricColumn, metricColumnsForType } from '../entity-fields.util';
-import { classificationLabel, rowStyleFor, typeLabel } from '../entity-presentation.util';
+import { classificationBadgeClass, classificationLabel, rowStyleFor, typeLabel } from '../entity-presentation.util';
 import {
   FieldHistoryEntry,
   HistoryFieldKey,
@@ -93,6 +93,11 @@ export class BusinessEntityViewModal implements OnInit {
   readonly classificationKey = computed(() => {
     const classification = this.entity()?.classification;
     return classification ? classificationLabel(classification) : null;
+  });
+
+  readonly classificationBadge = computed(() => {
+    const classification = this.entity()?.classification;
+    return classification ? classificationBadgeClass(classification) : '';
   });
 
   readonly canViewGroups = computed(() => this.permissions.canView('entityGroups'));

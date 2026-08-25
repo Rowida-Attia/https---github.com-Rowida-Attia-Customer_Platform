@@ -216,18 +216,18 @@
   flex-shrink: 0;
 
   &--partner {
-    background: var(--color-accent-soft);
-    color: var(--color-accent);
+    background: var(--entity-type-partner-soft);
+    color: var(--entity-type-partner);
   }
 
   &--client {
-    background: var(--color-success-soft);
-    color: var(--color-success);
+    background: var(--entity-type-client-soft);
+    color: var(--entity-type-client);
   }
 
   &--end_user {
-    background: var(--color-primary-soft);
-    color: var(--color-primary-dark);
+    background: var(--entity-type-end-user-soft);
+    color: var(--entity-type-end-user);
   }
 }
 

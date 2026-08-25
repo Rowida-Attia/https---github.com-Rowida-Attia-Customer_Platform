@@ -130,6 +130,9 @@
               <button
                 type="button"
                 class="type-chip"
+                [class.type-chip--partner]="type === 'PARTNER'"
+                [class.type-chip--client]="type === 'CLIENT'"
+                [class.type-chip--end_user]="type === 'END_USER'"
                 [class.type-chip--active]="entityTypeFilter() === type"
                 (click)="setEntityTypeFilter(type)"
               >
@@ -151,7 +154,7 @@
                       <i class="pi pi-building" aria-hidden="true"></i>
                     </span>
                     <span class="picker-list__name">{{ entity.name }}</span>
-                    <span class="badge">{{ entityTypeKey(entity.type) | translate }}</span>
+                    <span [class]="'badge badge--' + entity.type.toLowerCase()">{{ entityTypeKey(entity.type) | translate }}</span>
                   </label>
                 </li>
               }

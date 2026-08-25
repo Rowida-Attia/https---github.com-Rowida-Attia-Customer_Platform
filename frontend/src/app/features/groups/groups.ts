@@ -11,7 +11,7 @@ import { GroupEditModal } from './group-edit-modal/group-edit-modal';
 import { Modal, ModalFooter } from '../../shared/components/modal/modal';
 import { ConfirmDialog } from '../../shared/components/confirm-dialog/confirm-dialog';
 
-type ListModalTone = 'violet' | 'indigo' | 'amber' | 'slate';
+type ListModalTone = 'violet' | 'indigo' | 'amber' | 'slate' | 'orange' | 'green';
 
 interface GroupListModalItem {
   label: string;
@@ -28,9 +28,9 @@ interface GroupListModalState {
 }
 
 const ENTITY_TYPE_TONES: Record<string, ListModalTone> = {
+  PARTNER: 'orange',
   CLIENT: 'violet',
-  PARTNER: 'indigo',
-  END_USER: 'amber',
+  END_USER: 'green',
 };
 
 const MEMBER_ROLE_TONES: Record<string, ListModalTone> = {

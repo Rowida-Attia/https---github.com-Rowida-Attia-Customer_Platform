@@ -92,9 +92,11 @@
           }
         </div>
       </div>
-      <button type="button" class="btn-close" (click)="close()" [attr.aria-label]="'common.aria.close' | translate">
-        <i class="pi pi-times" aria-hidden="true"></i>
-      </button>
+      @if (showClose) {
+        <button type="button" class="btn-close" (click)="close()" [attr.aria-label]="'common.aria.close' | translate">
+          <i class="pi pi-times" aria-hidden="true"></i>
+        </button>
+      }
     </header>
 
     <div class="modal-body" [class.modal-body--fit]="fitContent" #modalBody>

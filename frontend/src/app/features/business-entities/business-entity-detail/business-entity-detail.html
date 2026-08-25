@@ -60,7 +60,7 @@
           <div class="bd-hero__text">
             <h1>{{ e.name }}</h1>
             <div class="bd-chips">
-              <span class="bd-chip bd-chip--type">
+              <span [class]="'bd-chip bd-chip--type bd-chip--' + e.type.toLowerCase()">
                 <i class="pi pi-user" aria-hidden="true"></i>
                 {{ typeLabel(e.type) | translate }}
               </span>

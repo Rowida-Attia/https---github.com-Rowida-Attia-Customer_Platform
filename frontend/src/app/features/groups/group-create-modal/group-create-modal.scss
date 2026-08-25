@@ -141,6 +141,24 @@
     border-color: var(--color-primary);
     color: var(--color-primary-dark);
   }
+
+  &--partner.type-chip--active {
+    background: var(--entity-type-partner-soft);
+    border-color: var(--entity-type-partner);
+    color: var(--entity-type-partner);
+  }
+
+  &--client.type-chip--active {
+    background: var(--entity-type-client-soft);
+    border-color: var(--entity-type-client);
+    color: var(--entity-type-client);
+  }
+
+  &--end_user.type-chip--active {
+    background: var(--entity-type-end-user-soft);
+    border-color: var(--entity-type-end-user);
+    color: var(--entity-type-end-user);
+  }
 }
 
 .type-chip__count {

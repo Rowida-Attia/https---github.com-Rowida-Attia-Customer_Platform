@@ -521,7 +521,7 @@
       "deleteTitle": "حذف الجهة",
       "deleteMessage": "هل أنت متأكد من حذف {{name}}؟ لا يمكن التراجع عن هذا الإجراء.",
       "deleteConfirm": "حذف",
-      "rangeSummary": "عرض {{start}} إلى {{end}} من أصل {{total}} جهة"
+      "rangeSummary": "عرض {{start}} إلى {{end}} من أصل {{total}} عميل"
     },
     "detail": {
       "loading": "جارٍ تحميل الجهة...",

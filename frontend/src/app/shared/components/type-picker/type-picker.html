@@ -16,7 +16,7 @@
       (click)="toggle()"
     >
       @if (value(); as type) {
-        <span class="type-picker__icon" aria-hidden="true">
+        <span class="type-picker__icon" [attr.data-type]="type" aria-hidden="true">
           <i [class]="'pi ' + typeIcon(type)"></i>
         </span>
         <span class="type-picker__value">{{ typeLabel(type) | translate }}</span>
@@ -58,7 +58,7 @@
           [attr.aria-selected]="value() === type"
           (click)="pick(type, $event)"
         >
-          <span class="type-picker__icon" aria-hidden="true">
+          <span class="type-picker__icon" [attr.data-type]="type" aria-hidden="true">
             <i [class]="'pi ' + typeIcon(type)"></i>
           </span>
           <span class="type-picker__option-label">{{ typeLabel(type) | translate }}</span>

@@ -25,6 +25,18 @@
   --color-info: #00b8ff;
   --color-info-soft: color-mix(in srgb, #00b8ff 10%, white);
   --color-soft-blue: color-mix(in srgb, #b9c8fc 10%, white);
+  --entity-type-partner: #f8914f;
+  --entity-type-partner-soft: color-mix(in srgb, #f8914f 18%, white);
+  --entity-type-client: #642a91;
+  --entity-type-client-soft: color-mix(in srgb, #642a91 18%, white);
+  --entity-type-end-user: #459606;
+  --entity-type-end-user-soft: color-mix(in srgb, #459606 18%, white);
+  --tier-1: #459606;
+  --tier-1-soft: color-mix(in srgb, #459606 16%, white);
+  --tier-2: #f8914f;
+  --tier-2-soft: color-mix(in srgb, #f8914f 16%, white);
+  --tier-3: #a32011;
+  --tier-3-soft: color-mix(in srgb, #a32011 16%, white);
   --radius: 8px;
   --shadow: 0 1px 3px color-mix(in srgb, #041043 8%, transparent);
 
@@ -383,6 +395,45 @@ th {
   font-weight: 600;
   background: var(--color-primary-soft);
   color: var(--color-primary-dark);
+}
+
+.badge--partner,
+.entity-type--partner {
+  background: var(--entity-type-partner-soft);
+  color: var(--entity-type-partner);
+  border-color: color-mix(in srgb, var(--entity-type-partner) 28%, transparent);
+}
+
+.badge--client,
+.entity-type--client {
+  background: var(--entity-type-client-soft);
+  color: var(--entity-type-client);
+  border-color: color-mix(in srgb, var(--entity-type-client) 28%, transparent);
+}
+
+.badge--end_user,
+.entity-type--end_user {
+  background: var(--entity-type-end-user-soft);
+  color: var(--entity-type-end-user);
+  border-color: color-mix(in srgb, var(--entity-type-end-user) 28%, transparent);
+}
+
+.badge--tier-1 {
+  background: var(--tier-1-soft);
+  color: var(--tier-1);
+  border: 1px solid var(--tier-1);
+}
+
+.badge--tier-2 {
+  background: var(--tier-2-soft);
+  color: var(--tier-2);
+  border: 1px solid var(--tier-2);
+}
+
+.badge--tier-3 {
+  background: var(--tier-3-soft);
+  color: var(--tier-3);
+  border: 1px solid var(--tier-3);
 }
 
 .badge-success {

@@ -335,8 +335,8 @@ td {
   color: var(--color-text-muted);
 
   &--violet {
-    background: var(--color-accent-soft);
-    color: var(--color-accent);
+    background: var(--entity-type-client-soft);
+    color: var(--entity-type-client);
   }
 
   &--indigo {
@@ -347,5 +347,15 @@ td {
   &--amber {
     background: var(--color-primary-soft);
     color: var(--color-primary-dark);
+  }
+
+  &--orange {
+    background: var(--entity-type-partner-soft);
+    color: var(--entity-type-partner);
+  }
+
+  &--green {
+    background: var(--entity-type-end-user-soft);
+    color: var(--entity-type-end-user);
   }
 }

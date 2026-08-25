@@ -3,6 +3,7 @@
   [subtitle]="'entities.assignGroup.subtitle' | translate"
   icon="pi-users"
   size="md"
+  [showClose]="false"
   (closed)="close()"
 >
   @if (errorMessage()) {
@@ -142,21 +143,23 @@
               <span>{{ 'entities.list.title' | translate }}</span>
               <span class="picker__count">{{ 'common.selected' | translate: { count: selectedEntityCount() } }}</span>
             </div>
-            <div class="picker-search">
-              <i class="pi pi-search" aria-hidden="true"></i>
-              <input
-                type="text"
-                [placeholder]="'entities.assignGroup.searchCustomers' | translate"
-                [value]="entitySearch()"
-                (input)="setEntitySearch($any($event.target).value)"
-                [attr.aria-label]="'entities.assignGroup.searchCustomersAria' | translate"
-              />
+            <div class="picker__actions">
+              <div class="picker-search">
+                <i class="pi pi-search" aria-hidden="true"></i>
+                <input
+                  type="text"
+                  [placeholder]="'entities.assignGroup.searchCustomers' | translate"
+                  [value]="entitySearch()"
+                  (input)="setEntitySearch($any($event.target).value)"
+                  [attr.aria-label]="'entities.assignGroup.searchCustomersAria' | translate"
+                />
+              </div>
+              @if (filteredEntities().length > 0) {
+                <button type="button" class="btn btn-secondary picker__create" (click)="toggleAllFiltered()">
+                  {{ (allFilteredChecked() ? 'common.clear' : 'common.selectAll') | translate }}
+                </button>
+              }
             </div>
-            @if (filteredEntities().length > 0) {
-              <button type="button" class="btn btn-secondary picker__create" (click)="toggleAllFiltered()">
-                {{ (allFilteredChecked() ? 'common.clear' : 'common.selectAll') | translate }}
-              </button>
-            }
           </div>
 
           <p class="hint">{{ 'entities.assignGroup.checkUncheckHint' | translate }}</p>
@@ -189,7 +192,7 @@
                     >
                       {{ entity.name }}
                     </span>
-                    <span class="badge">{{ entityTypeKey(entity) | translate }}</span>
+                    <span [class]="'badge badge--' + entity.type.toLowerCase()">{{ entityTypeKey(entity) | translate }}</span>
                     @if (isPendingChange(entity.id)) {
                       <span class="badge" [class.badge-success]="addedEntityIds().has(entity.id)" [class.badge-danger]="removedEntityIds().has(entity.id)">
                         {{

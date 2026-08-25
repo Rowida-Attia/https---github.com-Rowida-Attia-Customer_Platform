@@ -7,9 +7,9 @@
 >
   @if (entity()) {
     <div modalHeaderMeta class="view-badges">
-      <span class="view-badge view-badge--type">{{ typeName() | translate }}</span>
+      <span [class]="'view-badge badge--' + entity()!.type.toLowerCase()">{{ typeName() | translate }}</span>
       @if (classificationKey(); as key) {
-        <span class="view-badge view-badge--tier">{{ key | translate }}</span>
+        <span [class]="'view-badge ' + classificationBadge()">{{ key | translate }}</span>
       }
     </div>
   }

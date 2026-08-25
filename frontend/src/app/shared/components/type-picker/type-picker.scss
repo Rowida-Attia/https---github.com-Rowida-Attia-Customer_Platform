@@ -72,6 +72,21 @@
     font-size: var(--text-xs);
   }
 
+  &[data-type='PARTNER'] {
+    background: var(--entity-type-partner-soft);
+    color: var(--entity-type-partner);
+  }
+
+  &[data-type='CLIENT'] {
+    background: var(--entity-type-client-soft);
+    color: var(--entity-type-client);
+  }
+
+  &[data-type='END_USER'] {
+    background: var(--entity-type-end-user-soft);
+    color: var(--entity-type-end-user);
+  }
+
   &--empty {
     background: var(--color-bg);
     color: var(--color-text-muted);

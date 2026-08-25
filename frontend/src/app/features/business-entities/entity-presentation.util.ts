@@ -37,6 +37,13 @@ export function classificationLabel(classification: string): string {
   return TIER_LABELS[classification] ?? classification;
 }
 
+export function classificationBadgeClass(classification: string): string {
+  if (classification === 'Tier 1') return 'badge--tier-1';
+  if (classification === 'Tier 2') return 'badge--tier-2';
+  if (classification === 'Tier 3') return 'badge--tier-3';
+  return '';
+}
+
 export function rowStyleFor(type: BusinessEntityType): EntityRowStyle {
   return TYPE_ROW_STYLES[type] ?? TYPE_ROW_STYLES.END_USER;
 }

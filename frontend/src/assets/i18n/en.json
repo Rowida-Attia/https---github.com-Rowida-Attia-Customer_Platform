@@ -521,7 +521,7 @@
       "deleteTitle": "Delete Business Entity",
       "deleteMessage": "Are you sure you want to delete {{name}}? This action cannot be undone.",
       "deleteConfirm": "Delete",
-      "rangeSummary": "Showing {{start}} to {{end}} of {{total}} business entities"
+      "rangeSummary": "Showing {{start}} to {{end}} of {{total}} Customer"
     },
     "detail": {
       "loading": "Loading business entity…",

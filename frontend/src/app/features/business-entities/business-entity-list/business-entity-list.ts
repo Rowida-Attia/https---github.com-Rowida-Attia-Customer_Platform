@@ -14,7 +14,7 @@ import { BusinessEntityCreateModal } from '../business-entity-create-modal/busin
 import { BusinessEntityAssignGroupModal } from '../business-entity-assign-group-modal/business-entity-assign-group-modal';
 import { canEditEntity, myGroupIds } from '../../../core/utils/group-access.util';
 import { ConfirmDialog } from '../../../shared/components/confirm-dialog/confirm-dialog';
-import { classificationLabel, typeLabel } from '../entity-presentation.util';
+import { classificationBadgeClass as toClassificationBadgeClass, classificationLabel, typeLabel } from '../entity-presentation.util';
 import { EntityMetricColumn, metricColumnsForType, ratingBadgeClass, ratingLabel } from '../entity-fields.util';
 
 type SortDirection = 'asc' | 'desc';
@@ -73,7 +73,7 @@ export class BusinessEntityList implements OnInit {
   readonly activeColumns = computed<EntityMetricColumn[]>(() => metricColumnsForType(this.typeFilter()));
 
   cardColumnsFor(entity: BusinessEntity): EntityMetricColumn[] {
-    return metricColumnsForType(entity.type);
+    return metricColumnsForType(entity.type).filter((column) => column.format !== 'classification');
   }
 
   readonly entities = signal<BusinessEntity[]>([]);
@@ -260,6 +260,10 @@ export class BusinessEntityList implements OnInit {
 
   classificationLabel(classification: string): string {
     return classificationLabel(classification);
+  }
+
+  classificationBadgeClass(classification: string): string {
+    return toClassificationBadgeClass(classification);
   }
 
   groupNames(entity: BusinessEntity): string {

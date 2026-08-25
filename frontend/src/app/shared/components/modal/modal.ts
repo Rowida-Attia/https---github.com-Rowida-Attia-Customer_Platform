@@ -71,6 +71,8 @@ export class Modal implements OnInit, AfterViewInit, OnDestroy {
   @Input() fitContent = false;
   /** Raise z-index when this dialog sits on top of another open modal. */
   @Input() stacked = false;
+  /** Hide the header close icon when the footer already provides Cancel. */
+  @Input() showClose = true;
 
   @Output() closed = new EventEmitter<void>();
 

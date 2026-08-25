@@ -38,11 +38,11 @@ export const MEMBER_AVATAR_COLORS: BrandSwatch[] = [
   { bg: ELME.softGreen, color: ELME.green },
 ];
 
-/** Business entity type chips aligned to ELME roles. */
+/** Business entity type chips — matches the Total Partners / Clients / End Users cards. */
 export const ENTITY_TYPE_SWATCH: Record<BusinessEntityType, BrandSwatch> = {
-  PARTNER: { bg: ELME.softPurple, color: ELME.purple },
-  CLIENT: { bg: ELME.softGreen, color: ELME.green },
-  END_USER: { bg: ELME.softCyan, color: ELME.cyan },
+  PARTNER: { bg: ELME.softOrange, color: ELME.orange },
+  CLIENT: { bg: ELME.softPurple, color: ELME.purple },
+  END_USER: { bg: ELME.softGreen, color: ELME.green },
 };
 
 export const ENTITY_TYPE_FALLBACK: BrandSwatch = {

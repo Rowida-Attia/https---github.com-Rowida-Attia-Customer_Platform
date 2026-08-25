@@ -514,6 +514,24 @@
   background: rgba(255, 255, 255, 0.22);
 }
 
+.bd-chip--partner {
+  background: var(--entity-type-partner);
+  border-color: var(--entity-type-partner);
+  color: #fff;
+}
+
+.bd-chip--client {
+  background: var(--entity-type-client);
+  border-color: var(--entity-type-client);
+  color: #fff;
+}
+
+.bd-chip--end_user {
+  background: var(--entity-type-end-user);
+  border-color: var(--entity-type-end-user);
+  color: #fff;
+}
+
 .bd-tier {
   &--tier-1 {
     background: rgba(255, 255, 255, 0.28);

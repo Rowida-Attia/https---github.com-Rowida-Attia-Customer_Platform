@@ -1,28 +1,32 @@
 <div class="page">
-  <div class="page-header">
-    <div>
-      <h1>{{ 'entities.list.title' | translate }}</h1>
-      <p class="page-subtitle">{{ 'entities.list.subtitle' | translate }}</p>
-    </div>
-    @if (permissions.canCreate('businessEntities')) {
-      <div class="header-actions">
-        <button type="button" class="btn btn-secondary" (click)="openBulkAssignGroup()" [disabled]="loading() || filteredEntities().length === 0">
-          <i class="pi pi-users" aria-hidden="true"></i>
-          {{ 'entities.list.assignToGroup' | translate }}
-        </button>
-        <button type="button" class="btn btn-gradient" (click)="openCreate()">
-          <i class="pi pi-plus" aria-hidden="true"></i>
-          {{ 'entities.list.add' | translate }}
-        </button>
-      </div>
-    }
-  </div>
-
   @if (errorMessage()) {
     <p class="error-text">{{ errorMessage()! | translate }}</p>
   }
 
-  @if (!loading()) {
+  <div class="page-panel">
+    <div class="page-header">
+      <div class="page-heading">
+        <span class="page-heading__icon" aria-hidden="true"><i class="pi pi-building"></i></span>
+        <div class="page-heading__text">
+          <h1>{{ 'entities.list.title' | translate }}</h1>
+          <p class="page-subtitle">{{ 'entities.list.subtitle' | translate }}</p>
+        </div>
+      </div>
+      @if (permissions.canCreate('businessEntities')) {
+        <div class="header-actions">
+          <button type="button" class="btn btn-secondary" (click)="openBulkAssignGroup()" [disabled]="loading() || filteredEntities().length === 0">
+            <i class="pi pi-users" aria-hidden="true"></i>
+            {{ 'entities.list.assignToGroup' | translate }}
+          </button>
+          <button type="button" class="btn btn-gradient" (click)="openCreate()">
+            <i class="pi pi-plus" aria-hidden="true"></i>
+            {{ 'entities.list.add' | translate }}
+          </button>
+        </div>
+      }
+    </div>
+
+    @if (!loading()) {
     <div class="metric-grid">
       <div class="metric-card metric-card--hero">
         <span class="metric-card__icon" aria-hidden="true"><i class="pi pi-users"></i></span>
@@ -62,7 +66,7 @@
     </div>
   }
 
-  <div class="card entities-card">
+  <div class="entities-card">
     @if (!loading() && scopedEntities().length > 0) {
       <div class="entities-card__toolbar">
         @if (filteredEntities().length > 0) {
@@ -154,14 +158,14 @@
                   <a class="entity-name__text" [routerLink]="['/business-entities', entity.id]">{{ entity.name }}</a>
                 </td>
                 <td>
-                  <span class="badge">{{ typeLabel(entity.type) | translate }}</span>
+                  <span [class]="'badge badge--' + entity.type.toLowerCase()">{{ typeLabel(entity.type) | translate }}</span>
                 </td>
                 @for (col of activeColumns(); track col.key) {
                   <td>
                     @switch (col.format) {
                       @case ('classification') {
                         @if (cellAsString(cellRaw(entity, col)); as classification) {
-                          <span class="cell-value">{{ classificationLabel(classification) | translate }}</span>
+                          <span [class]="'badge ' + classificationBadgeClass(classification)">{{ classificationLabel(classification) | translate }}</span>
                         } @else {
                           <span class="cell-value">{{ 'common.emDash' | translate }}</span>
                         }
@@ -181,16 +185,18 @@
                 }
                 <td class="actions">
                   <div class="actions-inner">
-                    @if (canEdit(entity)) {
-                      <button type="button" class="btn-circle" (click)="openEdit(entity)" [attr.aria-label]="'entities.list.aria.edit' | translate" [title]="'common.edit' | translate">
-                        <i class="pi pi-pencil" aria-hidden="true"></i>
-                      </button>
-                    }
-                    @if (permissions.canCreate('businessEntities')) {
-                      <button type="button" class="btn-circle btn-circle--success" (click)="openAssignGroupForEntity(entity)" [attr.aria-label]="'entities.list.aria.assignToGroup' | translate" [title]="'entities.list.assignToGroup' | translate">
-                        <i class="pi pi-users" aria-hidden="true"></i>
-                      </button>
-                    }
+                    <div class="actions-inner__start">
+                      @if (canEdit(entity)) {
+                        <button type="button" class="btn-circle" (click)="openEdit(entity)" [attr.aria-label]="'entities.list.aria.edit' | translate" [title]="'common.edit' | translate">
+                          <i class="pi pi-pencil" aria-hidden="true"></i>
+                        </button>
+                      }
+                      @if (permissions.canCreate('businessEntities')) {
+                        <button type="button" class="btn-circle btn-circle--success" (click)="openAssignGroupForEntity(entity)" [attr.aria-label]="'entities.list.aria.assignToGroup' | translate" [title]="'entities.list.assignToGroup' | translate">
+                          <i class="pi pi-users" aria-hidden="true"></i>
+                        </button>
+                      }
+                    </div>
                     @if (permissions.canDelete('businessEntities')) {
                       <button type="button" class="btn-circle btn-circle--danger" (click)="askDeleteEntity(entity)" [attr.aria-label]="'entities.list.aria.delete' | translate" [title]="'common.delete' | translate">
                         <i class="pi pi-trash" aria-hidden="true"></i>
@@ -256,13 +262,16 @@
     } @else {
       <div class="entity-cards">
         @for (entity of pagedEntities(); track entity.id) {
-          <div class="entity-card">
+          <div [class]="'entity-card entity-card--' + entity.type.toLowerCase()">
             <div class="entity-card__header">
               <h3 class="entity-card__title">
                 <a [routerLink]="['/business-entities', entity.id]">{{ entity.name }}</a>
               </h3>
               <div class="entity-card__badges">
-                <span class="badge">{{ typeLabel(entity.type) | translate }}</span>
+                <span [class]="'badge badge--' + entity.type.toLowerCase()">{{ typeLabel(entity.type) | translate }}</span>
+                @if (entity.classification) {
+                  <span [class]="'badge ' + classificationBadgeClass(entity.classification)">{{ classificationLabel(entity.classification) | translate }}</span>
+                }
               </div>
             </div>
 
@@ -271,13 +280,6 @@
                 <div class="entity-card__field">
                   <dt>{{ col.headerKey | translate }}</dt>
                   @switch (col.format) {
-                    @case ('classification') {
-                      @if (cellAsString(cellRaw(entity, col)); as classification) {
-                        <dd><span class="badge">{{ classificationLabel(classification) | translate }}</span></dd>
-                      } @else {
-                        <dd>{{ 'common.emDash' | translate }}</dd>
-                      }
-                    }
                     @case ('rating') {
                       @if (ratingLabel(cellRaw(entity, col)); as ratingKey) {
                         <dd><span class="badge" [class]="ratingBadgeClass(cellRaw(entity, col))">{{ ratingKey | translate }}</span></dd>
@@ -294,16 +296,18 @@
             </dl>
 
             <div class="entity-card__actions">
-              @if (canEdit(entity)) {
-                <button type="button" class="btn-circle" (click)="openEdit(entity)" [attr.aria-label]="'entities.list.aria.edit' | translate" [title]="'common.edit' | translate">
-                  <i class="pi pi-pencil" aria-hidden="true"></i>
-                </button>
-              }
-              @if (permissions.canCreate('businessEntities')) {
-                <button type="button" class="btn-circle btn-circle--success" (click)="openAssignGroupForEntity(entity)" [attr.aria-label]="'entities.list.aria.assignToGroup' | translate" [title]="'entities.list.assignToGroup' | translate">
-                  <i class="pi pi-users" aria-hidden="true"></i>
-                </button>
-              }
+              <div class="entity-card__actions-start">
+                @if (canEdit(entity)) {
+                  <button type="button" class="btn-circle" (click)="openEdit(entity)" [attr.aria-label]="'entities.list.aria.edit' | translate" [title]="'common.edit' | translate">
+                    <i class="pi pi-pencil" aria-hidden="true"></i>
+                  </button>
+                }
+                @if (permissions.canCreate('businessEntities')) {
+                  <button type="button" class="btn-circle btn-circle--success" (click)="openAssignGroupForEntity(entity)" [attr.aria-label]="'entities.list.aria.assignToGroup' | translate" [title]="'entities.list.assignToGroup' | translate">
+                    <i class="pi pi-users" aria-hidden="true"></i>
+                  </button>
+                }
+              </div>
               @if (permissions.canDelete('businessEntities')) {
                 <button type="button" class="btn-circle btn-circle--danger" (click)="askDeleteEntity(entity)" [attr.aria-label]="'entities.list.aria.delete' | translate" [title]="'common.delete' | translate">
                   <i class="pi pi-trash" aria-hidden="true"></i>
@@ -364,6 +368,7 @@
         </select>
       </div>
     }
+  </div>
   </div>
 </div>
 

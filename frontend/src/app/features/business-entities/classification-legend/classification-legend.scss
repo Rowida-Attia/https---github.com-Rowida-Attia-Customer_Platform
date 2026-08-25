@@ -64,31 +64,31 @@
 }
 
 .legend-row--tier-1 {
-  background: var(--color-success-soft);
-  border-color: color-mix(in srgb, var(--color-success) 30%, var(--color-surface));
+  background: var(--tier-1-soft);
+  border-color: color-mix(in srgb, var(--tier-1) 30%, var(--color-surface));
 
   .legend-row__tier,
   .legend-row__points {
-    color: var(--color-success);
+    color: var(--tier-1);
   }
 }
 
 .legend-row--tier-2 {
-  background: var(--color-warning-soft);
-  border-color: color-mix(in srgb, var(--color-warning) 40%, var(--color-surface));
+  background: var(--tier-2-soft);
+  border-color: color-mix(in srgb, var(--tier-2) 40%, var(--color-surface));
 
   .legend-row__tier,
   .legend-row__points {
-    color: color-mix(in srgb, var(--color-warning) 45%, var(--color-text));
+    color: var(--tier-2);
   }
 }
 
 .legend-row--tier-3 {
-  background: var(--color-danger-soft);
-  border-color: color-mix(in srgb, var(--color-danger) 30%, var(--color-surface));
+  background: var(--tier-3-soft);
+  border-color: color-mix(in srgb, var(--tier-3) 30%, var(--color-surface));
 
   .legend-row__tier,
   .legend-row__points {
-    color: var(--color-danger);
+    color: var(--tier-3);
   }
 }
