@@ -51,6 +51,11 @@
   flex-wrap: wrap;
 }
 
+.picker__create {
+  padding: 0.35rem 0.7rem;
+  font-size: var(--text-xs);
+}
+
 .picker__title {
   display: flex;
   align-items: center;

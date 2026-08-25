@@ -1,0 +1,256 @@
+<div class="page">
+  <div class="page-header">
+    <div>
+      <h1>{{ 'users.list.title' | translate }}</h1>
+      <p class="page-subtitle">{{ 'users.list.subtitle' | translate }}</p>
+    </div>
+    @if (permissions.canCreate('users')) {
+      <div class="header-actions">
+        <button type="button" class="btn" (click)="openCreate()">
+          <i class="pi pi-plus" aria-hidden="true"></i>
+          {{ 'users.list.create' | translate }}
+        </button>
+      </div>
+    }
+  </div>
+
+  @if (errorMessage(); as err) {
+    <p class="error-text">{{ err | translate }}</p>
+  }
+
+  <div class="card users-card">
+    <div class="users-card__header">
+      <div class="users-card__tools">
+        <div class="search-field">
+          <i class="pi pi-search" aria-hidden="true"></i>
+          <input
+            type="text"
+            [placeholder]="'users.list.searchPlaceholder' | translate"
+            [ngModel]="searchTerm()"
+            (ngModelChange)="setSearchTerm($event)"
+            [attr.aria-label]="'users.list.searchAria' | translate"
+          />
+        </div>
+        <select
+          class="role-filter"
+          [ngModel]="roleFilter()"
+          (ngModelChange)="setRoleFilter($event)"
+          [attr.aria-label]="'users.list.filterRoleAria' | translate"
+        >
+          <option [ngValue]="''">{{ 'users.list.allRoles' | translate }}</option>
+          @for (role of roles; track role) {
+            <option [ngValue]="role">{{ roleKey(role) | translate }}</option>
+          }
+        </select>
+      </div>
+    </div>
+
+    @if (loading()) {
+      <p class="empty-state">{{ 'users.list.loading' | translate }}</p>
+    } @else if (filteredUsers().length === 0) {
+      <div class="empty-panel">
+        <span class="empty-panel__icon"><i class="pi pi-users" aria-hidden="true"></i></span>
+        @if (searchTerm() || roleFilter()) {
+          <p class="empty-panel__title">{{ 'users.list.emptySearchTitle' | translate: { term: searchTerm() } }}</p>
+          <p class="empty-panel__hint">{{ 'users.list.emptySearchHint' | translate }}</p>
+        } @else {
+          <p class="empty-panel__title">{{ 'users.list.emptyTitle' | translate }}</p>
+          <p class="empty-panel__hint">{{ 'users.list.emptyHint' | translate }}</p>
+          @if (permissions.canCreate('users')) {
+            <button type="button" class="btn" (click)="openCreate()">
+              <i class="pi pi-plus" aria-hidden="true"></i>
+              {{ 'users.list.create' | translate }}
+            </button>
+          }
+        }
+      </div>
+    } @else {
+      <div class="table-scroll">
+        <table>
+          <thead>
+            <tr>
+              <th [attr.aria-sort]="sortDirection() === 'asc' ? 'ascending' : 'descending'">
+                <button
+                  type="button"
+                  class="sort-btn"
+                  (click)="toggleSort()"
+                  [attr.aria-label]="
+                    'common.sortByName'
+                      | translate
+                        : {
+                            direction:
+                              (sortDirection() === 'asc' ? 'common.ascending' : 'common.descending')
+                              | translate
+                          }
+                  "
+                >
+                  {{ 'users.list.columns.name' | translate }}
+                  <i
+                    class="pi"
+                    [class.pi-sort-amount-up]="sortDirection() === 'asc'"
+                    [class.pi-sort-amount-down]="sortDirection() === 'desc'"
+                    aria-hidden="true"
+                  ></i>
+                </button>
+              </th>
+              <th>{{ 'users.list.columns.email' | translate }}</th>
+              <th>{{ 'users.list.columns.role' | translate }}</th>
+              <th>{{ 'users.list.columns.groups' | translate }}</th>
+              <th>{{ 'users.list.columns.created' | translate }}</th>
+              @if (permissions.canEdit('users')) {
+                <th class="actions">{{ 'users.list.columns.actions' | translate }}</th>
+              }
+            </tr>
+          </thead>
+          <tbody>
+            @for (user of pagedUsers(); track user.id) {
+              <tr>
+                <td>
+                  <div class="user-name">
+                    <span
+                      class="user-avatar"
+                      [style.background]="memberAvatar(user).bg"
+                      [style.color]="memberAvatar(user).color"
+                    >
+                      {{ getInitials(user.name) }}
+                    </span>
+                    <span class="user-name__text">{{ user.name }}</span>
+                  </div>
+                </td>
+                <td>{{ user.email }}</td>
+                <td>
+                  <span class="role-badge role-badge--{{ roleTone(user.role) }}">{{ roleKey(user.role) | translate }}</span>
+                </td>
+                <td>
+                  @if ((user.groups ?? []).length === 0) {
+                    <span class="muted">{{ 'common.emDash' | translate }}</span>
+                  } @else {
+                    <button
+                      type="button"
+                      class="count-pill count-pill--clickable"
+                      (click)="showGroups(user)"
+                      [attr.aria-label]="'users.list.aria.viewGroups' | translate"
+                    >
+                      @for (group of visibleGroups(user); track group.id) {
+                        <span class="group-chip">{{ group.name }}</span>
+                      }
+                      @if (extraGroupCount(user) > 0) {
+                        <span class="group-chip group-chip--more">+{{ extraGroupCount(user) }}</span>
+                      }
+                    </button>
+                  }
+                </td>
+                <td>
+                  @if (user.createdAt) {
+                    {{ user.createdAt | date: 'MMM d, y' : undefined : locale.dateLocale() }}
+                  } @else {
+                    {{ 'common.emDash' | translate }}
+                  }
+                </td>
+                @if (permissions.canEdit('users')) {
+                  <td class="actions">
+                    <div class="actions-inner">
+                      <button
+                        type="button"
+                        class="btn-circle btn-circle--edit"
+                        (click)="openEdit(user)"
+                        [attr.aria-label]="'users.list.aria.edit' | translate"
+                        [title]="'common.edit' | translate"
+                      >
+                        <i class="pi pi-pencil" aria-hidden="true"></i>
+                      </button>
+                    </div>
+                  </td>
+                }
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+
+      <div class="table-footer">
+        <p class="table-footer__summary">
+          {{
+            'users.list.rangeSummary'
+              | translate
+                : { start: rangeStart(), end: rangeEnd(), total: filteredUsers().length }
+          }}
+        </p>
+        <div class="pagination">
+          <button
+            type="button"
+            class="pagination__btn"
+            (click)="prevPage()"
+            [disabled]="currentPage() === 1"
+            [attr.aria-label]="'common.aria.previousPage' | translate"
+          >
+            <i class="pi pi-chevron-left" aria-hidden="true"></i>
+          </button>
+          @for (page of pageNumbers(); track page) {
+            <button
+              type="button"
+              class="pagination__btn"
+              [class.active]="page === currentPage()"
+              (click)="goToPage(page)"
+            >
+              {{ page }}
+            </button>
+          }
+          <button
+            type="button"
+            class="pagination__btn"
+            (click)="nextPage()"
+            [disabled]="currentPage() === totalPages()"
+            [attr.aria-label]="'common.aria.nextPage' | translate"
+          >
+            <i class="pi pi-chevron-right" aria-hidden="true"></i>
+          </button>
+        </div>
+        <select
+          class="page-size-select"
+          [ngModel]="pageSize()"
+          (ngModelChange)="setPageSize($event)"
+          [attr.aria-label]="'users.list.aria.perPage' | translate"
+        >
+          @for (size of pageSizeOptions; track size) {
+            <option [ngValue]="size">{{ 'users.list.perPageOption' | translate: { count: size } }}</option>
+          }
+        </select>
+      </div>
+    }
+  </div>
+</div>
+
+@if (showCreateModal()) {
+  <app-user-create-modal (closed)="closeCreate()" (created)="onCreated()" />
+}
+
+@if (editUser(); as member) {
+  <app-user-create-modal [user]="member" (closed)="closeEdit()" (created)="onCreated()" />
+}
+
+@if (groupsModal(); as modal) {
+  <app-modal
+    [title]="'users.list.groupsOf' | translate: { name: modal.name }"
+    [subtitle]="
+      (modal.groups.length === 1 ? 'users.list.groupCount_one' : 'users.list.groupCount_other')
+        | translate: { count: modal.groups.length }
+    "
+    icon="pi-sitemap"
+    size="sm"
+    (closed)="closeGroupsModal()"
+  >
+    <ul class="list-modal__list">
+      @for (group of modal.groups; track group.id) {
+        <li class="list-modal__row">
+          <span class="list-modal__avatar"><i class="pi pi-sitemap" aria-hidden="true"></i></span>
+          <span class="list-modal__label">{{ group.name }}</span>
+        </li>
+      }
+    </ul>
+
+    <button modalFooter type="button" class="btn btn-secondary" (click)="closeGroupsModal()">
+      {{ 'common.close' | translate }}
+    </button>
+  </app-modal>
+}

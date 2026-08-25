@@ -13,6 +13,7 @@
     "tasks": "المهام",
     "administration": "الإدارة",
     "classificationSettings": "إعدادات التصنيف",
+    "elmMembers": "أعضاء Elm",
     "dataManagement": "إدارة البيانات",
     "switchToArabic": "العربية",
     "switchToEnglish": "English",
@@ -881,6 +882,72 @@
       "save": "حفظ التغييرات"
     }
   },
+  "users": {
+    "list": {
+      "title": "أعضاء Elm",
+      "subtitle": "إنشاء حسابات موظفي Elm وإضافتهم إلى مجموعات الجهات.",
+      "create": "إنشاء عضو",
+      "searchPlaceholder": "البحث عن الأعضاء...",
+      "searchAria": "البحث عن الأعضاء",
+      "allRoles": "جميع الأدوار",
+      "filterRoleAria": "التصفية حسب الدور",
+      "loading": "جارٍ تحميل الأعضاء...",
+      "emptySearchTitle": "لا يوجد أعضاء مطابقون لعوامل التصفية",
+      "emptySearchHint": "جرّب مصطلح بحث أو دورًا مختلفًا.",
+      "emptyTitle": "لا يوجد أعضاء بعد",
+      "emptyHint": "أنشئ أول عضو Elm ليتمكن من تسجيل الدخول.",
+      "columns": {
+        "name": "الاسم",
+        "email": "البريد الإلكتروني",
+        "role": "الدور",
+        "groups": "المجموعات",
+        "created": "تاريخ الإنشاء",
+        "actions": "الإجراءات"
+      },
+      "aria": {
+        "viewGroups": "عرض المجموعات",
+        "perPage": "عدد الصفوف في الصفحة",
+        "edit": "تعديل العضو"
+      },
+      "rangeSummary": "عرض {{start}} إلى {{end}} من أصل {{total}} عضوًا",
+      "perPageOption": "{{count}} / صفحة",
+      "groupsOf": "مجموعات {{name}}",
+      "groupCount_one": "مجموعة واحدة",
+      "groupCount_other": "{{count}} مجموعات"
+    },
+    "create": {
+      "title": "إنشاء عضو Elm",
+      "subtitle": "إضافة حساب لموظف Elm. يمكنه تسجيل الدخول بهذا البريد وكلمة المرور.",
+      "name": "الاسم الكامل",
+      "namePlaceholder": "مثال: سارة القحطاني",
+      "email": "البريد الإلكتروني",
+      "emailPlaceholder": "name@elm.sa",
+      "password": "كلمة المرور",
+      "passwordPlaceholder": "6 أحرف على الأقل",
+      "confirmPassword": "تأكيد كلمة المرور",
+      "confirmPasswordPlaceholder": "أعد إدخال كلمة المرور",
+      "role": "الدور",
+      "passwordRequired": "كلمة المرور مطلوبة.",
+      "passwordMinLength": "يجب أن تتكون كلمة المرور من 6 أحرف على الأقل.",
+      "confirmPasswordRequired": "أكّد كلمة المرور.",
+      "passwordMismatch": "كلمتا المرور غير متطابقتين.",
+      "duplicateEmail": "يوجد مستخدم بهذا البريد الإلكتروني بالفعل.",
+      "validationFailed": "يرجى التحقق من النموذج والمحاولة مرة أخرى.",
+      "groups": "المجموعات",
+      "searchGroups": "البحث في المجموعات...",
+      "searchGroupsAria": "البحث في المجموعات",
+      "noGroupsFound": "لا توجد مجموعات.",
+      "loadingGroups": "جارٍ تحميل المجموعات...",
+      "groupsHint": "اختياري. عيّن المجموعات الآن ليتمكن العضو من تعديل العملاء في تلك المجموعات.",
+      "submit": "إنشاء عضو"
+    },
+    "edit": {
+      "title": "تعديل عضو Elm",
+      "subtitle": "حدّث بيانات هذا العضو وأضفه إلى مجموعات الجهات.",
+      "groupsHint": "عيّن المجموعات ليتمكن العضو من تعديل العملاء في تلك المجموعات.",
+      "submit": "حفظ العضو"
+    }
+  },
   "communications": {
     "list": {
       "title": "التواصل",
@@ -1499,6 +1566,12 @@
       "editLoadFailed": "فشل تحميل المجموعة. يُرجى المحاولة مرة أخرى.",
       "saveFailed": "فشل حفظ التغييرات. يُرجى المحاولة مرة أخرى.",
       "deleteFailed": "فشل حذف \"{{name}}\". يُرجى المحاولة مرة أخرى."
+    },
+    "users": {
+      "loadFailed": "فشل تحميل الأعضاء. يُرجى المحاولة مرة أخرى.",
+      "createFailed": "فشل إنشاء العضو. يُرجى المحاولة مرة أخرى.",
+      "updateFailed": "فشل تحديث العضو. يُرجى المحاولة مرة أخرى.",
+      "groupsLoadFailed": "فشل تحميل المجموعات. يُرجى المحاولة مرة أخرى."
     },
     "communications": {
       "calendarLoadFailed": "فشل تحميل التواصل. يُرجى المحاولة مرة أخرى.",

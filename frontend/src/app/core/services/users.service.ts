@@ -14,7 +14,24 @@ export class UsersService {
     return this.http.get<User[]>(this.baseUrl);
   }
 
-  create(payload: { email: string; name: string; password: string; role: Role }): Observable<User> {
+  create(payload: {
+    email: string;
+    name: string;
+    password: string;
+    role: Role;
+    groupIds?: string[];
+  }): Observable<User> {
     return this.http.post<User>(this.baseUrl, payload);
+  }
+
+  update(
+    id: string,
+    payload: {
+      name?: string;
+      role?: Role;
+      groupIds?: string[];
+    },
+  ): Observable<User> {
+    return this.http.put<User>(`${this.baseUrl}/${id}`, payload);
   }
 }

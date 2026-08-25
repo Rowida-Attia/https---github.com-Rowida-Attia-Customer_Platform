@@ -1,0 +1,168 @@
+<app-modal
+  [title]="(user ? 'users.edit.title' : 'users.create.title') | translate"
+  [subtitle]="(user ? 'users.edit.subtitle' : 'users.create.subtitle') | translate"
+  [icon]="user ? 'pi-pencil' : 'pi-user-plus'"
+  [stacked]="stacked"
+  (closed)="close()"
+>
+  @if (errorMessage(); as err) {
+    <p class="error-text">{{ err | translate }}</p>
+  }
+
+  <form id="create-user-form" [formGroup]="form" (ngSubmit)="save()">
+    <div class="form-row">
+      <div class="form-field">
+        <label for="create-user-name">
+          {{ 'users.create.name' | translate }} <span class="required">{{ 'common.required' | translate }}</span>
+        </label>
+        <div class="input-icon">
+          <i class="pi pi-user" aria-hidden="true"></i>
+          <input
+            id="create-user-name"
+            type="text"
+            formControlName="name"
+            [placeholder]="'users.create.namePlaceholder' | translate"
+            autocomplete="name"
+          />
+        </div>
+        @if (form.controls.name.touched && form.controls.name.invalid) {
+          <p class="field-error">{{ 'common.validation.nameRequired' | translate }}</p>
+        }
+      </div>
+      <div class="form-field">
+        <label for="create-user-email">
+          {{ 'users.create.email' | translate }} <span class="required">{{ 'common.required' | translate }}</span>
+        </label>
+        <div class="input-icon">
+          <i class="pi pi-envelope" aria-hidden="true"></i>
+          <input
+            id="create-user-email"
+            type="email"
+            formControlName="email"
+            [placeholder]="'users.create.emailPlaceholder' | translate"
+            autocomplete="off"
+            [class.input-readonly]="!!user"
+            [attr.readonly]="user ? true : null"
+          />
+        </div>
+        @if (form.controls.email.touched && form.controls.email.hasError('required')) {
+          <p class="field-error">{{ 'common.validation.emailRequired' | translate }}</p>
+        } @else if (form.controls.email.touched && form.controls.email.hasError('email')) {
+          <p class="field-error">{{ 'common.validation.emailInvalid' | translate }}</p>
+        }
+      </div>
+    </div>
+
+    @if (!user) {
+      <div class="form-row">
+        <div class="form-field">
+          <label for="create-user-password">
+            {{ 'users.create.password' | translate }} <span class="required">{{ 'common.required' | translate }}</span>
+          </label>
+          <div class="input-icon">
+            <i class="pi pi-lock" aria-hidden="true"></i>
+            <input
+              id="create-user-password"
+              type="password"
+              formControlName="password"
+              [placeholder]="'users.create.passwordPlaceholder' | translate"
+              autocomplete="new-password"
+            />
+          </div>
+          @if (form.controls.password.touched && form.controls.password.hasError('required')) {
+            <p class="field-error">{{ 'users.create.passwordRequired' | translate }}</p>
+          } @else if (form.controls.password.touched && form.controls.password.hasError('minlength')) {
+            <p class="field-error">{{ 'users.create.passwordMinLength' | translate }}</p>
+          }
+        </div>
+        <div class="form-field">
+          <label for="create-user-confirm">
+            {{ 'users.create.confirmPassword' | translate }}
+            <span class="required">{{ 'common.required' | translate }}</span>
+          </label>
+          <div class="input-icon">
+            <i class="pi pi-lock" aria-hidden="true"></i>
+            <input
+              id="create-user-confirm"
+              type="password"
+              formControlName="confirmPassword"
+              [placeholder]="'users.create.confirmPasswordPlaceholder' | translate"
+              autocomplete="new-password"
+            />
+          </div>
+          @if (form.controls.confirmPassword.touched && form.controls.confirmPassword.hasError('required')) {
+            <p class="field-error">{{ 'users.create.confirmPasswordRequired' | translate }}</p>
+          } @else if (form.touched && form.hasError('passwordMismatch')) {
+            <p class="field-error">{{ 'users.create.passwordMismatch' | translate }}</p>
+          }
+        </div>
+      </div>
+    }
+
+    <div class="form-field">
+      <label for="create-user-role">{{ 'users.create.role' | translate }}</label>
+      <select id="create-user-role" formControlName="role">
+        @for (role of roles; track role) {
+          <option [ngValue]="role">{{ roleKey(role) | translate }}</option>
+        }
+      </select>
+    </div>
+
+    @if (!hideGroupPicker) {
+      @if (loadingGroups()) {
+        <p class="empty-state">{{ 'users.create.loadingGroups' | translate }}</p>
+      } @else {
+        <div class="picker">
+          <div class="picker__header">
+            <div class="picker__title">
+              <i class="pi pi-sitemap" aria-hidden="true"></i>
+              <span>{{ 'users.create.groups' | translate }}</span>
+              <span class="picker__count">{{ 'common.selected' | translate: { count: selectedGroupCount() } }}</span>
+            </div>
+            <div class="picker-search">
+              <i class="pi pi-search" aria-hidden="true"></i>
+              <input
+                type="text"
+                [placeholder]="'users.create.searchGroups' | translate"
+                [value]="groupSearch()"
+                (input)="setGroupSearch($any($event.target).value)"
+                [attr.aria-label]="'users.create.searchGroupsAria' | translate"
+              />
+            </div>
+          </div>
+
+          @if (filteredGroups().length === 0) {
+            <p class="empty-state">{{ 'users.create.noGroupsFound' | translate }}</p>
+          } @else {
+            <ul class="picker-list">
+              @for (group of filteredGroups(); track group.id) {
+                <li>
+                  <label>
+                    <input type="checkbox" [checked]="isGroupChecked(group.id)" (change)="toggleGroup(group.id)" />
+                    <span class="picker-list__name">{{ group.name }}</span>
+                  </label>
+                </li>
+              }
+            </ul>
+          }
+        </div>
+
+        <div class="info-banner">
+          <i class="pi pi-info-circle" aria-hidden="true"></i>
+          <span>{{ (user ? 'users.edit.groupsHint' : 'users.create.groupsHint') | translate }}</span>
+        </div>
+      }
+    }
+  </form>
+
+  <button modalFooter type="button" class="btn btn-secondary" (click)="close()">
+    {{ 'common.cancel' | translate }}
+  </button>
+  <button modalFooter type="submit" form="create-user-form" class="btn" [disabled]="saving()">
+    <i class="pi" [class.pi-user-plus]="!user" [class.pi-check]="!!user" aria-hidden="true"></i>
+    {{
+      (saving() ? (user ? 'common.saving' : 'common.creating') : user ? 'users.edit.submit' : 'users.create.submit')
+        | translate
+    }}
+  </button>
+</app-modal>

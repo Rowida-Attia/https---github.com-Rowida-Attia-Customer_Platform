@@ -64,6 +64,12 @@
                 [attr.aria-label]="'groups.create.searchMembersAria' | translate"
               />
             </div>
+            @if (permissions.canCreate('users')) {
+              <button type="button" class="btn btn-secondary picker__create" (click)="openCreateMember()">
+                <i class="pi pi-plus" aria-hidden="true"></i>
+                {{ 'users.create.submit' | translate }}
+              </button>
+            }
           </div>
 
           @if (filteredUsers().length === 0) {
@@ -141,3 +147,12 @@
     {{ (saving() ? 'common.creating' : 'groups.create.submit') | translate }}
   </button>
 </app-modal>
+
+@if (showCreateMember()) {
+  <app-user-create-modal
+    [hideGroupPicker]="true"
+    [stacked]="true"
+    (closed)="closeCreateMember()"
+    (created)="onMemberCreated($event)"
+  />
+}

@@ -16,7 +16,8 @@ export type PermissionModule =
   | 'communications'
   | 'tasks'
   | 'classificationSettings'
-  | 'dataManagement';
+  | 'dataManagement'
+  | 'users';
 
 export type PermissionAction = 'view' | 'edit' | 'create' | 'delete' | 'createMeeting';
 
@@ -33,6 +34,8 @@ const PERMISSION_MATRIX: Record<Role, RolePermissions> = {
     classificationSettings: { view: true, edit: true },
     // Admin-only: full platform data import/export. No other role gets this module.
     dataManagement: { view: true, edit: true },
+    // Admin-only: create Elm employee accounts and assign them to groups.
+    users: { view: true, create: true, edit: true },
   },
   MEMBER: {
     dashboard: { view: true },
@@ -43,6 +46,7 @@ const PERMISSION_MATRIX: Record<Role, RolePermissions> = {
     tasks: { view: true, edit: true },
     classificationSettings: {},
     dataManagement: {},
+    users: {},
   },
   CEO: {
     dashboard: { view: true },
@@ -52,6 +56,7 @@ const PERMISSION_MATRIX: Record<Role, RolePermissions> = {
     tasks: {},
     classificationSettings: {},
     dataManagement: {},
+    users: {},
   },
   CEO_OFFICE: {
     dashboard: { view: true },
@@ -61,6 +66,7 @@ const PERMISSION_MATRIX: Record<Role, RolePermissions> = {
     tasks: { view: true, edit: true },
     classificationSettings: {},
     dataManagement: {},
+    users: {},
   },
   CUSTOMER_EXPERIENCE_GROUP: {
     dashboard: { view: true },
@@ -71,6 +77,7 @@ const PERMISSION_MATRIX: Record<Role, RolePermissions> = {
     tasks: { view: true, edit: true },
     classificationSettings: { view: true, edit: true },
     dataManagement: {},
+    users: {},
   },
 };
 

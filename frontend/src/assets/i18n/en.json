@@ -13,6 +13,7 @@
     "tasks": "Tasks",
     "administration": "Administration",
     "classificationSettings": "Classification Settings",
+    "elmMembers": "Elm Members",
     "dataManagement": "Data Management",
     "switchToArabic": "العربية",
     "switchToEnglish": "English",
@@ -881,6 +882,72 @@
       "save": "Save Changes"
     }
   },
+  "users": {
+    "list": {
+      "title": "Elm Members",
+      "subtitle": "Create Elm employee accounts and add them to business entity groups.",
+      "create": "Create Member",
+      "searchPlaceholder": "Search members...",
+      "searchAria": "Search members",
+      "allRoles": "All roles",
+      "filterRoleAria": "Filter by role",
+      "loading": "Loading members...",
+      "emptySearchTitle": "No members match your filters",
+      "emptySearchHint": "Try a different search term or role.",
+      "emptyTitle": "No members yet",
+      "emptyHint": "Create the first Elm member so they can sign in.",
+      "columns": {
+        "name": "Name",
+        "email": "Email",
+        "role": "Role",
+        "groups": "Groups",
+        "created": "Created",
+        "actions": "Actions"
+      },
+      "aria": {
+        "viewGroups": "View groups",
+        "perPage": "Rows per page",
+        "edit": "Edit member"
+      },
+      "rangeSummary": "Showing {{start}} to {{end}} of {{total}} members",
+      "perPageOption": "{{count}} / page",
+      "groupsOf": "Groups for {{name}}",
+      "groupCount_one": "{{count}} group",
+      "groupCount_other": "{{count}} groups"
+    },
+    "create": {
+      "title": "Create Elm Member",
+      "subtitle": "Add an Elm employee account. They can sign in with this email and password.",
+      "name": "Full name",
+      "namePlaceholder": "e.g. Sara Alqahtani",
+      "email": "Email",
+      "emailPlaceholder": "name@elm.sa",
+      "password": "Password",
+      "passwordPlaceholder": "At least 6 characters",
+      "confirmPassword": "Confirm password",
+      "confirmPasswordPlaceholder": "Re-enter password",
+      "role": "Role",
+      "passwordRequired": "Password is required.",
+      "passwordMinLength": "Password must be at least 6 characters.",
+      "confirmPasswordRequired": "Confirm the password.",
+      "passwordMismatch": "Passwords do not match.",
+      "duplicateEmail": "A user with this email already exists.",
+      "validationFailed": "Please check the form and try again.",
+      "groups": "Groups",
+      "searchGroups": "Search groups...",
+      "searchGroupsAria": "Search groups",
+      "noGroupsFound": "No groups found.",
+      "loadingGroups": "Loading groups...",
+      "groupsHint": "Optional. Assign groups now so the member can edit the customers in those groups.",
+      "submit": "Create Member"
+    },
+    "edit": {
+      "title": "Edit Elm Member",
+      "subtitle": "Update this member's details and add them to business entity groups.",
+      "groupsHint": "Assign groups so the member can edit the customers in those groups.",
+      "submit": "Save Member"
+    }
+  },
   "communications": {
     "list": {
       "title": "Communications",
@@ -1499,6 +1566,12 @@
       "editLoadFailed": "Failed to load group. Please try again.",
       "saveFailed": "Failed to save changes. Please try again.",
       "deleteFailed": "Failed to delete \"{{name}}\". Please try again."
+    },
+    "users": {
+      "loadFailed": "Failed to load members. Please try again.",
+      "createFailed": "Failed to create the member. Please try again.",
+      "updateFailed": "Failed to update the member. Please try again.",
+      "groupsLoadFailed": "Failed to load groups. Please try again."
     },
     "communications": {
       "calendarLoadFailed": "Failed to load communications. Please try again.",

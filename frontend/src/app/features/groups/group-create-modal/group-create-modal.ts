@@ -16,10 +16,12 @@ import {
   type BrandSwatch,
 } from '../../../core/utils/brand-colors.util';
 import { Modal, ModalFooter } from '../../../shared/components/modal/modal';
+import { PermissionsService } from '../../../core/services/permissions.service';
+import { UserCreateModal } from '../../users/user-create-modal/user-create-modal';
 
 @Component({
   selector: 'app-group-create-modal',
-  imports: [ReactiveFormsModule, TranslateModule, Modal, ModalFooter],
+  imports: [ReactiveFormsModule, TranslateModule, Modal, ModalFooter, UserCreateModal],
   templateUrl: './group-create-modal.html',
   styleUrl: './group-create-modal.scss',
 })
@@ -32,8 +34,10 @@ export class GroupCreateModal implements OnInit {
   private readonly usersService = inject(UsersService);
   private readonly entitiesService = inject(BusinessEntitiesService);
   private readonly translate = inject(TranslateService);
+  readonly permissions = inject(PermissionsService);
 
   readonly saving = signal(false);
+  readonly showCreateMember = signal(false);
   readonly errorMessage = signal<string | null>(null);
   readonly loadingOptions = signal(true);
 
@@ -193,5 +197,21 @@ export class GroupCreateModal implements OnInit {
 
   close(): void {
     this.closed.emit();
+  }
+
+  openCreateMember(): void {
+    this.showCreateMember.set(true);
+  }
+
+  closeCreateMember(): void {
+    this.showCreateMember.set(false);
+  }
+
+  onMemberCreated(user: User): void {
+    this.showCreateMember.set(false);
+    this.users.set([...this.users(), user].sort((a, b) => a.name.localeCompare(b.name)));
+    const next = new Set(this.selectedMemberIds());
+    next.add(user.id);
+    this.selectedMemberIds.set(next);
   }
 }

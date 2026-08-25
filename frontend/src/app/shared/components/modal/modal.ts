@@ -69,6 +69,8 @@ export class Modal implements OnInit, AfterViewInit, OnDestroy {
   @Input() tone: ModalTone = 'default';
   /** Grow with content instead of scrolling the body (no inner scrollbar). */
   @Input() fitContent = false;
+  /** Raise z-index when this dialog sits on top of another open modal. */
+  @Input() stacked = false;
 
   @Output() closed = new EventEmitter<void>();
 

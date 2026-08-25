@@ -67,6 +67,11 @@ export const routes: Routes = [
         canActivate: [permissionGuard('dataManagement', 'view')],
       },
       {
+        path: 'users',
+        loadComponent: () => import('./features/users/users').then((m) => m.Users),
+        canActivate: [permissionGuard('users', 'view')],
+      },
+      {
         path: 'communications',
         loadComponent: () => import('./features/communications/communications').then((m) => m.Communications),
       },
