@@ -133,7 +133,7 @@
             @if (b.lastContact) {
               <p class="bd-hero__metric-value" [class.bd-stale]="isStale(b.lastContact.days, 30)">{{ formatDeltaDays(b.lastContact.days).key | translate: formatDeltaDays(b.lastContact.days).params }}</p>
             } @else {
-              <p class="bd-hero__metric-value bd-hero__metric-value--empty">{{ 'common.emDash' | translate }}</p>
+              <p class="bd-hero__metric-value bd-hero__metric-value--empty">{{ 'entities.detail.signals.noContactYet' | translate }}</p>
             }
             <p class="bd-hero__metric-delta">
               @if (b.lastContact) {

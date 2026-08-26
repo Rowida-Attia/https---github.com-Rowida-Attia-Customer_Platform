@@ -549,6 +549,7 @@
         "customerBudget": "Customer details",
         "productBreadth": "Product Breadth",
         "lastContact": "Last Contact",
+        "noContactYet": "No contact yet",
         "noContactRecorded": "No contact recorded yet",
         "upcoming": "Upcoming",
         "accountOwner": "Account Owner",
