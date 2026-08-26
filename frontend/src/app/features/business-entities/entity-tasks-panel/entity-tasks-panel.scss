@@ -4,10 +4,7 @@
   background: #fff;
   border: 1px solid var(--bd-card-border, color-mix(in srgb, #b9c8fc 40%, transparent));
   border-radius: 12px;
-  box-shadow:
-    0 1px 2px color-mix(in srgb, #041043 5%, transparent),
-    0 12px 28px color-mix(in srgb, #00b8ff 12%, transparent),
-    0 8px 22px color-mix(in srgb, #642a91 7%, transparent);
+  box-shadow: var(--bd-card-shadow, 0 1px 2px color-mix(in srgb, #041043 5%, transparent));
 }
 
 .entity-tasks__header {
@@ -86,19 +83,29 @@
 }
 
 .entity-tasks__meeting-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
   border: none;
   background: none;
   padding: 0;
   font: inherit;
-  color: var(--color-primary, #2563eb);
+  color: #3c4b75;
   cursor: pointer;
-  text-decoration: underline;
-  text-underline-offset: 2px;
   white-space: nowrap;
 
   &:hover {
-    color: var(--color-primary-dark, #1d4ed8);
+    color: #041043;
   }
+}
+
+.entity-tasks__meeting-date {
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
+.entity-tasks__meeting-arrow {
+  font-size: 0.65rem;
 }
 
 .status-badge {

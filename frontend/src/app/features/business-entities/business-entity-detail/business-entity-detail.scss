@@ -14,9 +14,7 @@
   --bd-r-lg: 12px;
   --bd-shadow: var(--shadow);
   --bd-card-border: color-mix(in srgb, #b9c8fc 40%, transparent);
-  --bd-card-shadow:
-    0 1px 2px color-mix(in srgb, #041043 5%, transparent),
-    0 10px 24px color-mix(in srgb, #00b8ff 10%, transparent);
+  --bd-card-shadow: 0 1px 2px color-mix(in srgb, #041043 5%, transparent);
 }
 
 @mixin bd-ocean-wash {
@@ -366,6 +364,16 @@
   align-items: center;
   flex-wrap: wrap;
   gap: 0.35rem 0.45rem;
+
+  &--inline {
+    margin-inline-start: auto;
+    flex-wrap: nowrap;
+    font-size: 0.6875rem;
+    font-weight: 500;
+    letter-spacing: 0;
+    text-transform: none;
+    min-width: 0;
+  }
 
   &--empty {
     color: var(--bd-neutral);
@@ -730,6 +738,11 @@
     color: var(--bd-ink);
     line-height: 1.6;
     max-width: 58rem;
+
+    &.rich-text-content {
+      color: var(--bd-ink);
+      font-size: 1.0625rem;
+    }
   }
 
   &__text--empty {
@@ -800,14 +813,6 @@
   background: #fff;
   border: 1px solid var(--bd-card-border);
   box-shadow: var(--bd-card-shadow);
-  transition: box-shadow 0.2s ease, border-color 0.2s ease;
-
-  &:hover {
-    border-color: color-mix(in srgb, #b9c8fc 70%, transparent);
-    box-shadow:
-      0 2px 4px color-mix(in srgb, #041043 6%, transparent),
-      0 12px 28px color-mix(in srgb, #00b8ff 14%, transparent);
-  }
 
   &__head {
     display: flex;
@@ -828,16 +833,20 @@
     flex-shrink: 0;
 
     .history-toggle {
-      width: 1.85rem;
-      height: 1.85rem;
       display: inline-flex;
       align-items: center;
       justify-content: center;
+      padding: 0.3rem 0.55rem;
       border: 1px solid #3c4b75;
       border-radius: 8px;
       color: #3c4b75;
       background: #fff;
-      padding: 0;
+      font-size: 0.75rem;
+      line-height: 1;
+
+      i {
+        font-size: 0.7rem;
+      }
 
       &:hover {
         background: color-mix(in srgb, #3c4b75 10%, #fff);
@@ -858,6 +867,7 @@
       font-size: 0.75rem;
       font-weight: 650;
       letter-spacing: 0.01em;
+      line-height: 1;
       text-decoration: none;
       transition:
         background 0.15s ease,
@@ -1436,6 +1446,12 @@
     word-break: break-word;
     font-size: 0.9em;
   }
+}
+
+.bd-revenue-history__when-icon {
+  margin-inline-end: 0.3rem;
+  color: var(--color-text-muted);
+  font-size: var(--text-xs);
 }
 
 .history-toggle {

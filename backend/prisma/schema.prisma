@@ -140,6 +140,7 @@ model User {
   tasksCreated           Task[]                  @relation("TaskCreatedBy")
   accountOwnerOf         BusinessEntity[]        @relation("EntityAccountOwner")
   briefsUpdated          EntityBrief[]
+  revenuePeriodsUpdated  RevenuePeriod[]
   taskAttachmentsUploaded TaskAttachment[]
 }
 
@@ -524,8 +525,11 @@ model RevenuePeriod {
   amountSar        Float
   isYtd            Boolean   @default(false)
   asOf             DateTime?
+  updatedAt        DateTime  @updatedAt
+  updatedById      String?
 
   businessEntity BusinessEntity @relation(fields: [businessEntityId], references: [id], onDelete: Cascade)
+  updatedBy      User?          @relation(fields: [updatedById], references: [id], onDelete: SetNull)
 
   @@unique([businessEntityId, year, isYtd])
   @@index([businessEntityId])

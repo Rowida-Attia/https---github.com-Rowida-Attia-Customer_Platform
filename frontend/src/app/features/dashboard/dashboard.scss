@@ -69,19 +69,11 @@ h2 {
   );
   box-shadow: 0 4px 14px color-mix(in srgb, #071A3D 42%, transparent);
   color: #fff;
+  cursor: default;
 
   &:hover {
-    box-shadow: 0 8px 20px color-mix(in srgb, #071A3D 48%, transparent);
-    filter: brightness(1.04);
-
-    .metric-card__icon {
-      background: rgba(255, 255, 255, 0.28);
-    }
-  }
-
-  &:focus-visible {
-    outline: 2px solid #fff;
-    outline-offset: 2px;
+    transform: none;
+    box-shadow: 0 4px 14px color-mix(in srgb, #071A3D 42%, transparent);
   }
 
   .metric-card__icon {

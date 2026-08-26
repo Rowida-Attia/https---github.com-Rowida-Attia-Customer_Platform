@@ -231,6 +231,7 @@ router.get(
       where: { businessEntityId },
       orderBy: { year: "desc" },
       take: 11,
+      include: { updatedBy: { select: { id: true, name: true } } },
     });
     res.json(periods);
   })
@@ -262,16 +263,17 @@ router.put(
     const prevPrior = existingPeriods.find((r) => !r.isYtd && r.year === priorYear);
 
     const asOf = new Date();
+    const updatedById = req.user!.id;
     await prisma.$transaction([
       prisma.revenuePeriod.upsert({
         where: { businessEntityId_year_isYtd: { businessEntityId, year: ytdYear, isYtd: true } },
-        update: { amountSar: ytdAmount, asOf },
-        create: { businessEntityId, year: ytdYear, amountSar: ytdAmount, isYtd: true, asOf },
+        update: { amountSar: ytdAmount, asOf, updatedById },
+        create: { businessEntityId, year: ytdYear, amountSar: ytdAmount, isYtd: true, asOf, updatedById },
       }),
       prisma.revenuePeriod.upsert({
         where: { businessEntityId_year_isYtd: { businessEntityId, year: priorYear, isYtd: false } },
-        update: { amountSar: priorYearAmount },
-        create: { businessEntityId, year: priorYear, amountSar: priorYearAmount, isYtd: false },
+        update: { amountSar: priorYearAmount, updatedById },
+        create: { businessEntityId, year: priorYear, amountSar: priorYearAmount, isYtd: false, updatedById },
       }),
     ]);
 
@@ -334,7 +336,8 @@ router.post(
     }
 
     const period = await prisma.revenuePeriod.create({
-      data: { businessEntityId, year, amountSar, isYtd: false },
+      data: { businessEntityId, year, amountSar, isYtd: false, updatedById: req.user!.id },
+      include: { updatedBy: { select: { id: true, name: true } } },
     });
 
     await prisma.businessEntityAudit.create({
@@ -369,7 +372,8 @@ router.put(
 
     const period = await prisma.revenuePeriod.update({
       where: { id: periodId },
-      data: { amountSar },
+      data: { amountSar, updatedById: req.user!.id },
+      include: { updatedBy: { select: { id: true, name: true } } },
     });
 
     // Kept separate from the ytdAmount/priorYearAmount keys used by the main

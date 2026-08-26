@@ -460,6 +460,11 @@ export class BusinessEntityDetail implements OnInit, AfterViewInit, OnDestroy {
     return brief.verdictEn?.trim() || brief.verdictAr?.trim() || '';
   }
 
+  /** Safe HTML for CEO brief (bold, bullets, named colors). */
+  verdictHtml(): SafeHtml {
+    return this.sanitizer.bypassSecurityTrustHtml(formatNarrativeToHtml(this.verdictText()));
+  }
+
   private verdictField(): 'verdictEn' | 'verdictAr' {
     return this.locale.locale() === 'ar' ? 'verdictAr' : 'verdictEn';
   }
@@ -770,6 +775,10 @@ export class BusinessEntityDetail implements OnInit, AfterViewInit, OnDestroy {
     const period = this.revenuePeriodEditing();
     if (!period) return '';
     return this.translate.instant('entities.detail.revenueHistoryModal.editTitle', { year: period.year });
+  }
+
+  revenuePeriodWhen(period: RevenuePeriod): string | null {
+    return period.updatedAt ?? period.asOf ?? null;
   }
 
   private refreshBriefingOnly(): void {

@@ -202,9 +202,9 @@
 .badge-kind-after-meeting,
 .badge-kind-after-call,
 .badge-kind-after-message {
-  background: color-mix(in srgb, #f8914f 12%, white);
-  color: #f8914f;
-  border-color: #f8914f;
+  background: color-mix(in srgb, #3c4b75 12%, white);
+  color: #3c4b75;
+  border-color: #3c4b75;
 }
 
 .task-overdue {
@@ -220,25 +220,35 @@
 }
 
 .task-meeting-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
   border: none;
   background: none;
   padding: 0;
   font: inherit;
-  color: #f8914f;
+  color: #3c4b75;
   cursor: pointer;
-  text-decoration: underline;
-  text-underline-offset: 2px;
   white-space: nowrap;
 
   &:hover {
-    color: #f45233;
+    color: #041043;
   }
 
   &:focus-visible {
-    outline: 2px solid #f8914f;
+    outline: 2px solid #3c4b75;
     outline-offset: 3px;
     border-radius: 2px;
   }
+}
+
+.task-meeting-date {
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
+.task-meeting-arrow {
+  font-size: 0.65rem;
 }
 
 .task-status-cell {

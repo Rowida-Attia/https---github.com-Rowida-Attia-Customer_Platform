@@ -23,17 +23,13 @@
     </div>
   } @else if (summary(); as s) {
     <div class="metric-grid">
-      <a
-        routerLink="/business-entities"
-        [queryParams]="{ classification: 'ALL' }"
-        class="metric-card metric-card--hero"
-      >
+      <div class="metric-card metric-card--hero">
         <span class="metric-card__icon" aria-hidden="true"><i class="pi pi-users"></i></span>
         <span class="metric-card__body">
           <span class="metric-card__label">{{ 'dashboard.metrics.totalCustomers' | translate }}</span>
           <span class="metric-card__value">{{ s.entityTotalCount }}</span>
         </span>
-      </a>
+      </div>
 
       @for (card of typeCards; track card.type) {
         <div class="metric-card metric-card--split metric-card--{{ card.theme }}">

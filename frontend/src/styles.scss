@@ -554,9 +554,9 @@ thead th {
 .badge-kind-after-meeting,
 .badge-kind-after-call,
 .badge-kind-after-message {
-  background: var(--color-soft-blue, #e8f4fc);
-  color: var(--color-primary-dark, #0b5cab);
-  border-color: var(--color-primary-dark, #0b5cab);
+  background: color-mix(in srgb, #3c4b75 12%, white);
+  color: #3c4b75;
+  border-color: #3c4b75;
 }
 
 .error-text {

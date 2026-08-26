@@ -244,6 +244,8 @@ export interface RevenuePeriod {
   amountSar: number;
   isYtd: boolean;
   asOf?: string | null;
+  updatedAt?: string | null;
+  updatedBy?: { id: string; name: string } | null;
 }
 
 export interface RevenuePayload {

@@ -96,19 +96,19 @@
             <p class="bd-hero__metric-label">
               <span class="bd-hero__metric-icon" aria-hidden="true"><i class="pi pi-chart-line"></i></span>
               {{ 'entities.detail.signals.revenueYtd' | translate }}
+              @if (b.revenue.priorYearAmount !== null && b.revenue.priorYearAmount !== undefined) {
+                <span class="bd-hero__metric-delta bd-hero__metric-delta--inline">
+                  {{ formatSar(b.revenue.priorYearAmount).key | translate: formatSar(b.revenue.priorYearAmount).params }}
+                  @if (b.revenue.priorYear) {
+                    {{ 'entities.detail.signals.vsPriorYear' | translate:{ year: b.revenue.priorYear } }}
+                  }
+                  <button type="button" class="history-toggle bd-no-print" (click)="openRevenueHistory(); $event.stopPropagation()" [attr.aria-label]="'entities.detail.revenueHistoryModal.title' | translate"><i class="pi pi-history" aria-hidden="true"></i></button>
+                </span>
+              } @else {
+                <span class="bd-hero__metric-delta bd-hero__metric-delta--inline bd-hero__metric-delta--empty">{{ 'entities.detail.signals.priorYearNotReported' | translate }}</span>
+              }
             </p>
             <p class="bd-hero__metric-value">{{ formatSar(b.revenue.ytdAmount).key | translate: formatSar(b.revenue.ytdAmount).params }}</p>
-            @if (b.revenue.priorYearAmount !== null && b.revenue.priorYearAmount !== undefined) {
-              <p class="bd-hero__metric-delta">
-                {{ formatSar(b.revenue.priorYearAmount).key | translate: formatSar(b.revenue.priorYearAmount).params }}
-                @if (b.revenue.priorYear) {
-                  {{ 'entities.detail.signals.vsPriorYear' | translate:{ year: b.revenue.priorYear } }}
-                }
-                <button type="button" class="history-toggle bd-no-print" (click)="openRevenueHistory(); $event.stopPropagation()" [attr.aria-label]="'entities.detail.revenueHistoryModal.title' | translate"><i class="pi pi-history" aria-hidden="true"></i></button>
-              </p>
-            } @else {
-              <p class="bd-hero__metric-delta bd-hero__metric-delta--empty">{{ 'entities.detail.signals.priorYearNotReported' | translate }}</p>
-            }
           </div>
 
           <div
@@ -420,7 +420,7 @@
                   }
                 </div>
               </div>
-              <p class="bd-verdict__text">{{ verdictText() }}</p>
+              <div class="bd-verdict__text rich-text-content" [innerHTML]="verdictHtml()"></div>
               <p class="bd-verdict__meta">
                 @if (b.brief?.updatedBy) {
                   {{ 'common.by' | translate }} {{ b.brief?.updatedBy?.name }}
@@ -540,18 +540,14 @@
     size="md"
     (closed)="cancelVerdictEdit()"
   >
-    <div class="form-field">
-      <label for="verdict-draft">{{ 'entities.detail.verdict.ceoBrief' | translate }}</label>
-      <textarea
-        id="verdict-draft"
-        rows="5"
-        [ngModel]="verdictDraft()"
-        (ngModelChange)="verdictDraft.set($event)"
-        name="verdictDraft"
-        [placeholder]="'entities.detail.verdict.placeholder' | translate"
-        [disabled]="saving()"
-      ></textarea>
-    </div>
+    <app-rich-text-editor
+      [ngModel]="verdictDraft()"
+      (ngModelChange)="verdictDraft.set($event)"
+      [placeholder]="'entities.detail.verdict.placeholder' | translate"
+      [hint]="'entities.detail.narrative.editorHint' | translate"
+      [ariaLabel]="'entities.detail.verdict.ceoBrief' | translate"
+      [disabled]="saving()"
+    />
     <button modalFooter type="button" class="btn btn-secondary" (click)="cancelVerdictEdit()" [disabled]="saving()">
       {{ 'common.cancel' | translate }}
     </button>
@@ -594,7 +590,7 @@
     [title]="'entities.detail.revenueHistoryModal.title' | translate"
     [subtitle]="entity()?.name ?? null"
     icon="pi-history"
-    size="sm"
+    size="md"
     (closed)="closeRevenueHistory()"
   >
     @if (revenueHistory().length === 0) {
@@ -605,6 +601,8 @@
           <tr>
             <th>{{ 'entities.detail.revenueHistoryModal.year' | translate }}</th>
             <th>{{ 'entities.detail.revenueHistoryModal.amount' | translate }}</th>
+            <th>{{ 'entities.detail.revenueHistoryModal.changedBy' | translate }}</th>
+            <th>{{ 'entities.detail.revenueHistoryModal.when' | translate }}</th>
             @if (auth.isAdmin()) {
               <th></th>
             }
@@ -620,6 +618,15 @@
                 }
               </td>
               <td>{{ formatSar(period.amountSar).key | translate: formatSar(period.amountSar).params }}</td>
+              <td>{{ period.updatedBy?.name ?? ('common.emDash' | translate) }}</td>
+              <td>
+                @if (revenuePeriodWhen(period); as when) {
+                  <i class="pi pi-calendar bd-revenue-history__when-icon" aria-hidden="true"></i>
+                  {{ when | date: 'short' : undefined : locale.dateLocale() }}
+                } @else {
+                  {{ 'common.emDash' | translate }}
+                }
+              </td>
               @if (auth.isAdmin()) {
                 <td>
                   @if (!period.isYtd) {

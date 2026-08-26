@@ -640,18 +640,19 @@ async function main() {
     // "21.4M SAR (2025)" and "12.2M SAR YTD, 57% of 2025" figures.
     await prisma.revenuePeriod.upsert({
       where: { businessEntityId_year_isYtd: { businessEntityId: atlas.id, year: 2025, isYtd: false } },
-      update: {},
-      create: { businessEntityId: atlas.id, year: 2025, amountSar: 21_400_000, isYtd: false },
+      update: { updatedById: admin.id },
+      create: { businessEntityId: atlas.id, year: 2025, amountSar: 21_400_000, isYtd: false, updatedById: admin.id },
     });
     await prisma.revenuePeriod.upsert({
       where: { businessEntityId_year_isYtd: { businessEntityId: atlas.id, year: 2026, isYtd: true } },
-      update: {},
+      update: { updatedById: admin.id },
       create: {
         businessEntityId: atlas.id,
         year: 2026,
         amountSar: 12_200_000,
         isYtd: true,
         asOf: atHour(0, 0, 0),
+        updatedById: admin.id,
       },
     });
 
@@ -671,8 +672,8 @@ async function main() {
     for (const { year, amountSar } of historicalRevenue) {
       await prisma.revenuePeriod.upsert({
         where: { businessEntityId_year_isYtd: { businessEntityId: atlas.id, year, isYtd: false } },
-        update: {},
-        create: { businessEntityId: atlas.id, year, amountSar, isYtd: false },
+        update: { updatedById: admin.id },
+        create: { businessEntityId: atlas.id, year, amountSar, isYtd: false, updatedById: admin.id },
       });
     }
 

@@ -124,22 +124,10 @@
 
 .calendar-card {
   position: relative;
-  overflow: hidden;
-  background: #fff;
-  border: 1px solid color-mix(in srgb, var(--color-primary) 18%, transparent);
-  border-radius: 12px;
-  box-shadow:
-    0 1px 2px color-mix(in srgb, #041043 5%, transparent),
-    0 10px 24px color-mix(in srgb, #00b8ff 10%, transparent);
-
-  &::before {
-    content: '';
-    position: absolute;
-    inset: 0 0 auto 0;
-    height: 3px;
-    background: var(--gradient-ocean-dusk);
-    z-index: 1;
-  }
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: 16px;
+  box-shadow: 0 1px 2px color-mix(in srgb, #041043 4%, transparent);
 }
 
 .calendar-nav {
@@ -147,7 +135,7 @@
   align-items: center;
   justify-content: space-between;
   gap: 0.75rem 1.25rem;
-  margin-bottom: 0.9rem;
+  margin-bottom: 1.25rem;
   flex-wrap: wrap;
 }
 
@@ -164,15 +152,15 @@
   align-items: center;
   justify-content: center;
   margin: 0;
-  border: 1px solid color-mix(in srgb, var(--color-primary) 22%, transparent);
-  background: #fff;
-  color: var(--color-text);
+  border: 1px solid var(--color-border);
+  background: transparent;
+  color: var(--color-text-muted);
   font-family: inherit;
   cursor: pointer;
-  transition: border-color 0.15s ease, background 0.15s ease, color 0.15s ease, box-shadow 0.15s ease;
+  transition: border-color 0.15s ease, background 0.15s ease, color 0.15s ease;
 
   &:hover:not(:disabled) {
-    border-color: var(--color-primary);
+    border-color: color-mix(in srgb, var(--color-primary) 35%, var(--color-border));
     background: var(--color-primary-soft);
     color: var(--color-primary-dark);
   }
@@ -183,54 +171,50 @@
   }
 
   &:disabled {
-    opacity: 0.45;
+    opacity: 0.4;
     cursor: default;
   }
 }
 
 .calendar-nav__arrow {
-  width: 2.35rem;
-  height: 2.35rem;
-  border-radius: 10px;
-  font-size: 0.85rem;
+  width: 2.15rem;
+  height: 2.15rem;
+  border-radius: 999px;
+  font-size: 0.8rem;
 }
 
 .calendar-nav__month {
   margin: 0;
   min-width: 9.5rem;
-  padding: 0 0.45rem;
-  font-size: 1.15rem;
-  font-weight: 700;
-  letter-spacing: -0.02em;
+  padding: 0 0.5rem;
+  font-size: 1.2rem;
+  font-weight: 600;
+  letter-spacing: -0.01em;
   color: var(--color-text);
   line-height: 1.2;
   text-align: center;
 }
 
 .calendar-nav__today {
-  height: 2.35rem;
-  margin-inline-start: 0.25rem;
-  padding: 0 0.9rem;
-  border-radius: 10px;
+  height: 2.15rem;
+  margin-inline-start: 0.35rem;
+  padding: 0 0.95rem;
+  border-radius: 999px;
   font-size: var(--text-sm);
   font-weight: 600;
 }
 
 .calendar-legend {
-  display: flex;
+  display: inline-flex;
   flex-wrap: wrap;
   align-items: center;
-  justify-content: flex-end;
-  gap: 0.35rem 0.85rem;
+  gap: 0.85rem 1.25rem;
   margin: 0;
   margin-inline-start: auto;
-  padding: 0.4rem 0.85rem;
-  list-style: none;
-  font-size: var(--text-xs);
-  color: var(--color-text-muted);
-  background: color-mix(in srgb, var(--color-primary) 5%, #fff);
-  border: 1px solid color-mix(in srgb, var(--color-primary) 16%, transparent);
-  border-radius: 10px;
+  padding: 0.55rem 1.1rem;
+  border: 1px solid #3c4b75;
+  border-radius: 8px;
+  background: #f7f8fc;
 
   @media (max-width: 900px) {
     width: 100%;
@@ -239,62 +223,88 @@
   }
 }
 
-.calendar-legend__label {
+.calendar-legend__title {
+  font-size: var(--text-sm);
   font-weight: 700;
   color: var(--color-text);
-  letter-spacing: 0.01em;
+  white-space: nowrap;
 }
 
-.calendar-legend__divider {
-  width: 1px;
-  align-self: stretch;
-  min-height: 0.9rem;
-  background: color-mix(in srgb, var(--color-primary) 22%, transparent);
+.calendar-legend__items {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.85rem 1.35rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
 }
 
 .calendar-legend__item {
   display: inline-flex;
   align-items: center;
-  gap: 0.35rem;
+  gap: 0.45rem;
+  font-size: var(--text-sm);
   font-weight: 500;
+  color: var(--color-text);
 
-  &--cancelled {
-    text-decoration: line-through;
+  &.type-meeting .calendar-legend__icon {
+    background: color-mix(in srgb, var(--color-primary) 12%, var(--color-surface));
+    border: 1px solid color-mix(in srgb, var(--color-primary) 35%, transparent);
+    color: var(--color-primary);
+  }
+
+  &.type-call .calendar-legend__icon {
+    background: var(--color-success-soft);
+    border: 1px solid color-mix(in srgb, var(--color-success) 35%, transparent);
+    color: var(--color-success);
+  }
+
+  &.type-message .calendar-legend__icon {
+    background: var(--color-accent-soft);
+    border: 1px solid color-mix(in srgb, var(--color-accent) 35%, transparent);
+    color: var(--color-accent);
   }
 }
 
-.calendar-legend__swatch {
+.calendar-legend__icon {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 1.15rem;
-  height: 1.15rem;
-  border-radius: 5px;
-  border: 1px solid var(--color-border);
-  background: #fff;
+  width: 1.55rem;
+  height: 1.55rem;
+  border-radius: 6px;
   flex-shrink: 0;
-
-  i {
-    font-size: 0.6rem;
-    color: var(--color-text-muted);
-  }
+  font-size: 0.72rem;
 }
 
+.calendar-weekdays {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 0.2rem;
+  background: #f7f8fc;
+  border-radius: 8px;
+  margin-bottom: 0.2rem;
+  padding: 0.85rem 0;
+  min-height: 2.75rem;
+}
+
+// A tighter gap keeps day cells close while still reading as separate cards.
+// Slots with no real day (the grid only ever contains real days of the
+// viewed month) simply stay empty whitespace.
 .calendar-grid {
   display: grid;
   grid-template-columns: repeat(7, minmax(0, 1fr));
-  gap: 1px;
-  background: rgb(185 200 252 / 40%);
-  border: 1px solid rgb(185 200 252 / 40%);
-  border-radius: 12px;
-  overflow: hidden;
+  gap: 0.2rem;
 }
 
 .calendar-weekday {
-  background: color-mix(in srgb, var(--color-primary) 7%, #fff);
-  padding: 0.55rem 0.4rem;
-  font-size: 0.7rem;
-  font-weight: 700;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0 0.5rem;
+  font-size: 0.75rem;
+  font-weight: 600;
   letter-spacing: 0.06em;
   text-transform: uppercase;
   text-align: center;
@@ -302,41 +312,29 @@
 }
 
 .calendar-cell {
-  background: #fff;
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: 12px;
   min-width: 0;
-  min-height: 124px;
-  padding: 0.4rem 0.35rem 0.45rem;
+  min-height: 150px;
+  padding: 0.55rem 0.55rem 0.6rem;
   display: flex;
   flex-direction: column;
-  gap: 0.3rem;
-  transition: background 0.12s ease;
+  gap: 0.35rem;
+  transition: background 0.12s ease, border-color 0.12s ease, box-shadow 0.12s ease;
 
-  &:hover:not(.out-of-month):not(.is-today):not(.is-late-month) {
-    background: color-mix(in srgb, var(--color-primary) 5%, #fff);
-  }
-
-  &.out-of-month {
-    background: rgb(60 75 117 / 5%);
-
-    .day-number,
-    .day-count,
-    .calendar-event,
-    .calendar-more {
-      opacity: 0.5;
-    }
-  }
-
-  &.is-late-month:not(.is-today) {
-    background: rgb(60 75 117 / 5%);
+  &:hover:not(.is-today) {
+    border-color: color-mix(in srgb, var(--color-primary) 30%, var(--color-border));
+    box-shadow: 0 2px 6px color-mix(in srgb, #041043 6%, transparent);
   }
 
   &.is-today {
-    background: color-mix(in srgb, var(--color-primary) 8%, #fff);
-    box-shadow: inset 0 0 0 2px color-mix(in srgb, var(--color-primary) 55%, transparent);
+    background: color-mix(in srgb, #f8914f 6%, var(--color-surface));
+    border-color: #f8914f;
   }
 
   &.is-today .day-number {
-    background: var(--gradient-ocean-dusk);
+    background: #f8914f;
     color: #fff;
     border-radius: 999px;
   }
@@ -358,7 +356,8 @@
 
 .day-number {
   font-size: var(--text-sm);
-  font-weight: 700;
+  font-weight: 600;
+  color: var(--color-text);
   min-width: 1.55rem;
   text-align: center;
   padding: 0.1rem 0.35rem;
@@ -375,17 +374,17 @@
 }
 
 .day-add-btn {
-  border: 1px solid var(--color-border);
-  background: var(--color-bg);
+  border: none;
+  background: transparent;
   color: var(--color-text-muted);
-  border-radius: 4px;
+  border-radius: 50%;
   width: 1.3rem;
   height: 1.3rem;
   line-height: 1;
   font-size: var(--text-sm);
   cursor: pointer;
   opacity: 0;
-  transition: opacity 0.1s ease;
+  transition: opacity 0.1s ease, background 0.1s ease, color 0.1s ease;
 
   .calendar-cell:hover & {
     opacity: 1;
@@ -397,8 +396,8 @@
   }
 
   &:hover {
-    border-color: var(--color-primary);
-    color: var(--color-primary);
+    background: var(--color-primary-soft);
+    color: var(--color-primary-dark);
   }
 }
 
@@ -415,13 +414,12 @@
 .calendar-event {
   display: flex;
   align-items: center;
-  gap: 0.3rem;
+  gap: 0.35rem;
   width: 100%;
-  border: 1px solid var(--color-border);
-  border-inline-start-width: 3px;
+  border: none;
   background: var(--color-bg);
-  border-radius: 6px;
-  padding: 0.22rem 0.4rem;
+  border-radius: 999px;
+  padding: 0.22rem 0.55rem;
   font-size: 0.72rem;
   text-align: start;
   cursor: pointer;
@@ -431,12 +429,12 @@
 
   i {
     flex-shrink: 0;
-    font-size: 0.65rem;
+    font-size: 0.62rem;
     color: var(--color-text-muted);
   }
 
   &:hover {
-    filter: brightness(0.96);
+    filter: brightness(0.97);
   }
 
   // A completed meeting happened, so striking it through read as though it had been
@@ -460,11 +458,11 @@
   padding: 0.1rem 0.35rem;
   font-family: inherit;
   font-size: 0.7rem;
-  font-weight: 700;
+  font-weight: 600;
   color: var(--color-primary);
   text-align: start;
   cursor: pointer;
-  border-radius: 4px;
+  border-radius: 999px;
 
   &:hover {
     background: var(--color-primary-soft);
@@ -476,12 +474,9 @@
   }
 }
 
-.calendar-event,
-.calendar-legend__swatch {
+.calendar-event {
   &.type-meeting {
     background: var(--color-soft-blue);
-    border-color: color-mix(in srgb, var(--color-primary) 35%, var(--color-surface));
-    border-inline-start-color: var(--color-primary);
     color: var(--color-primary-dark);
 
     i {
@@ -491,8 +486,6 @@
 
   &.type-call {
     background: var(--color-success-soft);
-    border-color: color-mix(in srgb, var(--color-success) 35%, var(--color-surface));
-    border-inline-start-color: var(--color-success);
     color: var(--color-success);
 
     i {
@@ -502,8 +495,6 @@
 
   &.type-message {
     background: var(--color-accent-soft);
-    border-color: color-mix(in srgb, var(--color-accent) 35%, var(--color-surface));
-    border-inline-start-color: var(--color-accent);
     color: var(--color-accent);
 
     i {

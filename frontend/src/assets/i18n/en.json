@@ -651,6 +651,8 @@
         "empty": "No revenue history recorded.",
         "year": "Year",
         "amount": "Amount",
+        "changedBy": "Changed By",
+        "when": "When",
         "ytdBadge": "YTD",
         "close": "Close",
         "yearExists": "A revenue record for this year already exists.",

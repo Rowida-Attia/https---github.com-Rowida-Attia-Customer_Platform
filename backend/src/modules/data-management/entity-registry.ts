@@ -246,7 +246,7 @@ export const ENTITIES: EntityDefinition[] = [
   }),
   simpleEntity({ key: "businessEntityAttendees", label: "Business Entity Attendees", delegate: (c) => c.businessEntityAttendee, dateFields: ["createdAt", "updatedAt"] }),
   simpleEntity({ key: "entityProducts", label: "Entity Products", delegate: (c) => c.entityProduct, dateFields: ["updatedAt"] }),
-  simpleEntity({ key: "revenuePeriods", label: "Revenue Periods", delegate: (c) => c.revenuePeriod, dateFields: ["asOf"] }),
+  simpleEntity({ key: "revenuePeriods", label: "Revenue Periods", delegate: (c) => c.revenuePeriod, dateFields: ["asOf", "updatedAt"] }),
   simpleEntity({ key: "entityBriefs", label: "Entity Briefs", delegate: (c) => c.entityBrief, dateFields: ["reviewedAt", "updatedAt"] }),
   simpleEntity({ key: "businessEntityAudits", label: "Business Entity Audits", delegate: (c) => c.businessEntityAudit, dateFields: ["timestamp"] }),
   simpleEntity({ key: "tierAudits", label: "Tier Audits", delegate: (c) => c.tierAudit, dateFields: ["timestamp"] }),

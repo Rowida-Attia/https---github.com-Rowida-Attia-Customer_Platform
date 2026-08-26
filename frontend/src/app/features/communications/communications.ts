@@ -34,7 +34,6 @@ import {
 
 interface CalendarDay {
   date: Date;
-  inCurrentMonth: boolean;
   isToday: boolean;
   communications: Communication[];
   visibleCommunications: Communication[];
@@ -204,25 +203,30 @@ export class Communications implements OnInit {
     return map;
   });
 
+  /** Grid column (1-7, Sun-Sat) the 1st of the viewed month falls on, so the
+   * calendar grid can place it directly without leading placeholder cells. */
+  readonly firstDayColumn = computed<number>(() => {
+    const view = this.viewDate();
+    return new Date(view.getFullYear(), view.getMonth(), 1).getDay() + 1;
+  });
+
   readonly calendarDays = computed<CalendarDay[]>(() => {
     const view = this.viewDate();
     const year = view.getFullYear();
     const month = view.getMonth();
-    const startOffset = new Date(year, month, 1).getDay();
-    const startDate = new Date(year, month, 1 - startOffset);
+    const daysInMonth = new Date(year, month + 1, 0).getDate();
     const byDay = this.communicationsByDay();
     const todayKey = dateKey(new Date());
     const expanded = this.expandedDayKeys();
 
     const days: CalendarDay[] = [];
-    for (let i = 0; i < 42; i++) {
-      const date = new Date(startDate.getFullYear(), startDate.getMonth(), startDate.getDate() + i);
+    for (let dayOfMonth = 1; dayOfMonth <= daysInMonth; dayOfMonth++) {
+      const date = new Date(year, month, dayOfMonth);
       const key = dateKey(date);
       const communications = byDay.get(key) ?? [];
       const showAll = expanded.has(key) || communications.length <= MAX_VISIBLE_EVENTS;
       days.push({
         date,
-        inCurrentMonth: date.getMonth() === month,
         isToday: key === todayKey,
         communications,
         visibleCommunications: showAll ? communications : communications.slice(0, MAX_VISIBLE_EVENTS),

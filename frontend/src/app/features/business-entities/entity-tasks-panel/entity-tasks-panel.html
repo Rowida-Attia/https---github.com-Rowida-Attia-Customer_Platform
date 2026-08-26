@@ -58,14 +58,17 @@
                     class="entity-tasks__meeting-link"
                     (click)="openMeeting(task.communication.id, $event)"
                   >
-                    @if (task.communication.scheduledAt) {
-                      {{
-                        task.communication.scheduledAt
-                          | date: 'MMM d, y' : undefined : locale.dateLocale()
-                      }}
-                    } @else {
-                      {{ 'entities.tasksPanel.meetingFallback' | translate }}
-                    }
+                    <span class="entity-tasks__meeting-date">
+                      @if (task.communication.scheduledAt) {
+                        {{
+                          task.communication.scheduledAt
+                            | date: 'MMM d, y' : undefined : locale.dateLocale()
+                        }}
+                      } @else {
+                        {{ 'entities.tasksPanel.meetingFallback' | translate }}
+                      }
+                    </span>
+                    <i class="pi pi-chevron-right entity-tasks__meeting-arrow" aria-hidden="true"></i>
                   </button>
                 } @else {
                   <span class="entity-tasks__muted">{{ 'common.emDash' | translate }}</span>

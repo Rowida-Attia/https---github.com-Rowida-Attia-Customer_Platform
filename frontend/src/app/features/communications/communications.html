@@ -161,44 +161,37 @@
             {{ 'common.today' | translate }}
           </button>
         </div>
-        <ul class="calendar-legend" [attr.aria-label]="'communications.list.legendAria' | translate">
-          <li class="calendar-legend__label">{{ 'communications.list.legend' | translate }}</li>
-          @for (t of types; track t) {
-            <li class="calendar-legend__item">
-              <span
-                class="calendar-legend__swatch"
+        <div class="calendar-legend" role="group" [attr.aria-label]="'communications.list.legendAria' | translate">
+          <span class="calendar-legend__title">{{ 'communications.list.legend' | translate }}</span>
+          <ul class="calendar-legend__items">
+            @for (t of types; track t) {
+              <li
+                class="calendar-legend__item"
                 [class.type-meeting]="t === 'MEETING'"
                 [class.type-call]="t === 'CALL'"
                 [class.type-message]="t === 'MESSAGE'"
-                aria-hidden="true"
               >
-                <i [class]="'pi ' + typeIcon(t)"></i>
-              </span>
-              {{ typeLabel(t) | translate }}
-            </li>
-          }
-          <li class="calendar-legend__divider" aria-hidden="true"></li>
-          <li class="calendar-legend__item">
-            <span class="calendar-legend__swatch type-meeting status-completed" aria-hidden="true"></span>
-            {{ 'presentation.communicationStatus.COMPLETED' | translate }}
-          </li>
-          <li class="calendar-legend__item calendar-legend__item--cancelled">
-            <span class="calendar-legend__swatch type-meeting status-cancelled" aria-hidden="true"></span>
-            {{ 'presentation.communicationStatus.CANCELLED' | translate }}
-          </li>
-        </ul>
+                <span class="calendar-legend__icon" aria-hidden="true">
+                  <i [class]="'pi ' + typeIcon(t)"></i>
+                </span>
+                {{ typeLabel(t) | translate }}
+              </li>
+            }
+          </ul>
+        </div>
       </div>
 
-      <div class="calendar-grid">
+      <div class="calendar-weekdays">
         @for (label of weekDayLabels; track label) {
           <div class="calendar-weekday">{{ label | translate }}</div>
         }
-        @for (day of calendarDays(); track day.date.getTime()) {
+      </div>
+      <div class="calendar-grid">
+        @for (day of calendarDays(); track day.date.getTime(); let i = $index) {
           <div
             class="calendar-cell"
-            [class.out-of-month]="!day.inCurrentMonth"
             [class.is-today]="day.isToday"
-            [class.is-late-month]="day.inCurrentMonth && day.date.getDate() >= 26"
+            [style.grid-column-start]="i === 0 ? firstDayColumn() : null"
           >
             <div class="calendar-cell-header">
               <span class="day-number-wrap">
