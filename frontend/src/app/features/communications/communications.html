@@ -1,6 +1,11 @@
 <div class="page">
   <div class="page-header">
-    <h1>{{ 'communications.list.title' | translate }}</h1>
+    <div class="page-heading">
+      <span class="page-heading__icon" aria-hidden="true"><i class="pi pi-calendar"></i></span>
+      <div class="page-heading__text">
+        <h1>{{ 'communications.list.title' | translate }}</h1>
+      </div>
+    </div>
     @if (auth.isAdmin()) {
       <div class="header-actions">
         <button type="button" class="btn" (click)="openCreate()">
@@ -193,6 +198,7 @@
             class="calendar-cell"
             [class.out-of-month]="!day.inCurrentMonth"
             [class.is-today]="day.isToday"
+            [class.is-late-month]="day.inCurrentMonth && day.date.getDate() >= 26"
           >
             <div class="calendar-cell-header">
               <span class="day-number-wrap">

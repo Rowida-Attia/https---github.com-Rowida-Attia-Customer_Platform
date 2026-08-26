@@ -5,10 +5,11 @@ import { TranslateModule } from '@ngx-translate/core';
 import { UsersService } from '../../core/services/users.service';
 import { PermissionsService } from '../../core/services/permissions.service';
 import { LocaleService } from '../../core/services/locale.service';
-import { Role, USER_ROLES, User } from '../../core/models/user.model';
+import { Role, User } from '../../core/models/user.model';
 import { MEMBER_AVATAR_COLORS, type BrandSwatch } from '../../core/utils/brand-colors.util';
 import { UserCreateModal } from './user-create-modal/user-create-modal';
 import { Modal, ModalFooter } from '../../shared/components/modal/modal';
+import { ASSIGNABLE_ROLES, RolePicker } from '../../shared/components/role-picker/role-picker';
 
 type ListModalTone = 'violet' | 'indigo' | 'amber' | 'slate';
 
@@ -24,7 +25,7 @@ type SortDirection = 'asc' | 'desc';
 
 @Component({
   selector: 'app-users',
-  imports: [DatePipe, FormsModule, TranslateModule, UserCreateModal, Modal, ModalFooter],
+  imports: [DatePipe, FormsModule, TranslateModule, UserCreateModal, Modal, ModalFooter, RolePicker],
   templateUrl: './users.html',
   styleUrl: './users.scss',
 })
@@ -33,7 +34,7 @@ export class Users implements OnInit {
   readonly permissions = inject(PermissionsService);
   readonly locale = inject(LocaleService);
 
-  readonly roles = USER_ROLES;
+  readonly roles = ASSIGNABLE_ROLES;
   readonly users = signal<User[]>([]);
   readonly loading = signal(true);
   readonly errorMessage = signal<string | null>(null);
@@ -109,8 +110,8 @@ export class Users implements OnInit {
     this.currentPage.set(1);
   }
 
-  setRoleFilter(value: Role | ''): void {
-    this.roleFilter.set(value);
+  setRoleFilter(value: Role | null | ''): void {
+    this.roleFilter.set(value || '');
     this.currentPage.set(1);
   }
 

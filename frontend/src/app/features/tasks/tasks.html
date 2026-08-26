@@ -1,13 +1,16 @@
 <div class="page">
   <div class="page-header">
-    <div>
-      <div class="page-title-row">
-        <h1>{{ 'tasks.list.title' | translate }}</h1>
-        @if (!loading() && filteredTasks().length > 0) {
-          <span class="badge tasks-count">{{ filteredTasks().length }}</span>
-        }
+    <div class="page-heading">
+      <span class="page-heading__icon" aria-hidden="true"><i class="pi pi-check-square"></i></span>
+      <div class="page-heading__text">
+        <div class="page-title-row">
+          <h1>{{ 'tasks.list.title' | translate }}</h1>
+          @if (!loading() && filteredTasks().length > 0) {
+            <span class="badge tasks-count">{{ filteredTasks().length }}</span>
+          }
+        </div>
+        <p class="page-subtitle">{{ 'tasks.list.subtitle' | translate }}</p>
       </div>
-      <p class="page-subtitle">{{ 'tasks.list.subtitle' | translate }}</p>
     </div>
     <div class="header-actions">
       @if (permissions.canCreateMeeting()) {
@@ -27,7 +30,7 @@
     <p class="error-text">{{ err | translate }}</p>
   }
 
-  <div class="card">
+  <div class="tasks-card">
     <div class="tasks-toolbar">
       <label class="mine-toggle">
         <input type="checkbox" [ngModel]="mineOnly()" (ngModelChange)="setMineOnly($event)" />

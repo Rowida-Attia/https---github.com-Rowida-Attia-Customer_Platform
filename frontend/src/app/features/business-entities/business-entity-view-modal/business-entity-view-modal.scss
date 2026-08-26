@@ -138,13 +138,13 @@
   border: none;
   border-radius: 4px;
   background: none;
-  color: var(--color-primary);
+  color: #3c4b75;
   font-size: var(--text-sm);
 
   &:hover,
   &--open {
-    color: var(--color-primary-dark);
-    background: var(--color-primary-soft);
+    color: #3c4b75;
+    background: color-mix(in srgb, #3c4b75 12%, #fff);
   }
 }
 

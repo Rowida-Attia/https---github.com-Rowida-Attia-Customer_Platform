@@ -1,0 +1,102 @@
+<div class="picker-field">
+  <div
+    class="role-picker__field"
+    [class.role-picker__field--open]="open()"
+    cdkOverlayOrigin
+    #origin="cdkOverlayOrigin"
+  >
+    <button
+      #triggerBtn
+      type="button"
+      class="role-picker__trigger"
+      [id]="id"
+      [disabled]="disabled()"
+      [attr.aria-expanded]="open()"
+      aria-haspopup="listbox"
+      (click)="toggle()"
+    >
+      @if (value(); as role) {
+        <span class="role-picker__icon" [attr.data-role]="role" aria-hidden="true">
+          <i [class]="'pi ' + roleIcon(role)"></i>
+        </span>
+        <span class="role-picker__value">{{ roleLabel(role) | translate }}</span>
+      } @else if (emptyOptionLabel) {
+        <span class="role-picker__icon role-picker__icon--empty" aria-hidden="true">
+          <i class="pi pi-list"></i>
+        </span>
+        <span class="role-picker__value">{{ emptyOptionLabel | translate }}</span>
+      } @else {
+        <span class="role-picker__icon role-picker__icon--empty" aria-hidden="true">
+          <i class="pi pi-id-card"></i>
+        </span>
+        <span class="role-picker__value role-picker__value--placeholder">
+          {{ placeholder | translate }}
+        </span>
+      }
+      <i
+        class="pi"
+        [class.pi-chevron-up]="open()"
+        [class.pi-chevron-down]="!open()"
+        aria-hidden="true"
+      ></i>
+    </button>
+  </div>
+
+  <ng-template
+    cdkConnectedOverlay
+    [cdkConnectedOverlayOrigin]="origin"
+    [cdkConnectedOverlayOpen]="open()"
+    [cdkConnectedOverlayHasBackdrop]="true"
+    cdkConnectedOverlayBackdropClass="picker-backdrop"
+    [cdkConnectedOverlayPush]="true"
+    [cdkConnectedOverlayViewportMargin]="8"
+    [cdkConnectedOverlayWidth]="panelWidth() ?? 'auto'"
+    (backdropClick)="close()"
+  >
+    <div
+      class="role-picker__menu"
+      role="listbox"
+      [attr.aria-label]="placeholder | translate"
+      [style.--color-primary]="overlayPrimary()"
+      [style.--color-primary-dark]="overlayPrimaryDark()"
+      [style.--color-primary-soft]="overlayPrimarySoft()"
+    >
+      @if (emptyOptionLabel) {
+        <button
+          type="button"
+          class="role-picker__option"
+          role="option"
+          [class.role-picker__option--active]="value() === null"
+          [attr.aria-selected]="value() === null"
+          (click)="pick(null, $event)"
+        >
+          <span class="role-picker__icon role-picker__icon--empty" aria-hidden="true">
+            <i class="pi pi-list"></i>
+          </span>
+          <span class="role-picker__option-label">{{ emptyOptionLabel | translate }}</span>
+          @if (value() === null) {
+            <i class="pi pi-check" aria-hidden="true"></i>
+          }
+        </button>
+      }
+      @for (role of rolesList(); track role) {
+        <button
+          type="button"
+          class="role-picker__option"
+          role="option"
+          [class.role-picker__option--active]="value() === role"
+          [attr.aria-selected]="value() === role"
+          (click)="pick(role, $event)"
+        >
+          <span class="role-picker__icon" [attr.data-role]="role" aria-hidden="true">
+            <i [class]="'pi ' + roleIcon(role)"></i>
+          </span>
+          <span class="role-picker__option-label">{{ roleLabel(role) | translate }}</span>
+          @if (value() === role) {
+            <i class="pi pi-check" aria-hidden="true"></i>
+          }
+        </button>
+      }
+    </div>
+  </ng-template>
+</div>

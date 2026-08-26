@@ -177,15 +177,17 @@
                 <div class="bd-narrative__title">
                   <span class="bd-narrative__icon"><i class="pi pi-box" aria-hidden="true"></i></span>
                   <h3>{{ 'entities.detail.engagement.title' | translate }}</h3>
+                </div>
+                <div class="bd-narrative__actions">
                   @if (hasNarrativeHistory('engagement')) {
                     <button type="button" class="history-toggle bd-no-print" (click)="openNarrativeHistory('engagement')" [attr.aria-label]="'entities.detail.details.viewHistory' | translate"><i class="pi pi-history" aria-hidden="true"></i></button>
                   }
+                  @if (canEdit()) {
+                    <button type="button" class="btn-link bd-edit-link bd-no-print" (click)="startNarrativeEdit('engagement', $event)">
+                      <i class="pi pi-pencil" aria-hidden="true"></i>{{ 'common.edit' | translate }}
+                    </button>
+                  }
                 </div>
-                @if (canEdit()) {
-                  <button type="button" class="btn-link bd-edit-link bd-no-print" (click)="startNarrativeEdit('engagement', $event)">
-                    <i class="pi pi-pencil" aria-hidden="true"></i>{{ 'common.edit' | translate }}
-                  </button>
-                }
               </div>
               <div class="bd-narrative__content" #narrativeContent data-section="engagement">
                 @if (hasComponentHistory('product')) {
@@ -215,15 +217,17 @@
                 <div class="bd-narrative__title">
                   <span class="bd-narrative__icon bd-narrative__icon--trophy"><i class="pi pi-trophy" aria-hidden="true"></i></span>
                   <h3>{{ 'entities.detail.narrative.keyAchievements' | translate }}</h3>
+                </div>
+                <div class="bd-narrative__actions">
                   @if (hasNarrativeHistory('achievements')) {
                     <button type="button" class="history-toggle bd-no-print" (click)="openNarrativeHistory('achievements')" [attr.aria-label]="'entities.detail.details.viewHistory' | translate"><i class="pi pi-history" aria-hidden="true"></i></button>
                   }
+                  @if (canEdit()) {
+                    <button type="button" class="btn-link bd-edit-link bd-no-print" (click)="startNarrativeEdit('achievements', $event)">
+                      <i class="pi pi-pencil" aria-hidden="true"></i>{{ 'common.edit' | translate }}
+                    </button>
+                  }
                 </div>
-                @if (canEdit()) {
-                  <button type="button" class="btn-link bd-edit-link bd-no-print" (click)="startNarrativeEdit('achievements', $event)">
-                    <i class="pi pi-pencil" aria-hidden="true"></i>{{ 'common.edit' | translate }}
-                  </button>
-                }
               </div>
               <div class="bd-narrative__content" #narrativeContent data-section="achievements">
                 @if (narrativeValue('achievements')) {
@@ -250,15 +254,17 @@
                 <div class="bd-narrative__title">
                   <span class="bd-narrative__icon bd-narrative__icon--alert"><i class="pi pi-exclamation-triangle" aria-hidden="true"></i></span>
                   <h3>{{ 'entities.detail.narrative.challenges' | translate }}</h3>
+                </div>
+                <div class="bd-narrative__actions">
                   @if (hasNarrativeHistory('challenges')) {
                     <button type="button" class="history-toggle bd-no-print" (click)="openNarrativeHistory('challenges')" [attr.aria-label]="'entities.detail.details.viewHistory' | translate"><i class="pi pi-history" aria-hidden="true"></i></button>
                   }
+                  @if (canEdit()) {
+                    <button type="button" class="btn-link bd-edit-link bd-no-print" (click)="startNarrativeEdit('challenges', $event)">
+                      <i class="pi pi-pencil" aria-hidden="true"></i>{{ 'common.edit' | translate }}
+                    </button>
+                  }
                 </div>
-                @if (canEdit()) {
-                  <button type="button" class="btn-link bd-edit-link bd-no-print" (click)="startNarrativeEdit('challenges', $event)">
-                    <i class="pi pi-pencil" aria-hidden="true"></i>{{ 'common.edit' | translate }}
-                  </button>
-                }
               </div>
               <div class="bd-narrative__content" #narrativeContent data-section="challenges">
                 @if (narrativeValue('challenges')) {
@@ -285,15 +291,17 @@
                 <div class="bd-narrative__title">
                   <span class="bd-narrative__icon"><i class="pi pi-chart-line" aria-hidden="true"></i></span>
                   <h3>{{ 'entities.detail.narrative.growth' | translate }}</h3>
+                </div>
+                <div class="bd-narrative__actions">
                   @if (hasNarrativeHistory('growth')) {
                     <button type="button" class="history-toggle bd-no-print" (click)="openNarrativeHistory('growth')" [attr.aria-label]="'entities.detail.details.viewHistory' | translate"><i class="pi pi-history" aria-hidden="true"></i></button>
                   }
+                  @if (canEdit()) {
+                    <button type="button" class="btn-link bd-edit-link bd-no-print" (click)="startNarrativeEdit('growth', $event)">
+                      <i class="pi pi-pencil" aria-hidden="true"></i>{{ 'common.edit' | translate }}
+                    </button>
+                  }
                 </div>
-                @if (canEdit()) {
-                  <button type="button" class="btn-link bd-edit-link bd-no-print" (click)="startNarrativeEdit('growth', $event)">
-                    <i class="pi pi-pencil" aria-hidden="true"></i>{{ 'common.edit' | translate }}
-                  </button>
-                }
               </div>
               <div class="bd-narrative__content" #narrativeContent data-section="growth">
                 @if (narrativeValue('growth')) {
@@ -320,15 +328,17 @@
                 <div class="bd-narrative__title">
                   <span class="bd-narrative__icon bd-narrative__icon--heart"><i class="pi pi-heart" aria-hidden="true"></i></span>
                   <h3>{{ 'entities.detail.narrative.experience' | translate }}</h3>
+                </div>
+                <div class="bd-narrative__actions">
                   @if (hasNarrativeHistory('experience')) {
                     <button type="button" class="history-toggle bd-no-print" (click)="openNarrativeHistory('experience')" [attr.aria-label]="'entities.detail.details.viewHistory' | translate"><i class="pi pi-history" aria-hidden="true"></i></button>
                   }
+                  @if (canEdit()) {
+                    <button type="button" class="btn-link bd-edit-link bd-no-print" (click)="startNarrativeEdit('experience', $event)">
+                      <i class="pi pi-pencil" aria-hidden="true"></i>{{ 'common.edit' | translate }}
+                    </button>
+                  }
                 </div>
-                @if (canEdit()) {
-                  <button type="button" class="btn-link bd-edit-link bd-no-print" (click)="startNarrativeEdit('experience', $event)">
-                    <i class="pi pi-pencil" aria-hidden="true"></i>{{ 'common.edit' | translate }}
-                  </button>
-                }
               </div>
               <div class="bd-narrative__content" #narrativeContent data-section="experience">
                 <p class="bd-narrative__metric">
@@ -363,15 +373,17 @@
                 <div class="bd-narrative__title">
                   <span class="bd-narrative__icon"><i class="pi pi-calendar" aria-hidden="true"></i></span>
                   <h3>{{ 'entities.detail.narrative.cadence' | translate }}</h3>
+                </div>
+                <div class="bd-narrative__actions">
                   @if (hasNarrativeHistory('cadence')) {
                     <button type="button" class="history-toggle bd-no-print" (click)="openNarrativeHistory('cadence')" [attr.aria-label]="'entities.detail.details.viewHistory' | translate"><i class="pi pi-history" aria-hidden="true"></i></button>
                   }
+                  @if (canEdit()) {
+                    <button type="button" class="btn-link bd-edit-link bd-no-print" (click)="startNarrativeEdit('cadence', $event)">
+                      <i class="pi pi-pencil" aria-hidden="true"></i>{{ 'common.edit' | translate }}
+                    </button>
+                  }
                 </div>
-                @if (canEdit()) {
-                  <button type="button" class="btn-link bd-edit-link bd-no-print" (click)="startNarrativeEdit('cadence', $event)">
-                    <i class="pi pi-pencil" aria-hidden="true"></i>{{ 'common.edit' | translate }}
-                  </button>
-                }
               </div>
               <div class="bd-narrative__content" #narrativeContent data-section="cadence">
                 @if (narrativeValue('cadence')) {
@@ -396,15 +408,17 @@
               <div class="bd-verdict__head">
                 <p class="bd-verdict__label">
                   <span class="bd-verdict__title">{{ 'entities.detail.verdict.ceoBrief' | translate }}</span>
+                </p>
+                <div class="bd-narrative__actions">
                   @if (hasNarrativeHistory('verdict')) {
                     <button type="button" class="history-toggle bd-no-print" (click)="openNarrativeHistory('verdict')" [attr.aria-label]="'entities.detail.details.viewHistory' | translate"><i class="pi pi-history" aria-hidden="true"></i></button>
                   }
-                </p>
-                @if (canEdit()) {
-                  <button type="button" class="btn-link bd-edit-link bd-no-print" (click)="startVerdictEdit()">
-                    <i class="pi pi-pencil" aria-hidden="true"></i>{{ 'entities.detail.verdict.edit' | translate }}
-                  </button>
-                }
+                  @if (canEdit()) {
+                    <button type="button" class="btn-link bd-edit-link bd-no-print" (click)="startVerdictEdit()">
+                      <i class="pi pi-pencil" aria-hidden="true"></i>{{ 'entities.detail.verdict.edit' | translate }}
+                    </button>
+                  }
+                </div>
               </div>
               <p class="bd-verdict__text">{{ verdictText() }}</p>
               <p class="bd-verdict__meta">

@@ -2,22 +2,9 @@
   --color-primary: #f8914f;
   --color-primary-dark: #f45233;
   --color-primary-soft: color-mix(in srgb, #f8914f 12%, white);
-  display: flex;
-  flex-direction: column;
-  min-height: 100%;
-  box-sizing: border-box;
-  padding: 1.25rem 1.5rem;
-  background: var(--color-bg);
 }
 
 .page {
-  flex: 1;
-  max-width: none;
-  width: 100%;
-  margin: 0;
-  padding: 1.5rem 1.75rem;
-  background: #fff;
-  border-radius: 16px;
   gap: 0;
 }
 
@@ -196,8 +183,8 @@ tbody td {
   flex-shrink: 0;
   border-radius: calc(var(--radius) - 2px);
   font-size: var(--text-base);
-  background: var(--color-primary-soft);
-  color: var(--color-primary);
+  background: rgb(185 200 252 / 10%);
+  color: #3c4b75;
 }
 
 .count-pill {

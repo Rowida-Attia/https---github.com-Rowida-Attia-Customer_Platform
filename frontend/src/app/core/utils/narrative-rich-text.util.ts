@@ -14,8 +14,8 @@ export const NARRATIVE_COLORS = [
 export type NarrativeColor = (typeof NARRATIVE_COLORS)[number];
 
 export const NARRATIVE_COLOR_HEX: Record<NarrativeColor, string> = {
-  blue: '#00b8ff',
-  cyan: '#00b8ff',
+  blue: '#f8914f',
+  cyan: '#f8914f',
   navy: '#041043',
   purple: '#642a91',
   green: '#459606',
@@ -120,6 +120,8 @@ function colorNameFromValue(color: string | null | undefined, className: string)
 
   if (!color) return null;
   const hex = normalizeHex(color);
+  // Legacy sky-blue primary still maps to the blue/cyan narrative token.
+  if (hex === '#00b8ff') return 'blue';
   const entry = (Object.entries(NARRATIVE_COLOR_HEX) as [NarrativeColor, string][]).find(
     ([, value]) => value.toLowerCase() === hex,
   );

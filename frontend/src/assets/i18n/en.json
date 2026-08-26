@@ -111,6 +111,8 @@
     "resetting": "Resetting…",
     "add": "Add",
     "close": "Close",
+    "copy": "Copy",
+    "copied": "Copied",
     "required": "*",
     "selected": "{{count}} selected",
     "name": "Name",
@@ -927,7 +929,7 @@
     },
     "create": {
       "title": "Create Elm Member",
-      "subtitle": "Add an Elm employee account. They can sign in with this email and password.",
+      "subtitle": "Add an Elm employee with an email, role, and optional groups. A temporary password is generated for you.",
       "name": "Full name",
       "namePlaceholder": "e.g. Sara Alqahtani",
       "email": "Email",
@@ -937,6 +939,7 @@
       "confirmPassword": "Confirm password",
       "confirmPasswordPlaceholder": "Re-enter password",
       "role": "Role",
+      "selectRole": "Select a role",
       "passwordRequired": "Password is required.",
       "passwordMinLength": "Password must be at least 6 characters.",
       "confirmPasswordRequired": "Confirm the password.",
@@ -949,7 +952,12 @@
       "noGroupsFound": "No groups found.",
       "loadingGroups": "Loading groups...",
       "groupsHint": "Optional. Assign groups now so the member can edit the customers in those groups.",
-      "submit": "Create Member"
+      "submit": "Create Member",
+      "credentialsTitle": "Member created",
+      "credentialsSubtitle": "Share these sign-in details with the new member. The password is shown only once.",
+      "credentialsHint": "Copy the temporary password before closing this dialog.",
+      "tempPassword": "Temporary password",
+      "credentialsDone": "Done"
     },
     "edit": {
       "title": "Edit Elm Member",

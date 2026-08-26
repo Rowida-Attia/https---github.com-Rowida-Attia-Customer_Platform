@@ -12,7 +12,7 @@ describe('formatNarrativeToHtml', () => {
   it('renders bold, bullets, and named colors', () => {
     const html = formatNarrativeToHtml('- **Win** with {blue}Nafath{/}\nKeep growing');
     expect(html).toContain('<ul>');
-    expect(html).toContain('<span class="rt-c-blue" style="color: #00b8ff">Nafath</span>');
+    expect(html).toContain('<span class="rt-c-blue" style="color: #f8914f">Nafath</span>');
     expect(html).toContain('<p>Keep growing</p>');
   });
 
@@ -31,7 +31,7 @@ describe('htmlToNarrativeMarkup', () => {
   });
 
   it('maps inline color styles back to named colors', () => {
-    const html = '<p><span style="color: #00b8ff">Nafath</span></p>';
+    const html = '<p><span style="color: #f8914f">Nafath</span></p>';
     expect(htmlToNarrativeMarkup(html)).toBe('{blue}Nafath{/}');
   });
 
@@ -41,7 +41,7 @@ describe('htmlToNarrativeMarkup', () => {
   });
 
   it('keeps both bold and color when a span carries both inline styles', () => {
-    const html = '<p><span style="font-weight: bold; color: #00b8ff">Nafath</span></p>';
+    const html = '<p><span style="font-weight: bold; color: #f8914f">Nafath</span></p>';
     expect(htmlToNarrativeMarkup(html)).toBe('{blue}**Nafath**{/}');
   });
 

@@ -126,7 +126,23 @@
 .content {
   flex: 1;
   min-width: 0;
-  background: #fff;
+  display: flex;
+  flex-direction: column;
+  background: var(--color-bg);
+  padding: 1.25rem 1.5rem;
+
+  // Routed page hosts sit beside router-outlet; stretch them so the white
+  // .page panel can fill the workspace.
+  > *:not(router-outlet) {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+  }
+
+  @media (max-width: 768px) {
+    padding: 1rem;
+  }
 }
 
 // Below tablet the 260px sidebar leaves too little room for the content to be

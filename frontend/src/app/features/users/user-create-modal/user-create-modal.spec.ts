@@ -50,29 +50,30 @@ describe('UserCreateModal', () => {
     }).compileComponents();
   });
 
-  it('creates a member with the selected groups', () => {
+  it('creates a member with email-derived name, generated password, and selected groups', () => {
     build();
     component.form.setValue({
-      name: 'Nora Al-Fahad',
-      email: 'nora@elm.sa',
-      password: 'Secret1',
-      confirmPassword: 'Secret1',
+      name: '',
+      email: 'nora.al-fahad@elm.sa',
       role: 'MEMBER',
     });
     component.toggleGroup(GROUP.id);
     const create = vi.spyOn(users, 'create').mockReturnValue(
-      of({ id: 'user-2', name: 'Nora Al-Fahad', email: 'nora@elm.sa', role: 'MEMBER', groups: [] }),
+      of({ id: 'user-2', name: 'Nora Al-Fahad', email: 'nora.al-fahad@elm.sa', role: 'MEMBER', groups: [] }),
     );
 
     component.save();
 
     expect(create).toHaveBeenCalledWith({
       name: 'Nora Al-Fahad',
-      email: 'nora@elm.sa',
-      password: 'Secret1',
+      email: 'nora.al-fahad@elm.sa',
+      password: expect.any(String),
       role: 'MEMBER',
       groupIds: [GROUP.id],
     });
+    const password = (create.mock.calls[0]?.[0] as { password: string }).password;
+    expect(password.length).toBeGreaterThanOrEqual(6);
+    expect(component.createdCredentials()?.password).toBe(password);
   });
 
   it('updates an existing member and assigns groups', () => {
@@ -90,5 +91,10 @@ describe('UserCreateModal', () => {
       groupIds: [GROUP.id],
     });
     expect(component.form.controls.email.disabled).toBe(true);
+  });
+
+  it('offers Admin, Member, and CEO only for new members', () => {
+    build();
+    expect(component.roles()).toEqual(['ADMIN', 'MEMBER', 'CEO']);
   });
 });

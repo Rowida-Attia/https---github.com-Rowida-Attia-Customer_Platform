@@ -1,32 +1,31 @@
 import { Component, EventEmitter, Input, OnInit, Output, computed, inject, signal } from '@angular/core';
-import {
-  AbstractControl,
-  FormBuilder,
-  ReactiveFormsModule,
-  ValidationErrors,
-  ValidatorFn,
-  Validators,
-} from '@angular/forms';
+import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { HttpErrorResponse } from '@angular/common/http';
 import { TranslateModule } from '@ngx-translate/core';
 import { UsersService } from '../../../core/services/users.service';
 import { GroupsService } from '../../../core/services/groups.service';
-import { Role, USER_ROLES, User } from '../../../core/models/user.model';
+import { Role, User } from '../../../core/models/user.model';
 import { Group } from '../../../core/models/group.model';
 import { Modal, ModalFooter } from '../../../shared/components/modal/modal';
+import { ASSIGNABLE_ROLES, RolePicker } from '../../../shared/components/role-picker/role-picker';
 
-function passwordMatchValidator(): ValidatorFn {
-  return (group: AbstractControl): ValidationErrors | null => {
-    const password = group.get('password')?.value;
-    const confirm = group.get('confirmPassword')?.value;
-    if (!password || !confirm) return null;
-    return password === confirm ? null : { passwordMismatch: true };
-  };
+function nameFromEmail(email: string): string {
+  const local = email.split('@')[0] ?? email;
+  const spaced = local.replace(/[._+]+/g, ' ').replace(/\s+/g, ' ').trim();
+  if (!spaced) return email;
+  return spaced.replace(/(^|[\s-])\w/g, (ch) => ch.toUpperCase());
+}
+
+function generatePassword(length = 12): string {
+  const alphabet = 'ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz23456789!@#$';
+  const bytes = new Uint8Array(length);
+  crypto.getRandomValues(bytes);
+  return Array.from(bytes, (b) => alphabet[b % alphabet.length]).join('');
 }
 
 @Component({
   selector: 'app-user-create-modal',
-  imports: [ReactiveFormsModule, TranslateModule, Modal, ModalFooter],
+  imports: [ReactiveFormsModule, TranslateModule, Modal, ModalFooter, RolePicker],
   templateUrl: './user-create-modal.html',
   styleUrl: './user-create-modal.scss',
 })
@@ -45,25 +44,29 @@ export class UserCreateModal implements OnInit {
   private readonly usersService = inject(UsersService);
   private readonly groupsService = inject(GroupsService);
 
-  readonly roles = USER_ROLES;
+  readonly roles = computed<Role[]>(() => {
+    const base = [...ASSIGNABLE_ROLES];
+    const current = this.user?.role;
+    if (current && !base.includes(current)) return [...base, current];
+    return base;
+  });
+
   readonly saving = signal(false);
   readonly errorMessage = signal<string | null>(null);
   readonly loadingGroups = signal(false);
+  /** One-time password shown after create so the admin can share it. */
+  readonly createdCredentials = signal<{ user: User; password: string } | null>(null);
+  readonly passwordCopied = signal(false);
 
   readonly groups = signal<Group[]>([]);
   readonly selectedGroupIds = signal<Set<string>>(new Set());
   readonly groupSearch = signal('');
 
-  readonly form = this.fb.group(
-    {
-      name: ['', [Validators.required]],
-      email: ['', [Validators.required, Validators.email]],
-      password: ['', [Validators.required, Validators.minLength(6)]],
-      confirmPassword: ['', [Validators.required]],
-      role: ['MEMBER' as Role, [Validators.required]],
-    },
-    { validators: passwordMatchValidator() },
-  );
+  readonly form = this.fb.group({
+    name: [''],
+    email: ['', [Validators.required, Validators.email]],
+    role: ['MEMBER' as Role, [Validators.required]],
+  });
 
   readonly selectedGroupCount = computed(() => this.selectedGroupIds().size);
 
@@ -75,13 +78,12 @@ export class UserCreateModal implements OnInit {
 
   ngOnInit(): void {
     if (this.user) {
+      this.form.controls.name.setValidators([Validators.required]);
       this.form.patchValue({
         name: this.user.name,
         email: this.user.email,
         role: this.user.role,
       });
-      this.form.controls.password.clearValidators();
-      this.form.controls.confirmPassword.clearValidators();
       this.form.controls.email.disable();
       this.form.updateValueAndValidity();
       this.selectedGroupIds.set(new Set((this.user.groups ?? []).map((group) => group.id)));
@@ -115,10 +117,6 @@ export class UserCreateModal implements OnInit {
     return this.selectedGroupIds().has(groupId);
   }
 
-  roleKey(role: string): string {
-    return `presentation.role.${role.toLowerCase()}`;
-  }
-
   save(): void {
     if (this.form.invalid) {
       this.form.markAllAsTouched();
@@ -126,33 +124,67 @@ export class UserCreateModal implements OnInit {
     }
     this.errorMessage.set(null);
     this.saving.set(true);
-    const { name, email, password, role } = this.form.getRawValue();
+    const { name, email, role } = this.form.getRawValue();
     const groupIds = this.hideGroupPicker ? undefined : [...this.selectedGroupIds()];
 
-    const request = this.user
-      ? this.usersService.update(this.user.id, {
+    if (this.user) {
+      this.usersService
+        .update(this.user.id, {
           name: name!.trim(),
           role: role!,
           ...(groupIds !== undefined ? { groupIds } : {}),
         })
-      : this.usersService.create({
-          name: name!.trim(),
-          email: email!.trim(),
-          password: password!,
-          role: role!,
-          ...(groupIds?.length ? { groupIds } : {}),
+        .subscribe({
+          next: (user) => {
+            this.saving.set(false);
+            this.created.emit(user);
+          },
+          error: (err: HttpErrorResponse) => {
+            this.errorMessage.set(this.saveErrorKey(err));
+            this.saving.set(false);
+          },
         });
+      return;
+    }
 
-    request.subscribe({
-      next: (user) => {
-        this.saving.set(false);
-        this.created.emit(user);
-      },
-      error: (err: HttpErrorResponse) => {
-        this.errorMessage.set(this.saveErrorKey(err));
-        this.saving.set(false);
-      },
-    });
+    const trimmedEmail = email!.trim();
+    const password = generatePassword();
+    this.usersService
+      .create({
+        name: nameFromEmail(trimmedEmail),
+        email: trimmedEmail,
+        password,
+        role: role!,
+        ...(groupIds?.length ? { groupIds } : {}),
+      })
+      .subscribe({
+        next: (user) => {
+          this.saving.set(false);
+          this.createdCredentials.set({ user, password });
+          this.passwordCopied.set(false);
+        },
+        error: (err: HttpErrorResponse) => {
+          this.errorMessage.set(this.saveErrorKey(err));
+          this.saving.set(false);
+        },
+      });
+  }
+
+  async copyPassword(): Promise<void> {
+    const password = this.createdCredentials()?.password;
+    if (!password) return;
+    try {
+      await navigator.clipboard.writeText(password);
+      this.passwordCopied.set(true);
+    } catch {
+      this.passwordCopied.set(false);
+    }
+  }
+
+  finishCreate(): void {
+    const created = this.createdCredentials();
+    if (!created) return;
+    this.created.emit(created.user);
   }
 
   close(): void {

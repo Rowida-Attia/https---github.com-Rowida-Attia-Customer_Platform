@@ -1,8 +1,11 @@
 <div class="page">
   <div class="page-header">
-    <div>
-      <h1>{{ 'users.list.title' | translate }}</h1>
-      <p class="page-subtitle">{{ 'users.list.subtitle' | translate }}</p>
+    <div class="page-heading">
+      <span class="page-heading__icon" aria-hidden="true"><i class="pi pi-users"></i></span>
+      <div class="page-heading__text">
+        <h1>{{ 'users.list.title' | translate }}</h1>
+        <p class="page-subtitle">{{ 'users.list.subtitle' | translate }}</p>
+      </div>
     </div>
     @if (permissions.canCreate('users')) {
       <div class="header-actions">
@@ -31,17 +34,15 @@
             [attr.aria-label]="'users.list.searchAria' | translate"
           />
         </div>
-        <select
+        <app-role-picker
           class="role-filter"
-          [ngModel]="roleFilter()"
+          [roles]="roles"
+          placeholder="users.list.allRoles"
+          emptyOptionLabel="users.list.allRoles"
+          [ngModel]="roleFilter() || null"
           (ngModelChange)="setRoleFilter($event)"
           [attr.aria-label]="'users.list.filterRoleAria' | translate"
-        >
-          <option [ngValue]="''">{{ 'users.list.allRoles' | translate }}</option>
-          @for (role of roles; track role) {
-            <option [ngValue]="role">{{ roleKey(role) | translate }}</option>
-          }
-        </select>
+        />
       </div>
     </div>
 
