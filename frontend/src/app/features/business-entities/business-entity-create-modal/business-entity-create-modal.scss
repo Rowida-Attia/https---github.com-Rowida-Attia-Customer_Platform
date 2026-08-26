@@ -1,3 +1,9 @@
+:host {
+  --color-primary: #F8914F;
+  --color-primary-dark: #F45233;
+  --color-primary-soft: color-mix(in srgb, #F8914F 12%, white);
+}
+
 .required {
   color: var(--color-danger);
 }
@@ -7,6 +13,17 @@
   font-size: var(--text-xs);
   line-height: 1.3;
   min-height: 2.6em;
+  color: #041043;
+}
+
+.form-field input,
+.form-field select,
+.form-field textarea {
+  color: #3C4B75;
+
+  &::placeholder {
+    color: #3C4B75;
+  }
 }
 
 .form-row .form-field {
@@ -19,6 +36,7 @@ h4 {
   gap: 0.45rem;
   font-size: var(--text-base);
   margin: 0 0 0.85rem 0;
+  color: #041043;
 
   i {
     color: var(--color-primary);
@@ -64,7 +82,7 @@ h4 {
 }
 
 .hint {
-  color: var(--color-text-muted);
+  color: #3C4B75;
   font-size: var(--text-sm);
   margin: 0.3rem 0 0 0;
 }
@@ -77,5 +95,27 @@ h4 {
 
 input:disabled {
   background: var(--color-bg);
-  color: var(--color-text-muted);
+  color: #3C4B75;
+}
+
+:host ::ng-deep {
+  .modal-header h3 {
+    color: #041043;
+  }
+
+  .modal-subtitle {
+    color: #3C4B75;
+  }
+
+  .type-picker__trigger,
+  .type-picker__value,
+  .user-picker__trigger,
+  .user-picker__value {
+    color: #3C4B75;
+  }
+
+  .type-picker__value--placeholder,
+  .user-picker__value--placeholder {
+    color: #3C4B75;
+  }
 }

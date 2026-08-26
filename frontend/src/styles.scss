@@ -390,7 +390,7 @@ th {
 .badge {
   display: inline-block;
   padding: 0.15rem 0.55rem;
-  border-radius: 999px;
+  border-radius: var(--radius);
   font-size: var(--text-xs);
   font-weight: 600;
   background: var(--color-primary-soft);
@@ -401,21 +401,21 @@ th {
 .entity-type--partner {
   background: var(--entity-type-partner-soft);
   color: var(--entity-type-partner);
-  border-color: color-mix(in srgb, var(--entity-type-partner) 28%, transparent);
+  border: 1px solid var(--entity-type-partner);
 }
 
 .badge--client,
 .entity-type--client {
   background: var(--entity-type-client-soft);
   color: var(--entity-type-client);
-  border-color: color-mix(in srgb, var(--entity-type-client) 28%, transparent);
+  border: 1px solid var(--entity-type-client);
 }
 
 .badge--end_user,
 .entity-type--end_user {
   background: var(--entity-type-end-user-soft);
   color: var(--entity-type-end-user);
-  border-color: color-mix(in srgb, var(--entity-type-end-user) 28%, transparent);
+  border: 1px solid var(--entity-type-end-user);
 }
 
 .badge--tier-1 {

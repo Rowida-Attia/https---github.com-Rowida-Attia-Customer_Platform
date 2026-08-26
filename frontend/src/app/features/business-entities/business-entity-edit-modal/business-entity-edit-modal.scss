@@ -1,6 +1,13 @@
+:host {
+  --color-primary: #f8914f;
+  --color-primary-dark: #f45233;
+  --color-primary-soft: color-mix(in srgb, #f8914f 12%, white);
+}
+
 h4 {
   font-size: var(--text-base);
   margin: 0 0 0.75rem 0;
+  color: #041043;
 
   &:not(:first-child) {
     margin-top: 1.25rem;
@@ -15,6 +22,17 @@ h4 {
   font-size: var(--text-xs);
   line-height: 1.3;
   min-height: 2.6em;
+  color: #041043;
+}
+
+.form-field input,
+.form-field select,
+.form-field textarea {
+  color: #3c4b75;
+
+  &::placeholder {
+    color: #3c4b75;
+  }
 }
 
 .form-row .form-field {
@@ -26,7 +44,7 @@ h4 {
 }
 
 .hint {
-  color: var(--color-text-muted);
+  color: #3c4b75;
   font-size: var(--text-sm);
   margin: 0.3rem 0 0 0;
 }
@@ -39,5 +57,50 @@ h4 {
 
 input:disabled {
   background: var(--color-bg);
-  color: var(--color-text-muted);
+  color: #3c4b75;
+}
+
+.btn.btn-secondary {
+  color: #a32011;
+  border-color: #a32011;
+
+  &:hover:not(:disabled) {
+    color: #a32011;
+    border-color: #a32011;
+    background: color-mix(in srgb, #a32011 8%, white);
+  }
+}
+
+.btn:not(.btn-secondary) {
+  background: #f8914f;
+  border-color: #f8914f;
+  color: #fff;
+
+  &:hover:not(:disabled) {
+    background: #f8914f;
+    border-color: #f8914f;
+    filter: brightness(1.06);
+  }
+}
+
+:host ::ng-deep {
+  .modal-header h3 {
+    color: #041043;
+  }
+
+  .modal-subtitle {
+    color: #3c4b75;
+  }
+
+  .type-picker__trigger,
+  .type-picker__value,
+  .user-picker__trigger,
+  .user-picker__value {
+    color: #3c4b75;
+  }
+
+  .type-picker__value--placeholder,
+  .user-picker__value--placeholder {
+    color: #3c4b75;
+  }
 }

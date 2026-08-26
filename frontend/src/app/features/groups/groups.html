@@ -18,7 +18,7 @@
     <p class="error-text">{{ err | translate }}</p>
   }
 
-  <div class="card groups-card">
+  <div class="groups-card">
     <div class="groups-card__header">
       <div class="groups-card__tools">
         <div class="search-field">
@@ -224,6 +224,7 @@
 
 @if (listModal(); as modal) {
   <app-modal
+    class="list-modal"
     [title]="modal.title"
     [subtitle]="modal.subtitle"
     [icon]="modal.icon"

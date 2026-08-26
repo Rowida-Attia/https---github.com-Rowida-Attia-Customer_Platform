@@ -181,7 +181,7 @@
       outline: none;
       background: var(--color-surface);
       border-color: color-mix(in srgb, var(--color-primary) 45%, var(--color-border));
-      box-shadow: 0 0 0 3px color-mix(in srgb, #00b8ff 16%, transparent);
+      box-shadow: 0 0 0 3px color-mix(in srgb, var(--color-primary) 16%, transparent);
     }
   }
 }

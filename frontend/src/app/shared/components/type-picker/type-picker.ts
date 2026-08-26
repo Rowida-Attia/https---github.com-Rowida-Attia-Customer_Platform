@@ -6,6 +6,7 @@ import {
   OnDestroy,
   ViewChild,
   forwardRef,
+  inject,
   signal,
 } from '@angular/core';
 import { ControlValueAccessor, NG_VALUE_ACCESSOR } from '@angular/forms';
@@ -45,7 +46,12 @@ export class TypePicker implements ControlValueAccessor, OnDestroy {
 
   @ViewChild('triggerBtn') private triggerBtn?: ElementRef<HTMLButtonElement>;
 
+  private readonly host = inject(ElementRef<HTMLElement>);
+
   readonly types = TYPES;
+  protected readonly overlayPrimary = signal('');
+  protected readonly overlayPrimaryDark = signal('');
+  protected readonly overlayPrimarySoft = signal('');
   protected readonly open = signal(false);
   protected readonly disabled = signal(false);
   protected readonly value = signal<BusinessEntityType | null>(null);
@@ -95,6 +101,7 @@ export class TypePicker implements ControlValueAccessor, OnDestroy {
       return;
     }
     this.panelWidth.set(this.triggerBtn?.nativeElement.offsetWidth ?? null);
+    this.captureOverlayTheme();
     this.open.set(true);
     document.addEventListener('keydown', this.onKeydown, true);
   }
@@ -104,6 +111,13 @@ export class TypePicker implements ControlValueAccessor, OnDestroy {
     this.open.set(false);
     document.removeEventListener('keydown', this.onKeydown, true);
     this.onTouched();
+  }
+
+  private captureOverlayTheme(): void {
+    const styles = getComputedStyle(this.host.nativeElement);
+    this.overlayPrimary.set(styles.getPropertyValue('--color-primary').trim());
+    this.overlayPrimaryDark.set(styles.getPropertyValue('--color-primary-dark').trim());
+    this.overlayPrimarySoft.set(styles.getPropertyValue('--color-primary-soft').trim());
   }
 
   protected pick(type: BusinessEntityType, event: Event): void {

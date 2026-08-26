@@ -48,7 +48,14 @@
     [cdkConnectedOverlayWidth]="panelWidth() ?? 'auto'"
     (backdropClick)="close()"
   >
-    <div class="type-picker__menu" role="listbox" [attr.aria-label]="placeholder | translate">
+    <div
+      class="type-picker__menu"
+      role="listbox"
+      [attr.aria-label]="placeholder | translate"
+      [style.--color-primary]="overlayPrimary()"
+      [style.--color-primary-dark]="overlayPrimaryDark()"
+      [style.--color-primary-soft]="overlayPrimarySoft()"
+    >
       @for (type of types; track type) {
         <button
           type="button"

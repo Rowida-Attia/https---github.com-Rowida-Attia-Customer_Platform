@@ -421,7 +421,7 @@
     padding-block: 0.5rem;
     padding-inline: 2.35rem 0.9rem;
     border: 1px solid rgb(60 75 117 / 40%);
-    border-radius: 999px;
+    border-radius: var(--radius);
     background: rgb(60 75 117 / 5%);
     font-size: var(--text-sm);
     font-family: inherit;
@@ -468,7 +468,7 @@
   text-decoration: none;
 
   &:hover {
-    color: var(--color-primary);
+    color: #3c4b75;
     text-decoration: underline;
   }
 }
@@ -478,7 +478,7 @@
   text-decoration: none;
 
   &:hover {
-    color: var(--color-primary);
+    color: #3c4b75;
     text-decoration: underline;
   }
 }
@@ -548,22 +548,30 @@
 
 .view-toggle {
   display: inline-flex;
+  align-items: stretch;
+  box-sizing: border-box;
+  min-height: var(--control-h);
   gap: 0.2rem;
   background: #fff;
   border: 1px solid color-mix(in srgb, var(--color-border) 80%, transparent);
-  border-radius: 999px;
+  border-radius: var(--radius);
   padding: 0.2rem;
+
+  @media (pointer: coarse) {
+    min-height: var(--tap-min);
+  }
 
   &__btn {
     display: inline-flex;
     align-items: center;
     border: none;
     background: #fff;
-    padding: 0.4rem 0.95rem;
+    min-height: 0;
+    padding: 0 0.95rem;
     font-size: var(--text-sm);
     font-weight: 600;
     color: #642a91;
-    border-radius: 999px;
+    border-radius: calc(var(--radius) - 2px);
     cursor: pointer;
 
     &:hover {
@@ -603,7 +611,6 @@
   border-radius: 14px;
   box-shadow: none;
   padding: 1.25rem 1.3rem 1.1rem;
-  transition: transform 0.2s ease, border-color 0.2s ease;
 
   &::before {
     content: '';
@@ -612,12 +619,6 @@
     inset-inline: 0;
     height: 3px;
     background: var(--card-accent);
-  }
-
-  &:hover {
-    border-color: color-mix(in srgb, var(--card-accent) 55%, transparent);
-    box-shadow: none;
-    transform: translateY(-2px);
   }
 
   &--partner {
