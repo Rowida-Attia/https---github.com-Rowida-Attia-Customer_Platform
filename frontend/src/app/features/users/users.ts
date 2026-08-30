@@ -6,8 +6,8 @@ import { UsersService } from '../../core/services/users.service';
 import { PermissionsService } from '../../core/services/permissions.service';
 import { LocaleService } from '../../core/services/locale.service';
 import { Role, User } from '../../core/models/user.model';
-import { MEMBER_AVATAR_COLORS, type BrandSwatch } from '../../core/utils/brand-colors.util';
-import { UserCreateModal } from './user-create-modal/user-create-modal';
+import { MEMBER_AVATAR_COLORS, type BrandSwatch } from '../../core/constants/colors.constants';
+import { UserCreateModal } from '../../shared/components/user-create-modal/user-create-modal';
 import { Modal, ModalFooter } from '../../shared/components/modal/modal';
 import { ASSIGNABLE_ROLES, RolePicker } from '../../shared/components/role-picker/role-picker';
 

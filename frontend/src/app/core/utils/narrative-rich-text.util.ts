@@ -1,28 +1,8 @@
 /** Lightweight narrative markup ↔ safe HTML for card rich text. */
 
-export const NARRATIVE_COLORS = [
-  'blue',
-  'cyan',
-  'navy',
-  'purple',
-  'green',
-  'orange',
-  'danger',
-  'muted',
-] as const;
+import { NARRATIVE_COLORS, NARRATIVE_COLOR_HEX, type NarrativeColor } from '../constants/colors.constants';
 
-export type NarrativeColor = (typeof NARRATIVE_COLORS)[number];
-
-export const NARRATIVE_COLOR_HEX: Record<NarrativeColor, string> = {
-  blue: '#f8914f',
-  cyan: '#f8914f',
-  navy: '#041043',
-  purple: '#642a91',
-  green: '#459606',
-  orange: '#f8914f',
-  danger: '#a32011',
-  muted: '#3c4b75',
-};
+export { NARRATIVE_COLORS, NARRATIVE_COLOR_HEX, type NarrativeColor };
 
 const COLOR_SET = new Set<string>(NARRATIVE_COLORS);
 

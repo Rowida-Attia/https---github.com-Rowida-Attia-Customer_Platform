@@ -114,8 +114,8 @@
   border-radius: calc(var(--radius) + 2px);
   background: var(--color-surface);
   box-shadow:
-    0 8px 24px color-mix(in srgb, #041043 12%, transparent),
-    0 2px 6px color-mix(in srgb, #041043 6%, transparent);
+    0 8px 24px color-mix(in srgb, var(--color-text) 12%, transparent),
+    0 2px 6px color-mix(in srgb, var(--color-text) 6%, transparent);
   animation: type-picker-in 140ms ease-out;
 }
 
@@ -151,17 +151,17 @@
 
   &--active {
     background: var(--color-primary);
-    color: #fff;
+    color: var(--color-white);
     font-weight: 600;
 
     .type-picker__icon {
-      background: rgba(255, 255, 255, 0.22);
-      color: #fff;
+      background: color-mix(in srgb, var(--color-white) 22%, transparent);
+      color: var(--color-white);
     }
 
     .pi-check {
       margin-inline-start: auto;
-      color: #fff;
+      color: var(--color-white);
       font-size: var(--text-xs);
     }
   }

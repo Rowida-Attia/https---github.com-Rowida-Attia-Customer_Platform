@@ -24,10 +24,10 @@ import { User } from '../../core/models/user.model';
 import { BusinessEntity } from '../../core/models/business-entity.model';
 import { Group } from '../../core/models/group.model';
 import { TaskFormModal } from './task-form-modal/task-form-modal';
-import { TaskCompleteModal } from './task-complete-modal/task-complete-modal';
-import { TaskDetailModal } from './task-detail-modal/task-detail-modal';
-import { CommunicationDetailModal } from '../communications/communication-detail-modal/communication-detail-modal';
-import { CommunicationCreateModal } from '../communications/communication-create-modal/communication-create-modal';
+import { TaskCompleteModal } from '../../shared/components/task-complete-modal/task-complete-modal';
+import { TaskDetailModal } from '../../shared/components/task-detail-modal/task-detail-modal';
+import { CommunicationDetailModal } from '../../shared/components/communication-detail-modal/communication-detail-modal';
+import { CommunicationCreateModal } from '../../shared/components/communication-create-modal/communication-create-modal';
 import { AdHocCommunicationModal } from './ad-hoc-communication-modal/ad-hoc-communication-modal';
 import { ConfirmDialog } from '../../shared/components/confirm-dialog/confirm-dialog';
 import {

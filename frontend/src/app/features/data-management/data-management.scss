@@ -26,8 +26,8 @@
 }
 
 .success-text {
-  color: var(--color-success, #15803d);
-  background: var(--color-success-soft, #dcfce7);
+  color: var(--color-success);
+  background: var(--color-success-soft);
 }
 
 .dm-card {
@@ -162,7 +162,7 @@
   &:has(input:checked) &__check {
     background: var(--color-primary);
     border-color: var(--color-primary);
-    color: #fff;
+    color: var(--color-white);
   }
 
   &__label {
@@ -348,7 +348,7 @@
   }
 
   &--created &__value {
-    color: var(--color-success, #15803d);
+    color: var(--color-success);
   }
 
   &--updated &__value {
@@ -372,8 +372,8 @@
   font-size: var(--text-sm);
 
   &--final {
-    background: var(--color-success-soft, #dcfce7);
-    color: var(--color-success, #15803d);
+    background: var(--color-success-soft);
+    color: var(--color-success);
   }
 }
 
@@ -389,8 +389,8 @@
   font-variant-numeric: tabular-nums;
 
   &--created {
-    background: var(--color-success-soft, #dcfce7);
-    color: var(--color-success, #15803d);
+    background: var(--color-success-soft);
+    color: var(--color-success);
   }
 
   &--updated {

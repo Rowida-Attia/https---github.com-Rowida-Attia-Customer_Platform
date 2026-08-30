@@ -56,7 +56,7 @@
   padding: 0.55rem 0.7rem;
   border: 1px solid var(--color-border);
   border-radius: var(--radius);
-  background: var(--color-bg, #f9fafb);
+  background: var(--color-bg);
   font-size: var(--text-sm);
 }
 
@@ -130,7 +130,7 @@
   height: 2.25rem;
   flex-shrink: 0;
   border-radius: calc(var(--radius) - 2px);
-  background: var(--color-bg, #f3f4f6);
+  background: var(--color-bg);
   color: var(--color-text-muted);
   font-size: 1rem;
 }

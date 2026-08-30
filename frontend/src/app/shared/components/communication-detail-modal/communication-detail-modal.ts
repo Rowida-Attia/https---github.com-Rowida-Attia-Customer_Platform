@@ -26,7 +26,7 @@ import {
   messageDepartmentIcon,
   messageDepartmentLabel,
 } from '../../../core/utils/communication-presentation.util';
-import { MEMBER_AVATAR_COLORS, type BrandSwatch } from '../../../core/utils/brand-colors.util';
+import { MEMBER_AVATAR_COLORS, type BrandSwatch } from '../../../core/constants/colors.constants';
 import { minutesHaveContent } from '../../../core/utils/minutes-content.util';
 import { formatNarrativeToHtml } from '../../../core/utils/narrative-rich-text.util';
 import { CommunicationsService } from '../../../core/services/communications.service';

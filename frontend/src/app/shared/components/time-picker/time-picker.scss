@@ -73,8 +73,8 @@
   border-radius: calc(var(--radius) + 4px);
   background: var(--color-surface);
   box-shadow:
-    0 12px 28px color-mix(in srgb, #041043 14%, transparent),
-    0 2px 8px color-mix(in srgb, #041043 6%, transparent);
+    0 12px 28px color-mix(in srgb, var(--color-text) 14%, transparent),
+    0 2px 8px color-mix(in srgb, var(--color-text) 6%, transparent);
   color: var(--color-text);
   animation: picker-in 140ms ease-out;
 }
@@ -158,7 +158,7 @@
 
   &--selected {
     background: var(--color-primary);
-    color: #fff;
+    color: var(--color-white);
     font-weight: 700;
     box-shadow: 0 1px 4px color-mix(in srgb, var(--color-primary) 35%, transparent);
 

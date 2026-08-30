@@ -1,10 +1,10 @@
 .card {
   position: relative;
   overflow: hidden;
-  background: #fff;
-  border: 1px solid var(--bd-card-border, color-mix(in srgb, #b9c8fc 40%, transparent));
+  background: var(--color-white);
+  border: 1px solid var(--bd-card-border, color-mix(in srgb, var(--color-border-active) 40%, transparent));
   border-radius: 12px;
-  box-shadow: var(--bd-card-shadow, 0 1px 2px color-mix(in srgb, #041043 5%, transparent));
+  box-shadow: var(--bd-card-shadow, 0 1px 2px color-mix(in srgb, var(--color-text) 5%, transparent));
 }
 
 .entity-tasks__header {
@@ -37,8 +37,8 @@
 
   th {
     white-space: nowrap;
-    background: #f7f8fc;
-    color: #041043;
+    background: var(--color-surface-muted);
+    color: var(--color-text);
   }
 
   th:last-child,
@@ -51,7 +51,7 @@
   cursor: pointer;
 
   &:hover {
-    background: color-mix(in srgb, var(--color-primary, #2563eb) 4%, transparent);
+    background: color-mix(in srgb, var(--color-primary) 4%, transparent);
   }
 }
 
@@ -90,12 +90,12 @@
   background: none;
   padding: 0;
   font: inherit;
-  color: #3c4b75;
+  color: var(--color-text-muted);
   cursor: pointer;
   white-space: nowrap;
 
   &:hover {
-    color: #041043;
+    color: var(--color-text);
   }
 }
 
@@ -120,13 +120,13 @@
   color: var(--color-text);
 
   &.status-open {
-    background: var(--color-info-soft, #e0f2fe);
-    color: var(--color-info, #0369a1);
-    border-color: var(--color-info, #0369a1);
+    background: var(--color-info-soft);
+    color: var(--color-info);
+    border-color: var(--color-info);
   }
 
   &.status-in-progress {
-    background: var(--color-primary-soft, #eff6ff);
+    background: var(--color-primary-soft);
     color: var(--color-primary);
     border-color: var(--color-primary);
   }

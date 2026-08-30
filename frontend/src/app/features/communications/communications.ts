@@ -24,8 +24,8 @@ import {
   communicationTypeIcon,
   communicationTypeLabel,
 } from '../../core/utils/communication-presentation.util';
-import { CommunicationCreateModal } from './communication-create-modal/communication-create-modal';
-import { CommunicationDetailModal } from './communication-detail-modal/communication-detail-modal';
+import { CommunicationCreateModal } from '../../shared/components/communication-create-modal/communication-create-modal';
+import { CommunicationDetailModal } from '../../shared/components/communication-detail-modal/communication-detail-modal';
 import { ConfirmDialog } from '../../shared/components/confirm-dialog/confirm-dialog';
 import {
   MultiSelect,

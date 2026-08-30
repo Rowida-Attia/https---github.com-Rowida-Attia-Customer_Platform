@@ -1,9 +1,3 @@
-:host {
-  --color-primary: #f8914f;
-  --color-primary-dark: #f45233;
-  --color-primary-soft: color-mix(in srgb, #f8914f 12%, white);
-}
-
 .page {
   gap: 0;
 }
@@ -11,18 +5,18 @@
 .page-header {
   padding-bottom: 1.15rem;
   margin-bottom: 0;
-  border-bottom: 1px solid rgb(185 200 252 / 40%);
+  border-bottom: 1px solid color-mix(in srgb, var(--color-border-active) 40%, transparent);
 
   h1 {
     margin: 0 0 0.3rem;
     letter-spacing: -0.03em;
-    color: #041043;
+    color: var(--color-text);
   }
 }
 
 .page-subtitle {
   margin: 0;
-  color: #3c4b75;
+  color: var(--color-text-muted);
   font-size: var(--text-base);
 }
 
@@ -32,13 +26,13 @@
   flex-wrap: wrap;
 
   .btn {
-    background: #f8914f;
-    border-color: #f8914f;
-    color: #fff;
+    background: var(--color-primary);
+    border-color: var(--color-primary);
+    color: var(--color-white);
 
     &:hover:not(:disabled) {
-      background: #f8914f;
-      border-color: #f8914f;
+      background: var(--color-primary);
+      border-color: var(--color-primary);
       filter: brightness(1.06);
     }
   }
@@ -58,13 +52,13 @@
   }
 
   .empty-panel .btn {
-    background: #f8914f;
-    border-color: #f8914f;
-    color: #fff;
+    background: var(--color-primary);
+    border-color: var(--color-primary);
+    color: var(--color-white);
 
     &:hover:not(:disabled) {
-      background: #f8914f;
-      border-color: #f8914f;
+      background: var(--color-primary);
+      border-color: var(--color-primary);
       filter: brightness(1.06);
     }
   }
@@ -110,10 +104,10 @@
     border-radius: var(--radius);
     font-size: var(--text-sm);
     font-family: inherit;
-    color: #3c4b75;
+    color: var(--color-text-muted);
 
     &::placeholder {
-      color: #3c4b75;
+      color: var(--color-text-muted);
     }
 
     &:focus {
@@ -138,7 +132,7 @@ td {
 }
 
 tbody td {
-  color: #3c4b75;
+  color: var(--color-text-muted);
 }
 
 .sort-btn {
@@ -148,7 +142,7 @@ tbody td {
   background: none;
   border: none;
   padding: 0;
-  color: #041043;
+  color: var(--color-text);
   font: inherit;
   text-transform: inherit;
   letter-spacing: inherit;
@@ -159,7 +153,7 @@ tbody td {
   }
 
   &:hover {
-    color: #041043;
+    color: var(--color-text);
   }
 }
 
@@ -170,7 +164,7 @@ tbody td {
 
   &__text {
     font-weight: 600;
-    color: #041043;
+    color: var(--color-text);
   }
 }
 
@@ -183,8 +177,8 @@ tbody td {
   flex-shrink: 0;
   border-radius: calc(var(--radius) - 2px);
   font-size: var(--text-base);
-  background: rgb(185 200 252 / 10%);
-  color: #3c4b75;
+  background: color-mix(in srgb, var(--color-border-active) 10%, transparent);
+  color: var(--color-text-muted);
 }
 
 .count-pill {
@@ -197,23 +191,23 @@ tbody td {
   border-radius: 999px;
   font: inherit;
   font-size: var(--text-base);
-  color: #3c4b75;
+  color: var(--color-text-muted);
   cursor: default;
 
   i {
     font-size: var(--text-sm);
-    color: #3c4b75;
+    color: var(--color-text-muted);
   }
 
   &--clickable {
     cursor: pointer;
 
     &:hover {
-      background: color-mix(in srgb, #f8914f 10%, white);
-      color: #f8914f;
+      background: color-mix(in srgb, var(--color-primary) 10%, white);
+      color: var(--color-primary);
 
       i {
-        color: #f8914f;
+        color: var(--color-primary);
       }
     }
   }
@@ -224,10 +218,10 @@ tbody td {
 
     &:hover {
       background: none;
-      color: #3c4b75;
+      color: var(--color-text-muted);
 
       i {
-        color: #3c4b75;
+        color: var(--color-text-muted);
       }
     }
   }
@@ -251,15 +245,15 @@ tbody td {
   height: 2rem;
   border-radius: 50%;
   border: none;
-  background: color-mix(in srgb, #b9c8fc 10%, white);
-  color: #3c4b75;
+  background: color-mix(in srgb, var(--color-border-active) 10%, white);
+  color: var(--color-text-muted);
   font-size: var(--text-sm);
   cursor: pointer;
   transition: background 0.15s ease, color 0.15s ease;
 
   &:hover {
-    background: color-mix(in srgb, #b9c8fc 18%, white);
-    color: #3c4b75;
+    background: color-mix(in srgb, var(--color-border-active) 18%, white);
+    color: var(--color-text-muted);
   }
 
   &--danger {
@@ -284,7 +278,7 @@ tbody td {
 
 .table-footer__summary {
   margin: 0;
-  color: #3c4b75;
+  color: var(--color-text-muted);
   font-size: var(--text-sm);
 }
 
@@ -320,7 +314,7 @@ tbody td {
   &.active {
     background: var(--color-primary);
     border-color: var(--color-primary);
-    color: #fff;
+    color: var(--color-white);
   }
 }
 
@@ -361,8 +355,8 @@ tbody td {
   width: 2.1rem;
   height: 2.1rem;
   border-radius: 10px;
-  background: color-mix(in srgb, #f8914f 12%, white);
-  color: #f8914f;
+  background: color-mix(in srgb, var(--color-primary) 12%, white);
+  color: var(--color-primary);
   font-size: var(--text-sm);
 }
 
@@ -370,7 +364,7 @@ tbody td {
   flex: 1;
   min-width: 0;
   font-size: var(--text-base);
-  color: #041043;
+  color: var(--color-text);
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -385,7 +379,7 @@ tbody td {
   font-weight: 700;
   letter-spacing: 0.03em;
   background: var(--color-bg);
-  color: #3c4b75;
+  color: var(--color-text-muted);
 
   &--violet {
     background: var(--entity-type-client-soft);
@@ -394,15 +388,15 @@ tbody td {
   }
 
   &--indigo {
-    background: color-mix(in srgb, #f8914f 12%, white);
-    color: #f8914f;
-    border-color: #f8914f;
+    background: color-mix(in srgb, var(--color-primary) 12%, white);
+    color: var(--color-primary);
+    border-color: var(--color-primary);
   }
 
   &--amber {
-    background: color-mix(in srgb, #f8914f 12%, white);
-    color: #f8914f;
-    border-color: #f8914f;
+    background: color-mix(in srgb, var(--color-primary) 12%, white);
+    color: var(--color-primary);
+    border-color: var(--color-primary);
   }
 
   &--orange {
@@ -418,23 +412,23 @@ tbody td {
   }
 
   &--slate {
-    background: color-mix(in srgb, #3c4b75 10%, white);
-    color: #3c4b75;
-    border-color: #3c4b75;
+    background: color-mix(in srgb, var(--color-text-muted) 10%, white);
+    color: var(--color-text-muted);
+    border-color: var(--color-text-muted);
   }
 }
 
 :host ::ng-deep app-modal.list-modal {
-  --color-primary: #f8914f;
-  --color-primary-dark: #f45233;
-  --color-primary-soft: color-mix(in srgb, #f8914f 12%, white);
+  --color-primary: var(--color-primary);
+  --color-primary-dark: var(--color-primary-dark);
+  --color-primary-soft: color-mix(in srgb, var(--color-primary) 12%, white);
 
   .modal-header h3 {
-    color: #041043;
+    color: var(--color-text);
   }
 
   .modal-subtitle {
-    color: #3c4b75;
+    color: var(--color-text-muted);
   }
 
   .modal-icon {
@@ -443,13 +437,13 @@ tbody td {
   }
 
   .btn.btn-secondary {
-    color: #a32011;
-    border-color: #a32011;
+    color: var(--color-danger);
+    border-color: var(--color-danger);
 
     &:hover:not(:disabled) {
-      color: #a32011;
-      border-color: #a32011;
-      background: color-mix(in srgb, #a32011 8%, white);
+      color: var(--color-danger);
+      border-color: var(--color-danger);
+      background: color-mix(in srgb, var(--color-danger) 8%, white);
     }
   }
 }

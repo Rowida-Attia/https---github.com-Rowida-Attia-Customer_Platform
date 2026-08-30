@@ -46,7 +46,7 @@ button.meta-chip {
 
   &:hover,
   &:focus-visible {
-    color: var(--color-primary-dark, #0b5cab);
+    color: var(--color-primary-dark);
   }
 }
 
@@ -70,19 +70,19 @@ button.meta-chip {
   &.type-after_call,
   &.type-after_message,
   &.type-update_meeting_details {
-    background: var(--color-soft-blue, #e8f4fc);
-    color: var(--color-primary-dark, #0b5cab);
+    background: var(--color-soft-blue);
+    color: var(--color-primary-dark);
   }
 
   &.type-data_update,
   &.type-normal {
-    background: var(--color-accent-soft, #f3e8ff);
-    color: var(--color-accent, #7c3aed);
+    background: var(--color-accent-soft);
+    color: var(--color-accent);
   }
 
   &.type-ad_hoc {
-    background: var(--color-success-soft, #dcfce7);
-    color: var(--color-success, #15803d);
+    background: var(--color-success-soft);
+    color: var(--color-success);
   }
 }
 
@@ -103,13 +103,13 @@ button.meta-chip {
   &--danger {
     border-color: color-mix(in srgb, var(--color-danger) 35%, var(--color-surface));
     color: var(--color-danger);
-    background: var(--color-danger-soft, #fef2f2);
+    background: var(--color-danger-soft);
   }
 
   &--meeting {
-    background: var(--color-soft-blue, #e8f4fc);
+    background: var(--color-soft-blue);
     border-color: color-mix(in srgb, var(--color-primary) 22%, transparent);
-    color: var(--color-primary-dark, #0b5cab);
+    color: var(--color-primary-dark);
   }
 
   &--call {
@@ -119,9 +119,9 @@ button.meta-chip {
   }
 
   &--message {
-    background: var(--color-accent-soft, #f3e8ff);
-    border-color: color-mix(in srgb, var(--color-accent, #7c3aed) 22%, transparent);
-    color: var(--color-accent, #7c3aed);
+    background: var(--color-accent-soft);
+    border-color: color-mix(in srgb, var(--color-accent) 22%, transparent);
+    color: var(--color-accent);
   }
 }
 
@@ -215,7 +215,7 @@ button.meta-chip {
 
   &:hover,
   &:focus-visible {
-    color: var(--color-primary-dark, #0b5cab);
+    color: var(--color-primary-dark);
   }
 }
 
@@ -336,9 +336,9 @@ button.meta-chip {
   }
 
   &--customer {
-    background: var(--color-primary-soft, #e0f2fe);
+    background: var(--color-primary-soft);
     border-color: color-mix(in srgb, var(--color-primary) 22%, transparent);
-    color: var(--color-primary-dark, #0b5cab);
+    color: var(--color-primary-dark);
   }
 
   &--call {
@@ -348,20 +348,20 @@ button.meta-chip {
   }
 
   &--message {
-    background: var(--color-accent-soft, #f3e8ff);
-    border-color: color-mix(in srgb, var(--color-accent, #7c3aed) 22%, transparent);
-    color: var(--color-accent, #7c3aed);
+    background: var(--color-accent-soft);
+    border-color: color-mix(in srgb, var(--color-accent) 22%, transparent);
+    color: var(--color-accent);
   }
 
   &--writer {
-    background: var(--color-soft-blue, #e8f4fc);
+    background: var(--color-soft-blue);
     border-color: color-mix(in srgb, var(--color-primary) 18%, transparent);
-    color: var(--color-primary-dark, #0b5cab);
+    color: var(--color-primary-dark);
   }
 
   &--date,
   &--time {
-    background: color-mix(in srgb, var(--color-bg) 70%, var(--color-primary-soft, #e0f2fe));
+    background: color-mix(in srgb, var(--color-bg) 70%, var(--color-primary-soft));
     border-color: color-mix(in srgb, var(--color-primary) 14%, transparent);
     color: var(--color-text);
   }
@@ -410,8 +410,8 @@ button.meta-chip {
   height: 1.7rem;
   flex-shrink: 0;
   border-radius: 50%;
-  background: var(--color-primary-soft, #e0f2fe);
-  color: var(--color-primary-dark, #0b5cab);
+  background: var(--color-primary-soft);
+  color: var(--color-primary-dark);
 
   i {
     font-size: var(--text-xs);
@@ -529,7 +529,7 @@ button.meta-chip {
 
   &:hover {
     filter: brightness(0.97);
-    box-shadow: 0 1px 2px color-mix(in srgb, #041043 8%, transparent);
+    box-shadow: 0 1px 2px color-mix(in srgb, var(--color-text) 8%, transparent);
   }
 
   &:focus-visible {
@@ -559,13 +559,13 @@ button.meta-chip {
 .status-badge {
   &.status-open,
   &.status-scheduled {
-    background: var(--color-info-soft, #e0f2fe);
-    color: var(--color-info, #0369a1);
-    border-color: color-mix(in srgb, var(--color-info, #0369a1) 22%, transparent);
+    background: var(--color-info-soft);
+    color: var(--color-info);
+    border-color: color-mix(in srgb, var(--color-info) 22%, transparent);
   }
 
   &.status-in-progress {
-    background: var(--color-primary-soft, #eff6ff);
+    background: var(--color-primary-soft);
     color: var(--color-primary);
     border-color: color-mix(in srgb, var(--color-primary) 22%, transparent);
   }
@@ -596,8 +596,8 @@ button.meta-chip {
   border-radius: calc(var(--radius) + 4px);
   background: var(--color-surface);
   box-shadow:
-    0 10px 28px color-mix(in srgb, #041043 14%, transparent),
-    0 2px 6px color-mix(in srgb, #041043 6%, transparent);
+    0 10px 28px color-mix(in srgb, var(--color-text) 14%, transparent),
+    0 2px 6px color-mix(in srgb, var(--color-text) 6%, transparent);
   animation: status-picker-in 140ms ease-out;
 }
 
@@ -640,7 +640,7 @@ button.meta-chip {
 
   &.status-open .status-picker__dot,
   &.status-scheduled .status-picker__dot {
-    color: var(--color-info, #0369a1);
+    color: var(--color-info);
   }
 
   &.status-in-progress .status-picker__dot {
@@ -658,12 +658,12 @@ button.meta-chip {
 
   &--active.status-open,
   &--active.status-scheduled {
-    background: var(--color-info-soft, #e0f2fe);
-    color: var(--color-info, #0369a1);
+    background: var(--color-info-soft);
+    color: var(--color-info);
   }
 
   &--active.status-in-progress {
-    background: var(--color-primary-soft, #eff6ff);
+    background: var(--color-primary-soft);
     color: var(--color-primary);
   }
 

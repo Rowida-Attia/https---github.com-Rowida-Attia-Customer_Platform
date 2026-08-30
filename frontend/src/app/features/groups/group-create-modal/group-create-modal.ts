@@ -14,10 +14,10 @@ import {
   ENTITY_TYPE_SWATCH,
   MEMBER_AVATAR_COLORS,
   type BrandSwatch,
-} from '../../../core/utils/brand-colors.util';
+} from '../../../core/constants/colors.constants';
 import { Modal, ModalFooter } from '../../../shared/components/modal/modal';
 import { PermissionsService } from '../../../core/services/permissions.service';
-import { UserCreateModal } from '../../users/user-create-modal/user-create-modal';
+import { UserCreateModal } from '../../../shared/components/user-create-modal/user-create-modal';
 
 @Component({
   selector: 'app-group-create-modal',

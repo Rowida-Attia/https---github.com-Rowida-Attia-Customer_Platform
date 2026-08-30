@@ -10,7 +10,7 @@ import { BusinessEntityType } from '../../core/models/business-entity.model';
 import { Communication } from '../../core/models/communication.model';
 import { LocaleService } from '../../core/services/locale.service';
 import { communicationTypeIcon } from '../../core/utils/communication-presentation.util';
-import { CommunicationDetailModal } from '../communications/communication-detail-modal/communication-detail-modal';
+import { CommunicationDetailModal } from '../../shared/components/communication-detail-modal/communication-detail-modal';
 
 const TYPE_METRIC_CARDS: {
   type: BusinessEntityType;

@@ -1,11 +1,11 @@
 .page-header {
   padding-bottom: 1.15rem;
-  border-bottom: 1px solid rgb(185 200 252 / 40%);
+  border-bottom: 1px solid color-mix(in srgb, var(--color-border-active) 40%, transparent);
 
   h1 {
     margin: 0 0 0.3rem;
     letter-spacing: -0.03em;
-    color: #041043;
+    color: var(--color-text);
   }
 }
 
@@ -30,30 +30,30 @@
 
   .btn-secondary {
     background: var(--color-surface);
-    border-color: #f8914f;
-    color: #f8914f;
-    box-shadow: 0 1px 2px color-mix(in srgb, #041043 5%, transparent);
+    border-color: var(--color-primary);
+    color: var(--color-primary);
+    box-shadow: 0 1px 2px color-mix(in srgb, var(--color-text) 5%, transparent);
 
     i {
-      color: #f8914f;
+      color: var(--color-primary);
     }
 
     &:hover:not(:disabled) {
-      background: #f8fafc;
-      border-color: #f8914f;
-      color: #f8914f;
+      background: var(--color-surface-hover);
+      border-color: var(--color-primary);
+      color: var(--color-primary);
     }
   }
 }
 
 .btn-gradient {
-  background: #f8914f;
+  background: var(--color-primary);
   border-color: transparent;
-  color: #fff;
-  box-shadow: 0 6px 16px color-mix(in srgb, #f8914f 32%, transparent);
+  color: var(--color-white);
+  box-shadow: 0 6px 16px color-mix(in srgb, var(--color-primary) 32%, transparent);
 
   &:hover:not(:disabled) {
-    background: #f8914f;
+    background: var(--color-primary);
     filter: brightness(1.06);
   }
 }
@@ -78,7 +78,7 @@
   background: var(--color-surface);
   border: 1px solid color-mix(in srgb, var(--color-border) 70%, transparent);
   border-radius: 14px;
-  box-shadow: 0 6px 18px color-mix(in srgb, #041043 6%, transparent);
+  box-shadow: 0 6px 18px color-mix(in srgb, var(--color-text) 6%, transparent);
   color: var(--color-text);
   font: inherit;
   text-decoration: none;
@@ -90,7 +90,7 @@
 
   &:hover {
     transform: translateY(-2px);
-    box-shadow: 0 10px 24px color-mix(in srgb, #041043 10%, transparent);
+    box-shadow: 0 10px 24px color-mix(in srgb, var(--color-text) 10%, transparent);
   }
 }
 
@@ -99,38 +99,38 @@
   align-items: center;
   gap: 0.85rem;
   padding: 1.15rem 1.2rem;
-  background-color: #071A3D;
+  background-color: var(--color-hero-navy);
   background-image: radial-gradient(
     115% 90% at 92% 8%,
-    #164D91 0%,
-    #0B2F68 28%,
-    #071A3D 62%
+    var(--color-hero-blue) 0%,
+    var(--color-hero-blue-deep) 28%,
+    var(--color-hero-navy) 62%
   );
   border-color: transparent;
-  box-shadow: 0 8px 22px color-mix(in srgb, #071A3D 42%, transparent);
-  color: #fff;
+  box-shadow: 0 8px 22px color-mix(in srgb, var(--color-hero-navy) 42%, transparent);
+  color: var(--color-white);
   text-align: start;
   cursor: default;
 
   &:hover {
     transform: none;
-    box-shadow: 0 8px 22px color-mix(in srgb, #071A3D 42%, transparent);
+    box-shadow: 0 8px 22px color-mix(in srgb, var(--color-hero-navy) 42%, transparent);
   }
 
   .metric-card__icon {
-    background: rgba(255, 255, 255, 0.2);
-    color: #fff;
+    background: color-mix(in srgb, var(--color-white) 20%, transparent);
+    color: var(--color-white);
   }
 
   .metric-card__label,
   .metric-card__hint {
-    color: rgba(255, 255, 255, 0.9);
-    text-shadow: 0 1px 2px rgba(0, 0, 0, 0.12);
+    color: color-mix(in srgb, var(--color-white) 90%, transparent);
+    text-shadow: 0 1px 2px color-mix(in srgb, var(--color-black) 12%, transparent);
   }
 
   .metric-card__value {
-    color: #fff;
-    text-shadow: 0 1px 3px rgba(0, 0, 0, 0.18);
+    color: var(--color-white);
+    text-shadow: 0 1px 3px color-mix(in srgb, var(--color-black) 18%, transparent);
   }
 }
 
@@ -174,7 +174,7 @@
   font-size: var(--text-2xl);
   font-weight: 700;
   line-height: var(--leading-tight);
-  color: #3C4B75;
+  color: var(--color-text-muted);
   font-variant-numeric: tabular-nums;
 }
 
@@ -247,7 +247,7 @@
 }
 
 .metric-card__tier-value {
-  color: #3c4b75;
+  color: var(--color-text-muted);
   font-size: var(--text-lg);
   font-weight: 700;
   font-variant-numeric: tabular-nums;
@@ -256,7 +256,7 @@
 
 .metric-card--selected {
   border-color: var(--metric-accent);
-  box-shadow: 0 6px 18px color-mix(in srgb, #041043 6%, transparent);
+  box-shadow: 0 6px 18px color-mix(in srgb, var(--color-text) 6%, transparent);
 }
 
 .metric-card__tier--selected {
@@ -368,7 +368,7 @@
     top: 50%;
     inset-inline-start: 0.85rem;
     transform: translateY(-50%);
-    color: #3c4b75;
+    color: var(--color-text-muted);
     font-size: var(--text-sm);
     pointer-events: none;
   }
@@ -378,22 +378,22 @@
     min-height: 2.5rem;
     padding-block: 0.5rem;
     padding-inline: 2.35rem 0.9rem;
-    border: 1px solid rgb(60 75 117 / 40%);
+    border: 1px solid color-mix(in srgb, var(--color-text-muted) 40%, transparent);
     border-radius: var(--radius);
-    background: rgb(60 75 117 / 5%);
+    background: color-mix(in srgb, var(--color-text-muted) 5%, transparent);
     font-size: var(--text-sm);
     font-family: inherit;
-    color: #3c4b75;
+    color: var(--color-text-muted);
 
     &::placeholder {
-      color: #3c4b75;
+      color: var(--color-text-muted);
     }
 
     &:focus {
       outline: none;
-      background: rgb(60 75 117 / 5%);
-      border-color: rgb(60 75 117 / 40%);
-      box-shadow: 0 0 0 3px rgb(60 75 117 / 12%);
+      background: color-mix(in srgb, var(--color-text-muted) 5%, transparent);
+      border-color: color-mix(in srgb, var(--color-text-muted) 40%, transparent);
+      box-shadow: 0 0 0 3px color-mix(in srgb, var(--color-text-muted) 12%, transparent);
     }
   }
 }
@@ -422,11 +422,11 @@
 
 .entity-name__text {
   font-weight: 600;
-  color: #041043;
+  color: var(--color-text);
   text-decoration: none;
 
   &:hover {
-    color: #3c4b75;
+    color: var(--color-text-muted);
     text-decoration: underline;
   }
 }
@@ -436,7 +436,7 @@
   text-decoration: none;
 
   &:hover {
-    color: #3c4b75;
+    color: var(--color-text-muted);
     text-decoration: underline;
   }
 }
@@ -471,35 +471,35 @@
   height: 2.4rem;
   border-radius: 50%;
   border: none;
-  background: rgb(185 200 252 / 10%);
-  color: #3c4b75;
+  background: color-mix(in srgb, var(--color-border-active) 10%, transparent);
+  color: var(--color-text-muted);
   font-size: var(--text-lg);
   cursor: pointer;
   transition: background 0.15s ease, color 0.15s ease, transform 0.15s ease;
 
   &:hover {
-    background: rgb(185 200 252 / 18%);
-    color: #3c4b75;
+    background: color-mix(in srgb, var(--color-border-active) 18%, transparent);
+    color: var(--color-text-muted);
     transform: translateY(-1px);
   }
 
   &--success {
-    background: rgb(185 200 252 / 10%);
-    color: #3c4b75;
+    background: color-mix(in srgb, var(--color-border-active) 10%, transparent);
+    color: var(--color-text-muted);
 
     &:hover {
-      background: rgb(185 200 252 / 18%);
-      color: #3c4b75;
+      background: color-mix(in srgb, var(--color-border-active) 18%, transparent);
+      color: var(--color-text-muted);
     }
   }
 
   &--danger {
-    background: rgb(244 82 51 / 20%);
-    color: #a32011;
+    background: color-mix(in srgb, var(--color-primary-dark) 20%, transparent);
+    color: var(--color-danger);
 
     &:hover {
-      background: rgb(244 82 51 / 28%);
-      color: #a32011;
+      background: color-mix(in srgb, var(--color-primary-dark) 28%, transparent);
+      color: var(--color-danger);
     }
   }
 }
@@ -571,7 +571,7 @@
     gap: 0.75rem;
     margin-bottom: 1rem;
     padding-bottom: 0.85rem;
-    border-bottom: 1px solid rgb(185 200 252 / 40%);
+    border-bottom: 1px solid color-mix(in srgb, var(--color-border-active) 40%, transparent);
   }
 
   &__title {
@@ -580,7 +580,7 @@
     font-weight: 700;
     letter-spacing: -0.025em;
     line-height: 1.25;
-    color: #041043;
+    color: var(--color-text);
   }
 
   &__badges {
@@ -610,7 +610,7 @@
       font-size: 0.6875rem;
       text-transform: uppercase;
       letter-spacing: 0.05em;
-      color: #3c4b75;
+      color: var(--color-text-muted);
       margin-bottom: 0.25rem;
       font-weight: 600;
     }
@@ -620,7 +620,7 @@
       font-size: var(--text-base);
       font-weight: 700;
       font-variant-numeric: tabular-nums;
-      color: #041043;
+      color: var(--color-text);
       line-height: 1.2;
     }
   }
@@ -632,7 +632,7 @@
     gap: 0.65rem;
     margin-top: auto;
     padding-top: 0.9rem;
-    border-top: 1px solid rgb(185 200 252 / 40%);
+    border-top: 1px solid color-mix(in srgb, var(--color-border-active) 40%, transparent);
   }
 
   &__actions-start {
@@ -649,8 +649,8 @@
   }
 
   thead th {
-    background: #f7f8fc;
-    color: #041043;
+    background: var(--color-surface-muted);
+    color: var(--color-text);
 
     &:first-child {
       border-start-start-radius: 4px;
@@ -681,13 +681,13 @@
   }
 
   th.actions {
-    background: #faf7fe;
+    background: var(--color-surface-violet-tint);
   }
 }
 
 .cell-value {
   margin-inline-end: 0.35rem;
-  color: #3c4b75;
+  color: var(--color-text-muted);
 }
 
 .table-footer {
@@ -701,7 +701,7 @@
 
 .table-footer__summary {
   margin: 0;
-  color: #3c4b75;
+  color: var(--color-text-muted);
   font-size: var(--text-sm);
 }
 
@@ -721,13 +721,13 @@
   border: 1px solid var(--color-border);
   border-radius: calc(var(--radius) - 2px);
   background: var(--color-surface);
-  color: #3c4b75;
+  color: var(--color-text-muted);
   font-size: var(--text-sm);
   cursor: pointer;
 
   &:hover:not(:disabled) {
     background: var(--color-bg);
-    color: #3c4b75;
+    color: var(--color-text-muted);
   }
 
   &:disabled {
@@ -736,19 +736,19 @@
   }
 
   &.active {
-    background: #f8914f;
-    border-color: #f8914f;
-    color: #fff;
+    background: var(--color-primary);
+    border-color: var(--color-primary);
+    color: var(--color-white);
   }
 }
 
 .page-size-select {
   padding: 0.45rem 0.65rem;
-  border: 1px solid rgb(60 75 117 / 40%);
+  border: 1px solid color-mix(in srgb, var(--color-text-muted) 40%, transparent);
   border-radius: var(--radius);
   font-size: var(--text-sm);
   font-family: inherit;
-  color: #3c4b75;
+  color: var(--color-text-muted);
   background: var(--color-surface);
 
   &:focus {

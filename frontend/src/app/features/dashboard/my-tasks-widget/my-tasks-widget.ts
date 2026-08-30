@@ -8,9 +8,9 @@ import { AuthService } from '../../../core/services/auth.service';
 import { LocaleService } from '../../../core/services/locale.service';
 import { Task, TaskStatus } from '../../../core/models/task.model';
 import { Communication } from '../../../core/models/communication.model';
-import { TaskDetailModal } from '../../tasks/task-detail-modal/task-detail-modal';
-import { TaskCompleteModal } from '../../tasks/task-complete-modal/task-complete-modal';
-import { CommunicationDetailModal } from '../../communications/communication-detail-modal/communication-detail-modal';
+import { TaskDetailModal } from '../../../shared/components/task-detail-modal/task-detail-modal';
+import { TaskCompleteModal } from '../../../shared/components/task-complete-modal/task-complete-modal';
+import { CommunicationDetailModal } from '../../../shared/components/communication-detail-modal/communication-detail-modal';
 
 @Component({
   selector: 'app-my-tasks-widget',

@@ -17,7 +17,7 @@
     justify-content: space-between;
     gap: 0.75rem;
     padding: 0.4rem 0.6rem;
-    border: 1px solid var(--border-color, #e5e7eb);
+    border: 1px solid var(--border-color, var(--color-border-neutral));
     border-radius: 0.35rem;
   }
 }

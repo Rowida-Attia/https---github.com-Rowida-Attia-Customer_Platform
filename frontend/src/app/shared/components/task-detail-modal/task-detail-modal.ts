@@ -31,7 +31,7 @@ import {
   ModalSubtitleMetaItem,
 } from '../../../shared/components/modal/modal';
 import { RichTextEditor } from '../../../shared/components/rich-text-editor/rich-text-editor';
-import { MeetingMinutesPanel } from '../../communications/meeting-minutes-panel/meeting-minutes-panel';
+import { MeetingMinutesPanel } from '../meeting-minutes-panel/meeting-minutes-panel';
 
 @Component({
   selector: 'app-task-detail-modal',

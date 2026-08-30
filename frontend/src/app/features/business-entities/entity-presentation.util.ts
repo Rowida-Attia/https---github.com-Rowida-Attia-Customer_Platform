@@ -1,5 +1,5 @@
 import { BusinessEntityType } from '../../core/models/business-entity.model';
-import { ENTITY_TYPE_SWATCH } from '../../core/utils/brand-colors.util';
+import { ENTITY_TYPE_SWATCH } from '../../core/constants/colors.constants';
 
 export interface EntityRowStyle {
   bg: string;

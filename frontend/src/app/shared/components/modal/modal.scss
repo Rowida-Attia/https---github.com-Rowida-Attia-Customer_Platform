@@ -1,7 +1,7 @@
 .modal-backdrop {
   position: fixed;
   inset: 0;
-  background: rgba(15, 23, 42, 0.45);
+  background: color-mix(in srgb, var(--color-backdrop) 45%, transparent);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -33,7 +33,7 @@
 .modal-card {
   background: var(--color-surface);
   border-radius: var(--radius);
-  box-shadow: 0 10px 40px rgba(0, 0, 0, 0.25);
+  box-shadow: 0 10px 40px color-mix(in srgb, var(--color-black) 25%, transparent);
   width: 100%;
   max-height: 88vh;
   // Header and footer are fixed; only the body scrolls, so the submit button
@@ -71,7 +71,7 @@
 
   h3 {
     margin: 0;
-    color: #041043;
+    color: var(--color-text);
   }
 }
 
@@ -151,7 +151,7 @@
 
 .modal-subtitle {
   margin: 0;
-  color: #3C4B75;
+  color: var(--color-text-muted);
   font-size: var(--text-sm);
   font-weight: 500;
 }

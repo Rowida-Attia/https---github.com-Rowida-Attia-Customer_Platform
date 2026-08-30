@@ -28,7 +28,7 @@ import {
   findDuplicateAttendee,
   toAttendeePayload,
 } from '../../../core/utils/attendee-form.util';
-import { MEMBER_AVATAR_COLORS, type BrandSwatch } from '../../../core/utils/brand-colors.util';
+import { MEMBER_AVATAR_COLORS, type BrandSwatch } from '../../../core/constants/colors.constants';
 import {
   communicationTypeLabel,
   meetingModeIcon,

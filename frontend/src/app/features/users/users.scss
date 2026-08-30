@@ -253,15 +253,15 @@ td {
   height: 2rem;
   border-radius: 50%;
   border: none;
-  background: color-mix(in srgb, #b9c8fc 20%, white);
-  color: #3c4b75;
+  background: color-mix(in srgb, var(--color-border-active) 20%, white);
+  color: var(--color-text-muted);
   font-size: var(--text-sm);
   cursor: pointer;
   transition: background 0.15s ease, color 0.15s ease;
 
   &:hover {
-    background: color-mix(in srgb, #b9c8fc 32%, white);
-    color: #3c4b75;
+    background: color-mix(in srgb, var(--color-border-active) 32%, white);
+    color: var(--color-text-muted);
   }
 }
 
@@ -312,7 +312,7 @@ td {
   &.active {
     background: var(--color-primary);
     border-color: var(--color-primary);
-    color: #fff;
+    color: var(--color-white);
   }
 }
 

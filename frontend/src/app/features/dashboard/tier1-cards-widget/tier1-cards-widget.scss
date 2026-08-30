@@ -6,7 +6,7 @@
   background: linear-gradient(
     135deg,
     var(--color-surface) 0%,
-    color-mix(in srgb, #642a91 5%, var(--color-surface)) 100%
+    color-mix(in srgb, var(--color-accent) 5%, var(--color-surface)) 100%
   );
 
   &::before {
